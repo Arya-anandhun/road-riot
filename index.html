@@ -206,10 +206,10 @@ body.touch #bl{display:none}
       <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
       <button class="mode" id="mRace"><h3>Street Race</h3><p>Race 5 rivals through 12 checkpoints. Top 3 win cash.</p><span class="go">Race →</span></button>
       <button class="mode" id="mPark"><h3>Stunt Park</h3><p>Start at the park: a loop, a mega ramp, kickers and air rings.</p><span class="go">Jump →</span></button>
-      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Marina Intl and fly to four islands. Press V for the world map.</p><span class="go">Take off →</span></button>
+      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Marina Intl and fly to eight islands. Press V for the world map.</p><span class="go">Take off →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission. Phones and tablets get on-screen buttons.</div>
   </div>
 </div>
@@ -230,7 +230,7 @@ body.touch #bl{display:none}
   <div class="card wm">
     <div class="row"><h2>World Map</h2><div class="row"><button class="btn" id="wmClear">Clear waypoint</button><button class="btn primary" id="wmClose">Close</button></div></div>
     <canvas id="wmCanvas" width="1194" height="1000"></canvas>
-    <div class="keys">Tap an island to set a waypoint. Planes wait at every airport (✈): walk up and press <kbd>F</kbd>. In the air: <kbd>W</kbd>/<kbd>S</kbd> throttle · <kbd>↑</kbd> climb · <kbd>↓</kbd> dive · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Shift</kbd> boost · <kbd>Space</kbd> brake on the ground.</div>
+    <div class="keys">Tap an island to set a waypoint. Drive across the sea bridges to Sakura Isle and Dune Isle. Planes wait at every airport (✈): walk up and press <kbd>F</kbd>. In the air: <kbd>W</kbd>/<kbd>S</kbd> throttle · <kbd>↑</kbd> climb · <kbd>↓</kbd> dive · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Shift</kbd> boost · <kbd>Space</kbd> brake on the ground.</div>
   </div>
 </div>
 <div class="overlay" id="result" hidden>
@@ -504,10 +504,10 @@ base.rotation.x = -Math.PI / 2; base.position.set(-2400, -0.05, 0); scene.add(ba
 const sand = new THREE.Mesh(new THREE.PlaneGeometry(75, 1000), new THREE.MeshLambertMaterial({ color: 0xc89c82 }));
 sand.rotation.x = -Math.PI / 2; sand.position.set(537.5, 0.01, 0); scene.add(sand);
 // sea: two scrolling wave normal maps give moving sparkles where the sun and neon hit the water
-const waveTex = noiseTexture(256, [[16, 1], [48, 0.45]], true, 5); waveTex.repeat.set(220, 440);
+const waveTex = noiseTexture(256, [[16, 1], [48, 0.45]], true, 5); waveTex.repeat.set(1900, 1900);
 const waveTex2 = waveTex.clone(); waveTex2.needsUpdate = true; waveTex2.repeat.set(90, 180);
 const seaMat = new THREE.MeshPhongMaterial({ color: 0x3e3a8a, shininess: 140, specular: 0xffc0d8, normalMap: waveTex, normalScale: new THREE.Vector2(0.55, 0.55) });
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 6000), seaMat); sea.rotation.x = -Math.PI / 2; sea.position.set(2075, -0.2, 0); scene.add(sea);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(26000, 26000, 120, 120), seaMat); sea.rotation.x = -Math.PI / 2; sea.position.set(3000, -0.2, 0); scene.add(sea);
 // shallow turquoise water next to the beach
 const shallow = new THREE.Mesh(new THREE.PlaneGeometry(60, 1000), new THREE.MeshPhongMaterial({ color: 0x3fc0c0, transparent: true, opacity: 0.55, shininess: 120, specular: 0xffffff, normalMap: waveTex2, normalScale: new THREE.Vector2(0.4, 0.4), depthWrite: false }));
 shallow.rotation.x = -Math.PI / 2; shallow.position.set(604, -0.12, 0); scene.add(shallow);
@@ -871,16 +871,14 @@ function updateStreetLife(dt){
 
 /* ================= kicker ramps (city) ================= */
 const ramps = [];
-{
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffb08a }), stripe = new THREE.MeshLambertMaterial({ color: 0x2a1840 });
-  const picks = [[0,-200,'z'],[160,40,'z'],[-320,-40,'z'],[400,280,'z'],[480,-40,'z'],[-120,160,'x'],[200,-120,'x'],[-280,400,'x'],[40,320,'x'],[-400,-280,'x'],[320,-400,'x']];
-  for (const [a, b, ax] of picks){
-    const x = ax === 'z' ? a : b, z = ax === 'z' ? b : a, g = new THREE.Group();
-    for (const side of [-1, 1]){ const m = new THREE.Mesh(new THREE.BoxGeometry(7, 0.5, 6.4), side > 0 ? mat : stripe); m.rotation.x = side * 0.32; m.position.set(0, 1, side * -2.9); g.add(m); }
-    g.position.set(x, 0, z); if (ax === 'x') g.rotation.y = Math.PI / 2; scene.add(g);
-    ramps.push({ kind: 'kick', x, z, ax, cd: 0 });
-  }
+const kickMat = new THREE.MeshLambertMaterial({ color: 0xffb08a }), kickStripe = new THREE.MeshLambertMaterial({ color: 0x2a1840 });
+function addKick(x, z, ax){
+  const g = new THREE.Group();
+  for (const side of [-1, 1]){ const m = new THREE.Mesh(new THREE.BoxGeometry(7, 0.5, 6.4), side > 0 ? kickMat : kickStripe); m.rotation.x = side * 0.32; m.position.set(0, 1, side * -2.9); g.add(m); }
+  g.position.set(x, 0, z); if (ax === 'x') g.rotation.y = Math.PI / 2; scene.add(g);
+  ramps.push({ kind: 'kick', x, z, ax, cd: 0 });
 }
+for (const [a, b, ax] of [[0,-200,'z'],[160,40,'z'],[-320,-40,'z'],[400,280,'z'],[480,-40,'z'],[-120,160,'x'],[200,-120,'x'],[-280,400,'x'],[40,320,'x'],[-400,-280,'x'],[320,-400,'x']]) addKick(ax === 'z' ? a : b, ax === 'z' ? b : a, ax);
 
 /* ================= stunt park (north of the city) ================= */
 const loops = [], rings = [];
@@ -896,7 +894,7 @@ const loops = [], rings = [];
   const wall = (x0, x1, z0, z1, alt) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.4, z1 - z0), alt ? wallMat2 : wallMat); m.position.set((x0 + x1) / 2, 0.7, (z0 + z1) / 2); scene.add(m); };
   wall(-263, -260, -760, -500); wall(260, 263, -760, -500); wall(-263, 263, -763, -760, 1);
   wall(-495, -263, -499, -496, 1); wall(263, 500, -499, -496, 1);
-  extraBoxes.push({ x0: -700, x1: -260, z0: -900, z1: -496.5, h: 60 }, { x0: 260, x1: 700, z0: -900, z1: -496.5, h: 60 }, { x0: -300, x1: 300, z0: -900, z1: -759, h: 60 });
+  extraBoxes.push({ x0: -700, x1: -260, z0: -900, z1: -496.5, h: 60 }, { x0: 260, x1: 552, z0: -900, z1: -496.5, h: 60 }, { x0: -300, x1: 300, z0: -900, z1: -759, h: 60 });
   // directional ramps: dir = -1 means you drive toward -z (away from the city)
   const addSlope = (x, z, dir, len, h, w, strength, col) => {
     const grp = new THREE.Group(), L = Math.hypot(len, h), ang = Math.atan2(h, len);
@@ -976,6 +974,57 @@ const tailMat = new THREE.MeshStandardMaterial({ color: 0x400010, emissive: 0xff
 const amberMat = new THREE.MeshStandardMaterial({ color: 0x402000, emissive: 0xffa020, emissiveIntensity: 0.9 });
 const lensGeo = new THREE.SphereGeometry(1, 20, 10); lensGeo.scale(0.24, 0.07, 0.2);
 const drlMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf0f6ff).multiplyScalar(HDR * 0.9) });
+const roundLensGeo = new THREE.SphereGeometry(0.095, 16, 10); roundLensGeo.scale(1, 1, 0.55);
+const roundRingGeo = new THREE.TorusGeometry(0.1, 0.014, 6, 20);
+const roundTailGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 20).rotateX(Math.PI / 2);
+const roundTailRingGeo = new THREE.TorusGeometry(0.1, 0.016, 6, 20);
+const quadPipeGeo = new THREE.CylinderGeometry(0.055, 0.06, 0.24, 16).rotateX(Math.PI / 2);
+const pipeHoleGeo = new THREE.CircleGeometry(0.045, 14).rotateY(Math.PI);
+const pipeHoleMat = new THREE.MeshBasicMaterial({ color: 0x050506 });
+const ventMat = new THREE.MeshStandardMaterial({ color: 0x08080a, metalness: 0.3, roughness: 0.6 });
+const flareGeo = new THREE.TorusGeometry(0.5, 0.075, 8, 22, Math.PI);
+const ledRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2440).multiplyScalar(HDR * 0.9), side: THREE.DoubleSide });
+// boomerang tail lamp: a swept, pointed shape; the LED strip traces its top edge
+const boomerangCache = {};
+function boomerangGeo(sx){
+  return boomerangCache['b' + sx] || (boomerangCache['b' + sx] = (() => {
+    const s = new THREE.Shape(), P = [[0, 0.035], [0.36, 0.075], [0.52, 0.0], [0.47, -0.1], [0.41, -0.1], [0.42, -0.01], [0.32, 0.015], [0, -0.03]];
+    s.moveTo(P[0][0] * sx, P[0][1]); for (const [x, y] of P.slice(1)) s.lineTo(x * sx, y); s.lineTo(P[0][0] * sx, P[0][1]);
+    return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 1 });
+  })());
+}
+function boomerangLedGeo(sx){
+  return boomerangCache['l' + sx] || (boomerangCache['l' + sx] = (() => {
+    const s = new THREE.Shape(), P = [[0.02, 0.022], [0.35, 0.058], [0.48, -0.005], [0.45, -0.075], [0.44, -0.075], [0.455, -0.008], [0.345, 0.042], [0.02, 0.008]];
+    s.moveTo(P[0][0] * sx, P[0][1]); for (const [x, y] of P.slice(1)) s.lineTo(x * sx, y); s.lineTo(P[0][0] * sx, P[0][1]);
+    return new THREE.ShapeGeometry(s);
+  })());
+}
+const plateGeo = new THREE.PlaneGeometry(0.52, 0.13);
+const plateMat = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#16121c'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#8a8496'; g.lineWidth = 4; g.strokeRect(3, 3, 250, 58);
+  g.fillStyle = '#fff3f8'; g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROAD RIOT', 128, 36);
+  g.font = '600 11px sans-serif'; g.fillStyle = '#b8a8c8'; g.fillText('SUNSET COAST', 128, 11);
+  return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.4, metalness: 0.2 }); })();
+// side decals: original flame swoosh painted on a transparent canvas
+const decalGeoCache = {}, decalMatCache = {};
+const decalGeo = (l, H) => decalGeoCache[l + '_' + H] || (decalGeoCache[l + '_' + H] = new THREE.PlaneGeometry(l * 0.62, H * 0.62));
+function decalMat(col){
+  return decalMatCache[col] || (decalMatCache[col] = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
+    const hex = '#' + new THREE.Color(col).getHexString();
+    // five tapering flame tongues with gaps between them, licking backwards from the front wheel
+    for (let k = 0; k < 5; k++){
+      const y = 44 + k * 19, len = 330 - Math.abs(k - 2) * 60 + (k % 2) * 40, th = 9 - Math.abs(k - 2) * 1.6, wave = 10 + k * 2;
+      const gr = g.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, hex); gr.addColorStop(0.8, hex); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, y - th);
+      g.bezierCurveTo(len * 0.3, y - th - wave, len * 0.6, y - th + wave, len, y - wave * 0.8);
+      g.bezierCurveTo(len * 0.62, y + th * 0.2 + wave * 0.6, len * 0.3, y + th - wave * 0.4, 0, y + th); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,10,20,.55)'; g.lineWidth = 2; g.stroke();
+    }
+    return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), transparent: true, roughness: 0.3, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  })());
+}
 const flameMat = new THREE.MeshBasicMaterial({ color: 0x66e8ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
 const grilleMat = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#0c0c10'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#9a9aa6'; for (let y = 2; y < 32; y += 4) g.fillRect(2, y, 124, 1.5); return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.8, roughness: 0.3, envMap }); })();
 const RIMS = { gold: 0xc9a14a, black: 0x1c1c22, silver: 0xd0d4dc, bronze: 0x8a5a2a };
@@ -1086,18 +1135,33 @@ function makeCar(spec, color, kind, target, opts){
   const rs = new THREE.Shape();
   rs.moveTo(zr + 0.08, t + ch * 0.8 + 0.03); rs.splineThru([V2(cz - 0.1, t + ch + 0.035), V2(zf - 0.38, t + ch * 0.9 + 0.03)]);
   rs.lineTo(zf - 0.42, t + ch * 0.9 - 0.04); rs.splineThru([V2(cz - 0.1, t + ch - 0.04), V2(zr + 0.12, t + ch * 0.8 - 0.04)]); rs.lineTo(zr + 0.08, t + ch * 0.8 + 0.03);
-  add(sculpt(extrudeSide(rs, cw * 0.98, 0.05, hq), cabinShape), bodyMat, 0, 0, 0);
-  // lights: oval lenses with LED running-light strips; full-width tail light bar (own material on fancy cars so brakes can glow)
+  add(sculpt(extrudeSide(rs, cw * 1.04, 0.05, hq), cabinShape), bodyMat, 0, 0.012, 0);
+  // lights: oval (or twin round) lenses with LED running-light strips
   const tl = fancy ? tailMat.clone() : tailMat;
   for (const sx of [-1, 1]){
     const hx = sx * (w / 2 - 0.36) * bodyShape(bb + H * 0.6, L - 0.28);
-    const hl = add(lensGeo, lampMat, hx, bb + H * 0.6, L - 0.3); hl.rotation.x = -0.35;
-    const drl = add(new THREE.BoxGeometry(0.44, 0.025, 0.05), drlMat, hx - sx * 0.02, bb + H * 0.6 - 0.07, L - 0.24); drl.rotation.x = -0.35; drl.rotation.y = sx * 0.12;
+    if (spec.headRound){
+      for (const o of [0, 0.2]){ const hl = add(roundLensGeo, lampMat, hx - sx * (o - 0.06), bb + H * 0.6, L - 0.3 - o * 0.15); hl.rotation.x = -0.35; const ring = add(roundRingGeo, chromeMat, hx - sx * (o - 0.06), bb + H * 0.6, L - 0.31 - o * 0.15); ring.rotation.x = -0.35; }
+    } else {
+      const hl = add(lensGeo, lampMat, hx, bb + H * 0.6, L - 0.3); hl.rotation.x = -0.35;
+      const drl = add(new THREE.BoxGeometry(0.44, 0.025, 0.05), drlMat, hx - sx * 0.02, bb + H * 0.6 - 0.07, L - 0.24); drl.rotation.x = -0.35; drl.rotation.y = sx * 0.12;
+    }
     add(new THREE.BoxGeometry(0.12, 0.06, 0.04), amberMat, sx * (w / 2 - 0.25) * 0.9, bb + 0.2, L + 0.06);
-    add(new THREE.BoxGeometry(0.4, 0.09, 0.05), tl, sx * (w / 2 - 0.3) * 0.92, t - 0.17, -L - 0.1);
-    if (!spec.hyper) add(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 12).rotateX(Math.PI / 2), chromeMat, sx * 0.38, bb + 0.13, -L - 0.16);
+    // tail lights: boomerang LED, twin round, or a slim bar
+    const tx = sx * (w / 2 - 0.3) * 0.92, ty = t - 0.17;
+    if (spec.tail === 'boomerang' && hq){
+      add(boomerangGeo(sx), tl, sx * (w / 2 - 0.66) * 0.9, ty - 0.02, -L - 0.17);
+      add(boomerangLedGeo(sx), ledRedMat, sx * (w / 2 - 0.66) * 0.9, ty - 0.02, -L - 0.185);
+    } else if (spec.tail === 'round' && hq){
+      for (const o of [0, 0.26]){ add(roundTailGeo, tl, tx - sx * o, ty, -L - 0.13); add(roundTailRingGeo, chromeMat, tx - sx * o, ty, -L - 0.155); }
+    } else add(new THREE.BoxGeometry(0.4, 0.09, 0.05), tl, tx, ty, -L - 0.13);
+    // exhausts: quad pipes, or a twin chrome pair
+    if (spec.quad && hq){ for (const o of [0, 0.15]){ add(quadPipeGeo, chromeMat, sx * (w / 2 - 0.42 - o) * 0.9, bb + 0.13, -L - 0.12); add(pipeHoleGeo, pipeHoleMat, sx * (w / 2 - 0.42 - o) * 0.9, bb + 0.13, -L - 0.235); } }
+    else if (!spec.hyper) add(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 12).rotateX(Math.PI / 2), chromeMat, sx * 0.38, bb + 0.13, -L - 0.16);
+    // wide-body fender flares over each wheel
+    if (spec.wide) for (const sz of [-1, 1]){ const f = add(flareGeo, bodyMat, sx * (w / 2 - 0.02), WR, sz * wz); f.rotation.y = Math.PI / 2; }
   }
-  add(new THREE.BoxGeometry(w * 0.5, 0.035, 0.05), tl, 0, t - 0.17, -L - 0.1);
+  if (spec.tail !== 'round' && spec.tail !== 'boomerang') add(new THREE.BoxGeometry(w * 0.5, 0.035, 0.05), tl, 0, t - 0.17, -L - 0.13);
   g.userData.tail = tl;
   add(new THREE.BoxGeometry(w * 0.55, 0.2, 0.06), grilleMat, 0, bb + 0.24, L + 0.1);
   add(new THREE.BoxGeometry(w * 0.92, 0.05, 0.28), trimMat, 0, bb + 0.02, L - 0.02);
@@ -1107,9 +1171,23 @@ function makeCar(spec, color, kind, target, opts){
       add(new THREE.BoxGeometry(0.06, 0.12, wz * 2 - 1.0), trimMat, sx * (w / 2 + 0.01), bb + 0.1, 0);
       add(new THREE.BoxGeometry(0.16, 0.1, 0.22), bodyMat, sx * (cw / 2 + 0.14), t + 0.12, zf + 0.25);
       if (spec.spoiler){ const v = add(new THREE.BoxGeometry(0.34, 0.03, 0.42), trimMat, sx * 0.34, t - 0.015, zf + 0.95); v.rotation.x = 0.12; }
+      if (spec.vents){ const v = add(new THREE.BoxGeometry(0.28, 0.035, 0.32), ventMat, sx * 0.32, t - 0.03, zf + 0.75); v.rotation.x = 0.16; }
+      if (spec.decal){ const d = add(decalGeo(l, H), decalMat(spec.decal), sx * (w / 2 + 0.014), bb + H * 0.5, -0.15); d.rotation.y = sx * Math.PI / 2; if (sx < 0) d.scale.x = -1; d.castShadow = false; }
     }
+    // rear number plate
+    const plate = add(plateGeo, plateMat, 0, spec.hyper ? bb + 0.2 : bb + 0.32, -L - 0.135); plate.rotation.y = Math.PI; plate.castShadow = false;
+    if (spec.diffuser) for (let k = -3; k <= 3; k++) add(new THREE.BoxGeometry(0.025, 0.13, 0.3), trimMat, k * 0.16, bb + 0.03, -L - 0.02);
+    if (spec.duck){ const d = add(new THREE.BoxGeometry(w * 0.82, 0.04, 0.22), bodyMat, 0, t + 0.01, -L + 0.18); d.rotation.x = -0.35; }
   }
-  if (spec.spoiler && kind !== 'traffic'){
+  if (spec.gtWing && kind !== 'traffic'){
+    // swan-neck stands hang the wing from above, with tall end plates
+    for (const sx of [-1, 1]){
+      const st = add(new THREE.BoxGeometry(0.05, 0.5, 0.1), trimMat, sx * w * 0.26, t + 0.24, -L + 0.5); st.rotation.x = -0.25;
+      add(new THREE.BoxGeometry(0.03, 0.26, 0.56), trimMat, sx * (w * 0.49), t + 0.5, -L + 0.36);
+    }
+    const wing = add(new THREE.BoxGeometry(w * 0.98, 0.04, 0.46), trimMat, 0, t + 0.5, -L + 0.36); wing.rotation.x = -0.1;
+    const flap = add(new THREE.BoxGeometry(w * 0.96, 0.03, 0.16), trimMat, 0, t + 0.56, -L + 0.12); flap.rotation.x = -0.45;
+  } else if (spec.spoiler && kind !== 'traffic'){
     for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.06, 0.34, 0.18), trimMat, sx * w * 0.3, t + 0.15, -L + 0.36); add(new THREE.BoxGeometry(0.03, 0.22, 0.48), trimMat, sx * w / 2, t + 0.32, -L + 0.34); }
     const wing = add(new THREE.BoxGeometry(w, 0.05, 0.44), trimMat, 0, t + 0.34, -L + 0.34); wing.rotation.x = -0.08;
   }
@@ -1150,12 +1228,14 @@ function disposeCar(c){ if (c.mesh.parent) c.mesh.parent.remove(c.mesh); }
 
 const CARS = [
   { id: 'hatch', name: 'Street Hatch', price: 0, max: 58, accel: 18, grip: 8, turn: 2.4, size: [1.8, 0.66, 3.9], cabin: [1.62, 0.62, 2.1, -0.15], desc: 'Your first ride. Small, nimble and free.' },
-  { id: 'sunset', name: 'Sunset 84', price: 12000, max: 66, accel: 21, grip: 8.2, turn: 2.35, size: [2.0, 0.52, 4.6], cabin: [1.6, 0.48, 1.7, -0.6], spoiler: true, desc: 'Retro wedge coupe. Pure neon-era style.' },
+  { id: 'sunset', name: 'Sunset 84', price: 12000, max: 66, accel: 21, grip: 8.2, turn: 2.35, size: [2.0, 0.52, 4.6], cabin: [1.6, 0.48, 1.7, -0.6], spoiler: true, tail: 'round', desc: 'Retro wedge coupe. Pure neon-era style.' },
   { id: 'rally', name: 'Monsoon Rally', price: 22000, max: 63, accel: 23, grip: 11, turn: 2.6, size: [1.95, 0.72, 4.1], cabin: [1.7, 0.6, 2.0, -0.2], spoiler: true, lift: 0.6, rain: true, desc: 'Grips like glue, even in the rain.' },
   { id: 'tusker', name: 'Tusker Pickup', price: 18000, max: 56, accel: 17, grip: 7.5, turn: 2.0, size: [2.2, 0.9, 5.0], cabin: [2.0, 0.85, 1.7, 0.9], lift: 0.55, mass: 2, desc: 'Heavy truck. Knocks traffic out of the way.' },
-  { id: 'kaze', name: 'Kaze R', price: 45000, max: 76, accel: 26, grip: 9.2, turn: 2.45, size: [2.0, 0.5, 4.6], cabin: [1.6, 0.45, 1.7, -0.5], spoiler: true, desc: 'Mountain-road legend. Built for drifting.' },
-  { id: 'hyper', name: 'Hyperion X', price: 90000, max: 90, accel: 33, grip: 10, turn: 2.5, size: [2.1, 0.45, 4.8], cabin: [1.55, 0.42, 1.6, -0.3], spoiler: true, desc: 'The fastest car in the city.' },
-  { id: 'nebula', name: 'Nebula V12', price: 150000, max: 100, accel: 36, grip: 10.5, turn: 2.55, size: [2.12, 0.4, 4.95], cabin: [1.38, 0.5, 1.9, 0.15], spoiler: true, hyper: true, desc: 'Hand-built mid-engine hypercar. Quad exhausts, carbon everywhere.' },
+  { id: 'kaze', name: 'Kaze R', price: 45000, max: 76, accel: 26, grip: 9.2, turn: 2.45, size: [2.0, 0.5, 4.6], cabin: [1.6, 0.45, 1.7, -0.5], gtWing: true, tail: 'round', quad: true, vents: true, desc: 'Mountain-road legend. Built for drifting.' },
+  { id: 'hyper', name: 'Hyperion X', price: 90000, max: 90, accel: 33, grip: 10, turn: 2.5, size: [2.1, 0.45, 4.8], cabin: [1.55, 0.42, 1.6, -0.3], spoiler: true, tail: 'boomerang', quad: true, diffuser: true, duck: true, desc: 'The fastest car in the city.' },
+  { id: 'blaze', name: 'Blaze 90', price: 60000, max: 82, accel: 28, grip: 9.6, turn: 2.5, size: [1.95, 0.5, 4.55], cabin: [1.55, 0.46, 1.75, -0.35], gtWing: true, tail: 'round', headRound: true, vents: true, decal: 0x7dff5a, desc: 'Nineties street legend. Big wing, twin round lamps, flame stripes.' },
+  { id: 'shadow', name: 'Shadow GT', price: 120000, max: 92, accel: 31, grip: 10.2, turn: 2.5, size: [2.1, 0.55, 4.6], cabin: [1.55, 0.5, 1.8, -0.35], wide: true, gtWing: true, duck: true, tail: 'boomerang', quad: true, diffuser: true, desc: 'Wide-body coupe. Boomerang LED tail lights and four exhausts.' },
+  { id: 'nebula', name: 'Nebula V12', price: 150000, max: 100, accel: 36, grip: 10.5, turn: 2.55, size: [2.12, 0.4, 4.95], cabin: [1.38, 0.5, 1.9, 0.15], spoiler: true, hyper: true, tail: 'boomerang', diffuser: true, wide: true, desc: 'Hand-built mid-engine hypercar. Quad exhausts, carbon everywhere.' },
 ];
 const SEDAN = { id: 'sedan', name: 'Sedan', max: 56, accel: 17, grip: 8, turn: 2.3, size: [2.0, 0.62, 4.4], cabin: [1.72, 0.55, 2.1, -0.3] };
 const COP = Object.assign({}, SEDAN, { id: 'cop', max: 64, accel: 22 });
@@ -1764,7 +1844,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape'){ if (state === 'map') toggleWorldMap(false); else if (state === 'play') openMenu(); else if (state === 'garage') closeGarage(); else if (state === 'menu' && mode) resume(); }
   if (state !== 'play') return;
   if (e.code === 'KeyC') camMode = (camMode + 1) % 3;
-  if (e.code === 'KeyM') muted = !muted;
+  if (e.code === 'KeyM'){ setMuted(!muted); banner('', muted ? 'Sound off' : 'Sound on'); }
   if (e.code === 'KeyQ') cycleRadio();
   if (e.code === 'KeyR') resetCar();
   if (e.code === 'KeyF' || e.code === 'KeyE') useAction();
@@ -1784,7 +1864,9 @@ document.querySelectorAll('#touch button').forEach(b => {
 });
 
 /* ================= audio ================= */
-let actx = null, eng, engGain, siren, sirenGain, muted = false;
+// sound starts OFF (the player asked for a quiet game); M or the menu button turns it on, and the choice is remembered
+let actx = null, eng, engGain, siren, sirenGain, muted = store.get('roadRiot.muted') !== '0';
+function setMuted(m){ muted = m; store.set('roadRiot.muted', m ? '1' : '0'); const b = $('soundBtn'); if (b) b.textContent = 'Sound: ' + (m ? 'Off' : 'On'); }
 function initAudio(){
   if (actx){ if (actx.resume) actx.resume(); return; }
   try {
@@ -1841,6 +1923,8 @@ function drawMinimap(){
   mm.fillStyle = '#5a3f8a'; mm.fillRect(f.x - range * 1.5, f.z - range * 1.5, range * 3, range * 3);
   mm.fillStyle = '#2c1f40'; mm.fillRect(-6000, -3000, 6575, 6000);
   for (const I of ISLANDS){ mm.fillStyle = '#e8c49a'; mm.beginPath(); mm.arc(I.x, I.z, I.r + 40, 0, Math.PI * 2); mm.fill(); mm.fillStyle = I.hex; mm.beginPath(); mm.arc(I.x, I.z, I.r, 0, Math.PI * 2); mm.fill(); }
+  for (const I of ISLANDS) if (I.lagoon){ mm.fillStyle = '#2fc8c0'; mm.beginPath(); mm.arc(I.x + I.lagoon.dx, I.z + I.lagoon.dz, I.lagoon.r, 0, Math.PI * 2); mm.fill(); }
+  mm.strokeStyle = '#e6d6f0'; mm.lineWidth = 18; for (const B of BRIDGES){ mm.beginPath(); mm.moveTo(B.x0, B.z0); mm.lineTo(B.x1, B.z1); mm.stroke(); }
   mm.drawImage(mapC, -500, -760);
   mm.fillStyle = '#7a7080'; mm.fillRect(620, -480, 145, 960); mm.fillRect(560, -11, 70, 22);
   mm.fillStyle = '#2b2730'; for (const A of AIRPORTS) mm.fillRect(A.rx - 20, A.rz0, 40, A.rz1 - A.rz0);
@@ -2009,8 +2093,8 @@ function toggleAdmin(force){
 }
 const MULT = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 function parseAmount(s){ const m = s.replace(/[,₹$\s]/g, '').toLowerCase().match(/^(\d*\.?\d+)([a-z]*)$/); if (!m) return NaN; const mul = m[2] ? MULT[m[2]] : 1; return mul ? parseFloat(m[1]) * mul : NaN; }
-const TP = { airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] };
-const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | sakura | downtown | airport | sakuraisle | dune | frost | ember', 'heal  · fix tyres and reset a stuck jump', 'clear  · clear this log'];
+const TP = { airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], bridge: [600, -515, 2.16], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] };
+const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | bridge | sakura | downtown | airport | sakuraisle | dune | frost | ember | docks | jungle | canyon | atoll', 'heal  · fix tyres and reset a stuck jump', 'clear  · clear this log'];
 function runAdmin(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   adminLog('› ' + line, 'dim');
@@ -2026,7 +2110,7 @@ function runAdmin(line){
     case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (mode !== 'free') return bad('Only works in Free Roam'); if (mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
     case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); dayT = (n / 24) % 1; skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
     case 'rain': if (arg === 'on'){ rainTarget = 1; rainI = 1; weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ rainTarget = 0; rainI = 0; weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
-    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember'); if (!mode || !player) return bad('Start Free Roam first'); if (mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
+    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!mode || !player) return bad('Start Free Roam first'); if (mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
     case 'heal': if (player){ player.burst = 0; player.y = 0; player.vy = 0; loopRun = null; } ok('Car fixed'); break;
     case 'clear': $('adminLog').innerHTML = ''; break;
     default: bad(`Unknown command "${cmd}". Type help.`);
@@ -2035,6 +2119,8 @@ function runAdmin(line){
 $('adminForm').addEventListener('submit', e => { e.preventDefault(); const v = $('adminIn').value; $('adminIn').value = ''; runAdmin(v); });
 $('adminIn').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === '`'){ e.preventDefault(); toggleAdmin(false); } });
 $('adminBtn').onclick = () => toggleAdmin(true);
+$('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
+setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
 $('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_HIGH ? 'low' : 'high'); location.reload(); };
 $('adminClose').onclick = () => toggleAdmin(false);
@@ -2232,7 +2318,15 @@ const ISLANDS = [
   { name: 'Dune Isle', theme: 'desert', x: 2700, z: 1700, r: 480, ground: 0xe2b77a },
   { name: 'Frost Isle', theme: 'snow', x: 4400, z: -150, r: 480, ground: 0xe8eef6 },
   { name: 'Ember Isle', theme: 'volcano', x: 1300, z: 3100, r: 460, ground: 0x46703e },
+  { name: 'Neon Docks', theme: 'docks', x: 900, z: -3500, r: 500, ground: 0x5a5662 },
+  { name: 'Jungle Isle', theme: 'jungle', x: 5200, z: -2500, r: 520, ground: 0x3f6a34 },
+  { name: 'Canyon Mesa', theme: 'canyon', x: 4400, z: 3300, r: 520, ground: 0xc8784a },
+  { name: 'Coral Atoll', theme: 'atoll', x: 6300, z: 900, r: 460, ground: 0xd4bc8e, lagoon: { dx: 170, dz: 40, r: 120 } },
 ];
+// drivable sea bridges from the beach to Sakura Isle and Dune Isle
+const BRIDGES = [{ x0: 565, z0: -492, x1: 2016, z1: -1447, w: 18 }, { x0: 565, z0: 492, x1: 2300, z1: 1474, w: 18 }];
+for (const B of BRIDGES){ B.dx = B.x1 - B.x0; B.dz = B.z1 - B.z0; B.len = Math.hypot(B.dx, B.dz); B.ux = B.dx / B.len; B.uz = B.dz / B.len; }
+const onBridge = (x, z) => BRIDGES.some(B => { const t = (x - B.x0) * B.ux + (z - B.z0) * B.uz; if (t < -2 || t > B.len + 6) return false; return Math.abs((x - B.x0) * B.uz - (z - B.z0) * B.ux) < B.w / 2 - 1.2; });
 for (const I of ISLANDS) I.hex = '#' + new THREE.Color(I.ground).getHexString();
 const islandBoxes = [], skyCones = [{ x: -1900, z: -260, R: 520, H: 350 }];
 const AIRPORTS = [{ name: 'Marina Intl', rx: 690, rz0: -460, rz1: 460 }];
@@ -2241,8 +2335,8 @@ function onLand(x, z){
   if (x >= -262 && x <= 262 && z >= -760 && z <= -495) return true;
   if (x >= 560 && x <= 630 && Math.abs(z) <= 11) return true;
   if (x >= 620 && x <= 765 && z >= -480 && z <= 480) return true;
-  for (const I of ISLANDS){ const dx = x - I.x, dz = z - I.z; if (dx * dx + dz * dz < (I.r - 4) * (I.r - 4)) return true; }
-  return false;
+  for (const I of ISLANDS){ const dx = x - I.x, dz = z - I.z; if (dx * dx + dz * dz < (I.r - 4) * (I.r - 4)){ if (I.lagoon && Math.hypot(dx - I.lagoon.dx, dz - I.lagoon.dz) < I.lagoon.r) return false; return true; } }
+  return onBridge(x, z);
 }
 const runwayTex = (() => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 1024; const g = c.getContext('2d');
@@ -2366,7 +2460,7 @@ function buildIsland(I){
     for (const [x, z] of [[I.x - 40, I.z + 60], [I.x - 20, I.z + 100], [I.x + 10, I.z + 70], [I.x - 60, I.z + 120], [I.x + 30, I.z + 130]]){ const ig = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat); ig.position.set(x, 0, z); ig.castShadow = true; scene.add(ig); statics.push({ x, z, r: 4.5, perm: true }); }
     instTrees(spots(140, 50, I.r - 25, (x, z) => far(mx, mz, 215)(x, z) || far(lx, lz, 100)(x, z) || (x > I.x - 75 && x < I.x + 45 && z > I.z + 45 && z < I.z + 140)), [
       { geo: G.pineTrunk, mat: lambert(0x4a3428) }, { geo: G.pineA, mat: lambert(0x1f4a3a) }, { geo: G.pineB, mat: lambert(0x24583f) }, { geo: G.pineTip, mat: lambert(0xffffff) }]);
-  } else {
+  } else if (I.theme === 'volcano'){
     const vx = I.x + 170, vz = I.z - 60, R = 250, H = 230;
     const geo = new THREE.CylinderGeometry(42, R, H, 48, 6, true).toNonIndexed(), pos = geo.attributes.position, cols = [], c = new THREE.Color(), lo = new THREE.Color('#2f4a2c'), mid = new THREE.Color('#3a2a2a'), hi = new THREE.Color('#1e1618');
     for (let i = 0; i < pos.count; i++){ const t = (pos.getY(i) + H / 2) / H; if (t < 0.35) c.copy(lo).lerp(mid, t / 0.35); else c.copy(mid).lerp(hi, (t - 0.35) / 0.65); cols.push(c.r, c.g, c.b); }
@@ -2383,37 +2477,214 @@ function buildIsland(I){
     for (let k = 0; k < 8; k++){ const a = -0.6 + k * 0.22, x = I.x - 40 + Math.cos(a) * 120, z = I.z + 160 + Math.sin(a) * 60; const w = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 4, 10), hutWall); w.position.set(x, 2, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(5.5, 4, 10), hutRoof); r.position.set(x, 6, z); scene.add(r); statics.push({ x, z, r: 4, perm: true }); }
     instTrees(spots(90, 60, I.r - 20, (x, z) => far(vx, vz, R + 10)(x, z) || far(I.x + 50, I.z + 170, 90)(x, z)), [
       { geo: G.palmTrunk, mat: lambert(0x6a4a32) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x2f7a3a, side: THREE.DoubleSide }) }]);
-  }
+  } else buildNewIsland(I, rx, rz0, rz1, spots, far);
 }
 ISLANDS.forEach(buildIsland);
+buildBridges();
+// ---- new islands: Neon Docks, Jungle Isle, Canyon Mesa, Coral Atoll ----
+function buildNewIsland(I, rx, rz0, rz1, spots, far){
+  const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const box = (w, h, d, mat, x, y, z, solid) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = GFX_HIGH; scene.add(m); if (solid) islandBoxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: y + h }); return m; };
+  I.blossomSpots = [];
+  if (I.theme === 'docks'){
+    // container yard: colourful stacks in rows with driving lanes between
+    const CC = [0xc8302a, 0x2a5ac8, 0x1f9a8a, 0xe8892a, 0x3a8a3a, 0x7a3ac8, 0xd8c8a0, 0x2a2a32];
+    const list = [];
+    for (let gx = -40; gx <= 240; gx += 20) for (let gz = -220; gz <= 220; gz += 40){
+      if (Math.abs(gz) < 30 || (gx > 80 && gx < 110)) continue;
+      const x = I.x + gx, z = I.z + gz; if (Math.hypot(gx, gz) > 290 || Math.hypot(gx, gz) < 60 && gz < 0) continue;
+      const n = 1 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++) list.push([x, k * 2.6, z, CC[Math.floor(Math.random() * CC.length)]]);
+      islandBoxes.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 6.2, z1: z + 6.2, h: n * 2.6 });
+    }
+    const cg = new THREE.BoxGeometry(2.6, 2.6, 12.2); cg.translate(0, 1.3, 0);
+    const ribTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 16); g.fillStyle = 'rgba(0,0,0,.28)'; for (let x = 0; x < 64; x += 4) g.fillRect(x, 0, 1.5, 16); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); return t; })();
+    const im = new THREE.InstancedMesh(cg, new THREE.MeshLambertMaterial({ map: ribTex }), list.length);
+    list.forEach(([x, y, z, c], i) => { M4.compose(v.set(x, y, z), q.identity(), sc.set(1, 1, 1)); im.setMatrixAt(i, M4); im.setColorAt(i, col.setHex(c)); });
+    im.castShadow = im.receiveShadow = GFX_HIGH; scene.add(im);
+    // gantry cranes along the quay
+    const craneMat = new THREE.MeshLambertMaterial({ color: 0xe84a3a }), white = new THREE.MeshLambertMaterial({ color: 0xf4f0ea });
+    for (const dz of [-160, 0, 160]){
+      const x = I.x + 400, z = I.z + dz;
+      for (const ox of [-9, 9]) for (const oz of [-7, 7]) box(1.4, 34, 1.4, craneMat, x + ox, 0, z + oz, true);
+      box(20, 3, 16, craneMat, x, 34, z); box(110, 2.6, 4, white, x + 40, 38, z); box(6, 5, 6, craneMat, x - 6, 37, z);
+      const neon = new THREE.Mesh(new THREE.BoxGeometry(110, 0.3, 0.3), neonEdge2); neon.position.set(x + 40, 37.5, z + 2.2); scene.add(neon);
+    }
+    // cargo ship moored past the quay
+    const hullMat = new THREE.MeshLambertMaterial({ color: 0x1f2f5a }), redMat = new THREE.MeshLambertMaterial({ color: 0xa82a2a });
+    const sx = I.x + 560, sz = I.z;
+    box(30, 4, 170, redMat, sx, -3, sz); box(30, 8, 170, hullMat, sx, 1, sz, true);
+    const bow = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 12, 3, 1), hullMat); bow.rotation.y = Math.PI / 2; bow.scale.set(0.6, 1, 1); bow.position.set(sx, 3, sz + 89); scene.add(bow);
+    box(26, 14, 14, white, sx, 9, sz - 70, true); box(18, 3, 10, white, sx, 23, sz - 70);
+    const deck = []; for (let k = -5; k <= 4; k++) for (const ox of [-8.5, -5.8, -3.1, 3.1, 5.8, 8.5]) for (let h = 0; h < 2 + (k + 7) % 3; h++) deck.push([sx + ox, 9 + h * 2.6, sz + k * 13, CC[(k * 3 + h + Math.round(ox)) & 7]]);
+    const dm = new THREE.InstancedMesh(cg, im.material, deck.length); deck.forEach(([x, y, z, c], i) => { M4.compose(v.set(x, y, z), q.identity(), sc.set(1, 1, 1)); dm.setMatrixAt(i, M4); dm.setColorAt(i, col.setHex(c)); }); scene.add(dm);
+    islandBoxes.push({ x0: sx - 15, x1: sx + 15, z0: sz - 85, z1: sz + 85, h: 18 });
+    // neon warehouses and kicker ramps for jumping between lanes
+    const wh = new THREE.MeshLambertMaterial({ color: 0x4a4258 });
+    for (const [dx, dz] of [[-60, -240], [40, -260], [-80, 230]]){ box(36, 12, 24, wh, I.x + dx, 0, I.z + dz, true); const n = new THREE.Mesh(new THREE.BoxGeometry(36.4, 0.4, 0.4), neonEdge); n.position.set(I.x + dx, 11.6, I.z + dz + 12.1); scene.add(n); }
+    addKick(I.x + 95, I.z - 120, 'z'); addKick(I.x + 95, I.z + 120, 'z'); addKick(I.x + 150, I.z, 'x');
+    const lab = makeLabel('NEON DOCKS', '#ff6fb5', 60); lab.position.set(I.x + 200, 60, I.z); scene.add(lab);
+    I.blossomSpots.push([I.x + 307, 1.6, I.z + 90], [sx, 14, sz + 30]);
+  } else if (I.theme === 'jungle'){
+    // cliff with a waterfall pouring into a pool
+    const rock = new THREE.MeshLambertMaterial({ color: 0x5a5a4a }), cx = I.x + 160, cz = I.z - 150;
+    snowCone(I.x + 230, I.z - 230, 160, 210, '#2f4a2c', '#4a6a3a', null);
+    box(70, 60, 30, rock, cx, 0, cz, true);
+    const fallTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#9fe0f0'; g.fillRect(0, 0, 64, 256); for (let n = 0; n < 220; n++){ g.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.6})`; g.fillRect(Math.random() * 64, Math.random() * 256, 1 + Math.random() * 3, 8 + Math.random() * 30); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; })();
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(18, 60), new THREE.MeshLambertMaterial({ map: fallTex, emissive: 0x3a6a7a, transparent: true, opacity: 0.92 }));
+    fall.position.set(cx, 30, cz + 15.2); scene.add(fall); I.fallTex = fallTex;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(22, 32), new THREE.MeshPhongMaterial({ color: 0x3fb0c0, shininess: 120, specular: 0xffffff, normalMap: waveTex2 })); pool.rotation.x = -Math.PI / 2; pool.position.set(cx, 0.06, cz + 34); scene.add(pool);
+    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); mist.scale.set(30, 14, 1); mist.position.set(cx, 5, cz + 22); scene.add(mist);
+    // stepped temple with a glowing shrine
+    const stone = new THREE.MeshLambertMaterial({ color: 0x8a8670 }), tx = I.x - 40, tz = I.z + 170;
+    for (let k = 0; k < 6; k++) box(44 - k * 7, 4, 44 - k * 7, stone, tx, k * 4, tz, k === 0);
+    islandBoxes.push({ x0: tx - 22, x1: tx + 22, z0: tz - 22, z1: tz + 22, h: 24 });
+    box(6, 5, 6, stone, tx, 24, tz); const glow = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7dffb0).multiplyScalar(HDR) })); glow.position.set(tx, 31, tz); scene.add(glow);
+    for (let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2, x = tx + Math.cos(a) * 40, z = tz + Math.sin(a) * 40; if (k % 3 === 2) continue; box(2.2, 6 + (k % 2) * 4, 2.2, stone, x, 0, z, true); }
+    instTrees(spots(170, 40, I.r - 20, (x, z) => far(I.x + 230, I.z - 230, 170)(x, z) || far(tx, tz, 50)(x, z) || far(cx, cz + 20, 50)(x, z)), [
+      { geo: G.cherryTrunk, mat: lambert(0x4a3a2a) }, { geo: G.cherryA, mat: lambert(0xffffff), color: c => c.setHSL(0.25 + Math.random() * 0.1, 0.55, 0.22 + Math.random() * 0.1) }]);
+    instTrees(spots(60, 40, I.r - 20, (x, z) => far(tx, tz, 50)(x, z) || far(cx, cz + 20, 50)(x, z)), [{ geo: G.palmTrunk, mat: lambert(0x6a4a32) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x2f8a3a, side: THREE.DoubleSide }) }]);
+    I.blossomSpots.push([tx, 33, tz], [cx, 1.6, cz + 50]);
+  } else if (I.theme === 'canyon'){
+    // red rock mesas with striped layers, and a natural arch you can drive under
+    const layers = [0xa8502a, 0xc8703a, 0x8a3a20, 0xd8905a];
+    for (const [dx, dz, R, H] of [[120, -150, 55, 70], [230, 60, 40, 95], [40, 230, 34, 55], [-60, -40, 26, 40], [280, -230, 30, 60], [150, 200, 22, 75]]){
+      const x = I.x + dx, z = I.z + dz;
+      for (let k = 0; k < 4; k++){ const h = H / 4, m = new THREE.Mesh(new THREE.CylinderGeometry(R * (1 - k * 0.06) - 1, R * (1 - k * 0.06), h, 9), lambert(layers[k])); m.position.set(x, h * k + h / 2, z); m.rotation.y = k; m.castShadow = GFX_HIGH; scene.add(m); }
+      islandBoxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8, h: H });
+    }
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(26, 6, 10, 28, Math.PI), lambert(0xb8603a)); arch.position.set(I.x + 20, 0, I.z - 200); arch.rotation.y = Math.PI / 2; arch.castShadow = GFX_HIGH; scene.add(arch);
+    statics.push({ x: I.x + 20, z: I.z - 226, r: 6, perm: true }, { x: I.x + 20, z: I.z - 174, r: 6, perm: true });
+    addKick(I.x - 20, I.z + 90, 'x'); addKick(I.x + 60, I.z - 60, 'z'); addKick(I.x - 80, I.z + 200, 'z');
+    instTrees(spots(70, 40, I.r - 20, (x, z) => Math.hypot(x - I.x - 120, z - I.z + 150) < 70 || Math.hypot(x - I.x - 230, z - I.z - 60) < 55), [{ geo: G.cactus, mat: lambert(0x4a7a3a) }, { geo: G.cactusArm, mat: lambert(0x4a7a3a) }]);
+    I.blossomSpots.push([I.x + 20, 3, I.z - 200], [I.x + 230, 98, I.z + 60]);
+  } else if (I.theme === 'atoll'){
+    // turquoise lagoon (real water: cars stop at its edge)
+    const L = I.lagoon, lx = I.x + L.dx, lz = I.z + L.dz;
+    const lag = new THREE.Mesh(new THREE.CircleGeometry(L.r, 48), new THREE.MeshPhongMaterial({ color: 0x2fc8c0, shininess: 140, specular: 0xffffff, normalMap: waveTex2, normalScale: new THREE.Vector2(0.4, 0.4) })); lag.rotation.x = -Math.PI / 2; lag.position.set(lx, 0.05, lz); scene.add(lag);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(L.r, L.r + 6, 48), new THREE.MeshBasicMaterial({ color: 0xf4f0e0, transparent: true, opacity: 0.7 })); ring.rotation.x = -Math.PI / 2; ring.position.set(lx, 0.06, lz); scene.add(ring);
+    // striped lighthouse with a turning beam
+    const hx = I.x + 280, hz = I.z - 290, red = lambert(0xd83030), wht = lambert(0xf8f4f0);
+    for (let k = 0; k < 6; k++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(3.4 - k * 0.3, 3.7 - k * 0.3, 5, 18), k % 2 ? red : wht); m.position.set(hx, 2.5 + k * 5, hz); m.castShadow = GFX_HIGH; scene.add(m); }
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3, 14), glassMat); top.position.set(hx, 31.5, hz); scene.add(top);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(2.8, 2.5, 14), red); cap.position.set(hx, 34.2, hz); scene.add(cap);
+    const lampG = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(HDR * 1.2) })); lampG.position.set(hx, 31.5, hz); scene.add(lampG);
+    const beam = new THREE.Group(); beam.position.set(hx, 31.5, hz); scene.add(beam);
+    const bm = new THREE.Mesh(new THREE.ConeGeometry(9, 120, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); bm.rotation.z = Math.PI / 2; bm.position.x = 60; beam.add(bm);
+    I.beam = beam; islandBoxes.push({ x0: hx - 3.7, x1: hx + 3.7, z0: hz - 3.7, z1: hz + 3.7, h: 36 });
+    // shipwreck on the beach and thatched huts around the lagoon
+    const wood = lambert(0x6a4a32), wx = I.x + 60, wz = I.z + 380;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(9, 6, 36), wood); hull.position.set(wx, 1.5, wz); hull.rotation.set(0.12, 0.6, 0.35); hull.castShadow = GFX_HIGH; scene.add(hull);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 18, 8), wood); mast.position.set(wx + 3, 9, wz - 2); mast.rotation.z = 0.6; scene.add(mast);
+    statics.push({ x: wx, z: wz, r: 12, perm: true });
+    const thatch = lambert(0xd8b46a), hutW = lambert(0x9a7a5a);
+    for (let k = 0; k < 7; k++){ const a = -1.4 + k * 0.45, x = lx + Math.cos(a) * (L.r + 28), z = lz + Math.sin(a) * (L.r + 28); const w = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 3.4, 10), hutW); w.position.set(x, 1.7, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(4.6, 3.6, 10), thatch); r.position.set(x, 5.2, z); r.castShadow = GFX_HIGH; scene.add(r); statics.push({ x, z, r: 3.2, perm: true }); }
+    instTrees(spots(90, 40, I.r - 15, (x, z) => Math.hypot(x - lx, z - lz) < L.r + 40 || far(hx, hz, 20)(x, z) || far(wx, wz, 25)(x, z)), [{ geo: G.palmTrunk, mat: lambert(0x7a5a3a) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x3a9a4a, side: THREE.DoubleSide }) }]);
+    I.blossomSpots.push([hx, 38, hz], [wx, 4, wz - 16]);
+  }
+}
+var _smokeTexEarly = null;
+function smokeTexEarly(){ return _smokeTexEarly || (_smokeTexEarly = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })()); }
+// ---- sea bridges: road deck on piers, neon rails, cable-stayed towers and street lamps ----
+function buildBridges(){
+  const roadTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#2a2233'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#f2c14e'; for (let y = 0; y < 256; y += 64) g.fillRect(31, y, 2, 32); g.fillStyle = '#d8d0e0'; g.fillRect(3, 0, 2, 256); g.fillRect(59, 0, 2, 256); const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
+  const concrete = lambert(0x6a6070), tower = new THREE.MeshStandardMaterial({ color: 0xe8e0f0, metalness: 0.3, roughness: 0.5 }), towerLight = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) });
+  const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
+  for (const B of BRIDGES){
+    const ang = Math.atan2(B.dx, B.dz), mx = (B.x0 + B.x1) / 2, mz = (B.z0 + B.z1) / 2, tex = roadTex.clone(); tex.needsUpdate = true; tex.repeat.set(1, B.len / 30);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(B.w, 1.2, B.len + 8), [concrete, concrete, new THREE.MeshPhongMaterial({ map: tex, shininess: 30 }), concrete, concrete, concrete]);
+    deck.position.set(mx, -0.58, mz); deck.rotation.y = ang; deck.receiveShadow = true; scene.add(deck);
+    for (const sd of [-1, 1]){ const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, B.len + 8), sd > 0 ? neonEdge : neonEdge2); rail.position.set(mx + B.uz * sd * (B.w / 2), 0.45, mz - B.ux * sd * (B.w / 2)); rail.rotation.y = ang; scene.add(rail); }
+    const piers = [], lamps = [];
+    for (let t = 30; t < B.len; t += 60) piers.push([B.x0 + B.ux * t, B.z0 + B.uz * t]);
+    for (let t = 20, n = 0; t < B.len; t += 50, n++) lamps.push([B.x0 + B.ux * t + B.uz * (n % 2 ? 1 : -1) * (B.w / 2 - 0.5), B.z0 + B.uz * t - B.ux * (n % 2 ? 1 : -1) * (B.w / 2 - 0.5), ang + (n % 2 ? -Math.PI / 2 : Math.PI / 2)]);
+    const pg = new THREE.CylinderGeometry(2.2, 2.6, 14, 10); pg.translate(0, -7.6, 0);
+    const pi = new THREE.InstancedMesh(pg, concrete, piers.length); piers.forEach(([x, z], i) => { M4.makeTranslation(x, 0, z); pi.setMatrixAt(i, M4); }); scene.add(pi);
+    const pole = new THREE.CylinderGeometry(0.08, 0.12, 7, 8); pole.translate(0, 3.5, 0); const arm = new THREE.BoxGeometry(2.2, 0.1, 0.12); arm.translate(1.0, 6.9, 0); const head = new THREE.BoxGeometry(0.9, 0.16, 0.36); head.translate(2.0, 6.8, 0);
+    for (const [geo, mat] of [[mergeGeos([pole, arm]), concrete], [head, lampHeadMat]]){ const im = new THREE.InstancedMesh(geo, mat, lamps.length); lamps.forEach(([x, z, r], i) => { q.setFromAxisAngle(Y, r - Math.PI / 2); M4.compose(v.set(x, 0, z), q, s1); im.setMatrixAt(i, M4); }); scene.add(im); }
+    // cable-stayed towers: two pylons per tower, fans of cables down to the deck edges
+    const cables = [];
+    for (const f of [0.25, 0.5, 0.75]){
+      const tx = B.x0 + B.ux * B.len * f, tz = B.z0 + B.uz * B.len * f;
+      for (const sd of [-1, 1]){
+        const px = tx + B.uz * sd * (B.w / 2 + 1.5), pz = tz - B.ux * sd * (B.w / 2 + 1.5);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(2, 46, 2), tower); p.position.set(px, 23, pz); p.rotation.y = ang; p.castShadow = GFX_HIGH; scene.add(p);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), towerLight); tip.position.set(px, 46.6, pz); scene.add(tip);
+        for (let k = 1; k <= 6; k++) for (const dir of [-1, 1]){ const d = k * 16 * dir; cables.push(px, 44 - k * 2, pz, px + B.ux * d, 0.8, pz + B.uz * d); }
+        statics.push({ x: px, z: pz, r: 1.2, perm: true });
+      }
+      const beamM = new THREE.Mesh(new THREE.BoxGeometry(B.w + 5, 1.6, 1.6), tower); beamM.position.set(tx, 40, tz); beamM.rotation.y = ang + Math.PI / 2; scene.add(beamM);
+    }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cables, 3));
+    scene.add(new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: 0xf4eef8 })));
+  }
+}
 
 // planes
+// planes: a sleek private jet — lathe-turned fuselage, cockpit glass, cabin windows, swept wings with winglets,
+// T-tail, twin rear engines, moving flaps, folding landing gear and blinking navigation lights
+const PLANE_GEO = (() => {
+  // fuselage profile: radius along the length (tail at -6.6, nose at +6.6)
+  const prof = [[-6.6, 0.12], [-6.2, 0.32], [-5.2, 0.62], [-3.6, 0.86], [-1.5, 0.95], [2.5, 0.95], [4.2, 0.86], [5.3, 0.66], [6.0, 0.42], [6.45, 0.18], [6.62, 0.0]];
+  const pts = prof.map(([z, r]) => V2(r, z));
+  const body = new THREE.LatheGeometry(pts, 28); body.rotateX(Math.PI / 2); body.scale(1, 0.92, 1);
+  const shape = (P, depth, bev) => { const s = new THREE.Shape(); s.moveTo(P[0][0], P[0][1]); for (const [x, y] of P.slice(1)) s.lineTo(x, y); s.lineTo(P[0][0], P[0][1]); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2 }); };
+  // main wing (span ±6.6) with sweep and taper; extruded thickness becomes vertical
+  const wing = shape([[0, 1.6], [6.3, -0.9], [6.6, -1.5], [6.0, -1.7], [0, -1.2], [-6.0, -1.7], [-6.6, -1.5], [-6.3, -0.9]], 0.12, 0.05); wing.rotateX(Math.PI / 2); wing.translate(0, -0.35, 0.4);
+  const winglet = shape([[0, 0], [0.5, 0.0], [0.15, 1.1], [-0.05, 1.1]], 0.05, 0.02); winglet.translate(-0.25, 0, -0.02);
+  const hstab = shape([[0, 0.5], [2.5, -0.6], [2.6, -1.0], [0, -0.8], [-2.6, -1.0], [-2.5, -0.6]], 0.08, 0.03); hstab.rotateX(Math.PI / 2);
+  const fin = shape([[0, 0], [1.9, 0], [0.9, 2.6], [0.1, 2.6]], 0.12, 0.04); fin.rotateY(-Math.PI / 2); fin.translate(0.08, 0, 0);
+  const nacelle = new THREE.LatheGeometry([V2(0.0, -1.25), V2(0.3, -1.2), V2(0.42, -0.6), V2(0.45, 0.4), V2(0.4, 1.1), V2(0.34, 1.2)], 18); nacelle.rotateX(Math.PI / 2);
+  const intake = new THREE.CircleGeometry(0.33, 18);
+  const windows = []; for (let k = 0; k < 7; k++) for (const sx of [-1, 1]){ const w = new THREE.SphereGeometry(0.14, 10, 8); w.scale(0.25, 1, 1.15); w.translate(sx * 0.9, 0.22, 2.0 - k * 0.72); windows.push(w); }
+  const cockpit = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5); cockpit.scale(0.72, 0.5, 1.3); cockpit.translate(0, 0.42, 4.4);
+  return { body, wing, winglet, hstab, fin, nacelle, intake, windows: mergeGeos(windows), cockpit };
+})();
+const navRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) }), navGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x30ff70).multiplyScalar(HDR) });
+const strobeMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), intakeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, metalness: 0.8, roughness: 0.3, envMap });
 function makePlane(color, accent){
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
-  const body = fancyPaint(color), acc = fancyPaint(accent);
-  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-  add(new THREE.CylinderGeometry(0.85, 0.55, 8.5, 18).rotateX(Math.PI / 2), body, 0, 0, 0);
-  add(new THREE.ConeGeometry(0.85, 2.6, 18).rotateX(Math.PI / 2), body, 0, 0, 5.55);
-  add(new THREE.CylinderGeometry(0.55, 0.42, 1.0, 16).rotateX(Math.PI / 2), chromeMat, 0, 0, -4.75);
-  const can = add(new THREE.SphereGeometry(0.7, 18, 12), glassMat, 0, 0.55, 2.2); can.scale.set(0.95, 0.75, 2.4);
-  add(new THREE.BoxGeometry(1.74, 0.2, 7.5), acc, 0, -0.15, 0.3);
-  const wing = (span, front, back, tipBack) => { const s = new THREE.Shape(); s.moveTo(0, front); s.lineTo(span, tipBack + 0.9); s.lineTo(span, tipBack); s.lineTo(0, back); s.lineTo(-span, tipBack); s.lineTo(-span, tipBack + 0.9); s.lineTo(0, front); const gg = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }); gg.rotateX(Math.PI / 2); return gg; };
-  add(wing(6.4, 1.8, -1.4, -1.6), body, 0, -0.12, 0.3);
-  add(wing(2.4, 0.6, -0.9, -1.0), body, 0, 0.15, -4.1);
-  const fin = add(new THREE.BoxGeometry(0.14, 2.1, 1.6), acc, 0, 1.15, -4.2); fin.rotation.x = -0.4;
-  for (const s of [-1, 1]){ add(new THREE.BoxGeometry(0.3, 0.3, 1.6), acc, s * 6.4, -0.1, -0.4); add(new THREE.BoxGeometry(0.5, 0.55, 1.6), trimMat, s * 0.95, -0.1, 1.2); }
-  add(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2040 }), 6.55, -0.1, -0.4);
-  add(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0x30ff70 }), -6.55, -0.1, -0.4);
-  const burner = add(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a3a }), 0, 0, -5.27);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.4, 12).rotateX(-Math.PI / 2), flameMat); flame.position.set(0, 0, -7.0); flame.visible = false; g.add(flame);
+  const body = fancyPaint(color), acc = fancyPaint(accent), G = PLANE_GEO;
+  const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
+  add(G.body, body, 0, 0, 0);
+  add(G.cockpit, glassMat, 0, 0, 0);
+  add(G.windows, glassMat, 0, 0, 0);
+  add(G.wing, body, 0, 0, 0);
+  for (const sx of [-1, 1]){ const wl = add(G.winglet, acc, sx * 6.45, -0.3, -1.25); if (sx < 0) wl.scale.x = -1; wl.rotation.z = sx * -0.25; }
+  add(G.hstab, body, 0, 3.0, -5.4);
+  add(G.fin, acc, 0, 0.42, -6.0);
+  // flaps hinge along the inner trailing edge and drop for take-off and landing
+  const flaps = [];
+  for (const sx of [-1, 1]){ const piv = new THREE.Group(); piv.position.set(sx * 2.6, -0.36, -1.0); g.add(piv); const f = add(new THREE.BoxGeometry(3.2, 0.06, 0.5), body, 0, 0, -0.25, piv); flaps.push(piv); }
+  // twin rear engines on short pylons; glowing exhaust rings
+  const burnerMat = new THREE.MeshBasicMaterial({ color: 0xff8a3a }), flame = new THREE.Group(); flame.visible = false; g.add(flame);
+  let burner = null;
+  for (const sx of [-1, 1]){
+    add(G.nacelle, body, sx * 1.55, 0.55, -3.3);
+    add(new THREE.BoxGeometry(0.9, 0.16, 1.0), body, sx * 1.0, 0.5, -3.4);
+    const it = add(G.intake, intakeMat, sx * 1.55, 0.55, -2.11);
+    const b = add(new THREE.CircleGeometry(0.3, 16).rotateY(Math.PI), burnerMat, sx * 1.55, 0.55, -4.52); burner = burner || b;
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.6, 12).rotateX(-Math.PI / 2), flameMat); fl.position.set(sx * 1.55, 0.55, -5.9); flame.add(fl);
+  }
+  // lights: red left tip, green right tip, white tail strobe, red belly beacon, landing lamps in the wing roots
+  add(new THREE.SphereGeometry(0.12, 8, 6), navRed, 6.6, -0.3, -1.55); add(new THREE.SphereGeometry(0.12, 8, 6), navGreen, -6.6, -0.3, -1.55);
+  const strobe = add(new THREE.SphereGeometry(0.13, 8, 6), strobeMat, 0, 0.05, -6.68);
+  const beacon = add(new THREE.SphereGeometry(0.14, 8, 6), navRed, 0, -0.9, 0.5);
+  for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.11, 10, 8), lampMat, sx * 1.3, -0.35, 1.75);
+  // landing gear: nose leg plus two mains, each folds up into the belly
   const gear = new THREE.Group(); g.add(gear);
-  const wheelG = new THREE.CylinderGeometry(0.3, 0.3, 0.22, 12).rotateZ(Math.PI / 2);
-  for (const [x, z] of [[0, 3.2], [1.5, -0.6], [-1.5, -0.6]]){ const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), chromeMat); st.position.set(x, -0.6, z); gear.add(st); const wh = new THREE.Mesh(wheelG, rubberMat); wh.position.set(x, -1.0, z); wh.castShadow = true; gear.add(wh); }
-  g.userData = { burner, flame, gear };
+  const wheelG = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16).rotateZ(Math.PI / 2);
+  for (const [x, z] of [[0, 4.2], [1.4, -0.4], [-1.4, -0.4]]){
+    const leg = new THREE.Group(); leg.position.set(x, -0.45, z); gear.add(leg);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.75, 8), chromeMat); st.position.y = -0.3; leg.add(st);
+    for (const o of x === 0 ? [0] : [-0.13, 0.13]){ const wh = new THREE.Mesh(wheelG, tireMat); wh.position.set(o, -0.55, 0); wh.castShadow = true; leg.add(wh); }
+    leg.userData.side = x === 0 ? 0 : Math.sign(x);
+  }
+  g.userData = { burner, flame, gear, flaps, strobe, beacon, gearT: 0 };
   scene.add(g); return g;
 }
 const planeShadowMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.6 });
-const PLANE_COLS = [[0xfff3f8, 0xff4fa3], [0xff7a1a, 0x1c1c22], [0x5ef2ff, 0xfff3f8], [0xffd166, 0x8a6cff], [0x26203a, 0xff4fa3]];
+const PLANE_COLS = [[0xfff3f8, 0xff4fa3], [0xff7a1a, 0x1c1c22], [0x5ef2ff, 0xfff3f8], [0xffd166, 0x8a6cff], [0x26203a, 0xff4fa3], [0xf4f4f8, 0x2f6bff], [0x1c1c22, 0xffd166], [0xff4fa3, 0xfff3f8], [0x9dff6a, 0x26203a]];
 const planes = [];
 let inPlane = null, waypoint = null;
 AIRPORTS.forEach((A, i) => {
@@ -2426,7 +2697,12 @@ function respawnPlane(pl, A){ Object.assign(pl, { x: A.rx, z: A.rz0 + 40, y: 0, 
 function nearestAirport(x, z){ let best = AIRPORTS[0], bd = 1e12; for (const A of AIRPORTS){ const d = (A.rx - x) ** 2 + ((A.rz0 + A.rz1) / 2 - z) ** 2; if (d < bd){ bd = d; best = A; } } return best; }
 function syncPlane(pl){
   pl.mesh.position.set(pl.x, pl.y + 1.3, pl.z); pl.mesh.rotation.set(-pl.p, pl.h, -pl.r);
-  const ud = pl.mesh.userData; ud.gear.visible = pl.y < 25;
+  const ud = pl.mesh.userData;
+  ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, gdt * 1.5);
+  ud.gear.children.forEach(leg => { leg.rotation.x = ud.gearT * (leg.userData.side ? 1.5 : -1.6); leg.rotation.z = -leg.userData.side * ud.gearT * 0.3; });
+  ud.gear.visible = ud.gearT < 0.97;
+  const flapT = pl.y < 60 && pl.v < 70 ? -0.45 : 0; ud.flaps.forEach(f => { f.rotation.x += (flapT - f.rotation.x) * Math.min(1, gdt * 2); });
+  ud.strobe.visible = (time * 1.6 % 1) < 0.08; ud.beacon.visible = (time * 1.1 % 1) < 0.5;
   const land = onLand(pl.x, pl.z);
   pl.shadow.visible = land && pl.y < 150 && pl.mesh.visible; pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
 }
@@ -2483,7 +2759,7 @@ function updatePlane(dt){
   }
   const vy = Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, 32 - pl.v) * 0.6), cp = Math.cos(pl.p);
   pl.x += Math.sin(pl.h) * cp * pl.v * dt; pl.z += Math.cos(pl.h) * cp * pl.v * dt; pl.y += vy * dt;
-  if (Math.abs(pl.x) > 7500 || Math.abs(pl.z) > 7500){ pl.x = clamp(pl.x, -7500, 7500); pl.z = clamp(pl.z, -7500, 7500); pl.h += Math.PI * dt; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+  if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
   if (pl.y > 900){ pl.y = 900; pl.p = Math.min(pl.p, 0); }
   if (pl.y <= 0){
     if (!onLand(pl.x, pl.z)) return crashPlane(pl, 'SPLASH!');
@@ -2519,7 +2795,7 @@ function setWaypoint(A){
 }
 
 /* ================= world map overlay ================= */
-const WM = { x0: -2300, x1: 5100, z0: -2500, z1: 3700 };
+const WM = { x0: -2300, x1: 7300, z0: -4250, z1: 3790 };
 const wmC = $('wmCanvas'), wmG = wmC.getContext('2d');
 const wmX = x => (x - WM.x0) / (WM.x1 - WM.x0) * wmC.width, wmZ = z => (z - WM.z0) / (WM.z1 - WM.z0) * wmC.height;
 function drawWorldMap(){
@@ -2532,6 +2808,8 @@ function drawWorldMap(){
   g.strokeStyle = 'rgba(230,214,240,.5)'; g.lineWidth = 1; for (const c of ROADS){ g.beginPath(); g.moveTo(wmX(c), wmZ(-480)); g.lineTo(wmX(c), wmZ(480)); g.stroke(); g.beginPath(); g.moveTo(wmX(-480), wmZ(c)); g.lineTo(wmX(480), wmZ(c)); g.stroke(); }
   g.fillStyle = '#f0bfa0'; g.fillRect(wmX(500), wmZ(-500), 75 * k, 1000 * k); g.fillStyle = '#7a7080'; g.fillRect(wmX(620), wmZ(-480), 145 * k, 960 * k); g.fillRect(wmX(560), wmZ(-11), 70 * k, 22 * k);
   for (const I of ISLANDS){ g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), (I.r + 40) * k, 0, Math.PI * 2); g.fill(); g.fillStyle = I.hex; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), I.r * k, 0, Math.PI * 2); g.fill(); }
+  for (const I of ISLANDS) if (I.lagoon){ g.fillStyle = '#2fc8c0'; g.beginPath(); g.arc(wmX(I.x + I.lagoon.dx), wmZ(I.z + I.lagoon.dz), I.lagoon.r * k, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = '#d8d0e0'; g.lineCap = 'round'; g.lineWidth = Math.max(3, 18 * k); for (const B of BRIDGES){ g.beginPath(); g.moveTo(wmX(B.x0), wmZ(B.z0)); g.lineTo(wmX(B.x1), wmZ(B.z1)); g.stroke(); }
   for (const c of skyCones.slice(1)){ g.fillStyle = 'rgba(40,20,50,.45)'; g.beginPath(); g.arc(wmX(c.x), wmZ(c.z), c.R * k, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = '#2b2730'; for (const A of AIRPORTS) g.fillRect(wmX(A.rx - 20), wmZ(A.rz0), Math.max(3, 40 * k), (A.rz1 - A.rz0) * k);
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2688,7 +2966,8 @@ BLOSSOMS.push([0, 2.2, -191], [160, 2.2, 49], [-320, 2.2, -31]);
   BLOSSOMS.push([S.x + 40, 1.6, S.z + 110], [S.x + 170, 1.6, S.z + 215], [S.x - 60, 1.6, S.z - 250]);
   BLOSSOMS.push([D.x + 70, 1.6, D.z + 165], [D.x + 160, 1.6, D.z - 60], [D.x + 300, 1.6, D.z + 150]);
   BLOSSOMS.push([F.x + 110, 1.6, F.z + 140], [F.x - 20, 1.6, F.z + 85], [F.x + 300, 1.6, F.z + 200]);
-  BLOSSOMS.push([E.x - 55, 1.6, E.z - 60], [E.x + 60, 1.6, E.z + 160], [E.x, 1.6, E.z + 400]); }
+  BLOSSOMS.push([E.x - 55, 1.6, E.z - 60], [E.x + 60, 1.6, E.z + 160], [E.x, 1.6, E.z + 400]);
+  for (const I of ISLANDS) if (I.blossomSpots) BLOSSOMS.push(...I.blossomSpots); }
 if (!save.blossoms) save.blossoms = []; if (!save.traps) save.traps = {}; if (save.radio === undefined) save.radio = 1;
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x8a5a00, emissiveIntensity: 0.8, metalness: 1, roughness: 0.2, envMap });
 const petalMat = new THREE.MeshStandardMaterial({ color: 0xffb6d2, emissive: 0x5a1030, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap });
@@ -2891,6 +3170,7 @@ function frame(now){
     }
   }
   if (boomT > 0){ boomT -= dt; const t = 1 - boomT / 1.2; boom.scale.setScalar(2 + t * 22); boom.material.opacity = Math.max(0, 1 - t) * 0.9; }
+  for (const I of ISLANDS){ if (I.beam) I.beam.rotation.y = time * 0.9; if (I.fallTex) I.fallTex.offset.y = time * 1.2; }
   for (const I of ISLANDS) if (I.smoke) I.smoke.forEach((sm, k) => { const y = (sm.userData.base + time * 6) % 176; sm.position.y = 245 + y; sm.material.opacity = 0.5 * (1 - y / 176); });
   if (state === 'map') drawWorldMap();
   if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
