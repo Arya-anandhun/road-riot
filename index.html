@@ -1880,7 +1880,34 @@ function initAudio(){
 }
 // ---- engine sound: a synthesized piston engine with gears, burble, turbo whistle, exhaust pops and tyre screech ----
 // each car gets its own voice from its cylinder count (a 4-cylinder buzzes higher, a V12 sings, a V8 rumbles)
-const ENGINE_VOICE = { hatch: [4, 0], sunset: [6, 0], rally: [4, 1], tusker: [8, 0], kaze: [6, 1], hyper: [8, 1], nebula: [12, 0], blaze: [6, 1], shadow: [6, 1], sedan: [4, 0], compact: [4, 0], suv: [6, 0], coupe: [6, 0], cop: [8, 0] };
+const ENGINE_VOICE = { hatch: [4, 0, 'even'], sunset: [6, 0, 'even'], rally: [4, 1, 'boxer'], tusker: [8, 0, 'cross'], kaze: [6, 1, 'even'], hyper: [8, 1, 'cross'], nebula: [12, 0, 'even'], blaze: [6, 1, 'even'], shadow: [6, 1, 'even'], sedan: [4, 0, 'even'], compact: [4, 0, 'even'], suv: [6, 0, 'even'], coupe: [6, 0, 'even'], cop: [8, 0, 'cross'] };
+// one full engine cycle (two crank turns at 1000 rpm) built from individual cylinder firings; looping it faster raises the revs.
+// cross-plane V8s fire unevenly (that's the burble); boxers have a lopsided rumble; "on load" bangs are sharper and louder than coasting
+const cycleCache = {};
+function makeEngineCycle(cyl, style, load){
+  const key = cyl + style + load; if (cycleCache[key]) return cycleCache[key];
+  const sr = actx.sampleRate, L = Math.round(sr * 0.12), d = new Float32Array(L), spacing = L / cyl;
+  const cross = [0, 0.8, 2.2, 3, 4, 4.85, 6.15, 7], boxer = [0, 1.15, 2, 3.1];
+  const f0 = (cyl >= 12 ? 230 : cyl >= 8 ? 120 : cyl >= 6 ? 160 : 190) * (load ? 1 : 0.85), tau = sr * (load ? 0.0042 : 0.0065), grit = load ? 0.55 : 0.28;
+  let seed = cyl * 977 + (load ? 13 : 7); const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < cyl; k++){
+    const slot = style === 'cross' && cyl === 8 ? cross[k] : style === 'boxer' && cyl === 4 ? boxer[k] : k;
+    const pos = Math.round(slot * spacing), amp = (0.7 + rnd() * 0.6) * (load ? 1 : 0.5);
+    for (let i = 0; i < tau * 9; i++){
+      const t = i / sr, env = Math.exp(-i / tau) * (1 - Math.exp(-i / (sr * 0.0005)));
+      d[(pos + i) % L] += amp * env * (Math.sin(2 * Math.PI * f0 * t) * 0.8 + Math.sin(2 * Math.PI * f0 * 2.6 * t) * 0.22 + (rnd() * 2 - 1) * grit);
+    }
+  }
+  // soften the noise with a looping one-pole filter, then normalise
+  let y = 0; const a = load ? 0.4 : 0.25; for (let pass = 0; pass < 2; pass++) for (let i = 0; i < L; i++){ y += a * (d[i] - y); d[i] = y; }
+  let pk = 0; for (let i = 0; i < L; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < L; i++) d[i] = d[i] / pk * 0.9;
+  const buf = actx.createBuffer(1, L, sr); buf.copyToChannel(d, 0); return (cycleCache[key] = buf);
+}
+function setEngineVoice(id){
+  if (ES.voice === id || !ES.cyc) return; ES.voice = id;
+  const [cyl, , style] = ENGINE_VOICE[id] || [4, 0, 'even'];
+  for (const k of ['on', 'off']){ if (ES[k]) try { ES[k].stop(); } catch (e){} const src = actx.createBufferSource(); src.buffer = makeEngineCycle(cyl, style, k === 'on'); src.loop = true; src.playbackRate.value = ES.rpm / 1000; src.connect(ES[k + 'G']); src.start(); ES[k] = src; }
+}
 const ES = { rpm: 900, gear: 0, shiftT: 0, popT: 0, popAcc: 0, wasGas: false, bovT: 0 };
 let engNoise = null;
 function buildEngineSound(){
@@ -1896,11 +1923,19 @@ function buildEngineSound(){
   ES.lp = A.createBiquadFilter(); ES.lp.type = 'lowpass'; ES.lp.Q.value = 1.4; ES.lp.frequency.value = 600;
   ES.am = gain(0.75);
   mix.connect(shaper); shaper.connect(body); body.connect(ES.lp); ES.lp.connect(ES.am); ES.am.connect(engGain);
+  // piston-pulse engine: two looping cycles (on load / coasting) crossfaded, through an exhaust resonance and a tone filter
+  ES.cyc = gain(1); ES.onG = gain(0); ES.offG = gain(1); ES.onG.connect(ES.cyc); ES.offG.connect(ES.cyc);
+  const pipe1 = A.createBiquadFilter(); pipe1.type = 'peaking'; pipe1.frequency.value = 95; pipe1.Q.value = 1.1; pipe1.gain.value = 9;
+  const pipe2 = A.createBiquadFilter(); pipe2.type = 'peaking'; pipe2.frequency.value = 420; pipe2.Q.value = 1.6; pipe2.gain.value = 4;
+  ES.cycLP = A.createBiquadFilter(); ES.cycLP.type = 'lowpass'; ES.cycLP.Q.value = 0.9; ES.cycLP.frequency.value = 1400;
+  const comp = A.createDynamicsCompressor(); comp.threshold.value = -9; comp.ratio.value = 3;
+  ES.cycOut = gain(0); ES.cyc.connect(pipe1); pipe1.connect(pipe2); pipe2.connect(ES.cycLP); ES.cycLP.connect(comp); comp.connect(ES.cycOut); ES.cycOut.connect(engGain);
   // burble: a slow wobble on the volume, stronger at idle and when you lift off
   ES.lfo = osc('sine'); ES.lfoG = gain(0.2); ES.lfo.connect(ES.lfoG); ES.lfoG.connect(ES.am.gain);
   // intake / jet / rocket roar: band-passed noise
   ES.nbp = A.createBiquadFilter(); ES.nbp.type = 'bandpass'; ES.nbp.Q.value = 0.8; ES.nG = gain(0); noiseSrc().connect(ES.nbp); ES.nbp.connect(ES.nG); ES.nG.connect(engGain);
   // turbo whistle / turbine whine / electric rover motor
+  setEngineVoice('hatch');
   ES.tw = osc('sine'); ES.twG = gain(0); ES.tw.connect(ES.twG); ES.twG.connect(engGain);
   // tyre screech when drifting
   const sbp = A.createBiquadFilter(); sbp.type = 'bandpass'; sbp.frequency.value = 2300; sbp.Q.value = 7; ES.scG = gain(0); noiseSrc().connect(sbp); sbp.connect(ES.scG); ES.scG.connect(A.destination);
@@ -1914,9 +1949,10 @@ function updateEngineSound(dt, speed){
   if (!actx || !ES.o1) return;
   const t = actx.currentTime, set = (param, v, tc) => param.setTargetAtTime(v, t, tc || 0.04);
   const kind = onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car';
-  let master = 0, nG = 0, nF = 600, twG = 0, twF = 1000, scG = 0, tone = 0;
+  let master = 0, nG = 0, nF = 600, twG = 0, twF = 1000, scG = 0, tone = 0, cycVol = 0;
   if (kind === 'car' && player){
     const id = player.spec.id, [cyl, turbo] = ENGINE_VOICE[id] || [4, 0], P = statsFor(player), gas = !!(keys.gas || nosOn) && mode !== null;
+    setEngineVoice(id);
     const frac = clamp(speed / Math.max(10, P.max * 1.05), 0, 1), gears = [0, 0.14, 0.28, 0.44, 0.6, 0.78, 1.01];
     let gear = 0; while (gear < 5 && frac > gears[gear + 1]) gear++;
     if (gear > ES.gear && gas){ ES.shiftT = 0.16; if (turbo || save.up.turbo) ES.bovT = 0.01; }
@@ -1924,13 +1960,17 @@ function updateEngineSound(dt, speed){
     const inGear = (frac - gears[gear]) / (gears[gear + 1] - gears[gear]);
     let target = speed < 1 ? (gas ? 2600 : 850) : 1300 + inGear * 5600 + (gas ? 300 : 0);
     if (keys.brake && speed < 1) target = 2000;
+    if (gas && target > 7050) target = (time * 14) % 1 < 0.5 ? 7300 : 6500;   // rev limiter bounce
     ES.rpm += (target - ES.rpm) * Math.min(1, dt * (ES.shiftT > 0 ? 18 : 8));
     if (ES.shiftT > 0) ES.shiftT -= dt;
     const rpm = ES.rpm, f = rpm / 60 * cyl / 2, r = rpm / 7000;
     set(ES.o1.frequency, f); set(ES.o2.frequency, f / 2); set(ES.o3.frequency, f * 2);
     set(ES.lfo.frequency, Math.max(4, f / cyl)); set(ES.lfoG.gain, gas ? 0.08 : 0.28);
     set(ES.lp.frequency, gas ? 380 + rpm * 0.45 + (nosOn ? 900 : 0) : 260 + rpm * 0.16);
-    tone = 1; master = (0.045 + (gas ? 0.05 : 0.012) + r * 0.03) * (ES.shiftT > 0 ? 0.45 : 1);
+    tone = 0.12; master = (0.05 + (gas ? 0.05 : 0.015) + r * 0.035) * (ES.shiftT > 0 ? 0.5 : 1);
+    set(ES.on.playbackRate, rpm / 1000, 0.03); set(ES.off.playbackRate, rpm / 1000, 0.03);
+    set(ES.onG.gain, gas ? 1.7 : 0.12, 0.06); set(ES.offG.gain, gas ? 0.25 : speed < 1 ? 0.55 : 0.85, 0.06);
+    set(ES.cycLP.frequency, gas ? 900 + rpm * 0.8 + (nosOn ? 1500 : 0) : 500 + rpm * 0.35); cycVol = 1.6;
     nG = gas ? 0.012 + r * 0.035 : 0.004; nF = 500 + rpm * 0.25;
     if (turbo || save.up.turbo || nosOn){ twG = gas ? r * 0.012 + (nosOn ? 0.018 : 0) : 0; twF = 1600 + rpm * 0.6; }
     // lift off at high revs: exhaust pops and crackles, plus a turbo blow-off
@@ -1952,7 +1992,7 @@ function updateEngineSound(dt, speed){
   // in space there is no air, so there is no sound — a real fact!
   const mute = muted || state !== 'play';
   set(engGain.gain, mute ? 0 : kind === 'car' || (kind === 'rocket' && rocket.phase !== 'pad') ? master : kind === 'off' || kind === 'space' ? 0 : 0.9, 0.08);
-  set(ES.am.gain, tone ? 0.75 : 0, 0.05); set(ES.nG.gain, nG, 0.06); set(ES.nbp.frequency, nF, 0.08); set(ES.twG.gain, twG, 0.08); set(ES.tw.frequency, twF, 0.08); set(ES.scG.gain, mute ? 0 : scG, 0.05);
+  set(ES.am.gain, tone * 0.75, 0.05); if (ES.cycOut) set(ES.cycOut.gain, cycVol, 0.05); set(ES.nG.gain, nG, 0.06); set(ES.nbp.frequency, nF, 0.08); set(ES.twG.gain, twG, 0.08); set(ES.tw.frequency, twF, 0.08); set(ES.scG.gain, mute ? 0 : scG, 0.05);
 }
 function blip(freq, dur, type){
   if (!actx || muted) return;
