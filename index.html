@@ -47,6 +47,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 #evade b{font-size:12px;letter-spacing:.18em;color:var(--pink)}
 #evadeTrack{width:100%;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}
 #evadeFill{height:100%;width:0;background:var(--cyan)}
+#lock{position:fixed;width:54px;height:54px;transform:translate(-50%,-50%);pointer-events:none;z-index:5;transition:width .15s,height .15s}
+#lock::before,#lock::after{content:'';position:absolute;inset:0;border:2px solid var(--cyan);filter:drop-shadow(0 0 4px var(--cyan))}
+#lock::before{clip-path:polygon(0 0,30% 0,30% 4px,4px 4px,4px 30%,0 30%,0 0,70% 0,100% 0,100% 30%,calc(100% - 4px) 30%,calc(100% - 4px) 4px,70% 4px)}
+#lock::after{clip-path:polygon(0 100%,0 70%,4px 70%,4px calc(100% - 4px),30% calc(100% - 4px),30% 100%,70% 100%,70% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 70%,100% 70%,100% 100%)}
+#lock b{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;white-space:nowrap;font-size:11px;letter-spacing:.14em;color:var(--cyan);text-shadow:0 1px 3px #000}
+#lock.edge::before,#lock.edge::after{border-color:var(--pink)}
 #prompt{bottom:calc(120px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 16px;font-size:13px;letter-spacing:.08em;white-space:nowrap}
 #bl{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));font-size:12px;color:var(--mute);letter-spacing:.04em;line-height:1.8;max-width:min(560px,60vw)}
 kbd{font-family:var(--ui);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--ink);background:rgba(26,15,46,.5)}
@@ -185,6 +191,7 @@ body.touch #bl{display:none}
   <div class="bar"><i id="nosFill"></i></div><div id="nosLabel">NITRO</div>
 </div>
 <div class="hud" id="prompt" hidden></div>
+<div id="lock" hidden><b></b></div>
 <div class="hud" id="bl" hidden><kbd>WASD</kbd> drive · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>F</kbd> get in/out · <kbd>C</kbd> camera · <kbd>R</kbd> reset · <kbd>T</kbd> time · <kbd>Y</kbd> rain · <kbd>M</kbd> sound · <kbd>V</kbd> world map · <kbd>Q</kbd> radio · <kbd>Esc</kbd> menu · <kbd>`</kbd> admin</div>
 <div id="banner"><div id="bannerMain"></div><div id="bannerSub"></div></div>
 <div id="admin" hidden><div id="adminLog"></div><form id="adminForm"><span>›</span><input id="adminIn" autocomplete="off" spellcheck="false" placeholder="type a command, e.g. help"><button class="pill" type="button" id="adminClose">Close</button></form></div>
@@ -1852,7 +1859,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyX' && mission) endMission(false, 'Mission quit');
   if (e.code === 'KeyT'){ dayT = (dayT + 1 / 12) % 1; skyTimer = 0; }
   if (e.code === 'KeyH' && inSpace && !inSurface) hyperdrive();
-  if (e.code === 'KeyG' && inSpace && !inSurface) cycleTarget();
+  if (e.code === 'KeyG' && inSpace && !inSurface) cycleTarget(e.shiftKey);
   if (e.code === 'KeyY'){ rainTarget = rainTarget ? 0 : 1; weatherT = 120; banner(rainTarget ? 'RAIN' : 'CLEAR SKIES', rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
 });
 addEventListener('keyup', e => { raw[e.code] = false; if (K[e.code]) keys[K[e.code]] = false; });
@@ -3256,35 +3263,93 @@ function buildDeep(){
     deepBodies.push({ name: W.name, r: W.r, pos: p, land: W.land, mesh: m, fact: W.fact, target: true });
   }
 }
+// ---- target lock + hyperjump: G locks anything (planets, galaxies, nebulas, alien worlds, even ones in another part of space),
+// H fires the hyperdrive straight to the locked target; with nothing locked, H leaves the Milky Way or goes home ----
+const HOME_TARGET = { name: 'SOLAR SYSTEM', home2: true, r: 0, pos: new THREE.Vector3() };
+let jumpTo = null;
+const regionOf = B => B.home2 ? 'solar' : deepBodies.includes(B) ? 'deep' : 'solar';
 function hyperdrive(){
   if (hyperT > 0 || inSurface) return;
-  hyperT = 1.8; blip(220, 1.2, 'sawtooth'); spaceTarget = null;
-  banner('HYPERDRIVE', spaceRegion === 'solar' ? 'Leaving the Milky Way…' : 'Heading home to the Solar System…', 'var(--cyan)');
+  hyperT = 2.2; blip(220, 1.4, 'sawtooth'); jumpTo = spaceTarget;
+  if (jumpTo) banner('HYPERJUMP', `Jumping to ${jumpTo.name}…`, 'var(--cyan)');
+  else banner('HYPERDRIVE', spaceRegion === 'solar' ? 'Leaving the Milky Way…' : 'Heading home to the Solar System…', 'var(--cyan)');
+}
+function arriveAt(B){
+  const dist = B.galaxy ? B.r * 1.3 : B.nebula ? B.r * 1.9 : B.blackHole ? B.r * 7 : B.sun ? B.r * 3.2 : B.r * 3 + 300;
+  const dir = new THREE.Vector3(0.35, 0.42, 1).normalize();
+  ship.position.copy(B.pos).addScaledVector(dir, dist); ship.lookAt(B.pos); ship.rotateY(Math.PI); shipVel.set(0, 0, 0);
 }
 function finishHyperdrive(){
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 160); lastFact = '';
-  if (spaceRegion === 'solar'){
+  const T = jumpTo; jumpTo = null;
+  if (T){
+    const reg = regionOf(T);
+    if (reg === 'deep'){ if (!deepScene) buildDeep(); deepScene.add(ship); } else spaceScene.add(ship);
+    spaceRegion = reg;
+    if (T.home2){ placeShipByEarth(); banner('HOME SWEET HOME', 'Back in the Solar System, next to Earth', 'var(--cyan)'); }
+    else { arriveAt(T); lastFact = T.name; banner('ARRIVED: ' + T.name, T.fact || '', T.blackHole ? 'var(--pink)' : T.galaxy || T.nebula ? '#d8c8ff' : 'var(--gold)'); bannerT = 7; }
+    spaceTarget = null;
+  } else if (spaceRegion === 'solar'){
     if (!deepScene) buildDeep();
     spaceRegion = 'deep'; deepScene.add(ship);
     ship.position.set(30000, 70000, 190000); ship.lookAt(0, 0, 0); ship.rotateY(Math.PI); shipVel.set(0, 0, 0);
-    banner('YOU LEFT THE MILKY WAY!', 'That spiral is our home galaxy. Press G to pick a galaxy or nebula, hold W + Shift to fly', 'var(--gold)'); bannerT = 7;
+    banner('YOU LEFT THE MILKY WAY!', 'That spiral is our home galaxy. Press G to lock a galaxy or nebula, then H to hyperjump there', 'var(--gold)'); bannerT = 7;
   } else {
     spaceRegion = 'solar'; spaceScene.add(ship); placeShipByEarth();
     banner('HOME SWEET HOME', 'Back in the Solar System, next to Earth', 'var(--cyan)');
   }
   _f.set(0, 0, -1).applyQuaternion(ship.quaternion); spaceCam.position.copy(ship.position).addScaledVector(_f, -55);
 }
-function cycleTarget(){
-  const list = (spaceRegion === 'solar' ? spaceBodies : deepBodies).filter(b => spaceRegion === 'deep' ? b.target : true);
-  const i = spaceTarget ? list.indexOf(spaceTarget) : -1; spaceTarget = list[(i + 1) % list.length];
-  banner('TARGET: ' + spaceTarget.name, 'Autopilot is aiming you there · hold W to fly · Shift for warp · G for the next one', 'var(--cyan)'); blip(990, .1, 'triangle');
+function cycleTarget(back){
+  if (!deepScene) buildDeep();
+  // places in the part of space you are in come first, then the far-away ones you can only hyperjump to
+  const here = spaceRegion === 'solar' ? spaceBodies : deepBodies, there = spaceRegion === 'solar' ? deepBodies : [HOME_TARGET];
+  const list = here.concat(there);
+  const i = spaceTarget ? list.indexOf(spaceTarget) : -1; spaceTarget = list[(i + (back ? -1 : 1) + list.length) % list.length];
+  const far = regionOf(spaceTarget) !== spaceRegion;
+  banner('TARGET LOCKED: ' + spaceTarget.name, far ? 'Too far to fly · press H to hyperjump there · G next · Shift+G back' : 'Press H to hyperjump, or hold W to fly there (autopilot aims) · G next', 'var(--cyan)'); bannerT = 4;
+  blip(990, .08, 'triangle'); setTimeout(() => blip(1480, .1, 'triangle'), 80);
+}
+// lock-on brackets drawn over the target on screen (pink and pinned to the edge when it is behind you)
+const _lp = new THREE.Vector3();
+function updateLockReticle(){
+  const el = $('lock');
+  if (!spaceTarget || hyperT > 0 || inSurface || state !== 'play' || regionOf(spaceTarget) !== spaceRegion){ el.hidden = true; return; }
+  _lp.copy(spaceTarget.pos).project(spaceCam);
+  let x = _lp.x, y = _lp.y; const behind = _lp.z > 1;
+  if (behind){ x = -x; y = -y; }
+  const edge = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.88;
+  if (edge){ const k = 0.9 / Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.88, 1e-3); x *= k; y *= k; }
+  el.hidden = false; el.classList.toggle('edge', edge);
+  el.style.left = ((x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - y) / 2 * innerHeight) + 'px';
+  const d = Math.max(0, ship.position.distanceTo(spaceTarget.pos) - spaceTarget.r);
+  el.querySelector('b').textContent = `${spaceTarget.name} · ${Math.round(d).toLocaleString('en-IN')} km`;
+}
+// hyperspace tunnel: a streaking tube of light wrapped around the camera during a jump
+let tunnel = null;
+function updateTunnel(dt){
+  if (!tunnel){
+    const c = document.createElement('canvas'); c.width = 64; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 64, 512);
+    for (let k = 0; k < 140; k++){ const x = Math.random() * 64, y = Math.random() * 512, l = 20 + Math.random() * 120, gr = g.createLinearGradient(0, y, 0, y + l); const col = ['#5ef2ff', '#b89aff', '#ffffff', '#ff7ad8'][k % 4]; gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, 1 + Math.random() * 2, l); }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6, 3);
+    tunnel = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 2400, 32, 1, true), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide, fog: false }));
+    tunnel.frustumCulled = false; tunnel.userData.tex = tex;
+  }
+  const sc = spaceRegion === 'deep' ? deepScene : spaceScene;
+  if (hyperT > 0){
+    if (tunnel.parent !== sc) sc.add(tunnel);
+    const k = Math.min(1, (2.2 - hyperT) / 0.5, hyperT / 0.35);
+    tunnel.visible = true; tunnel.material.opacity = Math.max(0, k) * 0.9;
+    tunnel.position.copy(spaceCam.position); tunnel.quaternion.copy(spaceCam.quaternion); tunnel.rotateX(Math.PI / 2);
+    tunnel.userData.tex.offset.y -= dt * 3.5; tunnel.rotation.y += dt * 0.6;
+  } else if (tunnel.visible){ tunnel.visible = false; }
 }
 const _aim = new THREE.Object3D();
 function updateSpace(dt){
   const yaw = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), pitch = (raw.ArrowUp ? 1 : 0) - (raw.ArrowDown ? 1 : 0) + (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
   ship.rotateY(yaw * 1.1 * dt); ship.rotateX(pitch * 0.9 * dt);
   // autopilot: turn smoothly toward the chosen target unless you are steering yourself
-  if (spaceTarget && !yaw && !pitch){ _aim.position.copy(ship.position); _aim.lookAt(spaceTarget.pos); _aim.rotateY(Math.PI); ship.quaternion.slerp(_aim.quaternion, Math.min(1, dt * 2)); }
+  if (spaceTarget && !yaw && !pitch && hyperT <= 0 && regionOf(spaceTarget) === spaceRegion){ _aim.position.copy(ship.position); _aim.lookAt(spaceTarget.pos); _aim.rotateY(Math.PI); ship.quaternion.slerp(_aim.quaternion, Math.min(1, dt * 2)); }
   _f.set(0, 0, -1).applyQuaternion(ship.quaternion);
   const deep = spaceRegion === 'deep';
   warpOn = !!keys.nos || hyperT > 0; const thrust = raw.KeyW || (keys.gas && !raw.ArrowUp) || hyperT > 0, brake = raw.KeyS || (keys.brake && !raw.ArrowDown);
@@ -3304,7 +3369,7 @@ function updateSpace(dt){
   if (near){
     const factR = near.galaxy || near.nebula ? near.r * 0.6 : near.r * 2.5 + 800;
     if (nd < factR && lastFact !== near.name){ lastFact = near.name; banner(near.name, near.fact, near.blackHole ? 'var(--pink)' : near.galaxy || near.nebula ? '#d8c8ff' : 'var(--gold)'); bannerT = 6; }
-    if (spaceTarget === near && nd < (near.galaxy || near.nebula ? 0 : near.r * 2)){ banner('ARRIVED', near.name, 'var(--cyan)'); spaceTarget = null; }
+    if (spaceTarget === near && hyperT <= 0 && nd < (near.galaxy || near.nebula ? 0 : near.r * 2)){ banner('ARRIVED', near.name, 'var(--cyan)'); spaceTarget = null; }
     if (near.home && ship.position.distanceTo(near.pos) < near.coreR){ hyperT = 0.01; }
     if (nd < 30 && !near.galaxy && !near.nebula){
       if (near.earth){ leaveSpace(); return 0; }
@@ -3314,10 +3379,10 @@ function updateSpace(dt){
       else { _t.subVectors(ship.position, near.pos).normalize(); ship.position.copy(near.pos).addScaledVector(_t, near.r + 40); shipVel.copy(_t).multiplyScalar(120); shake = 0.6; banner('NO GROUND!', `${near.name.charAt(0) + near.name.slice(1).toLowerCase()} is a giant ball of gas. There's nowhere to land!`, 'var(--peach)'); }
     }
   }
-  const v = shipVel.length(), show = spaceTarget || near, dist = spaceTarget ? ship.position.distanceTo(spaceTarget.pos) - spaceTarget.r : nd;
+  const v = shipVel.length(), show = spaceTarget || near, farT = spaceTarget && regionOf(spaceTarget) !== spaceRegion, dist = spaceTarget && !farT ? ship.position.distanceTo(spaceTarget.pos) - spaceTarget.r : nd;
   const nice = n => n.blackHole || n.name.includes(' ') ? n.name : n.name.charAt(0) + n.name.slice(1).toLowerCase();
   $('modeLabel').textContent = (deep ? 'Deep Space · ' : 'Space · near ') + (near ? nice(near) : '');
-  setPrompt(show ? `${spaceTarget ? '🎯 ' : ''}${show.name} · ${Math.max(0, Math.round(dist)).toLocaleString('en-IN')} km · H hyperdrive · G target` : 'H hyperdrive · G target');
+  setPrompt(hyperT > 0 ? 'HYPERJUMP…' : farT ? `🎯 ${spaceTarget.name} · far away · H to hyperjump` : show ? `${spaceTarget ? '🎯 ' : ''}${show.name} · ${Math.max(0, Math.round(dist)).toLocaleString('en-IN')} km · ${spaceTarget ? 'H hyperjump' : 'G lock target · H hyperdrive'}` : 'G lock target · H hyperdrive');
   return v;
 }
 function spaceCamUpdate(dt){
@@ -3329,6 +3394,7 @@ function spaceCamUpdate(dt){
   spaceCam.up.copy(_u); spaceCam.lookAt(_t.copy(ship.position).addScaledVector(_f, 60));
   spaceCam.near = 1; spaceCam.far = spaceRegion === 'deep' ? 5e6 : 4e5;
   spaceCam.fov += ((hyperT > 0 ? 110 : warpOn ? 82 : 62) - spaceCam.fov) * Math.min(1, dt * 3); spaceCam.aspect = camera.aspect; spaceCam.updateProjectionMatrix();
+  updateLockReticle(); updateTunnel(dt);
   if (spaceRegion === 'deep'){ for (const G of GALAXIES) if (G.group) G.group.rotateY(dt * 0.01); for (const o of deepScene.children) if (o.userData.face) o.lookAt(spaceCam.position); for (const B of deepBodies) if (B.mesh) B.mesh.rotation.y += dt * 0.05; return; }
   // spin planets, swirl the black hole disk, keep the lensed halo facing you
   for (const B of SPACE_BODIES) if (B.mesh) B.mesh.rotation.y += dt * (B.sun ? 0.02 : 0.05);
@@ -3877,6 +3943,7 @@ function frame(now){
     post.render(showScene, showCam, 2.4);
   } else {
     post.u.uBloom.value = (floatRT ? 1 : 0.55) * lerp(0.6, 1.15, darkness);
+    if (!inSpace || inSurface || state !== 'play') $('lock').hidden = true;
     if (inSurface){ post.u.uLift.value.set(0.01, 0, 0.02); post.u.uBloom.value = floatRT ? 0.9 : 0.5; post.render(surf.scene, spaceCam, 1.3); }
     else if (inSpace){ post.u.uLift.value.set(0, 0, 0.01); post.u.uBloom.value = floatRT ? 1.1 : 0.6; post.render(spaceRegion === 'deep' ? deepScene : spaceScene, spaceCam, 1.0); }
     else { post.u.uLift.value.set(0.035, 0.0, 0.055); refl.update(camera, wetness); post.render(scene, camera, lerp(1.7, 1.0, darkness)); }
