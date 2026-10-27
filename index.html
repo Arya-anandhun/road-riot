@@ -1812,12 +1812,20 @@ const petals = new THREE.Points(petGeo, petMat); petals.frustumCulled = false; s
 refl.hide.push(rainLines, petals);
 const headlight = new THREE.SpotLight(0xfff0e0, 0, 95, 0.55, 0.5, 1); scene.add(headlight, headlight.target);
 const glowLight = new THREE.PointLight(0x9dff3a, 0, 7, 2); scene.add(glowLight);
+// stars that fade in as a plane climbs toward space
+const hiStars = (() => { const n = 1800, a = new Float32Array(n * 3); for (let i = 0; i < n; i++){ const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 1.2 - 0.2, Math.random() * 2 - 1).normalize().multiplyScalar(3000); a.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const P = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); P.frustumCulled = false; P.visible = false; scene.add(P); refl.hide.push(P); return P; })();
+const SPACE_TOP = new THREE.Color(0x000000), SPACE_MID = new THREE.Color(0x03051a), SPACE_BOT = new THREE.Color(0x2a58c8), SPACE_FOG = new THREE.Color(0x1a2a6a);
 function updateEnv(dt){
   dayT = (dayT + dt / 360 * (darkness > 0.5 ? 2.5 : 1)) % 1;
   weatherT -= dt; if (weatherT <= 0){ rainTarget = rainTarget ? 0 : (Math.random() < 0.45 ? 1 : 0); weatherT = 60 + Math.random() * 70; }
   rainI += clamp(rainTarget - rainI, -dt * 0.25, dt * 0.25);
   skyTimer -= dt;
   const s = sampleSky();
+  const hk = inPlane && !inPlane.crash ? clamp((inPlane.y - 250) / 600, 0, 1) : 0;
+  if (hk > 0){ env.top.lerp(SPACE_TOP, hk); env.mid.lerp(SPACE_MID, hk); env.bot.lerp(SPACE_BOT, hk * 0.7); env.fog.lerp(SPACE_FOG, hk * 0.8); if (hk > 0.02) skyTimer = Math.min(skyTimer, 0.05); }
+  hiStars.visible = hk > 0.03; hiStars.material.opacity = hk; hiStars.position.copy(camera.position);
   if (skyTimer <= 0){
     skyTimer = 0.2;
     const gr = skyG.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#' + env.top.getHexString()); gr.addColorStop(.55, '#' + env.mid.getHexString()); gr.addColorStop(1, '#' + env.bot.getHexString());
@@ -3032,7 +3040,7 @@ function syncPlane(pl){
 const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(boom);
 let boomT = 0;
 function crashPlane(pl, msg){
-  pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false;
+  pl.out = false; pl.spaceVisit = false; pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false;
   boom.position.set(pl.x, Math.max(1, pl.y + 1), pl.z); boomT = 1.2; shake = 1;
   banner(msg, 'Respawning at the nearest airport', 'var(--pink)'); blip(70, .6, 'sawtooth'); blip(110, .4, 'square');
   return 0;
@@ -3066,8 +3074,21 @@ function updatePlane(dt){
   const cap = nosCap(), boost = !!keys.nos && nos > 0;
   if (boost) nos = Math.max(0, nos - dt); else nos = Math.min(cap, nos + dt * 0.15);
   if (admin.infNitro) nos = cap; nosOn = boost;
-  const target = pl.thr * 95 * admin.speed + (boost ? 55 : 0);
-  pl.v += (target - pl.v) * (target > pl.v ? 0.4 : 0.22) * dt;
+  // the air gets thinner the higher you go; jet engines need its oxygen, so they lose power and finally cut out
+  const air = clamp(1 - (pl.y - 450) / 450, 0, 1);
+  if (!pl.out && pl.y > 860){
+    pl.out = true; pl.thr = 0; shake = 0.6; blip(90, .5, 'sawtooth'); setTimeout(() => blip(60, .5, 'sawtooth'), 180);
+    banner('NO OXYGEN!', 'Edge of space! Jet engines need air to burn fuel, so yours just stopped. Falling back to Earth', 'var(--pink)'); bannerT = 5;
+    if (!pl.spaceVisit){ pl.spaceVisit = true; addCash(5000); }
+  }
+  if (pl.out){
+    pl.thr = 0; nosOn = false;
+    if (pl.y < 380){ pl.out = false; pl.thr = 0.6; banner('ENGINE RESTARTED', 'Thick air again! Pull up!', 'var(--cyan)'); bannerT = 3; blip(440, .2, 'triangle'); }
+  }
+  const target = pl.out ? 0 : (pl.thr * 95 * admin.speed + (boost ? 55 : 0)) * (0.3 + 0.7 * air);
+  pl.v += (target - pl.v) * (target > pl.v ? 0.4 : pl.out ? 0.05 : 0.22) * dt;
+  // gravity: climbing steeply in thin air (or with no engine) bleeds speed, diving builds it
+  if (pl.y > 3 && (pl.out || air < 1)) pl.v = clamp(pl.v - Math.sin(pl.p) * (pl.out ? 26 : 14 * (1 - air)) * dt, 8, 280);
   const ground = pl.y <= 0.05, pitchIn = (climb ? 1 : 0) - (dive ? 1 : 0);
   if (ground){
     if (keys.hand || (dn && pl.thr === 0)) pl.v = Math.max(0, pl.v - 16 * dt);
@@ -3079,11 +3100,12 @@ function updatePlane(dt){
     pl.r += (steer * 0.95 - pl.r) * Math.min(1, dt * 2.5);
     pl.h += pl.r * 0.8 * dt * clamp(pl.v / 45, 0.3, 1.2);
     if (pl.v < 32) pl.p -= (32 - pl.v) * 0.03 * dt;
+    if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, dt * 0.5);   // no engine: the nose falls and you plunge
   }
   const vy = Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, 32 - pl.v) * 0.6), cp = Math.cos(pl.p);
   pl.x += Math.sin(pl.h) * cp * pl.v * dt; pl.z += Math.cos(pl.h) * cp * pl.v * dt; pl.y += vy * dt;
   if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
-  if (pl.y > 900){ pl.y = 900; pl.p = Math.min(pl.p, 0); }
+  if (pl.y > 1400){ pl.y = 1400; pl.p = Math.min(pl.p, 0); }
   if (pl.y <= 0){
     if (!onLand(pl.x, pl.z)) return crashPlane(pl, 'SPLASH!');
     if (!ground && (vy < -15 || pl.p < -0.3 || Math.abs(pl.r) > 0.65)) return crashPlane(pl, 'CRASHED');
@@ -3092,9 +3114,9 @@ function updatePlane(dt){
   } else if (pl.y > 3) pl.air += dt;
   if (planeHits(pl)) return crashPlane(pl, 'CRASHED');
   if (heat > 0 && pl.y > 40){ const rwd = 1000 * heat; setHeat(0); addCash(rwd); banner('ESCAPED BY AIR', `+${fmtR(rwd)}`, 'var(--cyan)'); }
-  const ud = pl.mesh.userData; ud.flame.visible = boost; ud.flame.scale.set(1, 0.7 + Math.random() * 0.6, 1); ud.burner.material.color.setHex(boost ? 0x8af0ff : pl.thr > 0.05 ? 0xff8a3a : 0x3a2a2a);
+  const ud = pl.mesh.userData; ud.flame.visible = boost && !pl.out; ud.flame.scale.set(1, 0.7 + Math.random() * 0.6, 1); ud.burner.material.color.setHex(pl.out ? 0x3a2a2a : boost ? 0x8af0ff : pl.thr > 0.05 ? 0xff8a3a : 0x3a2a2a);
   syncPlane(pl);
-  setPrompt(ground && pl.v < 6 ? 'F · Get out' : '');
+  setPrompt(ground && pl.v < 6 ? 'F · Get out' : pl.out ? `Engine off · no oxygen · falling (restarts below 380 m)` : pl.y > 450 ? `Thin air · oxygen ${Math.round(air * 100)}% · space at 900 m` : '');
   return pl.v;
 }
 function planeCam(dt){
