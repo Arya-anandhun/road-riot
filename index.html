@@ -140,6 +140,12 @@ body.space #tbar .ground-only{display:none}
 body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (max-width:640px),(max-height:480px){#tbar{right:calc(max(16px,env(safe-area-inset-right,0px)) + 120px)}#touch button{width:50px;height:50px}#touch .gas{width:60px;height:60px}}
 #touch [data-k=brake]{grid-column:2}#touch .gas{grid-column:3}
+#touch .zap{background:rgba(255,79,163,.32)}body.flying #touch .zap{display:none}
+#netInfo{font-size:12px;letter-spacing:.1em;color:var(--cyan);line-height:1.5;text-transform:uppercase}
+#netInfo b{color:var(--ink);font-weight:600}
+.netRow{gap:10px;align-items:center;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#nameIn{all:unset;padding:8px 12px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;letter-spacing:.05em;width:150px;text-transform:none}
+#netStatus{color:var(--cyan)}
 @media (max-height:480px){.overlay{padding-block:12px}.card{gap:10px}.title{font-size:64px}.tag,.keys,.mode p{display:none}.kicker{font-size:11px}.modes{grid-template-columns:repeat(3,1fr);gap:8px}.mode{padding:10px 12px}.mode h3{font-size:24px}.btn{padding:8px 12px;font-size:11px}}
 @media (max-width:480px){#tbar,body.space #tbar{top:calc(132px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}body.space #tbar{top:calc(12px + env(safe-area-inset-top,0px))}#tbar button{min-width:30px;padding:0 8px}.modes{grid-template-columns:repeat(2,1fr)}.mode p{display:none}.mode h3{font-size:26px}}
 @media (max-height:480px){#minimap{width:96px;height:96px}#speed{font-size:48px}#cash{font-size:28px}#stars{height:16px}#stars span{width:16px;height:16px}body.touch #br{bottom:calc(128px + env(safe-area-inset-bottom,0px))}body.touch #prompt{bottom:calc(132px + env(safe-area-inset-bottom,0px))}#bannerMain{font-size:52px}#bannerSub{font-size:12px}}
@@ -190,6 +196,7 @@ body.touch #bl{display:none}
   <div id="clock">18:00 · Clear</div>
   <div id="blossoms">✿ Blossoms 0 / 30</div>
   <button id="radio" class="radioBtn">♪ Sunset FM · Q</button>
+  <div id="netInfo" hidden></div>
 </div>
 <div class="hud" id="combo" hidden><div class="cTop"><span id="comboMult"></span><span id="comboPts"></span></div><div class="cbar"><i id="comboBar"></i></div><div id="comboFeed"></div></div>
 <div id="flash"></div><div id="vignette"></div>
@@ -206,7 +213,7 @@ body.touch #bl{display:none}
 </div>
 <div class="hud" id="prompt" hidden></div>
 <div id="lock" hidden><b></b></div>
-<div class="hud" id="bl" hidden><kbd>WASD</kbd> drive · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>F</kbd> get in/out · <kbd>C</kbd> camera · <kbd>R</kbd> reset · <kbd>T</kbd> time · <kbd>Y</kbd> rain · <kbd>M</kbd> sound · <kbd>V</kbd> world map · <kbd>Q</kbd> radio · <kbd>Esc</kbd> menu · <kbd>`</kbd> admin</div>
+<div class="hud" id="bl" hidden><kbd>WASD</kbd> drive · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>F</kbd> get in/out · <kbd>J</kbd>/click zap · <kbd>C</kbd> camera · <kbd>R</kbd> reset · <kbd>T</kbd> time · <kbd>Y</kbd> rain · <kbd>M</kbd> sound · <kbd>V</kbd> world map · <kbd>Q</kbd> radio · <kbd>Esc</kbd> menu · <kbd>`</kbd> admin</div>
 <div id="banner"><div id="bannerMain"></div><div id="bannerSub"></div></div>
 <div id="admin" hidden><div id="adminLog"></div><form id="adminForm"><span>›</span><input id="adminIn" autocomplete="off" spellcheck="false" placeholder="type a command, e.g. help"><button class="pill" type="button" id="adminClose">Close</button></form></div>
 
@@ -214,7 +221,7 @@ body.touch #bl{display:none}
   <div class="grp"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button><button data-k="down" class="plane-only" aria-label="Dive">▼</button></div>
   <div class="pad">
     <button data-a="lock" class="space-only">LOCK</button><button data-a="hyper" class="space-only nos">HYPER</button><button data-a="use" class="ground-only">F</button><button data-k="nos" class="nos">NOS</button><button data-k="up" class="plane-only" aria-label="Climb">▲</button>
-    <button data-k="hand" class="ground-only">DRIFT</button><button data-k="brake">BRAKE</button><button data-k="gas" class="gas">GAS</button>
+    <button data-k="hand" class="ground-only">DRIFT</button><button data-a="zap" class="ground-only zap">ZAP</button><button data-k="brake">BRAKE</button><button data-k="gas" class="gas">GAS</button>
   </div>
 </div>
 <div id="tbar" hidden><button data-a="menu" aria-label="Menu">☰</button><button data-a="cam">CAM</button><button data-a="map" class="ground-only">MAP</button><button data-a="reset" class="ground-only">RESET</button></div>
@@ -234,7 +241,8 @@ body.touch #bl{display:none}
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
     </div>
     <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
-    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission. Phones and tablets get on-screen buttons.</div>
+    <div class="row netRow"><label for="nameIn">Your name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
+    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
   </div>
 </div>
 
@@ -1513,6 +1521,7 @@ function updatePeds(dt){
   const f = state === 'play' && player ? focus() : null, show = !!f && !inPlane && (mode === 'free' || mode === 'race');
   for (const p of peds){
     if (!show){ p.m.visible = false; p.on = false; p.fresh = true; continue; }
+    if (p.ko > 0){ p.ko -= dt; p.m.rotation.x = -Math.PI / 2 + 0.1; p.m.position.set(p.x, 0.15, p.z); animPerson(p.m, 0, 0, false); if (p.ko <= 0){ p.m.rotation.x = 0; p.on = false; } continue; }
     if (!p.on || Math.hypot(p.x - f.x, p.z - f.z) > 175){ placePed(p, f, p.fresh); p.fresh = false; if (!p.on){ p.m.visible = false; continue; } }
     // dodge: if a fast car is heading for them, jump sideways out of its path
     const cars = onFoot ? traffic : [player];
@@ -1892,6 +1901,7 @@ document.querySelectorAll('#touch button').forEach(b => {
 // the on-screen buttons do what the keyboard keys do
 function tapAction(a){
   if (a === 'use') useAction();
+  else if (a === 'zap') fireBlaster();
   else if (a === 'lock' && inSpace && !inSurface) cycleTarget(false);
   else if (a === 'hyper' && inSpace && !inSurface) hyperdrive();
 }
@@ -2094,6 +2104,7 @@ function drawMinimap(){
     if (mission && objMarker.visible) dot(mission.target.x, mission.target.z, 10, '#ffd166');
   }
   for (const t of traffic) dot(t.x, t.z, 3.2, '#9a8ab0');
+  for (const R of netRemotes.values()) if (R.shown) dot(R.x, R.z, 7, '#5ef2ff');
   for (const p of parked) dot(p.x, p.z, 4.5, '#ffffff');
   for (const s of spikes) dot(s.x, s.z, 5, '#ff8a3a');
   for (const rb of roadblocks) dot(rb.x, rb.z, 8, '#ff2040');
@@ -2417,6 +2428,153 @@ function updatePed(dt){
   ped.mesh.position.set(ped.x, ped.y, ped.z); ped.mesh.rotation.y = ped.h; ped.mesh.userData.blob.position.y = 0.04 - ped.y;
   const near = findEnterable();
   setPrompt(near ? (near[1] === 'rocket' ? 'F · Board the rocket' : near[1] === 'plane' ? 'F · Fly this plane' : near[1] === 'parked' ? 'F · Get in' : near[1] === 'police' ? 'F · Steal police car (+2 stars)' : 'F · Steal this car') : 'Walk up to any car');
+}
+
+/* ================= neon blaster ================= */
+// a cartoon zapper: bolts knock people over (they get up dizzy somewhere else), spin cars out and rile up the police
+const bolts = [], boltGeo = new THREE.BoxGeometry(0.16, 0.16, 2.4);
+let zapCD = 0, zapStun = 0, zapHeatCD = 0;
+const BLASTER_MODES = ['free', 'park'];
+const canBlast = () => state === 'play' && player && BLASTER_MODES.includes(mode) && !inPlane && !inSpace && !inRocket && !inSurface && !loopRun && zapStun <= 0;
+function spawnBolt(o, d, col, mine){
+  let b = bolts.find(q => !q.on);
+  if (!b){ b = { m: new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), on: false }; scene.add(b.m); bolts.push(b); }
+  b.on = true; b.life = 0.7; b.mine = mine; b.p = o.clone(); b.d = d.clone().normalize();
+  b.m.material.color.set(col).multiplyScalar(HDR * 1.4); b.m.visible = true; b.m.position.copy(o); b.m.lookAt(o.clone().add(b.d));
+}
+// targets the blaster can hit: people on the pavement, traffic, police and other online players
+function blastTargets(){
+  const T = [];
+  for (const p of peds) if (p.on && p.m.visible && !(p.ko > 0)) T.push({ kind: 'ped', o: p, x: p.x, y: p.y + 1, z: p.z, r: 0.9 });
+  for (const c of traffic) if (c.mesh.visible) T.push({ kind: 'traffic', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
+  for (const c of police) T.push({ kind: 'police', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
+  for (const R of netRemotes.values()) if (R.shown) T.push({ kind: 'player', o: R, x: R.x, y: R.y + (R.foot ? 1 : 0.9), z: R.z, r: R.foot ? 1 : 2.1 });
+  return T;
+}
+function fireBlaster(){
+  if (!canBlast() || zapCD > 0) return;
+  zapCD = 0.22;
+  const f = focus(), car = !onFoot, fx = Math.sin(f.h), fz = Math.cos(f.h);
+  const o = new THREE.Vector3(f.x + fx * (car ? 2.6 : 0.7), (f.y || 0) + (car ? 1.0 : 1.3), f.z + fz * (car ? 2.6 : 0.7));
+  // gentle auto-aim toward whatever is closest to straight ahead (good for phones)
+  let d = new THREE.Vector3(fx, 0, fz), best = 0.32;
+  for (const t of blastTargets()){
+    const dx = t.x - o.x, dz = t.z - o.z, L = Math.hypot(dx, dz); if (L > 75 || L < 1) continue;
+    const ang = Math.acos(clamp((dx * fx + dz * fz) / L, -1, 1)); if (ang < best){ best = ang; d.set(dx, t.y - o.y, dz); }
+  }
+  d.normalize(); spawnBolt(o, d, 0x5ef2ff, true); blip(1500, .07, 'square'); setTimeout(() => blip(900, .06, 'square'), 30);
+  netShot = { n: (netShot ? netShot.n : 0) + 1, o: [o.x, o.y, o.z].map(v => Math.round(v * 10) / 10), d: [d.x, d.y, d.z].map(v => Math.round(v * 100) / 100) };
+  netSend(true);
+}
+function zapTarget(t){
+  const free = mode === 'free';
+  if (t.kind === 'ped'){ const p = t.o; p.ko = 2.2; p.dodge = 0; p.vy = 0; p.y = 0; blip(320, .12, 'triangle'); }
+  else if (t.kind === 'player'){ netHit(t.o); }
+  else { const c = t.o; c.vx *= 0.15; c.vz *= 0.15; c.spin = (c.spin || 0) + 4; c.hit = 0.6; blip(180, .15, 'sawtooth'); }
+  if (free && t.kind !== 'player' && zapHeatCD <= 0 && !(mission && mission.type === 'smash')){ zapHeatCD = 3; setHeat(heat + 1); if (heat === 1) banner('', 'The police saw that!', 'var(--pink)'); }
+}
+function updateBlaster(dt){
+  zapCD -= dt; zapHeatCD -= dt;
+  const T = bolts.some(b => b.on && b.mine) ? blastTargets() : null;
+  for (const b of bolts){
+    if (!b.on) continue;
+    b.life -= dt;
+    let hit = null;
+    for (let k = 0; k < 4 && !hit; k++){
+      b.p.addScaledVector(b.d, 150 * dt / 4);
+      if (b.mine) for (const t of T){ if (Math.hypot(t.x - b.p.x, t.y - b.p.y, t.z - b.p.z) < t.r){ hit = t; break; } }
+      if (b.p.y < 0) b.life = 0;
+    }
+    b.m.position.copy(b.p);
+    if (hit){ zapTarget(hit); b.life = 0; }
+    if (b.life <= 0){ b.on = false; b.m.visible = false; }
+  }
+  // getting zapped: the car spins out, or you fall over for a moment on foot
+  if (zapStun > 0){
+    zapStun -= dt;
+    if (onFoot){ ped.mesh.rotation.x = zapStun > 0 ? -1.4 : 0; ped.vx = ped.vz = 0; }
+    else if (player && !inPlane && !inSpace && !inRocket){ player.h += dt * 9 * Math.min(1, zapStun); player.vx *= Math.exp(-3 * dt); player.vz *= Math.exp(-3 * dt); }
+  }
+}
+addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat && state === 'play') fireBlaster(); });
+$('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && state === 'play') fireBlaster(); });
+
+/* ================= online play ================= */
+// on the claude.ai page, everyone who has the game open drives in the same city and sees each other live;
+// anywhere else (a saved file) the room never answers and the game just stays single-player
+let netRoom = null, netMe = '', netShot = null, netZap = null, netScore = 0, netSendT = 0, netBoardT = 0, netLastKey = '';
+const netRemotes = new Map(), netSeenZap = {}, netSeenShot = {};
+let netName = (store.get('roadRiot.name') || '').slice(0, 14) || 'Racer ' + (10 + Math.floor(Math.random() * 90));
+$('nameIn').value = netName;
+$('nameIn').addEventListener('input', () => { netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', netName); netSend(true); });
+$('nameIn').addEventListener('keydown', e => e.stopPropagation());
+function netStatus(t){ $('netStatus').textContent = t; }
+(async () => {
+  if (!window.claude || !window.claude.use){ netStatus('Offline · play together on the claude.ai page'); return; }
+  netStatus('Connecting…');
+  let room = null; try { room = await window.claude.use('room'); } catch (e){}
+  if (!room){ netStatus('Offline · sign in to claude.ai to play together'); return; }
+  netRoom = room;
+  room.onPeers(ch => {
+    const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) netMe = me.peer;
+    for (const p of ch.left) netDrop(p.peer);
+    for (const p of ch.peers) if (!(p.isMe && p.sameTab) && p.kind === 'viewer') netUpdatePeer(p);
+    const n = ch.peers.filter(p => p.kind === 'viewer' && p.presence && p.presence.v === 1).length;
+    netStatus(n > 1 ? `Online · ${n} players here` : 'Online · waiting for friends to open the game');
+  }, () => netStatus('Offline · sign in to claude.ai to play together'));
+  room.onConnection(ok => { if (!ok) netStatus('Reconnecting…'); });
+  netSend(true);
+})();
+// what everyone else sees of you
+function netSend(force){
+  if (!netRoom) return;
+  const f = player ? focus() : null, world = !player || state === 'menu' && !mode ? 'menu' : inSpace || inSurface || inRocket && rocket.y > 200 ? 'space' : 'city';
+  const P = { v: 1, name: netName, col: COLORS[save.color], score: netScore, world,
+    x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
+    foot: !!onFoot, plane: !!inPlane, car: player && player.spec ? player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap };
+  const key = JSON.stringify(P); if (!force && key === netLastKey) return; netLastKey = key;
+  netRoom.presence(P).catch(() => {});
+}
+function netUpdatePeer(p){
+  const P = p.presence; if (!P || P.v !== 1) return;
+  let R = netRemotes.get(p.peer);
+  if (!R){ R = { peer: p.peer, x: +P.x || 0, y: +P.y || 0, z: +P.z || 0, h: +P.h || 0, car: null, foot: false, mesh: null, label: null, name: '' }; netRemotes.set(p.peer, R); netSeenZap[p.peer] = P.zap ? P.zap.n : 0; netSeenShot[p.peer] = P.shot ? P.shot.n : 0; }
+  R.tx = +P.x || 0; R.ty = +P.y || 0; R.tz = +P.z || 0; R.th = +P.h || 0; R.world = P.world; R.score = +P.score || 0; R.stun = !!P.stun; R.plane = !!P.plane;
+  const name = String(P.name || 'Racer').slice(0, 14), col = Number(P.col) || 0xffffff, carId = String(P.car || 'sedan'), foot = !!P.foot;
+  if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col){ netBuild(R, foot, carId, col); }
+  if (R.name !== name){ R.name = name; if (R.label){ scene.remove(R.label); } R.label = makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
+  // their bolts: draw them (only the shooter decides what got hit)
+  if (P.shot && P.shot.n !== netSeenShot[p.peer] && R.world === 'city'){ netSeenShot[p.peer] = P.shot.n; const o = P.shot.o, d = P.shot.d; if (Array.isArray(o) && Array.isArray(d)) spawnBolt(new THREE.Vector3(+o[0], +o[1], +o[2]), new THREE.Vector3(+d[0], +d[1], +d[2]), 0xff4fa3, false); }
+  // did they zap ME?
+  if (P.zap && P.zap.n !== netSeenZap[p.peer]){ netSeenZap[p.peer] = P.zap.n; if (P.zap.to === netMe && state === 'play' && !inSpace && !inSurface){ zapStun = 1.4; shake = 1; banner('ZAPPED!', `${name} got you!`, 'var(--pink)'); blip(140, .4, 'sawtooth'); } }
+}
+function netBuild(R, foot, carId, col){
+  if (R.mesh){ scene.remove(R.mesh); }
+  R.foot = foot; R.carId = carId; R.col = col;
+  if (foot){ R.mesh = makePerson(col); R.car = null; }
+  else { const spec = CARS.find(c => c.id === carId) || TRAFFIC_SPECS.find(c => c.id === carId) || SEDAN; R.car = newCar(makeCar(spec, col, 'traffic'), spec); R.mesh = R.car.mesh; }
+  scene.add(R.mesh);
+}
+function netDrop(peer){ const R = netRemotes.get(peer); if (!R) return; if (R.mesh) scene.remove(R.mesh); if (R.label) scene.remove(R.label); netRemotes.delete(peer); }
+function netHit(R){ netZap = { to: R.peer, n: (netZap ? netZap.n : 0) + 1 }; netScore++; netSend(true); banner('ZAP!', `You got ${R.name} · ${netScore} zap${netScore === 1 ? '' : 's'}`, 'var(--cyan)'); blip(1200, .15, 'triangle'); }
+function updateNet(dt){
+  if (!netRoom) return;
+  netSendT -= dt; if (netSendT <= 0){ netSendT = 1 / 15; netSend(false); }
+  const myWorld = inSpace || inSurface || inRocket && rocket.y > 200 ? 'space' : 'city', list = [];
+  for (const R of netRemotes.values()){
+    R.shown = state !== 'menu' && myWorld === 'city' && R.world === 'city' && !R.plane;
+    // glide smoothly toward their latest position
+    const k = 1 - Math.exp(-10 * dt); R.x += (R.tx - R.x) * k; R.y += (R.ty - R.y) * k; R.z += (R.tz - R.z) * k; R.h += wrapA(R.th - R.h) * k;
+    if (Math.hypot(R.tx - R.x, R.tz - R.z) > 60){ R.x = R.tx; R.z = R.tz; }
+    if (R.mesh){ R.mesh.visible = R.shown; if (R.car){ Object.assign(R.car, { x: R.x, y: R.y, z: R.z, h: R.h }); syncMesh(R.car, 0); R.mesh.rotation.z = R.stun ? Math.sin(time * 30) * 0.15 : 0; } else { R.mesh.position.set(R.x, R.y, R.z); R.mesh.rotation.y = R.h; R.mesh.rotation.x = R.stun ? -1.4 : 0; animPerson(R.mesh, time * 6, 0.6, false); } }
+    if (R.label){ R.label.visible = R.shown; R.label.position.set(R.x, R.y + (R.foot ? 2.6 : 3.2), R.z); }
+    if (R.world) list.push(R);
+  }
+  // scoreboard, refreshed a few times a second
+  if ((netBoardT -= dt) > 0) return; netBoardT = 0.4;
+  const el = $('netInfo'); el.hidden = !list.length; if (!list.length) return;
+  const rows = [{ name: netName + ' (you)', score: netScore }].concat(list).sort((a, b) => b.score - a.score).slice(0, 6);
+  el.replaceChildren(document.createTextNode('Online · zaps'), ...rows.flatMap(r => [document.createElement('br'), Object.assign(document.createElement('b'), { textContent: r.name }), document.createTextNode(' ' + r.score)]));
 }
 
 /* ================= per-frame: police & heat ================= */
@@ -4042,6 +4200,7 @@ function frame(now){
   for (const p of parked){ p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; if (p.y > 0 || p.vy > 0){ p.vy -= 26 * dt; p.y = Math.max(0, p.y + p.vy * dt); } collideWorld(p); syncMesh(p); }
   garageSpot.beacon.userData.ring.rotation.z += dt;
   updateRocketSmoke(dt);
+  updateBlaster(dt); updateNet(dt);
 
   if (playing && player){
     let speed = 0;
