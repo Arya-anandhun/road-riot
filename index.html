@@ -240,7 +240,7 @@ body.touch #bl{display:none}
       <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies.</p><span class="go">Launch →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div class="row netRow"><label for="nameIn">Your name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
   </div>
@@ -1424,6 +1424,7 @@ const COLORS = [0xff4fa3, 0xff7a1a, 0xffb08a, 0x9dff3a, 0x5ef2ff, 0x8a6cff, 0xff
 let save = null;
 try { save = JSON.parse(store.get('marinaHeat.save2') || 'null'); } catch(e){ save = null; }
 let cash = +(store.get('marinaHeat.cash') || 0);
+let infMoney = store.get('roadRiot.infMoney') === '1';
 if (!save){ save = { owned: ['hatch'], current: 'hatch', color: 1, up: { engine: 0, turbo: 0, tyres: 0, nitro: 0 } }; cash = Math.max(cash, 5000); }
 if (!save.rim) save.rim = 'gold'; if (!save.glow) save.glow = 'lime'; if (save.color >= COLORS.length) save.color = 1;
 const persist = () => { store.set('marinaHeat.save2', JSON.stringify(save)); store.set('marinaHeat.cash', cash); };
@@ -2061,7 +2062,8 @@ let bannerT = 0;
 const TOUCH_WORDS = [[/\bpress H to hyperjump\b/gi, 'tap HYPER to jump'], [/\bH to hyperjump\b/g, 'HYPER to jump'], [/\bH hyperjump\b/g, 'HYPER to jump'], [/\bH hyperdrive\b/g, 'HYPER'], [/\bG lock target\b/g, 'LOCK a target'], [/\bG to lock\b/g, 'LOCK'], [/\bPress G\b/g, 'Tap LOCK'], [/\bG next\b/g, 'LOCK for next'], [/ · Shift\+G back/g, ''], [/\bthen H\b/g, 'then HYPER'], [/\bhold W\b/g, 'hold GAS'], [/\bPress F\b/g, 'Tap F'], [/\bpress F\b/g, 'tap F'], [/\bPress Space\b/g, 'Tap DRIFT']];
 const touchText = t => !t || !document.body.classList.contains('touch') ? t : TOUCH_WORDS.reduce((x, [re, w]) => x.replace(re, w), t);
 function banner(main, sub, color){ $('bannerMain').textContent = main; sub = touchText(sub); $('bannerMain').style.color = color || 'var(--ink)'; $('bannerSub').textContent = sub || ''; $('banner').classList.add('show'); bannerT = 2.4; }
-function addCash(n){ cash = Math.max(0, cash + n); persist(); $('cash').textContent = fmtR(cash); $('menuCash').textContent = fmtR(cash); }
+function addCash(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); $('cash').textContent = fmtCash(); $('menuCash').textContent = fmtCash(); }
+const fmtCash = () => infMoney ? '₹∞' : fmtR(cash);
 addCash(0);
 let heat = 0, heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
 function setHeat(h){
@@ -2241,7 +2243,7 @@ function rebuildShowCar(){
 }
 function renderGarage(){
   document.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.rim ? b.dataset.rim === save.rim : b.dataset.glow === save.glow));
-  $('gCash').textContent = fmtR(cash);
+  $('gCash').textContent = fmtCash();
   document.querySelectorAll('.sw').forEach((b, k) => b.setAttribute('aria-pressed', k === save.color));
   const html = CARS.map(c => {
     const owned = save.owned.includes(c.id), cur = save.current === c.id, hand = (c.grip / 11 + c.turn / 2.7) / 2;
@@ -2269,6 +2271,7 @@ $('garage').addEventListener('click', e => {
 
 /* ================= admin console ================= */
 const admin = { god: false, infNitro: false, speed: 1 };
+function setInfMoney(on){ infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (state === 'garage') renderGarage(); }
 function adminLog(msg, cls){ const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls; const L = $('adminLog'); L.appendChild(d); while (L.children.length > 30) L.firstChild.remove(); L.scrollTop = L.scrollHeight; }
 function toggleAdmin(force){
   const el = $('admin'), open = force !== undefined ? force : el.hidden; el.hidden = !open;
@@ -2278,7 +2281,7 @@ function toggleAdmin(force){
 const MULT = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 function parseAmount(s){ const m = s.replace(/[,₹$\s]/g, '').toLowerCase().match(/^(\d*\.?\d+)([a-z]*)$/); if (!m) return NaN; const mul = m[2] ? MULT[m[2]] : 1; return mul ? parseFloat(m[1]) * mul : NaN; }
 const TP = { airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], bridge: [600, -515, 2.16], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] };
-const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | bridge | rocket | sakura | downtown | airport | sakuraisle | dune | frost | ember | docks | jungle | canyon | atoll', 'heal  · fix tyres and reset a stuck jump', 'clear  · clear this log'];
+const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'infinite  · infinite money on/off', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | bridge | rocket | sakura | downtown | airport | sakuraisle | dune | frost | ember | docks | jungle | canyon | atoll', 'heal  · fix tyres and reset a stuck jump', 'clear  · clear this log'];
 function runAdmin(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   adminLog('› ' + line, 'dim');
@@ -2286,6 +2289,7 @@ function runAdmin(line){
   switch (cmd.toLowerCase()){
     case 'help': HELP.forEach(h => adminLog(h)); break;
     case 'money': case 'cash': { const n = parseAmount(arg); if (!isFinite(n) || n < 0) return bad('Try: money 20000 trillion'); cash = n; addCash(0); ok(`Cash set to ${fmtR(cash)}`); break; }
+    case 'infinite': case 'inf': setInfMoney(!infMoney); ok('Infinite money ' + (infMoney ? 'ON' : 'OFF')); break;
     case 'unlock': save.owned = CARS.map(c => c.id); persist(); ok('Every car unlocked. Pick one in the garage.'); break;
     case 'maxup': for (const u of UPGRADES) save.up[u.key] = 3; persist(); nos = nosCap(); ok('Every upgrade maxed.'); break;
     case 'god': admin.god = !admin.god; ok('God mode ' + (admin.god ? 'ON' : 'OFF')); break;
@@ -2303,6 +2307,8 @@ function runAdmin(line){
 $('adminForm').addEventListener('submit', e => { e.preventDefault(); const v = $('adminIn').value; $('adminIn').value = ''; runAdmin(v); });
 $('adminIn').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === '`'){ e.preventDefault(); toggleAdmin(false); } });
 $('adminBtn').onclick = () => toggleAdmin(true);
+$('moneyBtn').onclick = () => setInfMoney(!infMoney);
+setInfMoney(infMoney);
 $('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
 setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
