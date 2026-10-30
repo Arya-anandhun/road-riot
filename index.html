@@ -1416,6 +1416,13 @@ function syncMesh(c, pitch){
     if (ud.tail && ud.tail !== tailMat) ud.tail.emissiveIntensity = (c === player ? keys.brake && !onFoot && !inPlane : c.braking) ? HDR * 1.9 : tailMat.emissiveIntensity * 1.1;
   }
   S.pvF = vF; S.ph = c.h;
+  // hard braking heats the tyres until they glow orange, then they cool down
+  if (ws && dt > 0){
+    const hard = c === player && keys.brake && !onFoot && !inPlane && vF > 10 && c.y < 0.3;
+    ud.tyreHeat = clamp((ud.tyreHeat || 0) + (hard ? 1.6 : -0.7) * dt, 0, 1);
+    if (ud.tyreHeat > 0 && !ud.hotTire){ ud.hotTire = tireMat.clone(); ud.hotTire.emissive.setHex(0xff5a00); for (const wh of ws) wh.spin.children[0].material = ud.hotTire; }
+    if (ud.hotTire){ ud.hotTire.emissiveIntensity = ud.tyreHeat * ud.tyreHeat * HDR * 1.4; ud.hotTire.color.setRGB(1, 1 - ud.tyreHeat * 0.35, 1 - ud.tyreHeat * 0.75); }
+  }
   if (ws){ ud.spinA += vF * dt / WR; for (const wh of ws){ wh.spin.rotation.x = ud.spinA; wh.pivot.position.y = WR + S.droop; if (wh.front) wh.pivot.rotation.y = (c.steerVis || 0) * 0.45; } }
 }
 
