@@ -444,7 +444,7 @@ for (let i = 0; i < 12; i++){ grid.push([]); for (let j = 0; j < 12; j++){
   const down = sak ? 0 : Math.max(0, 1 - Math.hypot(cx - 140, cz) / 320);
   if (rand() < (sak ? 0.22 : 0.09) && down < 0.6){ parks.push({ x0, z0, S, sak, i, j }); continue; }
   const add = (bx, bz, w, d) => {
-    const h = sak ? 8 + rand() * 16 : 12 + rand() * 26 + down * down * (40 + rand() * 100);
+    const h = sak ? 6 + rand() * 9 : 9 + rand() * 16 + down * down * (30 + rand() * 70);
     const b = { x0: bx, x1: bx + w, z0: bz, z1: bz + d, h, sak }; buildings.push(b); grid[i][j].push(b);
   };
   const r = rand();
@@ -657,6 +657,38 @@ const beachDistrict = x => x > 330;
 const neonFacades = [facade('#4a2a5e', ['#ff9ad0', '#ffd7a8'], .45), facade('#5e3060', ['#ffd7a8', '#ff7fc0'], .4), facade('#33285a', ['#7ff0ff', '#c8a8ff'], .45), facade('#6a3a5a', ['#ffb3e6', '#ffe0b0'], .4), facade('#2a2050', ['#ff6fb5', '#7ff0ff'], .5)];
 const sakFacades = [facade('#6e5058', ['#ffd59a'], .35), facade('#5a4652', ['#ffe2b0', '#ffb08a'], .35), facade('#7a5a5a', ['#ffd59a'], .3)];
 const allFacades = neonFacades.concat(sakFacades);
+// Chennai walls: bright painted plaster with monsoon stains, small barred windows under concrete sunshades,
+// wooden shutters and the odd balcony; windows glow warm or tube-light white at night
+function chennaiFacade(wall, shutter, litP){
+  const a = document.createElement('canvas'), e = document.createElement('canvas'); a.width = a.height = e.width = e.height = 256;
+  const g = a.getContext('2d'), h = e.getContext('2d');
+  g.fillStyle = wall; g.fillRect(0, 0, 256, 256); h.fillStyle = '#000'; h.fillRect(0, 0, 256, 256);
+  for (let n = 0; n < 70; n++){ g.fillStyle = `rgba(30,20,10,${0.03 + Math.random() * 0.06})`; g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 6, 20 + Math.random() * 110); }
+  for (let n = 0; n < 200; n++){ g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; g.fillRect(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 20, 3 + Math.random() * 10); }
+  for (let y = 0; y < 8; y++){
+    const fy = y * 32; g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, fy + 30, 256, 2);
+    for (let x = 0; x < 4; x++){
+      const px = x * 64 + 19, py = fy + 10, lit = Math.random() < litP, col = Math.random() < 0.6 ? '#ffe2a8' : '#eaf6ff';
+      g.fillStyle = '#8a8278'; g.fillRect(px - 5, py - 5, 36, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(px - 5, py - 1, 36, 3);
+      if (lit){ const gr = g.createLinearGradient(0, py, 0, py + 16); gr.addColorStop(0, col); gr.addColorStop(1, '#6a5040'); g.fillStyle = gr; g.fillRect(px, py + 1, 26, 16); h.fillStyle = col; h.fillRect(px, py + 1, 26, 16); }
+      else { g.fillStyle = '#2a2228'; g.fillRect(px, py + 1, 26, 16); g.fillStyle = shutter; g.fillRect(px - 4, py + 1, 5, 16); g.fillRect(px + 25, py + 1, 5, 16); }
+      g.fillStyle = 'rgba(25,20,20,.7)'; for (let k = 4; k < 26; k += 5) g.fillRect(px + k, py + 1, 1, 16); g.fillRect(px, py + 9, 26, 1);
+      if ((x + y) % 3 === 0){ g.fillStyle = 'rgba(40,36,40,.85)'; g.fillRect(px - 7, py + 18, 40, 2); for (let k = 0; k <= 40; k += 4) g.fillRect(px - 7 + k, py + 18, 1, 7); g.fillRect(px - 7, py + 24, 40, 1.5); }
+    }
+  }
+  const ta = new THREE.CanvasTexture(a), te = new THREE.CanvasTexture(e);
+  for (const t of [ta, te]){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  return new THREE.MeshLambertMaterial({ map: ta, emissive: 0xffffff, emissiveMap: te, emissiveIntensity: 0.75 });
+}
+const CH_WALLS = [['#f2d16b', '#2f6a8a'], ['#9ad6b8', '#8a4a2a'], ['#f4a6a0', '#2a6a4a'], ['#8fc4e8', '#7a3a2a'], ['#f3ead8', '#3a6a8a'], ['#e08a5a', '#2a4a6a'], ['#c8a6e0', '#5a3a2a'], ['#f6c08a', '#2a5a6a']];
+const chFacades = CH_WALLS.map(([w, sh]) => chennaiFacade(w, sh, 0.42));
+const chHouseFacades = [['#b8d86a', '#7a3a2a'], ['#ff9ec0', '#2a5a6a'], ['#ffd84a', '#3a6a8a'], ['#7ac8f0', '#8a4a2a']].map(([w, sh]) => chennaiFacade(w, sh, 0.35));
+const glassFacades = [facade('#2a4a6a', ['#eaf6ff', '#ffe8c0'], .5), facade('#34566e', ['#eaf6ff'], .45), facade('#3a4a5a', ['#ffe8c0', '#eaf6ff'], .5), facade('#2a5a6a', ['#eaf6ff'], .45), facade('#4a5a6e', ['#ffe8c0'], .4)];
+const chIdx = (x, z, n) => ((Math.floor(x * 0.37 + z * 0.61) % n) + n) % n;
+// shop signboards along the street, in Tamil and English
+const SHOPS = [['SRI GANESH STORES', 'ஸ்டோர்ஸ்', '#d8282a'], ['ANNAI TIFFIN CENTRE', 'உணவகம்', '#1f6fd0'], ['VEL MEDICALS', 'மருந்தகம்', '#1f8a3c'], ['THENDRAL BAKERY', 'பேக்கரி', '#f0a020'],
+  ['RAJA TEA STALL', 'டீ கடை', '#7a2ab0'], ['MEENA TEXTILES', 'ஜவுளி', '#d02a7a'], ['SELVI MOBILES', 'மொபைல்ஸ்', '#0a8a8a'], ['KAVERI SWEETS', 'இனிப்பகம்', '#e05a10']];
+const shopSigns = SHOPS.map(() => []);
 function boxUV(geo, w, h, d){
   const uv = geo.attributes.uv;
   for (let f = 0; f < 6; f++){
@@ -666,7 +698,7 @@ function boxUV(geo, w, h, d){
   uv.needsUpdate = true;
 }
 const roofMat = new THREE.MeshLambertMaterial({ color: 0x3a2847 });
-const tileRoofMat = new THREE.MeshLambertMaterial({ color: 0x5a2036 });
+const tileRoofMat = new THREE.MeshLambertMaterial({ color: 0xb5532e });
 const neonEdge = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4fa3).multiplyScalar(HDR * 0.8) });
 const neonEdge2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ef2ff).multiplyScalar(HDR * 0.8) });
 // instanced extras: art-deco towers, ledges and neon outlines; rooftop AC units and water tanks
@@ -677,8 +709,8 @@ for (const b of buildings){
   const deco = !b.sak && beachDistrict(cx);
   if (deco) b.h = 10 + (b.h * 7.31 % 1) * 16;
   const geo = new THREE.BoxGeometry(w, b.h, d); boxUV(geo, w, b.h, d);
-  const pick = Math.floor(rand() * (b.sak ? 3 : 5));
-  const m = new THREE.Mesh(geo, deco ? decoFacades[pick] : (b.sak ? sakFacades : neonFacades)[pick]);
+  const pick = Math.floor(rand() * (b.sak ? 3 : 5)), tall = !b.sak && b.h > 60;
+  const m = new THREE.Mesh(geo, deco ? decoFacades[pick] : tall ? glassFacades[pick] : b.sak ? chHouseFacades[chIdx(cx, cz, chHouseFacades.length)] : chFacades[chIdx(cx, cz, chFacades.length)]);
   m.position.set(cx, b.h / 2, cz); m.castShadow = m.receiveShadow = GFX_HIGH; scene.add(m);
   if (deco){
     const bi = Math.floor((b.x0 + 480) / 80), bj = Math.floor((b.z0 + 480) / 80), bx0 = -480 + 80 * bi + 12, bz0 = -480 + 80 * bj + 12;
@@ -701,13 +733,24 @@ for (const b of buildings){
   if (!b.sak){
     const n = 1 + Math.floor(Math.random() * 3);
     for (let k = 0; k < n; k++) decoParts.ac.push([b.x0 + 3 + Math.random() * (w - 6), b.h + 0.6, b.z0 + 3 + Math.random() * (d - 6), 2 + Math.random() * 2, 1.2, 2 + Math.random(), 0x8a8494]);
-    if (Math.random() < 0.35) decoParts.tank.push([b.x0 + 4 + Math.random() * (w - 8), b.h + 2.5, b.z0 + 4 + Math.random() * (d - 8), 1.6, 3, 1.6, 0x6a5a5a]);
+    const nt = tall ? (Math.random() < 0.35 ? 1 : 0) : 1 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < nt; k++) decoParts.tank.push([b.x0 + 4 + Math.random() * (w - 8), b.h, b.z0 + 4 + Math.random() * (d - 8), 1.3, 2.2, 1.3, 0x18181c]);
+    // parapet wall around the flat roof
+    if (!tall) decoParts.ledge.push([cx, b.h, cz, w + 0.3, 1.0, d + 0.3, 0xf3ead8]);
+  }
+  if (!tall){
+    // shop boards on the sides that face a road
+    const bi = Math.floor((b.x0 + 480) / 80), bj = Math.floor((b.z0 + 480) / 80), bx0 = -480 + 80 * bi + 12, bz0 = -480 + 80 * bj + 12;
+    const faces = [];
+    if (b.x0 - bx0 < 3) faces.push([b.x0 - 0.12, cz, -Math.PI / 2, d]); if (bx0 + 56 - b.x1 < 3) faces.push([b.x1 + 0.12, cz, Math.PI / 2, d]);
+    if (b.z0 - bz0 < 3) faces.push([cx, b.z0 - 0.12, Math.PI, w]); if (bz0 + 56 - b.z1 < 3) faces.push([cx, b.z1 + 0.12, 0, w]);
+    faces.forEach(([x, z, ry, len], k) => { shopSigns[chIdx(x + k * 7, z, SHOPS.length)].push([x, z, ry, Math.min(len * 0.7, 13)]); });
   }
   if (b.sak){
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 5, 4), tileRoofMat); roof.rotation.y = Math.PI / 4; roof.position.set(cx, b.h + 2.5, cz); scene.add(roof);
   } else {
     if (rand() < 0.45){ const r = new THREE.Mesh(new THREE.BoxGeometry(w * .35, 2.5, d * .35), roofMat); r.position.set(cx, b.h + 1.25, cz); scene.add(r); }
-    if (b.h > 45){ const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), rand() < .5 ? neonEdge : neonEdge2); t.position.set(cx, b.h - 0.3, cz); scene.add(t); }
+    if (tall){ const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), rand() < .5 ? neonEdge : neonEdge2); t.position.set(cx, b.h - 0.3, cz); scene.add(t); }
   }
 }
 const neonMats = [];   // glowing signs: brighter at night
@@ -730,6 +773,21 @@ const neonMats = [];   // glowing signs: brighter at night
   const neonMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   inst(decoParts.neon.filter(p => !p[7]), box, neonMat, false, HDR * 0.85);
   inst(decoParts.neon.filter(p => p[7]), ring, neonMat, false, HDR * 0.85);
+  {
+    const pl = new THREE.PlaneGeometry(1, 1);
+    SHOPS.forEach(([en, ta, bg], si) => {
+      const list = shopSigns[si]; if (!list.length) return;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+      g.fillStyle = bg; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#fff6e0'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 116);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      g.font = '600 34px "Tamil Sangam MN", "Noto Sans Tamil", "Latha", sans-serif'; g.fillText(ta, 256, 38);
+      g.font = '700 46px Teko, "Arial Narrow", sans-serif'; g.fillText(en, 256, 90, 480);
+      const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0xe8e8e8 });
+      const im = new THREE.InstancedMesh(pl, mat, list.length), M4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+      list.forEach(([x, z, ry, len], i) => { qq.setFromAxisAngle(up, ry); M4.compose(v3.set(x, 3.4, z), qq, s3.set(len, len / 4.6, 1)); im.setMatrixAt(i, M4); });
+      scene.add(im);
+    });
+  }
   // vertical blade signs with invented hotel names
   const NAMES = ['SEA BREEZE', 'BAY VIEW', 'MARINA', 'COROMANDEL', 'SURYA', 'MALLI', 'KADAL', 'NILA'];
   const signGeo = new THREE.PlaneGeometry(2.4, 9);
