@@ -212,7 +212,7 @@ body.touch #bl{display:none}
   <div id="cash">₹0</div>
   <div id="stars"><span></span><span></span><span></span><span></span><span></span></div>
   <div id="clock">18:00 · Clear</div>
-  <div id="blossoms">✿ Blossoms 0 / 30</div>
+  <div id="blossoms">✿ Jasmine 0 / 30</div>
   <button id="radio" class="radioBtn">♪ Sunset FM · Q</button>
   <div id="netInfo" hidden></div>
 </div>
@@ -249,14 +249,14 @@ body.touch #bl{display:none}
 
 <div class="overlay" id="menu">
   <div class="card">
-    <div class="kicker">夕焼け · Sunset Coast</div>
+    <div class="kicker">சென்னை · Chennai</div>
     <h1 class="title">Road Riot</h1>
-    <p class="tag">Drive a city where cherry blossoms meet the neon beach. Do missions, steal cars, race rivals, fly through the stunt park and outrun the police. Earn cash and spend it in the garage.</p>
+    <p class="tag">Drive through Chennai, from temple towers to Marina Beach. Do missions, steal cars, race rivals, fly through the stunt park and outrun the police. Earn cash and spend it in the garage.</p>
     <div class="modes">
       <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases, and a story at the purple marker. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
       <button class="mode" id="mRace"><h3>Street Race</h3><p>Race 5 rivals through 12 checkpoints. Top 3 win cash.</p><span class="go">Race →</span></button>
       <button class="mode" id="mPark"><h3>Stunt Park</h3><p>Start at the park: a loop, a mega ramp, kickers and air rings.</p><span class="go">Jump →</span></button>
-      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Marina Intl and fly to eight islands. Press V for the world map.</p><span class="go">Take off →</span></button>
+      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Chennai Intl and fly to eight islands. Press V for the world map.</p><span class="go">Take off →</span></button>
       <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies.</p><span class="go">Launch →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
@@ -461,7 +461,7 @@ const gc = document.createElement('canvas'); gc.width = gc.height = GT;
 {
   const g = gc.getContext('2d'); const P = v => (v + 500) * GS;
   g.fillStyle = '#4c3a5c'; g.fillRect(0, 0, GT, GT);
-  for (const p of parks){ g.fillStyle = p.sak ? '#4f6a4a' : '#3d6a52'; g.fillRect(P(p.x0), P(p.z0), p.S * GS, p.S * GS); if (p.sak){ g.fillStyle = 'rgba(255,170,205,.35)'; for (let n = 0; n < 60; n++) g.fillRect(P(p.x0 + rand() * p.S), P(p.z0 + rand() * p.S), 3, 3); } }
+  for (const p of parks){ g.fillStyle = p.sak ? '#4f6a4a' : '#3d6a52'; g.fillRect(P(p.x0), P(p.z0), p.S * GS, p.S * GS); if (p.sak){ g.fillStyle = 'rgba(255,120,50,.35)'; for (let n = 0; n < 60; n++) g.fillRect(P(p.x0 + rand() * p.S), P(p.z0 + rand() * p.S), 3, 3); } }
   // sidewalks with paving joints and a bright kerb line
   g.fillStyle = '#6e6274';
   for (const c of ROADS){ g.fillRect(P(c - 12.5), 0, 25 * GS, GT); g.fillRect(0, P(c - 12.5), GT, 25 * GS); }
@@ -585,7 +585,7 @@ const mountainMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false
 {
   const geo = new THREE.ConeGeometry(520, 380, 64, 10, true).toNonIndexed();
   const pos = geo.attributes.position, cols = [];
-  const snow = new THREE.Color('#fff2f6'), rock = new THREE.Color('#6a4a8a'), low = new THREE.Color('#3a2a5e'), c = new THREE.Color();
+  const snow = new THREE.Color('#5a4078'), rock = new THREE.Color('#6a4a8a'), low = new THREE.Color('#3a2a5e'), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++){
     const y = pos.getY(i), t = (y + 190) / 380;
     const n = Math.sin(pos.getX(i) * 0.03) * Math.cos(pos.getZ(i) * 0.025) * 18;
@@ -595,7 +595,7 @@ const mountainMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false
     cols.push(c.r, c.g, c.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const m = new THREE.Mesh(geo, mountainMat); m.position.set(-1900, 160, -260); scene.add(m);
+  const m = new THREE.Mesh(geo, mountainMat); m.scale.y = 0.45; m.position.set(-1900, 70, -260); scene.add(m);
   const hillMat = new THREE.MeshBasicMaterial({ color: 0x2c1d48, fog: false });
   for (let k = 0; k < 9; k++){ const r = 180 + rand() * 220, h = 70 + rand() * 120; const hm = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), hillMat); hm.position.set(-1500 - rand() * 300, h / 2 - 10, -1100 + k * 260 + rand() * 80); scene.add(hm); }
 }
@@ -731,7 +731,7 @@ const neonMats = [];   // glowing signs: brighter at night
   inst(decoParts.neon.filter(p => !p[7]), box, neonMat, false, HDR * 0.85);
   inst(decoParts.neon.filter(p => p[7]), ring, neonMat, false, HDR * 0.85);
   // vertical blade signs with invented hotel names
-  const NAMES = ['FLAMINGO', 'CORAL', 'SUNRAY', 'PALMS', 'STARLITE', 'OCEANA', 'MARLIN', 'PARADISO'];
+  const NAMES = ['SEA BREEZE', 'BAY VIEW', 'MARINA', 'COROMANDEL', 'SURYA', 'MALLI', 'KADAL', 'NILA'];
   const signGeo = new THREE.PlaneGeometry(2.4, 9);
   signSpots.forEach((sp, i) => {
     const name = NAMES[i % NAMES.length], c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d');
@@ -746,19 +746,60 @@ const neonMats = [];   // glowing signs: brighter at night
   });
 }
 
-/* ================= pagodas ================= */
-const pagodaWall = new THREE.MeshLambertMaterial({ color: 0xc03a44 }), pagodaRoof = new THREE.MeshLambertMaterial({ color: 0x2b1d33 }), gold = new THREE.MeshLambertMaterial({ color: 0xffc860, emissive: 0x553300 });
+/* ================= Chennai landmarks: temple gopurams, the Central station clock tower ================= */
+// gopuram: a tall stepped temple gateway tower, each storey painted and lined with little figures,
+// topped with a barrel-vault roof and golden kalasam pots. One merged mesh per tower keeps it cheap.
+const templeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const GOP_COLS = [0xf2d7a0, 0x6ac4c0, 0xf28a8a, 0xf5c45a, 0x9ab8f0, 0xf0a0c8];
+const FIG_COLS = [0xff5a5a, 0x3aa0ff, 0xffd166, 0x5ad18a, 0xffffff, 0xff8a2a, 0x8a6cff];
+function boxAt(w, h, d, x, y, z, col){ const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return paintGeo(g, col); }
 function makePagoda(x, z, tiers, s){
-  const g = new THREE.Group(); let y = 0;
-  const baseB = new THREE.Mesh(new THREE.BoxGeometry(12 * s, 1.5 * s, 12 * s), new THREE.MeshLambertMaterial({ color: 0x6a5a6a })); baseB.position.y = .75 * s; g.add(baseB); y = 1.5 * s;
-  for (let t = 0; t < tiers; t++){
-    const k = 1 - t * 0.14, wall = new THREE.Mesh(new THREE.BoxGeometry(7 * s * k, 3.2 * s, 7 * s * k), pagodaWall); wall.position.y = y + 1.6 * s; g.add(wall); y += 3.2 * s;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.6 * s * k, 1.8 * s, 4, 1, true), pagodaRoof); roof.rotation.y = Math.PI / 4; roof.position.y = y + 0.6 * s; g.add(roof); y += 1.0 * s;
+  const parts = [], n = tiers + 3, W0 = 10 * s, D0 = 6.5 * s, h = 2.3 * s;
+  parts.push(boxAt(15 * s, 2 * s, 11 * s, 0, s, 0, 0x8a7a6a), boxAt(4 * s, 3.4 * s, 0.4 * s, 0, 1.7 * s, 5.5 * s, 0x2a1a16));
+  let y = 2 * s;
+  for (let t = 0; t < n; t++){
+    const k = 1 - t * 0.085, w = W0 * k, d = D0 * k;
+    parts.push(boxAt(w, h, d, 0, y + h / 2, 0, GOP_COLS[t % GOP_COLS.length]));
+    parts.push(boxAt(w + 0.7 * s, 0.35 * s, d + 0.7 * s, 0, y + h - 0.1 * s, 0, 0xfff3e0));
+    const cols = Math.max(3, Math.round(w / (1.3 * s)));
+    for (let i = 0; i < cols; i++){ const fx = -w / 2 + (i + 0.5) * w / cols, fc = FIG_COLS[(i + t * 3) % FIG_COLS.length];
+      for (const sz of [-1, 1]) parts.push(boxAt(0.55 * s, 1.15 * s, 0.35 * s, fx, y + h * 0.48, sz * (d / 2 + 0.12 * s), fc)); }
+    y += h;
   }
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * s, 0.35 * s, 5 * s, 6), gold); spire.position.y = y + 2.5 * s; g.add(spire);
-  g.position.set(x, 0, z); scene.add(g);
-  return { x0: x - 6 * s, x1: x + 6 * s, z0: z - 6 * s, z1: z + 6 * s, h: y };
+  const w = W0 * (1 - n * 0.085), d = D0 * (1 - n * 0.085);
+  const vault = new THREE.CylinderGeometry(d * 0.55, d * 0.55, w * 1.05, 14, 1, false, 0, Math.PI); vault.rotateZ(Math.PI / 2); vault.rotateX(-Math.PI / 2); vault.translate(0, y, 0);
+  parts.push(paintGeo(vault, 0xe8a050));
+  for (let i = 0; i < 5; i++){ const kx = (i - 2) * w * 0.22, pot = new THREE.SphereGeometry(0.42 * s, 10, 8); pot.translate(kx, y + d * 0.55 + 0.4 * s, 0); const tip = new THREE.ConeGeometry(0.2 * s, 0.9 * s, 8); tip.translate(kx, y + d * 0.55 + 1.15 * s, 0); parts.push(paintGeo(pot, 0xffc840), paintGeo(tip, 0xffc840)); }
+  const m = new THREE.Mesh(mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(x, 0, z); scene.add(m);
+  return { x0: x - 7.5 * s, x1: x + 7.5 * s, z0: z - 5.5 * s, z1: z + 5.5 * s, h: y };
 }
+// red-brick railway station with corner towers and a tall clock tower, in the style of Chennai's old buildings
+function makeStation(cx, cz, S){
+  const parts = [], red = 0xb5382c, cream = 0xf2e6cf, dark = 0x24161c, roof = 0x7a2a22, W = S * 0.82, D = S * 0.32, H = 10;
+  parts.push(boxAt(W, H, D, 0, H / 2, 0, red), boxAt(W + 0.5, 0.5, D + 0.5, 0, H, 0, cream), boxAt(W + 0.3, 0.35, D + 0.3, 0, 4.2, 0, cream), boxAt(W + 1.2, 0.6, D + 1.2, 0, 0.3, 0, 0x8a7a6a));
+  for (let i = 0; i < Math.floor(W / 3.2); i++){ const x = -W / 2 + 1.6 + i * 3.2;
+    for (const [y, hh] of [[2.2, 2.6], [6.9, 2.8]]) for (const sz of [-1, 1]){
+      parts.push(boxAt(1.5, hh, 0.12, x, y, sz * (D / 2 + 0.05), dark));
+      const arch = new THREE.CylinderGeometry(0.75, 0.75, 0.12, 12, 1, false, -Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(x, y + hh / 2, sz * (D / 2 + 0.05)); parts.push(paintGeo(arch, dark)); } }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]){ const tx = sx * (W / 2 - 1.5), tz = sz * (D / 2 - 1.5);
+    parts.push(boxAt(4, H + 5, 4, tx, (H + 5) / 2, tz, red), boxAt(4.5, 0.5, 4.5, tx, H + 5, tz, cream));
+    const dome = new THREE.SphereGeometry(1.9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(tx, H + 5.2, tz); parts.push(paintGeo(dome, roof));
+    const sp = new THREE.ConeGeometry(0.25, 2, 8); sp.translate(tx, H + 8, tz); parts.push(paintGeo(sp, 0xffc840)); }
+  // clock tower at the front centre
+  const tz = D / 2 + 1.5, TH = H + 18;
+  parts.push(boxAt(7, TH, 7, 0, TH / 2, tz, red), boxAt(7.6, 0.6, 7.6, 0, TH, tz, cream), boxAt(7.4, 0.4, 7.4, 0, H, tz, cream));
+  for (const [fx, fz, ry] of [[0, tz + 3.55, 0], [3.55, tz, Math.PI / 2], [-3.55, tz, Math.PI / 2], [0, tz - 3.55, 0]]){
+    const face = new THREE.CylinderGeometry(2.2, 2.2, 0.2, 24); face.rotateX(Math.PI / 2); face.rotateY(ry); face.translate(fx, TH - 3.2, fz); parts.push(paintGeo(face, 0xfffaf0));
+    const hand1 = new THREE.BoxGeometry(0.18, 1.6, 0.1); hand1.translate(0, 0.7, 0.12); hand1.rotateY(ry); hand1.translate(fx, TH - 3.2, fz); parts.push(paintGeo(hand1, dark));
+    const hand2 = new THREE.BoxGeometry(1.2, 0.16, 0.1); hand2.translate(0.5, 0, 0.13); hand2.rotateY(ry); hand2.translate(fx, TH - 3.2, fz); parts.push(paintGeo(hand2, dark)); }
+  const top = new THREE.ConeGeometry(5.4, 7, 4); top.rotateY(Math.PI / 4); top.translate(0, TH + 3.5, tz); parts.push(paintGeo(top, roof));
+  const spire = new THREE.ConeGeometry(0.35, 3, 8); spire.translate(0, TH + 8.5, tz); parts.push(paintGeo(spire, 0xffc840));
+  const m = new THREE.Mesh(mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(cx, 0, cz); scene.add(m);
+  const sign = makeLabel('CENTRAL STATION', '#ffd166', 26); sign.position.set(cx, TH + 13, cz + tz); scene.add(sign);
+  return [{ x0: cx - W / 2, x1: cx + W / 2, z0: cz - D / 2, z1: cz + D / 2, h: H + 5 }, { x0: cx - 3.5, x1: cx + 3.5, z0: cz + tz - 3.5, z1: cz + tz + 3.5, h: TH }];
+}
+const stationPark = parks.filter(p => !p.sak).sort((a, b) => Math.hypot(a.x0 + a.S / 2 - 160, a.z0 + a.S / 2 - 60) - Math.hypot(b.x0 + b.S / 2 - 160, b.z0 + b.S / 2 - 60))[0];
+if (stationPark){ const p = stationPark, cx = p.x0 + p.S / 2, cz = p.z0 + p.S / 2; for (const B of makeStation(cx, cz - 4, p.S)) grid[p.i][p.j].push(B); }
 for (const p of parks) if (p.sak){ const cx = p.x0 + p.S / 2, cz = p.z0 + p.S / 2; const B = makePagoda(cx, cz, 3 + Math.floor(rand() * 3), 1); grid[p.i][p.j].push(B); pagodaSpots.push([cx, cz]); }
 
 /* ================= trees: cherry blossoms & palms ================= */
@@ -797,6 +838,7 @@ const TREE = (() => {
 {
   const cherry = [], palms = [];
   for (const p of parks){
+    if (p === stationPark) continue;
     const n = p.sak ? 14 : 9;
     for (let k = 0; k < n; k++){
       let x, z; do { x = p.x0 + 4 + rand() * (p.S - 8); z = p.z0 + 4 + rand() * (p.S - 8); } while (p.sak && Math.abs(x - (p.x0 + p.S / 2)) < 9 && Math.abs(z - (p.z0 + p.S / 2)) < 9);
@@ -827,7 +869,7 @@ const TREE = (() => {
   const ct = new THREE.InstancedMesh(TREE.cherryTrunk, new THREE.MeshLambertMaterial({ color: 0x4a2c34 }), cherry.length);
   const ca = new THREE.InstancedMesh(TREE.cherryA, new THREE.MeshLambertMaterial({ color: 0xffffff }), cherry.length);
   cherry.forEach(([x, z], i) => { const k = 0.8 + rand() * 0.5; q.setFromEuler(new THREE.Euler(0, rand() * 6, 0)); sc.set(k, k, k); M.compose(v.set(x, 0, z), q, sc); ct.setMatrixAt(i, M); ca.setMatrixAt(i, M);
-    col.setHSL(0.93 + rand() * 0.04, 0.75, 0.78 + rand() * 0.1); ca.setColorAt(i, col); col.offsetHSL(0, 0, -0.06); });
+    if (rand() < 0.65) col.setHSL(0.02 + rand() * 0.04, 0.85, 0.5 + rand() * 0.08); else col.setHSL(0.27 + rand() * 0.06, 0.5, 0.27 + rand() * 0.08); ca.setColorAt(i, col); });
   ct.castShadow = ca.castShadow = GFX_HIGH;
   scene.add(ct, ca);
 }
@@ -883,7 +925,7 @@ const ferris = { group: new THREE.Group(), cabins: [], R: 20, cx: 545, cy: 23.5,
   statics.push({ x: F.cx, z: F.cz - 10, r: 2.5, perm: true }, { x: F.cx, z: F.cz + 10, r: 2.5, perm: true });
   const cabinGeo = new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12), cabCols = [0xff9ac0, 0x7ff0e0, 0xffd166, 0xc8a8ff];
   for (let k = 0; k < 16; k++){ const m = new THREE.Mesh(cabinGeo, new THREE.MeshLambertMaterial({ color: cabCols[k % 4], emissive: cabCols[k % 4], emissiveIntensity: 0.15 })); scene.add(m); F.cabins.push(m); }
-  const sign = makeLabel('FLAMINGO BAY', '#ff6fb5', 34); sign.position.set(F.cx, F.cy + F.R + 6, F.cz); scene.add(sign);
+  const sign = makeLabel('MARINA BEACH', '#ff6fb5', 34); sign.position.set(F.cx, F.cy + F.R + 6, F.cz); scene.add(sign);
   // lifeguard towers
   const pastel = [0xff9ac0, 0x7ff0e0, 0xffd166, 0xff8a6a, 0xc8a8ff], wood = new THREE.MeshLambertMaterial({ color: 0xe8dcc8 });
   [-300, -120, 80, 260, 420].forEach((z, k) => {
@@ -915,9 +957,25 @@ function updateStreetLife(dt){
   lampHeadMat.color.setRGB(1, 0.86, 0.66).multiplyScalar(lerp(0.35, HDR * 1.1, night));
   lampPoolMat.opacity = night * 0.42;
   for (const m of neonMats) m.color.setScalar(lerp(0.85, HDR, night));
+  const LH = lighthouse; LH.beam.rotation.y += dt * 0.9; LH.beamMat.opacity = night * 0.22; LH.beam.visible = night > 0.05; LH.lamp.material.color.setRGB(1, 0.94, 0.7).multiplyScalar(lerp(0.9, HDR * 1.6, night));
   const F = ferris; F.group.rotation.x += dt * 0.08;
   F.cabins.forEach((m, k) => { const a = F.group.rotation.x + k / 16 * Math.PI * 2; m.position.set(F.cx, F.cy + Math.cos(a) * F.R - 1.4, F.cz + Math.sin(a) * F.R); });
   if (typeof updatePeds === 'function') updatePeds(dt);
+}
+
+// Marina lighthouse: red and white bands, a glowing lamp room and a sweeping beam at night
+const lighthouse = { x: 548, z: 170 };
+{
+  const parts = [], L = lighthouse;
+  for (let k = 0; k < 8; k++){ const r0 = 3.2 - k * 0.12, r1 = 3.2 - (k + 1) * 0.12, c = new THREE.CylinderGeometry(r1, r0, 5, 20); c.translate(0, k * 5 + 2.5, 0); parts.push(paintGeo(c, k % 2 ? 0xfaf6ee : 0xd8282a)); }
+  const gal = new THREE.CylinderGeometry(3.1, 3.1, 0.5, 20); gal.translate(0, 40.25, 0); parts.push(paintGeo(gal, 0x2a2430));
+  const dome = new THREE.SphereGeometry(1.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(0, 43.6, 0); parts.push(paintGeo(dome, 0xd8282a));
+  const m = new THREE.Mesh(mergeColored(parts), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = GFX_HIGH; m.position.set(L.x, 0, L.z); scene.add(m);
+  L.lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3.1, 16), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); L.lamp.position.set(L.x, 42, L.z); scene.add(L.lamp);
+  L.beam = new THREE.Group(); L.beam.position.set(L.x, 42, L.z); scene.add(L.beam);
+  L.beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (const d of [1, -1]){ const c = new THREE.Mesh(new THREE.ConeGeometry(9, 160, 20, 1, true), L.beamMat); c.rotation.z = d * Math.PI / 2; c.position.x = -d * 80; L.beam.add(c); }
+  statics.push({ x: L.x, z: L.z, r: 3.6, perm: true });
 }
 
 /* ================= guardrail on the beach road ================= */
@@ -1169,6 +1227,7 @@ function makeWheel(fancy, rm, side){
 function makeCar(spec, color, kind, target, opts){
   opts = opts || {};
   if (spec.bike) return makeBike(spec, color, kind, target, opts);
+  if (spec.auto) return makeAuto(spec, color, kind, target, opts);
   const fancy = kind === 'player' || kind === 'show';
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const [w, h, l] = spec.size, bb = (spec.lift || 0.42) - 0.22, t = bb + Math.max(h, 0.5) + 0.3, H = t - bb, L = l / 2;
@@ -1307,6 +1366,35 @@ function makeCar(spec, color, kind, target, opts){
   g.userData.blob = blob; g.userData.bodyMat = bodyMat; g.userData.bodyG = bodyG; g.userData.body = body; g.userData.cabin = cabinMesh;
   (target || scene).add(g); return g;
 }
+// auto-rickshaw: yellow three-wheeler with a black canvas roof, one wheel at the front and a driver up front
+function makeAuto(spec, color, kind, target, opts){
+  const fancy = kind === 'player' || kind === 'show';
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const bodyG = new THREE.Group(); g.add(bodyG);
+  const bodyMat = fancy ? fancyPaint(color) : stdPaint(0xffc21a), black = stdPaint(0x1a1a1e), green = stdPaint(0x1f8a3c);
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; bodyG.add(m); return m; };
+  add(new THREE.BoxGeometry(1.4, 0.5, 1.9), bodyMat, 0, 0.62, -0.35);
+  add(new THREE.BoxGeometry(1.42, 0.12, 1.92), green, 0, 0.42, -0.35);
+  const nose = add(new THREE.CylinderGeometry(0.42, 0.55, 1.15, 12, 1, false, -Math.PI / 2, Math.PI), bodyMat, 0, 0.95, 0.65); nose.scale.set(1, 1, 0.9);
+  add(new THREE.BoxGeometry(1.1, 0.5, 0.06), bodyMat, 0, 0.75, 0.62);
+  add(new THREE.SphereGeometry(0.11, 10, 8), lampMat, 0, 1.25, 1.12);
+  add(new THREE.BoxGeometry(0.85, 0.55, 0.04), glassMat, 0, 1.75, 0.66).rotation.x = -0.15;
+  add(new THREE.BoxGeometry(1.5, 0.08, 2.05), black, 0, 2.05, -0.3);
+  for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 1.15, 0.05), black, sx * 0.48, 1.5, 0.66); add(new THREE.BoxGeometry(0.04, 1.2, 1.0), black, sx * 0.72, 1.45, -0.8); }
+  add(new THREE.BoxGeometry(1.45, 1.25, 0.05), black, 0, 1.42, -1.3);
+  add(new THREE.BoxGeometry(1.2, 0.5, 0.25), black, 0, 1.05, -0.95);
+  add(new THREE.BoxGeometry(0.7, 0.04, 0.04), trimMat, 0, 1.38, 0.48);
+  const tl = fancy ? tailMat.clone() : tailMat; for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.16, 0.1, 0.04), tl, sx * 0.55, 0.75, -1.31);
+  const driver = opts.look ? makePerson(0, opts.look) : fancy ? makePerson(0, cleanLook(save.look)) : makePerson(0xc8b07a); scene.remove(driver); driver.userData.blob.visible = false; bodyG.add(driver);
+  const du = driver.userData; driver.position.set(0, 0.2, 0.15); driver.scale.setScalar(0.92);
+  du.legs.forEach(l => { l.rotation.x = -1.45; l.userData.knee.rotation.x = 1.5; }); du.arms.forEach((a, i) => { a.rotation.x = -0.9; a.rotation.z = (i ? 1 : -1) * 0.2; a.userData.knee.rotation.x = -0.5; });
+  const rm = rimMat(fancy ? RIMS.silver : RIMS.black), wheels = [], K = 0.85;
+  for (const [x, z, front] of [[0, 1.0, true], [-0.62, -0.85, false], [0.62, -0.85, false]]){ const wh = makeWheel(false, rm, x < 0 ? -1 : 1); wh.pivot.scale.set(0.7, K, K); wh.baseY = WR * K; wh.pivot.position.set(x, WR * K, z); g.add(wh.pivot); wh.front = front; wheels.push(wh); }
+  if (fancy){ const glow = opts.glow || 0, under = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.8), new THREE.MeshBasicMaterial({ map: glowTex, color: glow || 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); under.rotation.x = -Math.PI / 2; under.position.y = 0.05; g.add(under); g.userData.under = under; g.userData.glow = glow; }
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.4), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.7 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; g.add(blob);
+  Object.assign(g.userData, { wheels, spinA: 0, wheelR: WR * K, tail: tl, blob, bodyMat, bodyG });
+  (target || scene).add(g); return g;
+}
 // motorbike: sport bike with a rider in a riding crouch; the whole bike leans into turns
 function makeBike(spec, color, kind, target, opts){
   const fancy = kind === 'player' || kind === 'show';
@@ -1351,6 +1439,7 @@ function disposeCar(c){ if (c.mesh.parent) c.mesh.parent.remove(c.mesh); }
 
 const CARS = [
   { id: 'hatch', name: 'Street Hatch', price: 0, max: 58, accel: 18, grip: 8, turn: 2.4, size: [1.8, 0.66, 3.9], cabin: [1.62, 0.62, 2.1, -0.15], desc: 'Your first ride. Small, nimble and free.' },
+  { id: 'auto', name: 'Chennai Auto', price: 4000, auto: true, max: 44, accel: 16, grip: 7.5, turn: 2.7, size: [1.45, 1.0, 2.7], cabin: [1.3, 0.8, 1.4, 0], desc: 'Three wheels and a loud horn. The classic way to get around Chennai.' },
   { id: 'sunset', name: 'Sunset 84', price: 12000, max: 66, accel: 21, grip: 8.2, turn: 2.35, size: [2.0, 0.52, 4.6], cabin: [1.6, 0.48, 1.7, -0.6], spoiler: true, tail: 'round', desc: 'Retro wedge coupe. Pure neon-era style.' },
   { id: 'rally', name: 'Monsoon Rally', price: 22000, max: 63, accel: 23, grip: 11, turn: 2.6, size: [1.95, 0.72, 4.1], cabin: [1.7, 0.6, 2.0, -0.2], spoiler: true, lift: 0.6, rain: true, desc: 'Grips like glue, even in the rain.' },
   { id: 'tusker', name: 'Tusker Pickup', price: 18000, max: 56, accel: 17, grip: 7.5, turn: 2.0, size: [2.2, 0.9, 5.0], cabin: [2.0, 0.85, 1.7, 0.9], lift: 0.55, mass: 2, desc: 'Heavy truck. Knocks traffic out of the way.' },
@@ -1367,7 +1456,8 @@ const CARS = [
 const SEDAN = { id: 'sedan', name: 'Sedan', max: 56, accel: 17, grip: 8, turn: 2.3, size: [2.0, 0.62, 4.4], cabin: [1.72, 0.55, 2.1, -0.3] };
 const COP = Object.assign({}, SEDAN, { id: 'cop', max: 64, accel: 22 });
 const SWAT = { id: 'swat', name: 'SWAT Truck', swat: true, max: 66, accel: 26, grip: 8, turn: 2.2, size: [2.4, 1.15, 5.4], cabin: [2.2, 0.62, 2.0, 1.3], lift: 0.62, mass: 2.5 };
-const TRAFFIC_SPECS = [SEDAN, SEDAN, Object.assign({}, SEDAN, { id: 'compact', size: [1.8, 0.66, 3.9], cabin: [1.62, 0.62, 2.1, -0.15] }), Object.assign({}, SEDAN, { id: 'suv', size: [2.05, 0.82, 4.7], cabin: [1.86, 0.72, 2.7, -0.35], lift: 0.58 }), Object.assign({}, SEDAN, { id: 'coupe', size: [1.95, 0.52, 4.5], cabin: [1.6, 0.48, 1.8, -0.5] })];
+const AUTO = CARS.find(c => c.id === 'auto');
+const TRAFFIC_SPECS = [AUTO, SEDAN, AUTO, SEDAN, Object.assign({}, SEDAN, { id: 'compact', size: [1.8, 0.66, 3.9], cabin: [1.62, 0.62, 2.1, -0.15] }), Object.assign({}, SEDAN, { id: 'suv', size: [2.05, 0.82, 4.7], cabin: [1.86, 0.72, 2.7, -0.35], lift: 0.58 }), Object.assign({}, SEDAN, { id: 'coupe', size: [1.95, 0.52, 4.5], cabin: [1.6, 0.48, 1.8, -0.5] })];
 
 /* ================= showroom (garage backdrop) ================= */
 const showScene = new THREE.Scene(); showScene.background = new THREE.Color(0x120a1c); showScene.fog = new THREE.Fog(0x120a1c, 16, 45);
@@ -1814,7 +1904,7 @@ for (let n = 0; n < 70; n++){ const c = { mesh: new THREE.Mesh(coinGeo, coinMat)
 /* ================= missions ================= */
 const GIVERS = [
   { type: 'delivery', name: 'Parcel Rush', x: 164.5, z: -40, color: 0xffb08a, desc: 'Deliver the parcel before time runs out' },
-  { type: 'taxi', name: 'Sakura Taxi', x: -155.5, z: 120, color: 0xffd166, desc: 'Pick up the passenger and drive them home' },
+  { type: 'taxi', name: 'Auto Taxi', x: -155.5, z: 120, color: 0xffd166, desc: 'Pick up the passenger and drive them home' },
   { type: 'smash', name: 'Demolition', x: 315.5, z: 200, color: 0xff4fa3, desc: 'Smash 8 traffic cars in 60 seconds' },
   { type: 'stunt', name: 'Air Time', x: 4.5, z: -430, color: 0x5ef2ff, desc: 'Get 6 seconds of air in 75 seconds' },
   { type: 'story', name: 'Vex\'s Crew', x: -75.5, z: -200, color: 0xc04cff, desc: 'Story mission' },
@@ -2014,7 +2104,7 @@ function startStory(g){
 function storyPassed(m){
   save.story = Math.max(save.story || 0, m.ch + 1); persist();
   if (save.story >= STORY.length){
-    setTimeout(() => playCine([['VEX', 'Okay, okay! You win. You\'re the best driver in Marina City.'], ['VEX', 'Take my Phantom. You earned it. Just... be nice to her.'], ['ROOK', 'Legend! See you on the streets.', ROOK]], () => {
+    setTimeout(() => playCine([['VEX', 'Okay, okay! You win. You\'re the best driver in Chennai.'], ['VEX', 'Take my Phantom. You earned it. Just... be nice to her.'], ['ROOK', 'Legend! See you on the streets.', ROOK]], () => {
       if (!save.owned.includes('phantom')) save.owned.push('phantom'); addCash(200000); persist();
       banner('STORY COMPLETE', 'Phantom Vex is waiting in your garage', VEX); blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160);
     }), 1600);
@@ -2124,7 +2214,7 @@ const PET_N = 700, petOff = new Float32Array(PET_N * 3), petPos = new Float32Arr
 for (let i = 0; i < PET_N; i++){ petOff[i * 3] = (Math.random() - .5) * 140; petOff[i * 3 + 1] = Math.random() * 30; petOff[i * 3 + 2] = (Math.random() - .5) * 140; }
 const petGeo = new THREE.BufferGeometry(); petGeo.setAttribute('position', new THREE.BufferAttribute(petPos, 3));
 const petTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, 0.6, 0, Math.PI * 2); g.fill(); return new THREE.CanvasTexture(c); })();
-const petMat = new THREE.PointsMaterial({ color: 0xffb6d2, size: 0.28, map: petTex, alphaTest: 0.3, transparent: true, opacity: 0.9, depthWrite: false });
+const petMat = new THREE.PointsMaterial({ color: 0xff7a3a, size: 0.28, map: petTex, alphaTest: 0.3, transparent: true, opacity: 0.9, depthWrite: false });
 const petals = new THREE.Points(petGeo, petMat); petals.frustumCulled = false; scene.add(petals);
 refl.hide.push(rainLines, petals);
 const headlight = new THREE.SpotLight(0xfff0e0, 0, 95, 0.55, 0.5, 1); scene.add(headlight, headlight.target);
@@ -2521,8 +2611,8 @@ function startMode(m){
     if (m === 'park'){ placePlayer(-150, -505, Math.PI); banner('STUNT PARK', 'Loop · mega ramp · air rings', 'var(--peach)'); }
     else if (m === 'space'){ placePlayer(rocket.padX - 30, rocket.padZ, Math.PI / 2); player.vx = player.vz = 0; parked.push(player); enterRocket(); }
     else if (m === 'fly'){ placePlayer(660, -380, Math.PI); player.vx = player.vz = 0; parked.push(player); enterPlane(planes[0]); setWaypoint(AIRPORTS[1]); }
-    else { placePlayer(4.5, 40, 0); banner('MARINA CITY', 'Find mission markers · press F to get out', 'var(--sakura)'); }
-    $('modeLabel').textContent = m === 'space' ? 'Space Center · Dune Isle' : m === 'park' ? 'Stunt Park' : m === 'fly' ? 'World · Marina Intl' : 'Free Roam · Marina City';
+    else { placePlayer(4.5, 40, 0); banner('CHENNAI', 'Find mission markers · press F to get out', 'var(--sakura)'); }
+    $('modeLabel').textContent = m === 'space' ? 'Space Center · Dune Isle' : m === 'park' ? 'Stunt Park' : m === 'fly' ? 'World · Chennai Intl' : 'Free Roam · Chennai';
     $('cash').hidden = false; $('stars').hidden = false; $('raceBox').hidden = true;
     cpGroup.visible = nextGroup.visible = arrow.visible = false; race.state = 'off';
   } else {
@@ -2643,7 +2733,8 @@ function toggleAdmin(force){
 }
 const MULT = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 function parseAmount(s){ const m = s.replace(/[,₹$\s]/g, '').toLowerCase().match(/^(\d*\.?\d+)([a-z]*)$/); if (!m) return NaN; const mul = m[2] ? MULT[m[2]] : 1; return mul ? parseFloat(m[1]) * mul : NaN; }
-const TP = { airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], bridge: [600, -515, 2.16], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] };
+const TP = { marina: [530, 140, 0], lighthouse: [530, 140, 0], airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], bridge: [600, -515, 2.16], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] };
+if (stationPark) TP.central = [stationPark.x0 + stationPark.S / 2 + 4.5, nearestRoad(stationPark.z0 + stationPark.S) + 30, Math.PI];
 const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'infinite  · infinite money on/off', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | bridge | rocket | sakura | downtown | airport | sakuraisle | dune | frost | ember | docks | jungle | canyon | atoll', 'heal  · fix tyres and reset a stuck jump', 'clear  · clear this log'];
 function runAdmin(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
@@ -3061,7 +3152,7 @@ for (const B of BRIDGES){ B.dx = B.x1 - B.x0; B.dz = B.z1 - B.z0; B.len = Math.h
 const onBridge = (x, z) => BRIDGES.some(B => { const t = (x - B.x0) * B.ux + (z - B.z0) * B.uz; if (t < -2 || t > B.len + 6) return false; return Math.abs((x - B.x0) * B.uz - (z - B.z0) * B.ux) < B.w / 2 - 1.2; });
 for (const I of ISLANDS) I.hex = '#' + new THREE.Color(I.ground).getHexString();
 const islandBoxes = [], skyCones = [{ x: -1900, z: -260, R: 520, H: 350 }];
-const AIRPORTS = [{ name: 'Marina Intl', rx: 690, rz0: -460, rz1: 460 }];
+const AIRPORTS = [{ name: 'Chennai Intl', rx: 690, rz0: -460, rz1: 460 }];
 function onLand(x, z){
   if (x >= -497 && x <= 568 && z >= -497 && z <= 497) return true;
   if (x >= -262 && x <= 262 && z >= -760 && z <= -495) return true;
@@ -3110,7 +3201,7 @@ function makeHangar(x, z, col){
   const pil = new THREE.MeshLambertMaterial({ color: 0x4a4258 });
   for (let z = -460; z <= 460; z += 60) for (const x of [625, 760]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 10, 8), pil); p.position.set(x, -5, z); scene.add(p); }
   makeRunway(690, -460, 460); makeTower(745, -150); makeHangar(742, 140, 0x9a8aa8);
-  const lab = makeLabel('MARINA INTL', '#5ef2ff', 60); lab.position.set(690, 40, 0); scene.add(lab);
+  const lab = makeLabel('CHENNAI INTL', '#5ef2ff', 60); lab.position.set(690, 40, 0); scene.add(lab);
 }
 // islands
 function instTrees(spots, parts){
@@ -3560,7 +3651,7 @@ function drawWorldMap(){
   g.fillStyle = '#2b2730'; for (const A of AIRPORTS) g.fillRect(wmX(A.rx - 20), wmZ(A.rz0), Math.max(3, 40 * k), (A.rz1 - A.rz0) * k);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, size, col) => { g.font = `700 ${size}px Teko, "Arial Narrow", sans-serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
-  label('MARINA CITY', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('MARINA INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(rocket.padX), wmZ(rocket.padZ + 120), 20, '#ffd166');
+  label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(rocket.padX), wmZ(rocket.padZ + 120), 20, '#ffd166');
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
   if (waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(waypoint.x), wmZ(waypoint.z), 18 + Math.sin(time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
   for (const pl of planes) if (pl !== inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
@@ -4555,7 +4646,7 @@ const TRAPS = [[160, 200, 'z'], [-80, -200, 'z'], [400, 120, 'z'], [400, 280, 'x
 });
 // ---- golden blossoms (collectibles) ----
 const BLOSSOMS = [];
-parks.slice(0, 8).forEach(p => { const cx = p.x0 + p.S / 2, cz = p.z0 + p.S / 2; BLOSSOMS.push(p.sak ? [cx + 18, 1.6, cz + 18] : [cx, 1.6, cz]); });
+parks.slice(0, 8).forEach(p => { const cx = p.x0 + p.S / 2, cz = p.z0 + p.S / 2; BLOSSOMS.push(p.sak || p === stationPark ? [cx + 18, 1.6, cz + p.S / 2 - 4] : [cx, 1.6, cz]); });
 BLOSSOMS.push([540, 1.6, -300], [548, 1.6, 260], [700, 1.6, 470]);
 BLOSSOMS.push([123.5, 23.5, -560], [0, 15, -604], [-150, 4, -562], [240, 1.6, -740]);
 BLOSSOMS.push([0, 2.2, -191], [160, 2.2, 49], [-320, 2.2, -31]);
@@ -4567,16 +4658,16 @@ BLOSSOMS.push([0, 2.2, -191], [160, 2.2, 49], [-320, 2.2, -31]);
   for (const I of ISLANDS) if (I.blossomSpots) BLOSSOMS.push(...I.blossomSpots); }
 if (!save.blossoms) save.blossoms = []; if (!save.traps) save.traps = {}; if (save.radio === undefined) save.radio = 1;
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x8a5a00, emissiveIntensity: 0.8, metalness: 1, roughness: 0.2, envMap });
-const petalMat = new THREE.MeshStandardMaterial({ color: 0xffb6d2, emissive: 0x5a1030, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap });
+const petalMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0x5a5448, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap });
 const blossomMeshes = BLOSSOMS.map(([x, y, z], i) => {
   const g = new THREE.Group(), fl = new THREE.Group(); fl.rotation.x = Math.PI / 2; fl.scale.setScalar(1.4); g.add(fl);
   fl.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), goldMat));
   for (let k = 0; k < 5; k++){ const p = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), petalMat); const a = k / 5 * Math.PI * 2; p.scale.set(1, 0.35, 0.7); p.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); p.rotation.y = -a; fl.add(p); }
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc6dc, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(4); g.add(glow);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff6e0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(4); g.add(glow);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.25, depthWrite: false })); beam.position.y = 15 - y; g.add(beam);
   g.position.set(x, y, z); g.visible = !save.blossoms.includes(i); scene.add(g); return g;
 });
-function updateBlossomHud(){ $('blossoms').textContent = `✿ Blossoms ${save.blossoms.length} / ${BLOSSOMS.length}`; }
+function updateBlossomHud(){ $('blossoms').textContent = `✿ Jasmine ${save.blossoms.length} / ${BLOSSOMS.length}`; }
 updateBlossomHud();
 function checkBlossoms(f){
   const r = inPlane ? 7 : onFoot ? 2.4 : 3.8, fy = (f.y || 0) + (onFoot ? 1 : 0.8);
@@ -4618,7 +4709,7 @@ function funCar(dt, speed, vR){
 const STATIONS = [
   { name: 'Radio off' },
   { name: 'Sunset FM', bpm: 100, roots: [57, 53, 48, 55], minor: [1, 0, 0, 0], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', arp: [0, 2, 3, 2, 1, 2, 3, 4], arpEvery: 1, wave: 'square', bass: [0, 0, 0, 0, 0, 0, 0, 0], swing: 0, pad: 'sawtooth' },
-  { name: 'Sakura Lo-Fi', bpm: 78, roots: [50, 55, 48, 57], minor: [1, 0, 0, 1], seventh: true, kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: [0, 1, 2, 3, 2, 1, 4, 2], arpEvery: 2, wave: 'triangle', bass: [0, null, null, 0, null, 7, null, null], swing: 0.045, pad: 'triangle' },
+  { name: 'Marina Lo-Fi', bpm: 78, roots: [50, 55, 48, 57], minor: [1, 0, 0, 1], seventh: true, kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: [0, 1, 2, 3, 2, 1, 4, 2], arpEvery: 2, wave: 'triangle', bass: [0, null, null, 0, null, 7, null, null], swing: 0.045, pad: 'triangle' },
   { name: 'Turbo Drive', bpm: 128, roots: [52, 48, 55, 50], minor: [1, 0, 0, 0], kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', arp: [0, 4, 2, 4, 1, 4, 2, 4], arpEvery: 1, wave: 'sawtooth', bass: [0, 12, 0, 12, 0, 12, 0, 12], swing: 0, pad: 'sawtooth' },
 ];
 let musicGain = null, noiseBuf = null, mStep = 0, mNext = 0;
