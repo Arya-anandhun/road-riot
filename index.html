@@ -124,6 +124,15 @@ kbd{font-family:var(--ui);border:1px solid var(--line);border-radius:4px;padding
 .pill{all:unset;cursor:pointer;padding:6px 12px;border-radius:14px;border:1px solid var(--line);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:var(--panel)}
 .pill[aria-pressed="true"]{border-color:var(--ink);background:rgba(255,255,255,.14)}
 .pill:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+.csw{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 3px var(--night)}
+.csw[aria-pressed="true"]{border-color:var(--ink)}
+.cpill{all:unset;cursor:pointer;padding:6px 12px;border-radius:14px;border:1px solid var(--line);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:var(--panel)}
+.cpill[aria-pressed="true"]{border-color:var(--ink);background:rgba(255,255,255,.14)}
+.csw:focus-visible,.cpill:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+#cOpts{display:grid;gap:14px}
+#mChar h3,#mChar .go{color:var(--lime,#9dff3a)}
+#acct{font-size:12px;letter-spacing:.06em;color:var(--mute)}
+#acct.cloud{color:var(--cyan)}
 @media (max-width:640px){.stage{height:24vh}}
 #admin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(600px,calc(100vw - 32px));z-index:12;background:rgba(10,6,18,.94);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;display:grid;gap:6px}
 #adminLog{display:grid;gap:2px;max-height:40vh;overflow-y:auto}
@@ -250,9 +259,11 @@ body.touch #bl{display:none}
       <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Marina Intl and fly to eight islands. Press V for the world map.</p><span class="go">Take off →</span></button>
       <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies.</p><span class="go">Launch →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
+      <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
     <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
-    <div class="row netRow"><label for="nameIn">Your name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
+    <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
+    <div class="row netRow"><span id="acct">Checking your account…</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
   </div>
 </div>
@@ -266,6 +277,14 @@ body.touch #bl{display:none}
     <div class="row" style="justify-content:flex-start;gap:28px"><div class="swatches" id="rims"><span>Rims</span></div><div class="swatches" id="glows"><span>Underglow</span></div></div>
     <h3>Upgrades<small>work on every car you own</small></h3>
     <div class="ups" id="gUps"></div>
+  </div>
+</div>
+
+<div class="overlay" id="charEd" hidden>
+  <div class="card garage">
+    <div class="row"><h2>Character</h2><div class="row"><button class="btn" id="cRandom">Random</button><button class="btn primary" id="cClose">Done</button></div></div>
+    <div class="stage"><div id="cName">Racer</div><div class="hint">Your driver when you walk around, ride the bike and play online</div></div>
+    <div id="cOpts"></div>
   </div>
 </div>
 
@@ -1307,7 +1326,7 @@ function makeBike(spec, color, kind, target, opts){
   add(new THREE.BoxGeometry(0.72, 0.04, 0.04), trimMat, 0, 1.1, 0.78);
   add(new THREE.SphereGeometry(0.1, 12, 8), lampMat, 0, 0.98, 1.16).scale.set(1.3, 0.8, 0.6);
   const tl = fancy ? tailMat.clone() : tailMat; add(new THREE.BoxGeometry(0.18, 0.06, 0.04), tl, 0, 1.08, -1.14);
-  const rider = makePerson(0x26203a); scene.remove(rider); rider.userData.blob.visible = false; bodyG.add(rider);
+  const rider = opts.look ? makePerson(0, opts.look) : fancy ? makePerson(0, cleanLook(save.look)) : makePerson(0x26203a); scene.remove(rider); rider.userData.blob.visible = false; bodyG.add(rider);
   const ru = rider.userData; rider.position.set(0, 0.1, -0.3); ru.root.rotation.x = 0.7;
   ru.legs.forEach((l, i) => { l.rotation.x = -1.35; l.rotation.z = (i ? 1 : -1) * 0.25; l.userData.knee.rotation.x = 1.9; });
   ru.arms.forEach((a, i) => { a.rotation.x = -0.75; a.rotation.z = (i ? 1 : -1) * 0.35; a.userData.knee.rotation.x = -0.6; });
@@ -1374,19 +1393,53 @@ function paintGeo(geo, hex){ const g = geo.index ? geo.toNonIndexed() : geo, n =
 function mergeColored(list){ const out = mergeGeos(list), col = []; for (const g of list) col.push(...g.attributes.color.array); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return out; }
 const personMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SKIN = [0xa8704a, 0x8a5a3a, 0xd9a07a, 0x6a4028, 0xc08860], HAIR = [0x1a1018, 0x3a2418, 0x0c0808, 0x6a4a2a], PANTS = [0x241c34, 0x2a3a5a, 0x5a4a3a, 0xe8e0d0, 0x3a2a2a];
-function makePerson(shirt){
-  const pk = a => a[Math.floor(Math.random() * a.length)], skin = pk(SKIN), hair = pk(HAIR), pants = pk(PANTS), shoe = 0x1a1a22;
+// character looks: what the character screen can change
+const LOOK = {
+  skin: [0xf3d0b0, 0xd9a07a, 0xc08860, 0xa8704a, 0x8a5a3a, 0x6a4028, 0x4a2c1c],
+  hair: [0x1a1018, 0x3a2418, 0x6a4a2a, 0xd8b060, 0xb04020, 0xe8e8f0, 0xff4fa3, 0x5ef2ff, 0x9dff3a, 0x8a6cff],
+  cloth: [0xff4fa3, 0xff7a1a, 0xffd166, 0x9dff3a, 0x5ef2ff, 0x2f6bff, 0x8a6cff, 0xfff3f8, 0x26203a, 0xc8102e, 0x3a5a3a, 0x8c6a4a, 0x8fc8ff, 0x2a3a5a, 0x1a1a22],
+  style: ['short', 'long', 'spiky', 'bun', 'mohawk', 'bald'], hat: ['none', 'cap', 'beanie', 'crown'], glasses: ['none', 'shades', 'round'],
+};
+const DEFAULT_LOOK = { skin: 2, hair: 0x1a1018, style: 'short', hat: 'none', hatCol: 0xff4fa3, glasses: 'none', shirt: 0x8fc8ff, pants: 0x2a3a5a, shoes: 0x1a1a22 };
+// keep only values the character screen offers (looks also arrive from other players online)
+function cleanLook(l){
+  const o = Object.assign({}, DEFAULT_LOOK); if (!l || typeof l !== 'object') return o;
+  const inL = (v, list) => list.includes(v);
+  if (Number.isInteger(l.skin) && l.skin >= 0 && l.skin < LOOK.skin.length) o.skin = l.skin;
+  if (inL(l.hair, LOOK.hair)) o.hair = l.hair;
+  for (const k of ['style', 'hat', 'glasses']) if (inL(l[k], LOOK[k])) o[k] = l[k];
+  for (const k of ['hatCol', 'shirt', 'pants', 'shoes']) if (inL(l[k], LOOK.cloth)) o[k] = l[k];
+  return o;
+}
+function makePerson(shirt, look){
+  const pk = a => a[Math.floor(Math.random() * a.length)];
+  let skin = pk(SKIN), hair = pk(HAIR), pants = pk(PANTS), shoe = 0x1a1a22;
+  if (look){ shirt = look.shirt; skin = LOOK.skin[look.skin]; hair = look.hair; pants = look.pants; shoe = look.shoes; }
   const G = (geo, x, y, z, sx, sy, sz) => { if (sx) geo.scale(sx, sy, sz); geo.translate(x, y, z); return geo; };
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const root = new THREE.Group(); g.add(root);
+  const head = [];
+  const style = look ? look.style : 'short';
+  if (style !== 'bald') head.push(paintGeo(G(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 1.78, -0.01, 1, 1.12, 1.06), hair));
+  if (style === 'long') head.push(paintGeo(G(new THREE.CylinderGeometry(0.13, 0.15, 0.34, 14, 1, true, Math.PI * 0.6, Math.PI * 1.8), 0, 1.63, -0.02, 1, 1, 0.85), hair));
+  if (style === 'bun') head.push(paintGeo(G(new THREE.SphereGeometry(0.07, 10, 8), 0, 1.92, -0.09), hair));
+  if (style === 'mohawk') head.push(paintGeo(G(new THREE.BoxGeometry(0.045, 0.12, 0.3), 0, 1.93, -0.02), hair));
+  if (style === 'spiky') for (let k = 0; k < 7; k++){ const a = k / 7 * Math.PI * 2, c = new THREE.ConeGeometry(0.035, 0.13, 6); c.rotateX(Math.sin(a) * 0.6); c.rotateZ(-Math.cos(a) * 0.6); head.push(paintGeo(G(c, Math.cos(a) * 0.06, 1.93, Math.sin(a) * 0.06 - 0.02), hair)); }
+  const hat = look ? look.hat : 'none', hc = look ? look.hatCol : 0;
+  if (hat === 'cap'){ head.push(paintGeo(G(new THREE.SphereGeometry(0.145, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 1.81, -0.01, 1, 0.95, 1.05), hc), paintGeo(G(new THREE.BoxGeometry(0.2, 0.02, 0.14), 0, 1.82, 0.16), hc)); }
+  if (hat === 'beanie'){ head.push(paintGeo(G(new THREE.SphereGeometry(0.148, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), 0, 1.79, -0.01, 1, 1.3, 1.06), hc), paintGeo(G(new THREE.SphereGeometry(0.045, 8, 6), 0, 2.0, -0.01), 0xfff3f8)); }
+  if (hat === 'crown'){ head.push(paintGeo(G(new THREE.CylinderGeometry(0.105, 0.11, 0.07, 14, 1, true), 0, 1.93, -0.01), 0xffd166)); for (let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2; head.push(paintGeo(G(new THREE.ConeGeometry(0.025, 0.07, 4), Math.cos(a) * 0.1, 2.0, Math.sin(a) * 0.1 - 0.01), 0xffd166)); } }
+  const gl = look ? look.glasses : 'none';
+  if (gl === 'shades') head.push(paintGeo(G(new THREE.BoxGeometry(0.22, 0.05, 0.02), 0, 1.78, 0.135), 0x0c0a14));
+  if (gl === 'round'){ for (const sx of [-1, 1]) head.push(paintGeo(G(new THREE.CylinderGeometry(0.038, 0.038, 0.012, 14).rotateX(Math.PI / 2), sx * 0.05, 1.78, 0.137), 0x2a2030)); head.push(paintGeo(G(new THREE.BoxGeometry(0.04, 0.01, 0.01), 0, 1.785, 0.14), 0x2a2030)); }
   const torso = mergeColored([
     paintGeo(G(new THREE.CylinderGeometry(0.2, 0.15, 0.56, 14), 0, 1.28, 0, 1, 1, 0.62), shirt),
     paintGeo(G(new THREE.SphereGeometry(0.075, 10, 8), -0.21, 1.5, 0), shirt), paintGeo(G(new THREE.SphereGeometry(0.075, 10, 8), 0.21, 1.5, 0), shirt),
     paintGeo(G(new THREE.CylinderGeometry(0.16, 0.15, 0.18, 14), 0, 0.98, 0, 1, 1, 0.7), pants),
     paintGeo(G(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 10), 0, 1.6, 0), skin),
     paintGeo(G(new THREE.SphereGeometry(0.125, 16, 12), 0, 1.76, 0.01, 1, 1.15, 1.05), skin),
-    paintGeo(G(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 1.78, -0.01, 1, 1.12, 1.06), hair),
     paintGeo(G(new THREE.SphereGeometry(0.03, 6, 4), 0, 1.75, 0.13), skin),
+    ...head,
   ]);
   const tm = new THREE.Mesh(torso, personMat); tm.castShadow = true; root.add(tm);
   const limb = (x, y, upper, lower, parts) => {
@@ -1514,7 +1567,9 @@ let cash = +(store.get('marinaHeat.cash') || 0);
 let infMoney = store.get('roadRiot.infMoney') === '1';
 if (!save){ save = { owned: ['hatch'], current: 'hatch', color: 1, up: { engine: 0, turbo: 0, tyres: 0, nitro: 0 } }; cash = Math.max(cash, 5000); }
 if (!save.rim) save.rim = 'gold'; if (!save.glow) save.glow = 'lime'; if (save.color >= COLORS.length) save.color = 1;
-const persist = () => { store.set('marinaHeat.save2', JSON.stringify(save)); store.set('marinaHeat.cash', cash); };
+const freshSave = !store.get('marinaHeat.save2');
+let bootDone = false;
+const persist = () => { if (bootDone) save.t = Date.now(); store.set('marinaHeat.save2', JSON.stringify(save)); store.set('marinaHeat.cash', cash); if (bootDone) cloudSave(); };
 persist();
 if (!store.get('roadRiot.bonus10b')){ cash += 10000000000; store.set('roadRiot.bonus10b', '1'); persist(); }
 if (!store.get('roadRiot.bonus20000t')){ cash += 2e16; store.set('roadRiot.bonus20000t', '1'); persist(); }
@@ -1532,10 +1587,53 @@ function statsFor(c){
 }
 const nosCap = () => (player && player.owned ? 3 + save.up.nitro : 2.5);
 
+/* ================= accounts: progress follows your claude.ai account ================= */
+// Signed-in players keep their cars, cash, story and character in their own private save on claude.ai,
+// so the same game shows up on any computer or phone. Everyone else keeps a save in this browser.
+const acct = { mode: 'checking', doc: null, last: '', timer: 0 };
+function acctUI(){
+  const el = $('acct'); if (!el) return;
+  el.classList.toggle('cloud', acct.mode === 'cloud');
+  el.textContent = acct.mode === 'cloud' ? '☁ Signed in. Your progress is saved to your claude.ai account and follows you to any device.'
+    : acct.mode === 'checking' ? 'Checking your account…' : 'Progress is saved in this browser. Sign in to claude.ai to keep it on every device.';
+}
+function cloudBody(){ return { v: 1, t: save.t || Date.now(), save, cash: Math.min(cash, 1e300), name: netName }; }
+function cloudSave(){
+  if (acct.mode !== 'cloud' || acct.timer) return;
+  acct.timer = setTimeout(async () => {
+    acct.timer = 0; const body = cloudBody(), str = JSON.stringify(body); if (str === acct.last) return;
+    try { await acct.doc.set(body); acct.last = str; }
+    catch(e){ if (e && e.code === 'unavailable'){ setTimeout(cloudSave, 2500 + Math.random() * 2000); } else { acct.mode = 'local'; acctUI(); } }
+  }, 2500);
+}
+async function acctInit(){
+  try {
+    const C = window.claude; if (!C || !C.use){ acct.mode = 'local'; return acctUI(); }
+    const [db, user] = await Promise.all([C.use('db'), C.use('user')]);
+    const id = user && await user.id();
+    if (!db || !id){ acct.mode = 'local'; return acctUI(); }
+    acct.doc = db.doc('data/users/' + id + '/profile');
+    const snap = await acct.doc.get(), d = snap.exists ? snap.data() : null;
+    acct.mode = 'cloud';
+    if (d && d.v === 1 && d.save && Array.isArray(d.save.owned) && (freshSave || !save.t || (d.t || 0) > save.t)){
+      // the account has newer progress than this browser: load it
+      save = Object.assign({ owned: ['hatch'], current: 'hatch', color: 1, up: { engine: 0, turbo: 0, tyres: 0, nitro: 0 }, rim: 'gold', glow: 'lime' }, d.save);
+      cash = Math.max(0, +d.cash || 0);
+      if (typeof d.name === 'string' && d.name){ netName = d.name.replace(/[^\w .!-]/g, '').slice(0, 14) || netName; $('nameIn').value = netName; store.set('roadRiot.name', netName); }
+      store.set('marinaHeat.save2', JSON.stringify(save)); store.set('marinaHeat.cash', cash);
+      acct.last = JSON.stringify(cloudBody());
+      addCash(0); applyLook(); if (player && player.owned && !onFoot) equipCurrent();
+      banner('WELCOME BACK', 'Your saved game is loaded', 'var(--cyan)');
+    } else cloudSave();
+  } catch(e){ acct.mode = 'local'; }
+  acctUI();
+}
+
 /* ================= player & ped ================= */
 let player = null, onFoot = false, nos = 3, nosOn = false, scrapeT = 0;
 const parked = [];
-const ped = { mesh: makePerson(0x8fc8ff), x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 0 };
+const ped = { mesh: makePerson(0, cleanLook(save.look)), x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 0 };
+function applyLook(){ const vis = ped.mesh.visible, old = ped.mesh; ped.mesh = makePerson(0, cleanLook(save.look)); ped.mesh.visible = vis; ped.mesh.position.copy(old.position); ped.mesh.rotation.copy(old.rotation); scene.remove(old); if (player && player.owned && player.spec.bike && !onFoot) equipCurrent(); }
 ped.mesh.visible = false;
 function equipCurrent(x, z, h){
   const spec = CARS.find(c => c.id === save.current) || CARS[0];
@@ -2102,7 +2200,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.repeat && (state === 'play' || state === 'map')){ toggleWorldMap(); return; }
   if (K[e.code]){ keys[K[e.code]] = true; if (state === 'play') e.preventDefault(); }
   if (e.repeat) return;
-  if (e.code === 'Escape'){ if (state === 'map') toggleWorldMap(false); else if (state === 'play') openMenu(); else if (state === 'garage') closeGarage(); else if (state === 'menu' && mode) resume(); }
+  if (e.code === 'Escape'){ if (state === 'map') toggleWorldMap(false); else if (state === 'play') openMenu(); else if (state === 'garage') closeGarage(); else if (state === 'character') closeChar(); else if (state === 'menu' && mode) resume(); }
   if (state !== 'play') return;
   if (e.code === 'KeyC') camMode = (camMode + 1) % 3;
   if (e.code === 'KeyM'){ setMuted(!muted); banner('', muted ? 'Sound off' : 'Sound on'); }
@@ -2493,6 +2591,47 @@ $('garage').addEventListener('click', e => {
   renderGarage();
 });
 
+/* ================= character screen ================= */
+let showPerson = null;
+function rebuildShowPerson(){ if (showPerson) showScene.remove(showPerson); showPerson = makePerson(0, cleanLook(save.look)); scene.remove(showPerson); showScene.add(showPerson); showPerson.userData.blob.visible = false; }
+const hex6 = c => '#' + c.toString(16).padStart(6, '0');
+const C_GROUPS = [
+  ['Skin', 'skin', LOOK.skin.map((c, i) => [i, hex6(c)])],
+  ['Hair', 'style', LOOK.style.map(v => [v])],
+  ['Hair colour', 'hair', LOOK.hair.map(c => [c, hex6(c)])],
+  ['Hat', 'hat', LOOK.hat.map(v => [v])],
+  ['Hat colour', 'hatCol', LOOK.cloth.map(c => [c, hex6(c)])],
+  ['Glasses', 'glasses', LOOK.glasses.map(v => [v])],
+  ['Top', 'shirt', LOOK.cloth.map(c => [c, hex6(c)])],
+  ['Trousers', 'pants', LOOK.cloth.map(c => [c, hex6(c)])],
+  ['Shoes', 'shoes', LOOK.cloth.map(c => [c, hex6(c)])],
+];
+function renderChar(){
+  const L = cleanLook(save.look);
+  $('cName').textContent = netName;
+  $('cOpts').replaceChildren(...C_GROUPS.map(([label, key, opts]) => {
+    const row = document.createElement('div'); row.className = 'swatches';
+    row.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
+    for (const [v, col] of opts){
+      const b = document.createElement('button'); b.type = 'button';
+      if (col){ b.className = 'csw'; b.style.background = col; b.setAttribute('aria-label', label + ' ' + col); } else { b.className = 'cpill'; b.textContent = v; }
+      b.setAttribute('aria-pressed', L[key] === v);
+      b.onclick = () => { save.look = Object.assign(cleanLook(save.look), { [key]: v }); persist(); rebuildShowPerson(); renderChar(); blip(880, .05, 'triangle'); };
+      row.appendChild(b);
+    }
+    return row;
+  }));
+}
+function openChar(){ document.body.classList.add('inGarage'); state = 'character'; if (showCar) showCar.visible = false; rebuildShowPerson(); $('menu').hidden = true; $('charEd').hidden = false; $('touch').hidden = true; renderChar(); }
+function closeChar(){ document.body.classList.remove('inGarage'); $('charEd').hidden = true; if (showPerson){ showScene.remove(showPerson); showPerson = null; } if (showCar) showCar.visible = true; applyLook(); openMenu(); }
+$('mChar').onclick = () => openChar();
+$('cClose').onclick = () => closeChar();
+$('cRandom').onclick = () => {
+  const pk = a => a[Math.floor(Math.random() * a.length)];
+  save.look = { skin: Math.floor(Math.random() * LOOK.skin.length), hair: pk(LOOK.hair), style: pk(LOOK.style), hat: pk(LOOK.hat), hatCol: pk(LOOK.cloth), glasses: pk(LOOK.glasses), shirt: pk(LOOK.cloth), pants: pk(LOOK.cloth), shoes: pk(LOOK.cloth) };
+  persist(); rebuildShowPerson(); renderChar(); blip(990, .08, 'triangle');
+};
+
 /* ================= admin console ================= */
 const admin = { god: false, infNitro: false, speed: 1 };
 function setInfMoney(on){ infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (state === 'garage') renderGarage(); }
@@ -2769,8 +2908,9 @@ let netRoom = null, netMe = '', netShot = null, netZap = null, netScore = 0, net
 const netRemotes = new Map(), netSeenZap = {}, netSeenShot = {};
 let netName = (store.get('roadRiot.name') || '').slice(0, 14) || 'Racer ' + (10 + Math.floor(Math.random() * 90));
 $('nameIn').value = netName;
-$('nameIn').addEventListener('input', () => { netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', netName); netSend(true); });
+$('nameIn').addEventListener('input', () => { netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', netName); netSend(true); cloudSave(); });
 $('nameIn').addEventListener('keydown', e => e.stopPropagation());
+bootDone = true; acctUI(); acctInit();
 function netStatus(t){ $('netStatus').textContent = t; }
 (async () => {
   if (!window.claude || !window.claude.use){ netStatus('Offline · play together on the claude.ai page'); return; }
@@ -2794,7 +2934,7 @@ function netSend(force){
   const f = player ? focus() : null, world = !player || state === 'menu' && !mode ? 'menu' : inSpace || inSurface || inRocket && rocket.y > 200 ? 'space' : 'city';
   const P = { v: 1, name: netName, col: COLORS[save.color], score: netScore, world,
     x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
-    foot: !!onFoot, plane: !!inPlane, car: player && player.spec ? player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap };
+    foot: !!onFoot, plane: !!inPlane, car: player && player.spec ? player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(save.look) };
   const key = JSON.stringify(P); if (!force && key === netLastKey) return; netLastKey = key;
   netRoom.presence(P).catch(() => {});
 }
@@ -2804,7 +2944,8 @@ function netUpdatePeer(p){
   if (!R){ R = { peer: p.peer, x: +P.x || 0, y: +P.y || 0, z: +P.z || 0, h: +P.h || 0, car: null, foot: false, mesh: null, label: null, name: '' }; netRemotes.set(p.peer, R); netSeenZap[p.peer] = P.zap ? P.zap.n : 0; netSeenShot[p.peer] = P.shot ? P.shot.n : 0; }
   R.tx = +P.x || 0; R.ty = +P.y || 0; R.tz = +P.z || 0; R.th = +P.h || 0; R.world = P.world; R.score = +P.score || 0; R.stun = !!P.stun; R.plane = !!P.plane;
   const name = String(P.name || 'Racer').slice(0, 14), col = Number(P.col) || 0xffffff, carId = String(P.car || 'sedan'), foot = !!P.foot;
-  if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col){ netBuild(R, foot, carId, col); }
+  const look = cleanLook(P.look), lookKey = JSON.stringify(look);
+  if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col || R.lookKey !== lookKey){ R.look = look; R.lookKey = lookKey; netBuild(R, foot, carId, col); }
   if (R.name !== name){ R.name = name; if (R.label){ scene.remove(R.label); } R.label = makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
   // their bolts: draw them (only the shooter decides what got hit)
   if (P.shot && P.shot.n !== netSeenShot[p.peer] && R.world === 'city'){ netSeenShot[p.peer] = P.shot.n; const o = P.shot.o, d = P.shot.d; if (Array.isArray(o) && Array.isArray(d)) spawnBolt(new THREE.Vector3(+o[0], +o[1], +o[2]), new THREE.Vector3(+d[0], +d[1], +d[2]), 0xff4fa3, false); }
@@ -2814,8 +2955,8 @@ function netUpdatePeer(p){
 function netBuild(R, foot, carId, col){
   if (R.mesh){ scene.remove(R.mesh); }
   R.foot = foot; R.carId = carId; R.col = col;
-  if (foot){ R.mesh = makePerson(col); R.car = null; }
-  else { const spec = CARS.find(c => c.id === carId) || TRAFFIC_SPECS.find(c => c.id === carId) || SEDAN; R.car = newCar(makeCar(spec, col, 'traffic'), spec); R.mesh = R.car.mesh; }
+  if (foot){ R.mesh = makePerson(col, R.look); R.car = null; }
+  else { const spec = CARS.find(c => c.id === carId) || TRAFFIC_SPECS.find(c => c.id === carId) || SEDAN; R.car = newCar(makeCar(spec, col, 'traffic', null, { look: R.look }), spec); R.mesh = R.car.mesh; }
   scene.add(R.mesh);
 }
 function netDrop(peer){ const R = netRemotes.get(peer); if (!R) return; if (R.mesh) scene.remove(R.mesh); if (R.label) scene.remove(R.label); netRemotes.delete(peer); }
@@ -4640,9 +4781,10 @@ function frame(now){
   if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
   const sf = focus() || { x: -300, z: -100 };
   sun.position.set(sf.x + sunDir.x * 150, Math.max(0.35, sunDir.y) * 150, sf.z + sunDir.z * 150); sun.target.position.set(sf.x, 0, sf.z);
-  if (state === 'garage'){
-    const a = time * 0.3, W = innerWidth, Hh = innerHeight;
-    showCam.position.set(Math.sin(a) * 10, 2.2, Math.cos(a) * 10); showCam.aspect = W / Hh; showCam.setViewOffset(W, Hh, 0, Hh * 0.28, W, Hh); showCam.lookAt(0, 0.6, 0); showCam.updateProjectionMatrix();
+  if (state === 'garage' || state === 'character'){
+    const a = time * 0.3, W = innerWidth, Hh = innerHeight, ch = state === 'character';
+    if (ch && showPerson){ animPerson(showPerson, time * 2, 0.15, (time % 6) < 1.4); showPerson.rotation.y = Math.sin(time * 0.5) * 0.6; }
+    if (ch) showCam.position.set(0, 1.3, W < Hh ? 10 : 8); else showCam.position.set(Math.sin(a) * 10, 2.2, Math.cos(a) * 10); showCam.aspect = W / Hh; showCam.setViewOffset(W, Hh, 0, Hh * (ch && W < Hh ? 0.17 : 0.28), W, Hh); showCam.lookAt(0, ch ? 1.07 : 0.6, 0); showCam.updateProjectionMatrix();
     if (showCar){ const ws = showCar.userData.wheels; ws.forEach(wh => { if (wh.front) wh.pivot.rotation.y = Math.sin(time * 0.7) * 0.35; }); }
     post.u.uSpeed.value = 0; post.u.uBloom.value = floatRT ? 0.45 : 0.3;
     post.render(showScene, showCam, 2.4);
