@@ -3197,8 +3197,9 @@ function povRig(mesh){
     return P;
   }
   // the rounded edges make the body about 14 cm taller than t, and the glass about 8 cm
-  const { w, t, ch, cw, cz, cl, zf } = ud.dims, dx = -cw * 0.23, ez = zf - 0.8, B = t + 0.14, top = t + ch * 0.9 + 0.07;
-  P.eye = new THREE.Vector3(dx, Math.min(B + 0.3, t + ch - 0.13), ez);
+  // the seat is the same height in every car; in low sports cars the lining sits above the glass (you can't see the glass from inside)
+  const { w, t, ch, cw, cz, cl, zf } = ud.dims, dx = -cw * 0.23, ez = zf - 0.8, B = t + 0.14, ey = B + 0.3, top = Math.max(t + ch * 0.9 + 0.07, ey + 0.14);
+  P.eye = new THREE.Vector3(dx, ey, ez);
   const G = new THREE.Group(); ud.bodyG.add(G); P.show.push(G); G.visible = false;
   const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); (parent || G).add(m); return m; };
   // dashboard, a hump over the dials, door tops, roof lining, pillars and the mirror (the painted roof hangs too low inside, so it hides)
@@ -3208,7 +3209,7 @@ function povRig(mesh){
   add(new THREE.BoxGeometry(0.4, 0.2, 0.24), dashMat, dx, B + 0.06, zf - 0.09);
   for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.24, 0.06, cl * 0.8), dashMat, sx * (cw / 2 + 0.02), B + 0.0, cz - 0.1);
   if (ud.roof && ud.roof.parent) P.hide.push(ud.roof);
-  add(new THREE.BoxGeometry(cw * 0.86, 0.03, cl * 0.75), headlinerMat, 0, t + ch + 0.05, cz - 0.1);
+  add(new THREE.BoxGeometry(cw * 0.86, 0.03, cl * 0.75), headlinerMat, 0, Math.max(t + ch + 0.05, ey + 0.2), cz - 0.1);
   const hz = zf - 0.38;
   add(new THREE.BoxGeometry(cw * 0.82, 0.035, 0.08), headlinerMat, 0, top - 0.01, hz);
   for (const sx of [-1, 1]){
