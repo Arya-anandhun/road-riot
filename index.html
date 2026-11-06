@@ -1369,7 +1369,26 @@ const pipeHoleGeo = new THREE.CircleGeometry(0.045, 14).rotateY(Math.PI);
 const pipeHoleMat = new THREE.MeshBasicMaterial({ color: 0x050506 });
 const bigPipeGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.26, 20).rotateX(Math.PI / 2), bigPipeHoleGeo = new THREE.CircleGeometry(0.085, 18).rotateY(Math.PI);
 const ventMat = new THREE.MeshStandardMaterial({ color: 0x08080a, metalness: 0.3, roughness: 0.6 });
-const flareGeo = new THREE.TorusGeometry(0.5, 0.075, 8, 22, Math.PI);
+const UP = new THREE.Vector3(0, 1, 0);
+const hyperPipeGeo = new THREE.CylinderGeometry(0.05, 0.052, 0.12, 16).rotateX(Math.PI / 2);
+// aerofoil wing: rounded leading edge, thin trailing edge that kicks up; extruded across the car
+const wingCache = {}, wingGeo = width => wingCache[width] || (wingCache[width] = (() => {
+  const s = new THREE.Shape(); s.moveTo(0.2, 0.0); s.bezierCurveTo(0.22, 0.04, 0.12, 0.045, 0.0, 0.03); s.bezierCurveTo(-0.1, 0.02, -0.17, 0.05, -0.2, 0.075);
+  s.lineTo(-0.2, 0.06); s.bezierCurveTo(-0.15, 0.025, -0.05, -0.01, 0.06, -0.012); s.bezierCurveTo(0.15, -0.012, 0.19, -0.008, 0.2, 0.0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false, curveSegments: 10 }); g.rotateY(-Math.PI / 2); g.translate(width / 2, 0, 0); return g; })());
+const endPlateGeo = (() => { const s = new THREE.Shape(); s.moveTo(0.26, -0.06); s.lineTo(0.22, 0.13); s.lineTo(-0.27, 0.17); s.lineTo(-0.24, -0.04); s.lineTo(0.26, -0.06);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(0.01, 0, 0); return g; })();
+const roundPopGeo = new THREE.SphereGeometry(0.085, 16, 8).scale(1, 0.4, 1), roundPopRingGeo = new THREE.TorusGeometry(0.09, 0.012, 6, 20).rotateX(Math.PI / 2);
+const slimLensGeo = new THREE.SphereGeometry(1, 20, 10).scale(0.22, 0.035, 0.1), slimDrlGeo = new THREE.BoxGeometry(0.3, 0.012, 0.022), amberGeo = new THREE.BoxGeometry(0.12, 0.02, 0.035);
+const slatCache = {}, slatGeo = w => slatCache[w] || (slatCache[w] = new THREE.BoxGeometry(w, 0.018, 0.045));
+// black mesh for air intakes, and slatted louvres for bonnet vents
+const meshMat = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#020203'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#26262c';
+  for (let y = 0; y < 64; y += 8) for (let x = (y / 8) % 2 * 4; x < 64; x += 8) g.fillRect(x + 1, y + 1, 4, 4);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(5, 2); return new THREE.MeshStandardMaterial({ map: tx, metalness: 0.4, roughness: 0.6 }); })();
+const scoopMat = (() => { const m = meshMat.clone(); m.map = meshMat.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(6, 6); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; return m; })();
+const meshPanelMat = (() => { const m = meshMat.clone(); m.map = meshMat.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(8, 3); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; return m; })();
+const louvreMat = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#030304'; g.fillRect(0, 0, 16, 64); g.fillStyle = '#2c2c34';
+  for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 16, 3); return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }); })();
 const ledRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2440).multiplyScalar(HDR * 0.9), side: THREE.DoubleSide });
 const haloLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a12).multiplyScalar(HDR * 0.8) });
 // boomerang tail lamp: a swept, pointed shape; the LED strip traces its top edge
@@ -1470,10 +1489,10 @@ function extrudeSide(shape, width, bevel, hq){
 }
 // bend the slab-sided extrusion into a real car shape: sides tuck in at the top and bottom (tumblehome)
 // and the corners round off in plan view, so the car is curvy from every angle, not a box
-function sculpt(g, f){
+function sculpt(g, f, fy){
   const p = g.attributes.position, n = p.count, x0 = new Float32Array(n);
   let half = 0; for (let i = 0; i < n; i++){ x0[i] = p.getX(i); half = Math.max(half, Math.abs(x0[i])); }
-  for (let i = 0; i < n; i++) p.setX(i, x0[i] * f(p.getY(i), p.getZ(i)));
+  for (let i = 0; i < n; i++){ const y = p.getY(i), z = p.getZ(i); p.setX(i, x0[i] * f(y, z)); if (fy) p.setY(i, y + fy(x0[i] / half, y, z)); }
   g.computeVertexNormals();
   // smooth shading: the big flat side panels get exact normals of the curved surface; everything else
   // averages normals with neighbours at the same spot (keeping hard creases sharper than ~60°)
@@ -1558,17 +1577,50 @@ function makeCar(spec, color, kind, target, opts){
   const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || bodyG).add(m); return m; };
   const hq = kind !== 'traffic' && kind !== 'police';
   // body: smooth side profile with wheel arches, extruded across the width, then sculpted
+  // sports cars get a supercar wedge: the wings stand up over the front wheels, the nose drops low in front of them
+  // and the bonnet sinks between the wings
+  const sport = fancy && h <= 0.55, wide = fancy && spec.wide;
   const sh = new THREE.Shape();
   sh.moveTo(-L + 0.05, bb + 0.15); sh.lineTo(-L, t - 0.18);
-  sh.splineThru([V2(-L + 0.2, t), V2(zr - 0.3, t + 0.03), V2(zf + 0.45, t), V2(L - 0.55, t - H * 0.13), V2(L - 0.03, bb + H * 0.5)]);
-  sh.lineTo(L, bb + 0.16); sh.lineTo(L - 0.18, bb);
-  const AR = 0.43, aa = Math.asin(clamp((bb - WR) / AR, -1, 1));
-  sh.lineTo(wz + AR, bb); sh.absarc(wz, WR, AR, aa, Math.PI - aa, false);
-  sh.lineTo(-wz + AR, bb); sh.absarc(-wz, WR, AR, aa, Math.PI - aa, false);
+  if (sport){
+    const P = [V2(-L + 0.2, t), V2(zr - 0.3, t + 0.03)];
+    if (zf + 0.45 < wz - 0.35) P.push(V2(zf + 0.45, t - 0.01));
+    P.push(V2(wz, t - 0.05), V2(L - 0.3, bb + H * 0.5), V2(L - 0.03, bb + H * 0.34));
+    sh.splineThru(P); sh.lineTo(L, bb + 0.06); sh.lineTo(L - 0.12, bb);
+  } else {
+    sh.splineThru([V2(-L + 0.2, t), V2(zr - 0.3, t + 0.03), V2(zf + 0.45, t), V2(L - 0.55, t - H * 0.13), V2(L - 0.03, bb + H * 0.5)]);
+    sh.lineTo(L, bb + 0.16); sh.lineTo(L - 0.18, bb);
+  }
+  // sports cars run bigger wheels that fill tight arches
+  const WK = sport ? 1.1 : 1, WRk = WR * WK, AR = sport ? 0.445 : 0.43, aa = Math.asin(clamp((bb - WRk) / AR, -1, 1));
+  sh.lineTo(wz + AR, bb); sh.absarc(wz, WRk, AR, aa, Math.PI - aa, false);
+  sh.lineTo(-wz + AR, bb); sh.absarc(-wz, WRk, AR, aa, Math.PI - aa, false);
   sh.lineTo(-L + 0.18, bb); sh.lineTo(-L, bb + 0.15);
+  // smooth hips swell out over each wheel (much wider on wide-body cars) instead of stuck-on arches
+  const hA = wide ? 0.065 : sport ? 0.03 : 0, sm = v => v * v * (3 - 2 * v);
+  const haunch = (y, z) => hA * (Math.exp(-(((z - wz) / 0.75) ** 2)) + Math.exp(-(((z + wz) / 0.75) ** 2))) * (1 - sm(clamp((y - (bb + H * 0.4)) / (H * 0.55), 0, 1)));
   const bodyShape = (y, z) => { const yn = clamp((y - (bb + H * 0.5)) / (H * 0.55), -1, 1), zn = Math.min(1, Math.abs(z) / L);
-    return (1 - 0.05 * yn * yn - (yn > 0 ? 0.07 * yn * yn : 0)) * (1 - (z > 0 ? 0.17 : 0.1) * zn * zn * zn * zn); };
-  const body = add(sculpt(extrudeSide(sh, w, 0.14, hq), bodyShape), bodyMat, 0, 0, 0); body.receiveShadow = true;
+    return (1 - 0.05 * yn * yn - (yn > 0 ? 0.07 * yn * yn : 0)) * (1 - (z > 0 ? 0.17 : 0.1) * zn * zn * zn * zn) * (1 + (hA ? haunch(y, z) : 0)); };
+  const dip = sport ? (xn, y, z) => { const a = 1 - xn * xn / 0.5; if (a <= 0) return 0;
+    return -0.1 * a * a * sm(clamp((z - zf - 0.15) / 0.55, 0, 1)) * sm(clamp((y - bb - H * 0.3) / (H * 0.45), 0, 1)); } : null;
+  const bev = sport ? 0.1 : 0.14, body = add(sculpt(extrudeSide(sh, w, bev, hq), bodyShape, dip), bodyMat, 0, 0, 0); body.receiveShadow = true;
+  // find the body surface, so vents, lamps and intakes sit on it instead of floating
+  // (a plainer copy of the body is used for this, which is much faster to search)
+  const rc = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
+  const probe = sport ? new THREE.Mesh(sculpt(extrudeSide(sh, w, bev, false), bodyShape, dip), bodyMat) : body;
+  const surf = (ox, oy, oz, dx, dy, dz) => { rc.set(_o.set(ox, oy, oz), _d.set(dx, dy, dz)); return rc.intersectObject(probe)[0]; };
+  // a panel draped onto the body: a grid whose every point is dropped onto the surface along dir
+  const patch = (mat, c, ua, va, dir, lift) => {
+    const pg = new THREE.PlaneGeometry(1, 1, 8, 3), pp = pg.attributes.position, d = new THREE.Vector3(...dir), q = new THREE.Vector3();
+    for (let i = 0; i < pp.count; i++){
+      const u = pp.getX(i), v = pp.getY(i);
+      q.set(c[0] + ua[0] * u + va[0] * v, c[1] + ua[1] * u + va[1] * v, c[2] + ua[2] * u + va[2] * v);
+      const hit = surf(q.x - d.x * 2, q.y - d.y * 2, q.z - d.z * 2, d.x, d.y, d.z); if (!hit) return null;
+      pp.setXYZ(i, hit.point.x - d.x * (lift || 0.006), hit.point.y - d.y * (lift || 0.006), hit.point.z - d.z * (lift || 0.006));
+    }
+    pg.computeVertexNormals(); const m = add(pg, mat, 0, 0, 0); m.castShadow = false; return m;
+  };
+  const stick = (geo, mat, hit, lift) => { const m = add(geo, mat, 0, 0, 0); m.position.copy(hit.point).addScaledVector(hit.face.normal, lift || 0.004); m.quaternion.setFromUnitVectors(UP, hit.face.normal); m.castShadow = false; return m; };
   // greenhouse (glass) and painted roof: narrower at the top, rounded where the windscreen meets the pillars
   const cb = t - 0.05, cs = new THREE.Shape();
   const cabinShape = (y, z) => { const ty = clamp((y - cb) / (ch + 0.05), 0, 1), zc = Math.min(1, Math.abs((z - cz) / (cl / 2 + 0.6)));
@@ -1583,13 +1635,21 @@ function makeCar(spec, color, kind, target, opts){
   const tl = fancy ? tailMat.clone() : tailMat;
   for (const sx of [-1, 1]){
     const hx = sx * (w / 2 - 0.36) * bodyShape(bb + H * 0.6, L - 0.28);
-    if (spec.headRound){
+    const hh = sport && surf(sx * (w / 2 - 0.42), t + 2, L - 0.3, 0, -1, 0);
+    if (hh && spec.headRound){
+      // pop-up style twin round lamps sunk into the wing tops
+      for (const o of [0, 0.2]){ const r = surf(sx * (w / 2 - 0.36 - o), t + 2, L - 0.34 - o * 0.1, 0, -1, 0); if (r){ stick(roundPopGeo, lampMat, r, -0.01); stick(roundPopRingGeo, chromeMat, r, -0.004); } }
+    } else if (hh){
+      stick(slimLensGeo, lampMat, hh, -0.004); const d = surf(sx * (w / 2 - 0.44), t + 2, L - 0.18, 0, -1, 0);
+      if (d) stick(slimDrlGeo, drlMat, d, 0.004);
+    } else if (spec.headRound){
       for (const o of [0, 0.2]){ const hl = add(roundLensGeo, lampMat, hx - sx * (o - 0.06), bb + H * 0.6, L - 0.3 - o * 0.15); hl.rotation.x = -0.35; const ring = add(roundRingGeo, chromeMat, hx - sx * (o - 0.06), bb + H * 0.6, L - 0.31 - o * 0.15); ring.rotation.x = -0.35; }
     } else {
       const hl = add(lensGeo, lampMat, hx, bb + H * 0.6, L - 0.3); hl.rotation.x = -0.35;
       const drl = add(new THREE.BoxGeometry(0.44, 0.025, 0.05), drlMat, hx - sx * 0.02, bb + H * 0.6 - 0.07, L - 0.24); drl.rotation.x = -0.35; drl.rotation.y = sx * 0.12;
     }
-    add(new THREE.BoxGeometry(0.12, 0.06, 0.04), amberMat, sx * (w / 2 - 0.25) * 0.9, bb + 0.2, L + 0.06);
+    const ha = sport && surf(sx * (w / 2 - 0.36), bb + 0.2, L + 2, 0, 0, -1);
+    if (ha) stick(amberGeo, amberMat, ha, 0.006); else add(new THREE.BoxGeometry(0.12, 0.06, 0.04), amberMat, sx * (w / 2 - 0.25) * 0.9, bb + 0.2, L + 0.06);
     // tail lights: boomerang LED, twin round, or a slim bar
     const tx = sx * (w / 2 - 0.3) * 0.92, ty = t - 0.17;
     if (spec.tail === 'boomerang' && hq){
@@ -1609,7 +1669,6 @@ function makeCar(spec, color, kind, target, opts){
     else if (spec.centrePipes && hq){ add(bigPipeGeo, chromeMat, sx * 0.13, bb + 0.3, -L - 0.12); add(bigPipeHoleGeo, pipeHoleMat, sx * 0.13, bb + 0.3, -L - 0.245); }
     else if (!spec.hyper) add(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 12).rotateX(Math.PI / 2), chromeMat, sx * 0.38, bb + 0.13, -L - 0.16);
     // wide-body fender flares over each wheel
-    if (spec.wide) for (const sz of [-1, 1]){ const f = add(flareGeo, bodyMat, sx * (w / 2 - 0.02), WR, sz * wz); f.rotation.y = Math.PI / 2; }
   }
   if (spec.tail !== 'round' && spec.tail !== 'boomerang' && spec.tail !== 'halo') add(new THREE.BoxGeometry(w * 0.5, 0.035, 0.05), tl, 0, t - 0.17, -L - 0.13);
   g.userData.tail = tl;
@@ -1619,26 +1678,49 @@ function makeCar(spec, color, kind, target, opts){
     const mx = sx * (cw / 2 + 0.17);
     add(mirrorGeo, bodyMat, mx, t + 0.1, zf + 0.3); add(mirrorStalkGeo, trimMat, sx * (cw / 2 + 0.06), t + 0.06, zf + 0.32);
     add(mirrorGlassGeo, glassMat, mx, t + 0.1, zf + 0.25).castShadow = false;
-    const doors = l > 4.3 && !spec.gtWing && !spec.hyper ? [zf + 0.5, cz, zr - 0.25] : [zf + 0.5, zr - 0.15];
+    const doors = l > 4.3 && !spec.gtWing && !spec.hyper ? [zf + 0.5, cz, zr - 0.25] : [zf + 0.5, spec.hyper || wide ? zr + 0.3 : zr - 0.15];
     for (let k = 0; k < doors.length; k++){
       const z = doors[k];
       const y0 = bb + 0.2, dy = (t - 0.06 - y0) / 4;
       for (let j = 0; j < 4; j++){ const ya = y0 + j * dy, yb = ya + dy, xa = sideX(ya, z), xb = sideX(yb, z); const m = add(shutGeo(Math.hypot(dy, xb - xa) + 0.006), shutMat, sx * ((xa + xb) / 2 + 0.004), (ya + yb) / 2, z); m.rotation.z = sx * Math.atan2(xa - xb, dy); m.castShadow = false; }
       if (k < doors.length - 1){ const z2 = (z + doors[k + 1]) / 2 + 0.25, y = t - 0.13; add(handleGeo, trimMat, sx * (sideX(y, z2) + 0.012), y, z2).castShadow = false; }
     }
-    for (const sz of [-1, 1]){ const well = add(wellGeo, wellMat, sx * (w / 2 - 0.3), WR, sz * wz); well.castShadow = false; }
+    for (const sz of [-1, 1]){ const well = add(wellGeo, wellMat, sx * (w / 2 - 0.3), WRk, sz * wz); well.castShadow = false; well.scale.setScalar(AR / 0.42); }
   }
   add(new THREE.BoxGeometry(w * 0.9, 0.19, 0.2), trimMat, 0, bb + 0.1, -L + 0.06);
-  add(new THREE.BoxGeometry(w * 0.55, 0.2, 0.06), grilleMat, 0, bb + 0.24, L + 0.1);
-  add(new THREE.BoxGeometry(w * 0.92, 0.05, 0.28), trimMat, 0, bb + 0.02, L - 0.02);
+  const gi = sport && patch(meshPanelMat, [0, bb + 0.15, L], [w * 0.42, 0, 0], [0, 0.11, 0], [0, 0, -1]);
+  if (gi){ for (const sx of [-1, 1]) patch(meshPanelMat, [sx * (w / 2 - 0.4), bb + 0.16, L], [0.34, 0, 0], [0, 0.14, 0], [0, 0, -1]); }
+  else add(new THREE.BoxGeometry(w * 0.55, 0.2, 0.06), grilleMat, 0, bb + 0.24, L + 0.1);
+  add(new THREE.BoxGeometry(w * (sport ? 0.78 : 0.92), sport ? 0.03 : 0.05, 0.28), trimMat, 0, bb + 0.02, L - (sport ? 0.1 : 0.02));
+  if (sport) patch(meshPanelMat, [0, bb + 0.3, -L], [-w * 0.6, 0, 0], [0, 0.2, 0], [0, 0, 1]);
   // rear number plate
   const plate = add(plateGeo, plateMat, 0, spec.hyper ? bb + 0.2 : bb + 0.3, -L - 0.1); plate.rotation.y = Math.PI; plate.castShadow = false;
   if (fancy){
     for (const sx of [-1, 1]){
-      add(new THREE.BoxGeometry(0.06, 0.12, wz * 2 - 1.0), trimMat, sx * (w / 2 + 0.01), bb + 0.1, 0);
-      if (spec.spoiler){ const v = add(new THREE.BoxGeometry(0.34, 0.03, 0.42), trimMat, sx * 0.34, t - 0.015, zf + 0.95); v.rotation.x = 0.12; }
-      if (spec.vents){ const v = add(new THREE.BoxGeometry(0.28, 0.035, 0.32), ventMat, sx * 0.32, t - 0.03, zf + 0.75); v.rotation.x = 0.16; }
-      if (spec.decal){ const d = add(decalGeo(l, H), decalMat(spec.decal), sx * (w / 2 + 0.014), bb + H * 0.5, -0.15); d.rotation.y = sx * Math.PI / 2; if (sx < 0) d.scale.x = -1; d.castShadow = false; }
+      if (sx > 0){
+        // black sills between the wheels that follow the body's curve
+        const ss = new THREE.Shape(), z0 = -wz + AR + 0.04, z1 = wz - AR - 0.04;
+        ss.moveTo(z0, bb - 0.02); ss.lineTo(z1, bb - 0.02); ss.lineTo(z1, bb + 0.1); ss.lineTo(z0, bb + 0.12); ss.lineTo(z0, bb - 0.02);
+        add(sculpt(extrudeSide(ss, w + 0.03, 0.03, false), bodyShape), trimMat, 0, 0, 0);
+      }
+      const zA = zr + 0.24, zB = -wz + AR + 0.06;
+      if ((spec.hyper || wide) && zA - zB > 0.35){
+        // a deep air scoop in the side, just ahead of the back wheel
+        // a fine grid between four corners, laid onto the curved side so it doesn't sink in
+        const Q = [[zA, bb + H * 0.64], [zB + 0.05, bb + H * 0.74], [zB, bb + H * 0.3], [zA - (zA - zB) * 0.35, bb + H * 0.36]];
+        const sg = new THREE.PlaneGeometry(1, 1, 12, 6), pp = sg.attributes.position;
+        for (let i = 0; i < pp.count; i++){ const u = pp.getX(i) + 0.5, v = 0.5 - pp.getY(i);
+          const zz = (Q[0][0] * (1 - u) + Q[1][0] * u) * (1 - v) + (Q[3][0] * (1 - u) + Q[2][0] * u) * v, y = (Q[0][1] * (1 - u) + Q[1][1] * u) * (1 - v) + (Q[3][1] * (1 - u) + Q[2][1] * u) * v;
+          pp.setXYZ(i, sx * (sideX(y, zz) + 0.006), y, zz); }
+        sg.computeVertexNormals(); add(sg, scoopMat, 0, 0, 0).castShadow = false;
+      }
+      if (spec.spoiler || spec.vents) patch(louvreMat, [sx * 0.27, t, zf + 0.5 * (L - zf)], [0.28 * sx, 0, 0], [0, 0, 0.3], [0, -1, 0], 0.004);
+      if (spec.decal){
+        // the stripe bends with the side of the car
+        const dg = new THREE.PlaneGeometry(l * 0.62, H * 0.62, 24, 4), dp = dg.attributes.position;
+        for (let i = 0; i < dp.count; i++){ const y = bb + H * 0.5 + dp.getY(i), z = -0.15 - dp.getX(i); dp.setXYZ(i, sx * (sideX(y, z) + 0.012), y, z); }
+        dg.computeVertexNormals(); add(dg, decalMat(spec.decal), 0, 0, 0).castShadow = false;
+      }
     }
     if (spec.diffuser) for (let k = -3; k <= 3; k++) add(new THREE.BoxGeometry(0.025, 0.13, 0.3), trimMat, k * 0.16, bb + 0.03, -L - 0.02);
     if (spec.duck){ const d = add(new THREE.BoxGeometry(w * 0.82, 0.04, 0.22), bodyMat, 0, t + 0.01, -L + 0.18); d.rotation.x = -0.35; }
@@ -1652,14 +1734,22 @@ function makeCar(spec, color, kind, target, opts){
     const wing = add(new THREE.BoxGeometry(w * 0.98, 0.04, 0.46), trimMat, 0, t + 0.5, -L + 0.36); wing.rotation.x = -0.1;
     const flap = add(new THREE.BoxGeometry(w * 0.96, 0.03, 0.16), trimMat, 0, t + 0.56, -L + 0.12); flap.rotation.x = -0.45;
   } else if (spec.spoiler && kind !== 'traffic'){
-    for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.06, 0.34, 0.18), trimMat, sx * w * 0.3, t + 0.15, -L + 0.36); add(new THREE.BoxGeometry(0.03, 0.22, 0.48), trimMat, sx * w / 2, t + 0.32, -L + 0.34); }
-    const wing = add(new THREE.BoxGeometry(w, 0.05, 0.44), trimMat, 0, t + 0.34, -L + 0.34); wing.rotation.x = -0.08;
+    if (fancy){
+      // a real wing: a curved aerofoil on two slim stands, with shaped end plates
+      for (const sx of [-1, 1]){ const st = add(new THREE.BoxGeometry(0.035, 0.3, 0.14), trimMat, sx * w * 0.27, t + 0.13, -L + 0.4); st.rotation.x = 0.18; add(endPlateGeo, trimMat, sx * w * 0.44, t + 0.3, -L + 0.33); }
+      add(wingGeo(w * 0.88), trimMat, 0, t + 0.3, -L + 0.33);
+    } else {
+      for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.06, 0.34, 0.18), trimMat, sx * w * 0.3, t + 0.15, -L + 0.36); add(new THREE.BoxGeometry(0.03, 0.22, 0.48), trimMat, sx * w / 2, t + 0.32, -L + 0.34); }
+      const wing = add(new THREE.BoxGeometry(w, 0.05, 0.44), trimMat, 0, t + 0.34, -L + 0.34); wing.rotation.x = -0.08;
+    }
   }
   if (spec.hyper){
-    for (const [ex, ey] of [[-0.1, 0.07], [0.1, 0.07], [-0.1, -0.07], [0.1, -0.07]]) add(new THREE.CylinderGeometry(0.065, 0.065, 0.3, 14).rotateX(Math.PI / 2), chromeMat, ex, bb + 0.45 + ey, -L - 0.17);
-    add(new THREE.BoxGeometry(0.42, 0.32, 0.06), trimMat, 0, bb + 0.45, -L - 0.12);
-    for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 0.26, 0.9), trimMat, sx * (w / 2 + 0.03), bb + H * 0.55, -0.55); add(new THREE.BoxGeometry(0.05, 0.05, l * 0.7), trimMat, sx * (w / 2 + 0.03), bb + H * 0.85, 0); }
-    add(new THREE.BoxGeometry(0.42, 0.22, 1.1), trimMat, 0, t + 0.5 + 0.06, cz - 1.15);
+    for (const [ex, ey] of [[-0.09, 0.06], [0.09, 0.06], [-0.09, -0.06], [0.09, -0.06]]){ add(hyperPipeGeo, chromeMat, ex, bb + 0.42 + ey, -L - 0.08); add(pipeHoleGeo, pipeHoleMat, ex, bb + 0.42 + ey, -L - 0.141); }
+    add(new THREE.BoxGeometry(0.36, 0.26, 0.06), trimMat, 0, bb + 0.42, -L - 0.04);
+    if (fancy){
+      const z0 = zr - 0.42, z1 = -L + 0.5;
+      for (let z = z0; z > z1; z -= 0.09){ const hd = surf(0, t + 2, z, 0, -1, 0); if (hd) stick(slatGeo(cw * 0.66), trimMat, hd, 0.012); }
+    } else for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.26, 0.9), trimMat, sx * (w / 2 + 0.03), bb + H * 0.55, -0.55);
     add(new THREE.BoxGeometry(w * 0.6, 0.04, 0.9), trimMat, 0, bb + 0.03, L - 0.3);
   }
   if (kind === 'police'){
@@ -1689,9 +1779,10 @@ function makeCar(spec, color, kind, target, opts){
   const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : RIMS.silver));
   const wheels = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){
-    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * (w / 2 - 0.14), WR, sz * wz); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
+    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * (w / 2 - (wide ? 0.08 : 0.14)), WRk, sz * wz); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
+    if (WK !== 1){ wh.pivot.scale.setScalar(WK); wh.baseY = WRk; }
   }
-  g.userData.wheels = wheels; g.userData.spinA = 0;
+  g.userData.wheels = wheels; g.userData.spinA = 0; if (WK !== 1) g.userData.wheelR = WRk;
   if (spec.monster){
     // giant tyres on long shocks, a roll bar and roof lights
     const K = 2.3; g.userData.wheelR = WR * K;
@@ -1720,7 +1811,7 @@ function makeCar(spec, color, kind, target, opts){
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.0, l + 1.2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.7 }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; g.add(blob);
   g.userData.blob = blob; g.userData.bodyMat = bodyMat; g.userData.bodyG = bodyG; g.userData.body = body; g.userData.cabin = cabinMesh;
-  g.userData.dims = { w, t, ch, cw, cz, cl, zf }; g.userData.roof = roof;
+  g.userData.dims = { w, t, ch, cw, cz, cl, zf, bev }; g.userData.roof = roof;
   if (kind === 'traffic' || kind === 'police'){ bakeGroup(bodyG, [body, cabinMesh]); for (const wh of wheels) bakeGroup(wh.spin, []); }
   (target || scene).add(g); return g;
 }
@@ -3196,9 +3287,9 @@ function povRig(mesh){
     P.eye = new THREE.Vector3(...(ud.eye || [0, 1.5, 0])); for (const o of [ud.driver, ud.screen, ud.lamp]) if (o && o.parent) P.hide.push(o);
     return P;
   }
-  // the rounded edges make the body about 14 cm taller than t, and the glass about 8 cm
+  // the rounded edges make the body taller than t (about 14 cm on most cars), and the glass about 8 cm
   // the seat is the same height in every car; in low sports cars the lining sits above the glass (you can't see the glass from inside)
-  const { w, t, ch, cw, cz, cl, zf } = ud.dims, dx = -cw * 0.23, ez = zf - 0.8, B = t + 0.14, ey = B + 0.3, top = Math.max(t + ch * 0.9 + 0.07, ey + 0.14);
+  const { w, t, ch, cw, cz, cl, zf, bev } = ud.dims, dx = -cw * 0.23, ez = zf - 0.8, B = t + bev * 0.8 + 0.025, ey = B + 0.3, top = Math.max(t + ch * 0.9 + 0.07, ey + 0.14);
   P.eye = new THREE.Vector3(dx, ey, ez);
   const G = new THREE.Group(); ud.bodyG.add(G); P.show.push(G); G.visible = false;
   const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); (parent || G).add(m); return m; };
@@ -3206,32 +3297,32 @@ function povRig(mesh){
   add(new THREE.BoxGeometry(cw * 0.94, 0.5, 0.41), dashMat, 0, B - 0.21, zf - 0.015);
   add(new THREE.BoxGeometry(cw * 0.94, 0.025, 0.03), dashTrim, 0, B - 0.07, zf - 0.23);
   add(new THREE.BoxGeometry(cw * 0.94, 0.03, 1.0), dashMat, 0, B, zf - 0.72);
-  add(new THREE.BoxGeometry(0.4, 0.2, 0.24), dashMat, dx, B + 0.06, zf - 0.09);
+  add(new THREE.BoxGeometry(0.36, 0.2, 0.24), dashMat, dx, B + 0.09, zf - 0.09);
   for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.24, 0.06, cl * 0.8), dashMat, sx * (cw / 2 + 0.02), B + 0.0, cz - 0.1);
   if (ud.roof && ud.roof.parent) P.hide.push(ud.roof);
   add(new THREE.BoxGeometry(cw * 0.86, 0.03, cl * 0.75), headlinerMat, 0, Math.max(t + ch + 0.05, ey + 0.2), cz - 0.1);
   const hz = zf - 0.38;
-  add(new THREE.BoxGeometry(cw * 0.82, 0.035, 0.08), headlinerMat, 0, top - 0.01, hz);
+  add(new THREE.BoxGeometry(cw * 0.86, 0.025, 0.06), headlinerMat, 0, top - 0.005, hz);
   for (const sx of [-1, 1]){
-    const a = new THREE.Vector3(sx * cw * 0.49, B - 0.04, zf + 0.68), b = new THREE.Vector3(sx * cw * 0.41, top - 0.02, hz), d = b.clone().sub(a);
-    const pil = add(new THREE.BoxGeometry(0.06, d.length(), 0.08), dashMat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    const a = new THREE.Vector3(sx * cw * 0.5, B - 0.04, zf + 0.7), b = new THREE.Vector3(sx * cw * 0.44, top - 0.02, hz), d = b.clone().sub(a);
+    const pil = add(new THREE.BoxGeometry(0.04, d.length(), 0.06), dashMat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
     pil.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   }
-  add(new THREE.BoxGeometry(0.03, 0.05, 0.03), dashMat, 0, top - 0.045, hz + 0.08);
-  add(new THREE.BoxGeometry(0.2, 0.055, 0.035), dashMat, 0, top - 0.09, hz + 0.07);
-  add(new THREE.PlaneGeometry(0.18, 0.04), glassMat, 0, top - 0.09, hz + 0.05).rotation.y = Math.PI;
+  add(new THREE.BoxGeometry(0.025, 0.04, 0.025), dashMat, 0, top - 0.04, hz + 0.12);
+  add(new THREE.BoxGeometry(0.16, 0.045, 0.03), dashMat, 0, top - 0.075, hz + 0.12);
+  add(new THREE.PlaneGeometry(0.145, 0.032), glassMat, 0, top - 0.075, hz + 0.104).rotation.y = Math.PI;
   // glowing dial screen
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
-  const tex = new THREE.CanvasTexture(cv), scr = add(new THREE.PlaneGeometry(0.3, 0.1125), new THREE.MeshBasicMaterial({ map: tex }), dx, B + 0.05, zf - 0.235);
+  const tex = new THREE.CanvasTexture(cv), scr = add(new THREE.PlaneGeometry(0.28, 0.105), new THREE.MeshBasicMaterial({ map: tex }), dx, B + 0.11, zf - 0.235);
   scr.rotation.set(0.25, Math.PI, 0); P.screen = { cv, ctx: cv.getContext('2d'), tex, t: 0 };
   // steering wheel on a column, tilted toward you
-  const col = add(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 10), dashMat, dx, B - 0.09, ez + 0.56); col.rotation.x = Math.PI / 2 + 0.35;
-  const wp = new THREE.Group(); wp.position.set(dx, B - 0.02, ez + 0.43); wp.rotation.x = 0.35; G.add(wp);
+  const col = add(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 10), dashMat, dx, B - 0.14, ez + 0.58); col.rotation.x = Math.PI / 2 + 0.35;
+  const wp = new THREE.Group(); wp.position.set(dx, B - 0.08, ez + 0.45); wp.rotation.x = 0.35; G.add(wp);
   const wh = new THREE.Group(); wp.add(wh); P.wheel = wh;
-  add(new THREE.TorusGeometry(0.19, 0.026, 10, 40), dashMat, 0, 0, 0, wh);
+  add(new THREE.TorusGeometry(0.18, 0.024, 10, 40), dashMat, 0, 0, 0, wh);
   add(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 16).rotateX(Math.PI / 2), dashTrim, 0, 0, 0.01, wh);
   for (const a of [0, -Math.PI / 2, Math.PI]){ const sp = add(new THREE.BoxGeometry(0.15, 0.03, 0.02), dashMat, Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0.01, wh); sp.rotation.z = a; }
-  add(new THREE.BoxGeometry(0.06, 0.012, 0.03), new THREE.MeshBasicMaterial({ color: 0xff4fa3 }), 0, 0.19, -0.005, wh);
+  add(new THREE.BoxGeometry(0.06, 0.012, 0.03), new THREE.MeshBasicMaterial({ color: 0xff4fa3 }), 0, 0.18, -0.005, wh);
   return P;
 }
 function setPov(c){
@@ -5702,7 +5793,7 @@ function frame(now){
     if (!povNow) setPov(null); else glowLight.intensity = 0; // the underglow would light up the cabin
     const pmax = statsFor(player).max;
     camera.near = povNow ? 0.2 : 0.5;
-    camera.fov = povNow ? 62 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0); camera.updateProjectionMatrix();
+    camera.fov = povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0); camera.updateProjectionMatrix();
     post.u.uSpeed.value = inSpace ? (warpOn ? 0.95 : clamp(speed / 900, 0, 0.35)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
     $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
