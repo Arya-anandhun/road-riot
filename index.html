@@ -1933,9 +1933,9 @@ function makeCar(spec, color, kind, target, opts){
   const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : RIMS.silver));
   const wheels = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){
-    // the tyre's outer face sits just inside the wing above it, so the wheels never poke out of the body
-    const zw = sz * wz, fender = Math.min(sideX(WRk, zw), sideX(WRk + AR, zw), sideX(WRk + AR, zw + 0.3 * sz)) - 0.015;
-    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * Math.min(w / 2 - 0.14, fender - 0.16 * WK), WRk, zw); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
+    // the tyre's outer face lines up with the lip of the wheel arch above it: flush with the body, not poking out or sunk in
+    const zw = sz * wz; let fender = 0; for (let k = 0; k <= 8; k++) fender = Math.max(fender, sideX(bb + (WRk + AR - bb) * k / 8, zw)); fender -= 0.02;
+    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * (fender - 0.15 * WK), WRk, zw); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
     if (WK !== 1){ wh.pivot.scale.setScalar(WK); wh.baseY = WRk; }
   }
   g.userData.wheels = wheels; g.userData.spinA = 0; if (WK !== 1) g.userData.wheelR = WRk;
