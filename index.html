@@ -598,11 +598,15 @@ const WAVES = [[-0.95, 0.3, 46, 0.26], [-0.7, -0.71, 27, 0.14], [-0.45, 0.89, 16
   const k = Math.PI * 2 / L; return { dx, dz, k, A, w: Math.sqrt(9.81 * k), ph: i * 1.7 }; });
 const WATER_SHORES = [];   // land the waves break against: [x, z, radius]
 const waterU = { uTime: { value: 0 }, uAmp: { value: 1 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
-  uLight: { value: 1 }, uRain: { value: 0 }, uIsl: { value: Array.from({ length: 12 }, () => new THREE.Vector3(1e6, 1e6, 0)) }, tN: { value: null } };
+  uLight: { value: 1 }, uRain: { value: 0 }, uBr: { value: [new THREE.Vector4(1e6, 1e6, 1e6, 1e6), new THREE.Vector4(1e6, 1e6, 1e6, 1e6)] }, uIsl: { value: Array.from({ length: 12 }, () => new THREE.Vector3(1e6, 1e6, 0)) }, tN: { value: null } };
 const WAVE_GLSL = WAVES.map(w => `{ float a = ${(w.dx * w.k).toFixed(5)} * p.x + ${(w.dz * w.k).toFixed(5)} * p.y - ${w.w.toFixed(5)} * uTime + ${w.ph.toFixed(2)}; h += ${w.A} * sin(a); d += ${w.A} * cos(a) * vec2(${(w.dx * w.k).toFixed(5)}, ${(w.dz * w.k).toFixed(5)}); }`).join('\n');
-const WATER_COMMON = `uniform float uTime, uAmp; uniform vec3 uIsl[12];
+const WATER_COMMON = `uniform float uTime, uAmp; uniform vec3 uIsl[12]; uniform vec4 uBr[2];
+  float boxD(vec2 p, vec2 a, vec2 b){ vec2 q = max(a - p, p - b); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
   float shoreD(vec2 p){
-    vec2 q = vec2(max(-500.0 - p.x, p.x - 575.0), max(-760.0 - p.y, p.y - 497.0)); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+    float d = boxD(p, vec2(-500.0, -760.0), vec2(575.0, 497.0));
+    d = min(d, boxD(p, vec2(617.0, -483.0), vec2(768.0, 483.0)));   // airport pier
+    d = min(d, boxD(p, vec2(555.0, -13.0), vec2(635.0, 13.0)));     // bridge from the beach to the pier
+    for (int i = 0; i < 2; i++){ vec2 a = uBr[i].xy, b = uBr[i].zw, ab = b - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); d = min(d, length(p - a - ab * t) - 11.0); }   // sea bridges
     for (int i = 0; i < 12; i++) d = min(d, length(p - uIsl[i].xy) - uIsl[i].z);
     return d; }
   vec3 swell(vec2 p){ float h = 0.0; vec2 d = vec2(0.0); ${WAVE_GLSL} return vec3(h, d); }`;
@@ -4622,6 +4626,7 @@ function buildIsland(I){
 ISLANDS.forEach(buildIsland);
 // waves calm down and break into foam around each island and the hill
 ISLANDS.forEach((I, i) => waterU.uIsl.value[i].set(I.x, I.z, I.r + 8)); waterU.uIsl.value[ISLANDS.length].set(HILL_C.x, HILL_C.z, HILL_C.r + 30);
+BRIDGES.forEach((B, i) => waterU.uBr.value[i].set(B.x0, B.z0, B.x1, B.z1));
 buildBridges();
 // ---- new islands: Neon Docks, Jungle Isle, Canyon Mesa, Coral Atoll ----
 function buildNewIsland(I, rx, rz0, rz1, spots, far){
