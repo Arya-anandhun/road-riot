@@ -265,7 +265,7 @@ body.touch #bl{display:none}
       <button class="mode" id="mRace"><h3>Street Race</h3><p>Race 5 rivals through 12 checkpoints. Top 3 win cash.</p><span class="go">Race →</span></button>
       <button class="mode" id="mPark"><h3>Stunt Park</h3><p>Start at the park: a loop, a mega ramp, kickers and air rings.</p><span class="go">Jump →</span></button>
       <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Chennai Intl and fly to eight islands, each with its own activity: rally, ice drift, lava escape, car football, a boat race and more. Press V for the world map.</p><span class="go">Take off →</span></button>
-      <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies. Press P and a hungry black hole eats whatever is nearest: planets, the Moon, Earth, the Sun, stars, even whole galaxies.</p><span class="go">Launch →</span></button>
+      <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies. Press P and a hungry black hole eats whatever is nearest: planets, the Sun, stars, whole galaxies, even other black holes (the heavier one wins).</p><span class="go">Launch →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
@@ -5537,8 +5537,8 @@ function buildSpace(){
   const jets = new THREE.Group(); jets.rotation.x = 0.22; ton.group.add(jets);
   for (const sd of [-1, 1]){ const jet = new THREE.Mesh(new THREE.ConeGeometry(ton.r * 0.4, ton.r * 6, 24, 1, true), jetMat); jet.position.y = sd * ton.r * 3; if (sd > 0) jet.rotation.x = Math.PI; jets.add(jet); }
   ton.diskMat = diskMat;
-  const tl = spaceLabel('TON 618', '#ff9a5a'); tl.position.set(ton.pos.x, ton.pos.y + ton.r * 5, ton.pos.z); spaceScene.add(tl);
-  spaceBodies.push({ name: 'TON 618', r: ton.r, pos: ton.pos, blackHole: true, fact: 'One of the biggest black holes ever found, over 40 billion times heavier than the Sun. Its pull is strong. Don’t get too close!' });
+  const tl = spaceLabel('TON 618', '#ff9a5a'); tl.position.set(ton.pos.x, ton.pos.y + ton.r * 5, ton.pos.z); spaceScene.add(tl); ton.label = tl;
+  spaceBodies.push({ name: 'TON 618', r: ton.r, pos: ton.pos, blackHole: true, grp: ton.group, label: tl, fact: 'One of the biggest black holes ever found, over 40 billion times heavier than the Sun. Its pull is strong. Don’t get too close!' });
   // the player's rocket in space: the model's nose points along -z of the ship group
   ship = new THREE.Group(); const rk = makeRocket(ship); rk.rotation.x = -Math.PI / 2; rk.position.z = 14; spaceScene.add(ship); ship.userData.flame = rk.userData.flame;
 }
@@ -5721,7 +5721,7 @@ function buildGalaxyInterior(name){
     for (let n = 0; n < 18; n++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: new THREE.Color(cc), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.set(cx + (rnd() - 0.5) * 9000, (rnd() - 0.5) * 3000, cz + (rnd() - 0.5) * 9000); sp.scale.setScalar(4000 + rnd() * 6000); sc.add(sp); } }
   // the central black hole (or, for Triangulum, a bright star cluster)
   if (D.bh){ const bh = makeBlackHole(D.bh.r, D.bh); sc.add(bh.group); bhs.push(bh); const lab = spaceLabel(D.bh.name, '#ff9a5a'); lab.position.set(0, D.bh.r * 4.6, 0); sc.add(lab);
-    bodies.push({ name: D.bh.name, r: D.bh.r, pos: new THREE.Vector3(), blackHole: true, bh, fact: D.bh.fact, galKey: name }); }
+    bodies.push({ name: D.bh.name, r: D.bh.r, pos: new THREE.Vector3(), blackHole: true, bh, grp: bh.group, label: lab, fact: D.bh.fact, galKey: name }); }
   if (D.cluster){ for (let k = 0; k < 60; k++){ const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color().setHSL(0.55 + rnd() * 0.15, 0.5, 0.8).multiplyScalar(HDR * 0.8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); st.position.set((rnd() - 0.5) * 6000, (rnd() - 0.5) * 6000, (rnd() - 0.5) * 6000); st.scale.setScalar(400 + rnd() * 900); sc.add(st); }
     const lab = spaceLabel('STAR CLUSTER', '#a8d8ff'); lab.position.set(0, 5000, 0); sc.add(lab); bodies.push({ name: 'STAR CLUSTER', r: 3000, pos: new THREE.Vector3(), fact: 'No giant black hole here, just thousands of young stars packed together!', bounceMsg: 'Too many stars packed together to fly through! Bounce!', galKey: name }); }
   // extra black holes
@@ -5737,7 +5737,7 @@ function buildGalaxyInterior(name){
       spinners.push(() => { for (let i = 0; i < M; i++){ const u = ((i / M) + time * 0.08) % 1, ang = u * Math.PI * 1.5; const q = sp.clone().lerp(p, u); q.x += Math.sin(ang) * 1500 * (1 - u); q.z += Math.cos(ang) * 1500 * (1 - u) - 1500 * (1 - u); sp2.set([q.x, q.y + (Math.random() - 0.5) * 150, q.z], i * 3); } sgeo.attributes.position.needsUpdate = true; });
     }
     const lab = spaceLabel(X.name, '#ff9a5a'); lab.position.copy(p).add(new THREE.Vector3(0, 3500, 0)); sc.add(lab);
-    bodies.push({ name: X.name, r: bh.r, pos: p, blackHole: true, bh, fact: X.fact, galKey: name });
+    bodies.push({ name: X.name, r: bh.r, pos: p, blackHole: true, bh, grp: bh.group, label: lab, fact: X.fact, galKey: name });
   }
   // a link back to our own Solar System, inside the Milky Way
   if (D.solarLink){ const p = new THREE.Vector3(80000, 1500, 35000), sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xffe08a).multiplyScalar(HDR), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sun.position.copy(p); sun.scale.setScalar(2600); sc.add(sun);
@@ -5942,7 +5942,13 @@ function spaceCamUpdate(dt){
 // ---- press P in space: one hungry black hole eats whatever is nearest to your rocket (a planet, the Moon, Earth,
 // the Sun, a star, or from deep space a whole galaxy). It flies to its next meal, stretches it into a glowing stream
 // (spaghettification), swallows it and grows bigger, pulling harder on your rocket. Everything comes back when you leave space ----
-let eater = null; const eatenList = [], holes = {};
+let eater = null, myMass = 10; const eatenList = [], holes = {};   // your black hole's mass follows you from place to place
+// real masses, in Suns
+const MASS = { SUN: 1, MERCURY: 1.7e-7, VENUS: 2.4e-6, EARTH: 3e-6, MOON: 3.7e-8, MARS: 3.2e-7, JUPITER: 9.5e-4, SATURN: 2.9e-4, URANUS: 4.4e-5, NEPTUNE: 5.1e-5,
+  'MILKY WAY': 1.5e12, ANDROMEDA: 1.5e12, TRIANGULUM: 5e10, WHIRLPOOL: 1.6e11, M87: 2.4e12, SOMBRERO: 8e11,
+  'TON 618': 4.07e10, 'SAGITTARIUS A*': 4.3e6, 'M31*': 1.4e8, 'WHIRLPOOL CORE': 1.6e6, 'SOMBRERO CORE': 1e9, 'M87*': 6.5e9, 'CYGNUS X-1': 21, 'ROGUE BLACK HOLE': 7 };
+function massOf(B){ if (B.mass) return B.mass; if (MASS[B.name] !== undefined) return MASS[B.name]; if (B.sun) return Math.max(0.1, Math.pow(B.r / 700, 2)); if (B.galaxy) return 1e11; if (B.blackHole) return Math.pow(B.r / 1000, 3) * 1e6; return 3e-6 * Math.pow(B.r / 160, 3); }
+function fmtMass(m){ if (m >= 1e12) return (m / 1e12).toFixed(1) + ' trillion Suns'; if (m >= 1e9) return (m / 1e9).toFixed(1) + ' billion Suns'; if (m >= 1e6) return (m / 1e6).toFixed(1) + ' million Suns'; if (m >= 1e3) return Math.round(m / 1e3) + ' thousand Suns'; if (m >= 1) return Math.round(m) + ' Suns'; return Math.max(1, Math.round(m / 3e-6)).toLocaleString() + ' Earths'; }
 const smoothK = (a, b, x) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 function makeHole(sc, pos){
   const g = new THREE.Group(); g.position.copy(pos); g.scale.setScalar(0.001); sc.add(g);
@@ -5954,15 +5960,17 @@ function makeHole(sc, pos){
   const halo = new THREE.Mesh(new THREE.RingGeometry(1.05, 2.1, 96, 4), Hl.mat); g.add(halo);
   const photon = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.6).multiplyScalar(HDR * 0.9) })); g.add(photon);
   const light = new THREE.PointLight(0xff9a50, 0, 0, 0); g.add(light);
-  const H = { g, sc, shown: 0, target: 0, meals: 0, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
+  const H = { g, sc, shown: 0, target: 0, meals: 0, mass: myMass, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
   regionBodies().push(H.body); return H;
 }
 function summonBlackHole(){
   if (eater && eater.sc !== currentSpaceScene()) finishEater(eater);
   if (eater){ banner('', 'The black hole is still eating!', 'var(--pink)'); return; }
   let best = null, bd = Infinity;
-  for (const B of regionBodies()){ if (B.eaten || B.blackHole || B.nebula || B.solarLink || !(B.mesh || B.group)) continue; const d = ship.position.distanceTo(B.pos) - B.r * (B.galaxy ? 0.3 : 1); if (d < bd){ bd = d; best = B; } }
+  const own = holes[spaceRegion] && holes[spaceRegion].body;
+  for (const B of regionBodies()){ if (B.eaten || B === own || B.nebula || B.solarLink || !(B.mesh || B.group || B.grp)) continue; const d = ship.position.distanceTo(B.pos) - B.r * (B.galaxy ? 0.3 : 1); if (d < bd){ bd = d; best = B; } }
   if (!best){ banner('NOTHING LEFT', 'The black hole has eaten everything here!', 'var(--pink)'); return; }
+  if (best.blackHole) return startFight(best);
   const B = best, sc = currentSpaceScene(), P = B.pos.clone(), UPV = new THREE.Vector3(0, 1, 0);
   const toShip = new THREE.Vector3().subVectors(ship.position, P).normalize(), side = new THREE.Vector3().crossVectors(toShip, UPV); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize();
   const spot = B.galaxy ? P.clone() : P.clone().addScaledVector(side, B.r * 4.2).addScaledVector(toShip, B.r * 0.6);
@@ -5993,6 +6001,7 @@ function updateEater(dt){
     H.diskU.uTime.value = time; H.haloU.uTime.value = time; H.halo.lookAt(spaceCam.position); H.photon.lookAt(spaceCam.position); }
   const E = eater; if (!E) return;
   if (E.sc !== currentSpaceScene()){ finishEater(E); return; }
+  if (E.fight) return updateFight(E, dt);
   E.t += dt; const H = E.H, B = E.B;
   if (H.target < E.R1 * 0.85) H.target = Math.max(H.target, E.R1 * 0.85 * smoothK(0, Math.max(0.5, E.glide), E.t));
   if (E.t < E.glide){ H.g.position.lerpVectors(E.from, E.spot, smoothK(0, E.glide, E.t)); return; }
@@ -6015,32 +6024,85 @@ function updateEater(dt){
   }
   E.stream.geometry.attributes.position.needsUpdate = true;
   if (te > 1.5 + dur + 0.1 && !E.gulped){
-    E.gulped = true; H.meals++; H.target = E.R1; shake = Math.max(shake, 0.8); thunder(150);
-    H.body.fact = `This black hole has eaten ${H.meals} thing${H.meals > 1 ? 's' : ''} and keeps growing. Don’t fly too close!`;
+    E.gulped = true; H.meals++; H.mass += massOf(B); myMass = H.mass; H.target = E.R1; shake = Math.max(shake, 0.8); thunder(150);
+    H.body.fact = `Your black hole weighs ${fmtMass(H.mass)} after eating ${H.meals} thing${H.meals > 1 ? 's' : ''}. Don’t fly too close!`;
     const msg = B.name === 'EARTH' ? 'EARTH IS GONE! Press F to warp home and get it back.' : E.galaxy ? `${B.name} is gone: billions of stars swallowed! The black hole is gigantic now.` : E.sun && E.sunL ? 'THE SUN IS GONE! The whole Solar System is dark and freezing.' : `${B.name} is gone! Nothing escapes a black hole, not even light.`;
-    banner('GULP!', msg + ' It grew bigger!', 'var(--pink)'); bannerT = 6;
+    banner('GULP!', msg + ` It now weighs ${fmtMass(H.mass)}.`, 'var(--pink)'); bannerT = 6;
   }
   if (te > dur + 3.5){ E.sc.remove(E.stream); E.stream.geometry.dispose(); eatenList.push(E); eater = null; }
 }
 // you flew off mid-meal: the black hole finishes eating at once
 function finishEater(E){
+  if (E.fight){ resolveFight(E); if (E.gw.parent) E.sc.remove(E.gw); if (E.flash.parent) E.sc.remove(E.flash); eater = null; return; }
   const B = E.B, H = E.H; H.g.position.copy(E.spot);
   if (E.galaxy){ B.group.scale.setScalar(0.001); B.group.visible = false; } else { E.wrap.position.copy(E.spot); B.mesh.visible = false; if (B.pos.isVector3) B.pos.copy(E.spot); }
   if (E.sunL){ E.sunL.intensity = 0; E.amb.intensity = 0.12; H.light.intensity = 0.45; } if (B.light) B.light.intensity = 0; if (B.glow) B.glow.material.opacity = 0;
-  if (!E.gulped){ E.gulped = true; H.meals++; } H.target = E.R1; H.shown = E.R1; H.g.scale.setScalar(E.R1);
+  if (!E.gulped){ E.gulped = true; H.meals++; H.mass += massOf(B); myMass = H.mass; } H.target = E.R1; H.shown = E.R1; H.g.scale.setScalar(E.R1);
   if (E.stream.parent) E.stream.parent.remove(E.stream); eatenList.push(E); eater = null;
 }
 function restoreEaten(){
-  if (eater){ if (eater.stream.parent) eater.stream.parent.remove(eater.stream); eatenList.push(eater); eater = null; }
+  if (eater){ if (eater.stream && eater.stream.parent) eater.stream.parent.remove(eater.stream); if (!eatenList.includes(eater)) eatenList.push(eater); eater = null; }
   for (const E of eatenList){ const B = E.B;
+    if (E.fight){ const T = E.T; T.grp.position.copy(E.orig); T.pos.copy(E.orig); T.grp.scale.setScalar(E.origScale); T.grp.visible = true; T.eaten = false; delete T.mass; if (T.label) T.label.visible = true; if (E.gw.parent) E.gw.parent.remove(E.gw); if (E.flash.parent) E.flash.parent.remove(E.flash); continue; }
     if (E.galaxy){ B.group.scale.setScalar(1); B.group.visible = true; }
     else { E.wrap.position.copy(E.P); E.wrap.scale.set(1, 1, 1); E.wrap.updateMatrixWorld(); (E.parent || E.sc).attach(B.mesh); B.mesh.visible = true; E.sc.remove(E.wrap); if (B.pos.isVector3) B.pos.copy(E.P); }
     if (E.sunL){ E.sunL.intensity = 1.35; E.amb.intensity = 0.8; } if (B.light) B.light.intensity = E.light0; if (B.glow) B.glow.material.opacity = E.glow0;
     B.eaten = false; if (B.label) B.label.visible = true; }
   for (const k in holes){ const H = holes[k]; if (H.g.parent) H.g.parent.remove(H.g); for (const L of [spaceBodies, deepBodies].concat(Object.values(galInteriors).map(G => G.bodies))){ const i = L.indexOf(H.body); if (i >= 0) L.splice(i, 1); } delete holes[k]; }
-  eatenList.length = 0;
+  eatenList.length = 0; myMass = 10;
 }
 const earthEaten = () => spaceBodies.some(b => b.earth && b.eaten);
+// ---- black hole fights: yours and another one circle each other faster and faster (they give off gravitational waves
+// and lose energy), then merge in a flash. The one with more mass swallows the other ----
+function startFight(T){
+  const sc = currentSpaceScene(); let H = holes[spaceRegion];
+  const toShip = new THREE.Vector3().subVectors(ship.position, T.pos).normalize();
+  if (!H){ H = holes[spaceRegion] = makeHole(sc, T.pos.clone().addScaledVector(toShip, T.r * 9)); H.target = T.r * 0.35; }
+  const tm = massOf(T), youWin = H.mass > tm, from = H.g.position.clone();
+  const e1 = new THREE.Vector3().subVectors(from, T.pos); if (e1.lengthSq() < 1) e1.copy(toShip); e1.normalize();
+  const e2 = new THREE.Vector3().crossVectors(e1, new THREE.Vector3(0, 1, 0)); if (e2.lengthSq() < 0.01) e2.set(1, 0, 0); e2.normalize();
+  const d0 = (Math.max(H.target, 1) + T.r) * 4;
+  const gw = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.85, 1).multiplyScalar(HDR), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(HDR), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  gw.visible = flash.visible = false; sc.add(gw, flash);
+  if (!T.orig) T.orig = T.pos.clone();
+  eater = { fight: true, T, H, sc, t: 0, from, center: T.pos.clone(), e1, e2, d0, tm, ym: H.mass, youWin, theta: 0, gw, flash, orig: T.orig.clone(), origScale: T.grp.scale.x };
+  banner('BLACK HOLE FIGHT!', `Yours: ${fmtMass(H.mass)}  vs  ${T.name}: ${fmtMass(tm)}. The heavier one wins!`, 'var(--pink)'); bannerT = 6; thunder(500); shake = Math.max(shake, 0.4);
+}
+function updateFight(E, dt){
+  E.t += dt; const H = E.H, T = E.T, glide = 2.5, dur = 7;
+  // the light one does most of the circling, the heavy one barely moves (like two kids on a seesaw)
+  const lightShare = E.youWin ? 0.2 : 0.8, start = E.center.clone().addScaledVector(E.e1, E.d0 * lightShare), tStart = E.center.clone().addScaledVector(E.e1, -E.d0 * (1 - lightShare));
+  if (E.t < glide){ const k = smoothK(0, glide, E.t); H.g.position.lerpVectors(E.from, start, k); T.grp.position.lerpVectors(E.center, tStart, k); T.pos.copy(T.grp.position); return; }
+  const te = E.t - glide;
+  if (te < dur){
+    const k = te / dur, sep = E.d0 * Math.pow(1 - k, 0.7), w = 0.8 + 9 * k * k * k; E.theta += w * dt;
+    const c = Math.cos(E.theta), sn = Math.sin(E.theta), ux = E.e1.x * c + E.e2.x * sn, uy = E.e1.y * c + E.e2.y * sn, uz = E.e1.z * c + E.e2.z * sn;
+    H.g.position.set(E.center.x + ux * sep * lightShare, E.center.y + uy * sep * lightShare, E.center.z + uz * sep * lightShare);
+    T.grp.position.set(E.center.x - ux * sep * (1 - lightShare), E.center.y - uy * sep * (1 - lightShare), E.center.z - uz * sep * (1 - lightShare)); T.pos.copy(T.grp.position);
+    shake = Math.max(shake, k * 0.5); return;
+  }
+  if (!E.merged){ resolveFight(E); E.mergeT = 0; }
+  // the gravitational wave: a ripple racing out through space, and a flash of light
+  E.mergeT += dt; const m = E.mergeT / 3;
+  E.gw.visible = E.flash.visible = m < 1; E.gw.position.copy(E.center); E.gw.lookAt(spaceCam.position); E.gw.scale.setScalar(E.d0 * (0.2 + m * 6)); E.gw.material.opacity = 0.8 * (1 - m);
+  E.flash.position.copy(E.center); E.flash.scale.setScalar(E.d0 * (1 + m * 3)); E.flash.material.opacity = Math.max(0, 1 - m * 2);
+  if (m >= 1){ E.sc.remove(E.gw); E.sc.remove(E.flash); eater = null; }
+}
+function resolveFight(E){
+  if (E.merged) return; E.merged = true; const H = E.H, T = E.T;
+  H.g.position.copy(E.center); T.grp.position.copy(E.center); T.pos.copy(E.center); shake = Math.max(shake, 1); thunder(80); setTimeout(() => thunder(300), 250);
+  if (E.youWin){
+    H.mass += E.tm; myMass = H.mass; H.meals++; H.target = Math.max(H.target * 1.3, T.r * 1.1); T.eaten = true; T.grp.visible = false; if (T.label) T.label.visible = false;
+    H.body.fact = `Your black hole beat ${T.name}! It weighs ${fmtMass(H.mass)} now.`;
+    banner('YOU WIN!', `Your black hole swallowed ${T.name}! It weighs ${fmtMass(H.mass)} now.`, 'var(--gold)');
+  } else {
+    T.mass = E.tm + H.mass; T.grp.scale.setScalar(E.origScale * 1.08); myMass = 10;
+    if (H.g.parent) H.g.parent.remove(H.g); const L = regionBodies(), i = L.indexOf(H.body); if (i >= 0) L.splice(i, 1); delete holes[spaceRegion];
+    banner(`${T.name} WINS!`, `It weighs ${fmtMass(E.tm)}, yours was only ${fmtMass(E.ym)}. Eat more (galaxies are heavy!) and press P for a new one.`, 'var(--pink)');
+  }
+  bannerT = 7; if (!eatenList.includes(E)) eatenList.push(E);
+}
 
 // ---- planet surfaces: land, drive a six-wheeled rover in low gravity, collect space crystals ----
 const SURFACES = {
