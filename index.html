@@ -5963,6 +5963,18 @@ function makeHole(sc, pos){
   const H = { g, sc, shown: 0, target: 0, meals: 0, mass: myMass, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
   regionBodies().push(H.body); return H;
 }
+// there is only ever one black hole of yours: if it's waiting somewhere else, it follows you through hyperspace
+// (keeping all its mass), and shows up near you in a size that fits the new place
+function myHole(sc, at){
+  let H = holes[spaceRegion]; if (H) return H;
+  const k = Object.keys(holes)[0]; if (!k) return null;
+  H = holes[k]; delete holes[k];
+  if (H.g.parent) H.g.parent.remove(H.g);
+  for (const L of [spaceBodies, deepBodies].concat(Object.values(galInteriors).map(G => G.bodies))){ const i = L.indexOf(H.body); if (i >= 0) L.splice(i, 1); }
+  sc.add(H.g); H.sc = sc; H.g.position.copy(at); regionBodies().push(H.body); holes[spaceRegion] = H;
+  H.target = Math.min(H.target, spaceRegion === 'solar' ? 3000 : spaceRegion === 'deep' ? 1e9 : 9000); H.shown = H.target * 0.05; H.followed = true;
+  return H;
+}
 function summonBlackHole(){
   if (eater && eater.sc !== currentSpaceScene()) finishEater(eater);
   if (eater){ banner('', 'The black hole is still eating!', 'var(--pink)'); return; }
@@ -5974,7 +5986,8 @@ function summonBlackHole(){
   const B = best, sc = currentSpaceScene(), P = B.pos.clone(), UPV = new THREE.Vector3(0, 1, 0);
   const toShip = new THREE.Vector3().subVectors(ship.position, P).normalize(), side = new THREE.Vector3().crossVectors(toShip, UPV); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize();
   const spot = B.galaxy ? P.clone() : P.clone().addScaledVector(side, B.r * 4.2).addScaledVector(toShip, B.r * 0.6);
-  let H = holes[spaceRegion], from, fromCore = false;
+  let H = myHole(sc, ship.position.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion), B.r * 6 + 2000)), from, fromCore = false;
+  const followed = H && H.followed; if (H) H.followed = false;
   if (!H){ const GI = curGal(), core = GI && GI.bhs.length ? GI.bhs[0].group.position : null; fromCore = !!core && !B.galaxy; from = (fromCore ? core : spot).clone(); H = holes[spaceRegion] = makeHole(sc, from); }
   else from = H.g.position.clone();
   const R1 = Math.max(H.target * 1.2, B.galaxy ? B.r * 0.08 : B.r * 0.42), glide = from.distanceTo(spot) > 1 ? 2.5 : 0;
@@ -5993,7 +6006,7 @@ function summonBlackHole(){
   if (B.light) E.light0 = B.light.intensity; if (B.glow) E.glow0 = B.glow.material.opacity;
   eater = E; B.eaten = true; if (B.label) B.label.visible = false;
   const what = B.name === 'EARTH' ? 'EARTH' : B.galaxy ? `the whole ${B.name} galaxy` : B.sun ? (spaceRegion === 'solar' ? 'THE SUN' : B.name) : B.name;
-  banner('BLACK HOLE!', H.meals ? `It's hungry again and it's coming for ${what}!` : fromCore ? `The galaxy's middle black hole is coming for ${what}!` : `A black hole is eating ${what}!`, 'var(--pink)'); bannerT = 5;
+  banner('BLACK HOLE!', followed ? `Your black hole (${fmtMass(H.mass)}) followed you here, and it's coming for ${what}!` : H.meals ? `It's hungry again and it's coming for ${what}!` : fromCore ? `The galaxy's middle black hole is coming for ${what}!` : `A black hole is eating ${what}!`, 'var(--pink)'); bannerT = 5;
   thunder(400); shake = Math.max(shake, 0.4);
 }
 function updateEater(dt){
@@ -6055,8 +6068,9 @@ const earthEaten = () => spaceBodies.some(b => b.earth && b.eaten);
 // ---- black hole fights: yours and another one circle each other faster and faster (they give off gravitational waves
 // and lose energy), then merge in a flash. The one with more mass swallows the other ----
 function startFight(T){
-  const sc = currentSpaceScene(); let H = holes[spaceRegion];
+  const sc = currentSpaceScene();
   const toShip = new THREE.Vector3().subVectors(ship.position, T.pos).normalize();
+  let H = myHole(sc, T.pos.clone().addScaledVector(toShip, T.r * 9)); const followed = H && H.followed; if (H) H.followed = false;
   if (!H){ H = holes[spaceRegion] = makeHole(sc, T.pos.clone().addScaledVector(toShip, T.r * 9)); H.target = T.r * 0.35; }
   const tm = massOf(T), youWin = H.mass > tm, from = H.g.position.clone();
   const e1 = new THREE.Vector3().subVectors(from, T.pos); if (e1.lengthSq() < 1) e1.copy(toShip); e1.normalize();
@@ -6067,7 +6081,7 @@ function startFight(T){
   gw.visible = flash.visible = false; sc.add(gw, flash);
   if (!T.orig) T.orig = T.pos.clone();
   eater = { fight: true, T, H, sc, t: 0, from, center: T.pos.clone(), e1, e2, d0, tm, ym: H.mass, youWin, theta: 0, gw, flash, orig: T.orig.clone(), origScale: T.grp.scale.x };
-  banner('BLACK HOLE FIGHT!', `Yours: ${fmtMass(H.mass)}  vs  ${T.name}: ${fmtMass(tm)}. The heavier one wins!`, 'var(--pink)'); bannerT = 6; thunder(500); shake = Math.max(shake, 0.4);
+  banner('BLACK HOLE FIGHT!', `${followed ? 'Your black hole followed you here! ' : ''}Yours: ${fmtMass(H.mass)}  vs  ${T.name}: ${fmtMass(tm)}. The heavier one wins!`, 'var(--pink)'); bannerT = 6; thunder(500); shake = Math.max(shake, 0.4);
 }
 function updateFight(E, dt){
   E.t += dt; const H = E.H, T = E.T, glide = 2.5, dur = 7;
