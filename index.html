@@ -264,15 +264,15 @@ body.touch #bl{display:none}
       <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases, and a story at the purple marker. Race up Sea View Hill, south of the beach. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
       <button class="mode" id="mRace"><h3>Street Race</h3><p>Race 5 rivals through 12 checkpoints. Top 3 win cash.</p><span class="go">Race →</span></button>
       <button class="mode" id="mPark"><h3>Stunt Park</h3><p>Start at the park: a loop, a mega ramp, kickers and air rings.</p><span class="go">Jump →</span></button>
-      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Chennai Intl and fly to eight islands. Press V for the world map.</p><span class="go">Take off →</span></button>
-      <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies.</p><span class="go">Launch →</span></button>
+      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Chennai Intl and fly to eight islands, each with its own activity: rally, ice drift, lava escape, car football, a boat race and more. Press V for the world map.</p><span class="go">Take off →</span></button>
+      <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies. Press P to make a black hole eat the nearest planet.</p><span class="go">Launch →</span></button>
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
-    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
+    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
   </div>
 </div>
 
@@ -591,29 +591,132 @@ shallow.rotation.x = -Math.PI / 2; shallow.position.set(604, -0.12, 0); scene.ad
 const foamTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 512; const g = c.getContext('2d'); for (let n = 0; n < 900; n++){ const x = Math.random() * 64, y = Math.random() * 512; g.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7 * (1 - x / 64)})`; g.beginPath(); g.ellipse(x * (1 - x / 140), y, 2 + Math.random() * 5, 1 + Math.random() * 8, 0, 0, Math.PI * 2); g.fill(); } const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 8); return t; })();
 const foam = new THREE.Mesh(new THREE.PlaneGeometry(9, 1000), new THREE.MeshBasicMaterial({ map: foamTex, color: 0xfff0f5, transparent: true, opacity: .75, depthWrite: false }));
 foam.rotation.x = -Math.PI / 2; foam.position.set(577, 0.03, 0); scene.add(foam);
+/* water: one shader for the sea, lagoons and pools. Swells are real deep-water waves (longer waves travel faster,
+   speed = sqrt(g·wavelength/2π)) and get calmer near the shore; the surface reflects the sky more at low angles
+   (Fresnel), glitters where the sun hits it, goes turquoise over the shallows and breaks into foam at the beach */
+const WAVES = [[-0.95, 0.3, 46, 0.26], [-0.7, -0.71, 27, 0.14], [-0.45, 0.89, 16, 0.08], [0.2, -0.98, 9.5, 0.045], [-0.99, -0.1, 5.5, 0.022]].map(([dx, dz, L, A], i) => {
+  const k = Math.PI * 2 / L; return { dx, dz, k, A, w: Math.sqrt(9.81 * k), ph: i * 1.7 }; });
+const WATER_SHORES = [];   // land the waves break against: [x, z, radius]
+const waterU = { uTime: { value: 0 }, uAmp: { value: 1 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
+  uLight: { value: 1 }, uRain: { value: 0 }, uIsl: { value: Array.from({ length: 12 }, () => new THREE.Vector3(1e6, 1e6, 0)) }, tN: { value: null } };
+const WAVE_GLSL = WAVES.map(w => `{ float a = ${(w.dx * w.k).toFixed(5)} * p.x + ${(w.dz * w.k).toFixed(5)} * p.y - ${w.w.toFixed(5)} * uTime + ${w.ph.toFixed(2)}; h += ${w.A} * sin(a); d += ${w.A} * cos(a) * vec2(${(w.dx * w.k).toFixed(5)}, ${(w.dz * w.k).toFixed(5)}); }`).join('\n');
+const WATER_COMMON = `uniform float uTime, uAmp; uniform vec3 uIsl[12];
+  float shoreD(vec2 p){
+    vec2 q = vec2(max(-500.0 - p.x, p.x - 575.0), max(-760.0 - p.y, p.y - 497.0)); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+    for (int i = 0; i < 12; i++) d = min(d, length(p - uIsl[i].xy) - uIsl[i].z);
+    return d; }
+  vec3 swell(vec2 p){ float h = 0.0; vec2 d = vec2(0.0); ${WAVE_GLSL} return vec3(h, d); }`;
+function makeWaterMat(pool, shallowHex){
+  const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPool: { value: pool ? 1 : 0 }, uShal: { value: new THREE.Color(shallowHex || 0x2f9c98) } }]);
+  for (const k in waterU) u[k] = waterU[k];
+  return new THREE.ShaderMaterial({ uniforms: u, fog: true,
+    vertexShader: `${WATER_COMMON} uniform float uPool; varying vec3 vW; varying float vShore; varying vec2 vD;
+      #include <fog_pars_vertex>
+      void main(){
+        vec4 w = modelMatrix * vec4(position, 1.0); float sd = uPool > 0.5 ? 60.0 : shoreD(w.xz);
+        float fade = uPool > 0.5 ? 0.0 : uAmp * smoothstep(-2.0, 30.0, sd) * (0.35 + 0.65 * smoothstep(-2.0, 120.0, sd)) * (1.0 - smoothstep(250.0, 700.0, distance(w.xz, cameraPosition.xz)));
+        vec3 s = swell(w.xz); w.y += s.x * fade; vW = w.xyz; vShore = sd; vD = s.yz * fade;
+        vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform vec3 uSun, uSunCol, uZen, uHor, uShal; uniform float uLight, uRain, uPool, uTime; uniform sampler2D tN; varying vec3 vW; varying float vShore; varying vec2 vD;
+      #include <fog_pars_fragment>
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      void main(){
+        float dist = distance(vW, cameraPosition), far = smoothstep(150.0, 2500.0, dist);
+        // ripples: two scrolling detail layers, plus rain pocking the surface; they blur out with distance like real water
+        vec3 n1 = texture2D(tN, vW.xz * 0.045 + vec2(0.021, 0.013) * uTime).xyz * 2.0 - 1.0, n2 = texture2D(tN, vW.xz * 0.13 - vec2(0.017, 0.031) * uTime).xyz * 2.0 - 1.0;
+        vec3 n3 = texture2D(tN, vW.xz * 0.9 + vec2(uTime * 0.7, -uTime * 0.4)).xyz * 2.0 - 1.0;
+        vec2 det = (n1.xy * 0.55 + n2.xy * 0.35 + n3.xy * uRain * 0.9) * (1.0 - far * 0.8) * (uPool > 0.5 ? 0.35 : 1.0);
+        vec3 n = normalize(vec3(-vD.x - det.x * 0.35, 1.0, -vD.y - det.y * 0.35));
+        vec3 V = normalize(cameraPosition - vW); float ndv = max(dot(n, V), 0.0);
+        float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0); fres = mix(fres, 0.5, far * 0.5) * (1.0 - uRain * 0.25);
+        vec3 R = reflect(-V, n); R.y = abs(R.y);
+        vec3 sky = mix(uHor, uZen, pow(clamp(R.y, 0.0, 1.0), 0.5));
+        float sd = max(dot(R, normalize(uSun)), 0.0), glint = pow(sd, 900.0) * 9.0 + pow(sd, 90.0) * 0.35 + pow(sd, 12.0) * 0.06;
+        float shallow = uPool > 0.5 ? 0.85 : exp(-max(vShore, 0.0) / 38.0);
+        vec3 deep = vec3(0.035, 0.16, 0.22), body = mix(deep, uShal, shallow) * (0.25 + 0.75 * uLight);
+        // light passing through the thin crest of a swell turns it green-blue
+        body += vec3(0.02, 0.09, 0.08) * clamp(vD.x * 2.0 + vD.y, 0.0, 1.0) * uLight;
+        vec3 col = mix(body, sky, fres) + uSunCol * glint * (1.0 - uRain * 0.85);
+        // foam: lines of broken waves rolling up to the beach, and whitecaps far out when the wind is strong
+        if (uPool < 0.5){
+          float fn = vnoise(vW.xz * 0.35 + uTime * 0.3) * 0.6 + vnoise(vW.xz * 1.3 - uTime * 0.2) * 0.4;
+          float band = smoothstep(0.55, 0.95, sin(vShore * 0.55 + uTime * 1.25) * 0.5 + 0.5 + fn * 0.5 - 0.3);
+          float foam = smoothstep(16.0, 1.0, vShore) * band + smoothstep(3.0, -1.0, vShore) * 0.85 * fn;
+          foam += smoothstep(0.82, 0.95, fn) * smoothstep(0.6, 1.4, uRain + 0.4) * (1.0 - far) * 0.6;
+          col = mix(col, vec3(0.9, 0.93, 0.95) * (0.3 + 0.7 * uLight), clamp(foam, 0.0, 1.0) * 0.9);
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+        #include <fog_fragment>
+      }` });
+}
+waterU.tN.value = waveTex; const waterMat = makeWaterMat(false);
+// the sea mesh is a disc of rings, fine near the middle and coarse far out; it follows the camera, so there are lots of
+// small triangles to carry the waves wherever you are, and it still reaches the horizon
+{
+  const RINGS = 100, SEG = 160, pos = [0, 0, 0], idx = [], a0 = 0.55 / 0.09;
+  for (let k = 1; k <= RINGS; k++){ const r = a0 * (Math.pow(1.09, k) - 1); for (let j = 0; j < SEG; j++){ const a = j / SEG * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let k = 1; k < RINGS; k++) for (let j = 0; j < SEG; j++){ const a = 1 + (k - 1) * SEG + j, b = 1 + (k - 1) * SEG + (j + 1) % SEG; idx.push(a, b, b + SEG, a, b + SEG, a + SEG); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  sea.geometry.dispose(); sea.geometry = g; sea.rotation.x = 0; sea.material = waterMat; sea.frustumCulled = false; sea.userData.dynamic = true;
+  shallow.visible = false; foam.visible = false;
+}
+// height of the sea at a point (the same waves as the shader), so boats ride the swell
+function seaHeight(x, z){
+  let h = 0, dx = 0, dz = 0; const t = waterU.uTime.value;
+  for (const w of WAVES){ const a = w.dx * w.k * x + w.dz * w.k * z - w.w * t + w.ph; h += w.A * Math.sin(a); const c = w.A * Math.cos(a); dx += c * w.dx * w.k; dz += c * w.dz * w.k; }
+  const A = waterU.uAmp.value; return { h: -0.2 + h * A, dx: dx * A, dz: dz * A };
+}
 // wet sand strip where the waves reach
 const wetSand = new THREE.Mesh(new THREE.PlaneGeometry(12, 1000), new THREE.MeshPhongMaterial({ color: 0xb89c76, shininess: 60, specular: 0x555544, transparent: true, opacity: 0.8 }));
 wetSand.rotation.x = -Math.PI / 2; wetSand.position.set(569, 0.015, 0); scene.add(wetSand);
 
 /* ================= backdrop: mountain, hills, sun ================= */
+// a natural mountain: ridges and gullies round the sides, concave slopes and a rounded top instead of a perfect cone;
+// green forest low down, bare rock on the steep upper slopes, snow only where asked for
+function mountainGeo(R, H, low, high, snow, seed, haze, hk){
+  const RINGS = 20, SEG = 80, pos = [], col = [], idx = [], c = new THREE.Color(), lo = new THREE.Color(low), hi = new THREE.Color(high), rock = new THREE.Color('#6e675c'), sn = snow ? new THREE.Color(snow) : null, hz = haze ? new THREE.Color(haze) : null;
+  const ridge = a => 1 + 0.17 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 7 + seed * 2.3) + 0.05 * Math.sin(a * 13 + seed * 0.7);
+  const hAt = (u, a) => u >= 1 ? -1 : H * (0.5 * Math.exp(-4.2 * u * u) + 0.5 * Math.pow(1 - u, 1.7)) * (1 + 0.07 * Math.sin(u * 17 + a * 9 + seed) * u);
+  pos.push(0, hAt(0, 0) * 0.97, 0); col.push(...(sn ? sn : hi).toArray());
+  for (let k = 1; k <= RINGS; k++) for (let j = 0; j < SEG; j++){
+    const a = j / SEG * Math.PI * 2, rr = ridge(a), u = k / RINGS * 1.02, r = R * rr * u, y = Math.max(-1, hAt(u, a + Math.sin(u * 6) * 0.08)), t = Math.max(0, y) / H;
+    pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    const gully = 0.5 + 0.5 * Math.sin(a * 11 + seed * 3 + u * 4), steep = t > 0.35 && t < 0.8 ? gully * 0.6 : 0;
+    c.copy(lo).lerp(hi, Math.min(1, t * 1.6)).lerp(rock, clamp((t - 0.45) * 1.6, 0, 0.85) * (0.5 + 0.5 * gully) + steep * 0.2);
+    if (sn && t > 0.6 + Math.sin(a * 7 + seed) * 0.06 - gully * 0.08) c.copy(sn);
+    if (hz) c.lerp(hz, hk);
+    col.push(c.r, c.g, c.b);
+  }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let k = 1; k < RINGS; k++) for (let j = 0; j < SEG; j++){ const a = 1 + (k - 1) * SEG + j, b = 1 + (k - 1) * SEG + (j + 1) % SEG, c2 = a + SEG, d = b + SEG; idx.push(a, b, d, a, d, c2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
 const mountainMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
 {
-  const geo = new THREE.ConeGeometry(520, 380, 64, 10, true).toNonIndexed();
-  const pos = geo.attributes.position, cols = [];
-  const haze = new THREE.Color('#a8bccc'), snow = new THREE.Color('#9aa29a').lerp(haze, 0.4), rock = new THREE.Color('#6f7a66').lerp(haze, 0.45), low = new THREE.Color('#3f6438').lerp(haze, 0.45), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++){
-    const y = pos.getY(i), t = (y + 190) / 380;
-    const n = Math.sin(pos.getX(i) * 0.03) * Math.cos(pos.getZ(i) * 0.025) * 18;
-    if (t < 0.97 && t > 0.02){ pos.setX(i, pos.getX(i) * (1 + n * 0.002)); pos.setZ(i, pos.getZ(i) * (1 + n * 0.002)); }
-    const snowLine = 0.68 + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 7) * 0.05;
-    if (t > snowLine) c.copy(snow); else c.copy(low).lerp(rock, t / snowLine);
-    cols.push(c.r, c.g, c.b);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const m = new THREE.Mesh(geo, mountainMat); m.scale.y = 0.45; m.position.set(-1900, 70, -260); scene.add(m);
-  const hillMat = new THREE.MeshBasicMaterial({ color: 0x7c9a8c, fog: false });
-  for (let k = 0; k < 9; k++){ const r = 180 + rand() * 220, h = 70 + rand() * 120; const hm = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), hillMat); hm.position.set(-1500 - rand() * 300, h / 2 - 10, -1100 + k * 260 + rand() * 80); scene.add(hm); }
+  // the low green Eastern Ghats far inland, softened by Chennai's humid haze
+  const m = new THREE.Mesh(mountainGeo(560, 170, '#3d5a35', '#5d7148', null, 1.3, '#b4c2c8', 0.5), mountainMat); m.position.set(-1900, -1, -260); scene.add(m);
+  for (let k = 0; k < 9; k++){ const r = 200 + rand() * 240, h = 45 + rand() * 75; const hm = new THREE.Mesh(mountainGeo(r, h, '#46603a', '#61744c', null, k * 1.7, '#bcc8cc', 0.58), mountainMat); hm.position.set(-1500 - rand() * 300, -1, -1100 + k * 260 + rand() * 80); scene.add(hm); }
 }
+// sky dome: colour by height above the horizon, a pale hazy band low down (thicker on humid days) and a soft glow round the sun
+const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uBot: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uHaze: { value: 0.35 } };
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(3400, 32, 24), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uTop, uMid, uBot, uSun, uSunCol; uniform float uHaze; varying vec3 vD;
+    void main(){ float e = vD.y, band = 0.06 + uHaze * 0.16;
+      vec3 c = mix(uMid, uTop, smoothstep(band, 0.85, e)); c = mix(uBot, c, smoothstep(-0.02, band * 1.6, e));
+      float sd = max(dot(normalize(vD), normalize(uSun)), 0.0); c += uSunCol * (pow(sd, 6.0) * 0.18 + pow(sd, 60.0) * 0.35) * (0.5 + uHaze);
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` }));
+skyDome.renderOrder = -2; skyDome.frustumCulled = false; skyDome.userData.dynamic = true; scene.add(skyDome);
 const sunTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   const gl = g.createRadialGradient(128, 128, 60, 128, 128, 128); gl.addColorStop(0, 'rgba(255,230,200,.55)'); gl.addColorStop(1, 'rgba(255,150,170,0)'); g.fillStyle = gl; g.fillRect(0, 0, 256, 256);
   const gr = g.createLinearGradient(0, 40, 0, 216); gr.addColorStop(0, '#fff6e0'); gr.addColorStop(1, '#ffc0a0'); g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 70, 0, Math.PI * 2); g.fill();
@@ -1830,7 +1933,9 @@ function makeCar(spec, color, kind, target, opts){
   const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : RIMS.silver));
   const wheels = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){
-    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * (w / 2 - (wide ? 0.08 : 0.14)), WRk, sz * wz); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
+    // the tyre's outer face sits just inside the wing above it, so the wheels never poke out of the body
+    const zw = sz * wz, fender = Math.min(sideX(WRk, zw), sideX(WRk + AR, zw), sideX(WRk + AR, zw + 0.3 * sz)) - 0.015;
+    const wh = makeWheel(fancy, rm, sx); wh.pivot.position.set(sx * Math.min(w / 2 - 0.14, fender - 0.16 * WK), WRk, zw); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh);
     if (WK !== 1){ wh.pivot.scale.setScalar(WK); wh.baseY = WRk; }
   }
   g.userData.wheels = wheels; g.userData.spinA = 0; if (WK !== 1) g.userData.wheelR = WRk;
@@ -2067,7 +2172,78 @@ function animPerson(m, phase, amt, wave){
 }
 
 /* ================= physics ================= */
+// real-world physics: Earth gravity, engine power that fades with speed, air drag, tyres with a grip limit
+const GRAV = 9.81;
+// how heavy each vehicle is (kg): crashes trade speed by weight, so an auto flies off a truck and a truck barely notices
+function massKg(c){
+  const s = c.spec || {};
+  if (s.kg) return s.kg;
+  if (s.bike) return 240; if (s.auto) return 380; if (s.monster) return 4300; if (s.swat) return 5200;
+  const sz = s.size || [2, 0.6, 4.4];
+  return Math.round(1050 + Math.max(0, sz[0] * sz[2] - 7) * 210 + Math.max(0, sz[1] - 0.6) * 1400);
+}
+// the ground under the wheels: grip (mu, 1 = dry road) and rolling drag (m/s²)
+const SURF = { road: { mu: 1, roll: 0.15, name: 'road' }, grass: { mu: 0.72, roll: 0.9, name: 'grass' }, sand: { mu: 0.58, roll: 2.2, name: 'sand' },
+  dirt: { mu: 0.78, roll: 0.7, name: 'dirt' }, snow: { mu: 0.45, roll: 1.0, name: 'snow' }, ice: { mu: 0.2, roll: 0.1, name: 'ice' }, water: { mu: 0.3, roll: 1.6, name: 'water' } };
+function surfaceAt(x, z){
+  if (onBridge(x, z)) return SURF.road;
+  if (x >= -497 && x <= 568 && z >= -497 && z <= 497){
+    if (x > 500) return SURF.sand;
+    for (const p of parks) if (x > p.x0 && x < p.x0 + p.S && z > p.z0 && z < p.z0 + p.S) return SURF.grass;
+    return SURF.road;
+  }
+  for (const I of ISLANDS){
+    const dx = x - I.x, dz = z - I.z, d = Math.hypot(dx, dz); if (d > I.r + 2) continue;
+    if ((d > 298 && d < 316) || (Math.abs(x - (I.x - 170)) < 22 && z > I.z - 335 && z < I.z + 335)) return SURF.road;
+    if (I.theme === 'snow') return Math.hypot(x - (I.x + 110), z - (I.z + 140)) < 70 ? SURF.ice : SURF.snow;
+    if (I.theme === 'desert' || I.theme === 'atoll') return SURF.sand;
+    if (I.theme === 'docks') return SURF.road;
+    return SURF.dirt;
+  }
+  return SURF.road;
+}
+// standing water on the road in the rain: hit a puddle fast and the tyres skim (aquaplane) for a moment
+function puddleAt(x, z){ const n = Math.sin(x * 0.07) * Math.sin(z * 0.083) + Math.sin(x * 0.031 + z * 0.047) * 0.6; return clamp((n - 0.75) / 0.4, 0, 1); }
+// the player's car: forces instead of fixed turn rates. The car points where you steer, but the tyres can only pull it
+// round so hard (about 1 g on a dry road, much less on sand, snow, ice or in the rain); ask for more and it slides
+function stepCarReal(c, inp, dt, P){
+  const gy = c.gy || 0, air = c.y > gy + 0.02 && !c.onRamp;
+  let sh = Math.sin(c.h), ch = Math.cos(c.h), vF = c.vx * sh + c.vz * ch, vR = c.vx * ch - c.vz * sh;
+  if (!air){
+    const sp = Math.abs(vF), gripA = P.mu * GRAV * P.gk * (1 + P.df * vF * vF);
+    // engine: full shove off the line (as much as the tyres can take), then power-limited so it pulls less as speed rises
+    const a0 = Math.min(P.accel * 0.45, gripA * 1.05), pw = a0 * P.max * 0.4, drag = Math.max(0, pw / P.max - P.roll) / (P.max * P.max);
+    let aL = 0;
+    if (inp.gas){ if (vF < -0.5) aL = gripA * 0.95; else aL = Math.min(a0, pw / Math.max(sp, 1)) * (c.shiftCut > 0 ? 0.35 : 1); }
+    if (inp.brake){ if (vF > 0.5) aL = -gripA * 0.97; else if (vF > -14) aL = -Math.min(a0, 4.5); }
+    if (inp.hand) aL -= Math.sign(vF) * gripA * 0.4;
+    aL -= Math.sign(vF) * (drag * vF * vF + P.roll + (!inp.gas && !inp.brake ? 0.45 : 0));
+    let nF = vF + aL * dt;
+    if ((!inp.gas || vF > 0.5) && !(inp.brake && vF <= 0.5) && vF * nF < 0) nF = 0;
+    c.vx += sh * (nF - vF); c.vz += ch * (nF - vF); vF = nF;
+    // steering: the front wheels turn less at speed; the turn rate can't ask more of the tyres than they have
+    const st = Math.abs(vF), dmax = 0.6 * (P.turn / 2.4) / (1 + (st / 26) * (st / 26));
+    let yr = vF * Math.tan(inp.steer * dmax) / P.wb;
+    const cap = gripA * (inp.hand ? 2.4 : 1.15) / Math.max(st, 3); yr = clamp(yr, -cap, cap);
+    c.yr = (c.yr || 0) + (yr - (c.yr || 0)) * (1 - Math.exp(-(c.yawK || 16) * dt));
+    c.h += c.yr * dt; sh = Math.sin(c.h); ch = Math.cos(c.h);
+    // the tyres drag the car's movement round to where it points; past the limit it keeps sliding (and slides
+    // more easily once it's already sideways, like real tyres)
+    vF = c.vx * sh + c.vz * ch; vR = c.vx * ch - c.vz * sh;
+    const used = Math.min(Math.abs(aL), gripA), lat = Math.sqrt(Math.max(0, gripA * gripA - used * used * 0.6)) * (inp.hand ? 0.38 : 1) * (Math.abs(vR) > 3.5 ? 0.82 : 1);
+    vR -= Math.sign(vR) * Math.min(Math.abs(vR), lat * dt);
+    c.vx = sh * vF + ch * vR; c.vz = ch * vF - sh * vR;
+  } else {
+    // in the air only drag acts; the car keeps its spin
+    c.h += (c.yr || 0) * dt * 0.6;
+    const k = Math.exp(-0.004 * Math.hypot(c.vx, c.vz) * dt); c.vx *= k; c.vz *= k;
+  }
+  if (c.shiftCut > 0) c.shiftCut -= dt;
+  return carMove(c, vF, vR, gy, air, dt);
+}
+const vFr = c => c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h);
 function stepCar(c, inp, dt, P){
+  if (P.real) return stepCarReal(c, inp, dt, P);
   let sh = Math.sin(c.h), ch = Math.cos(c.h);
   let vF = c.vx * sh + c.vz * ch, vR = c.vx * ch - c.vz * sh;
   const gy = c.gy || 0, air = c.y > gy + 0.02 && !c.onRamp;
@@ -2086,6 +2262,9 @@ function stepCar(c, inp, dt, P){
     sh = Math.sin(c.h); ch = Math.cos(c.h);
   }
   c.vx = sh * vF + ch * vR; c.vz = ch * vF - sh * vR;
+  return carMove(c, vF, vR, gy, air, dt);
+}
+function carMove(c, vF, vR, gy, air, dt){
   const ox = c.x, oz = c.z;
   c.x += c.vx * dt; c.z += c.vz * dt;
   // on the hill the ground has a height: climb gentle slopes, stay glued to the road over small dips, stop at steep banks
@@ -2097,7 +2276,7 @@ function stepCar(c, inp, dt, P){
   c.gy = g;
   if (c.y < g){ c.y = g; if (c.vy < 0) c.vy = 0; }
   else if (!air && !c.onRamp && c.vy <= 0 && c.y - g < 0.3 + Math.hypot(c.vx, c.vz) * dt * 0.7) c.y = g;
-  if (!c.onRamp && (c.y > g || c.vy > 0)){ c.vy -= 26 * dt; c.y += c.vy * dt; if (c.y <= g){ c.y = g; c.vy = 0; } }
+  if (!c.onRamp && (c.y > g || c.vy > 0)){ c.vy -= GRAV * dt; c.y += c.vy * dt; if (c.y <= g){ c.y = g; c.vy = 0; } }
   return { vF, vR };
 }
 function collideBox(c, B, r){
@@ -2185,7 +2364,11 @@ function syncMesh(c, pitch){
     if (ud.hotTire){ ud.hotTire.emissiveIntensity = ud.tyreHeat * ud.tyreHeat * HDR * 1.4; ud.hotTire.color.setRGB(1, 1 - ud.tyreHeat * 0.35, 1 - ud.tyreHeat * 0.75); }
   }
   c.mesh.rotation.z = (c.spec && c.spec.bike ? clamp(-(c.steerVis || 0) * Math.min(1, Math.abs(vF) / 22) * 0.5, -0.5, 0.5) : 0) + (c.roll || 0);
-  if (c.onWater){ c.mesh.position.y = -0.38 + Math.sin(time * 2.3 + c.x * 0.05) * 0.08; c.mesh.rotation.z = Math.sin(time * 1.7) * 0.04; c.mesh.rotation.x += Math.sin(time * 2.1) * 0.025; if (ud.prop) ud.prop.rotation.z += dt * 40; }
+  if (c.onWater){
+    // floating: the hull sits on the wave under it and tips with the slope of the water (buoyancy keeps it level-ish)
+    const W = seaHeight(c.x, c.z), sh = Math.sin(c.h), chh = Math.cos(c.h), slF = W.dx * sh + W.dz * chh, slR = W.dx * chh - W.dz * sh;
+    c.bob = lerp(c.bob === undefined ? W.h : c.bob, W.h, Math.min(1, dt * 6)); c.mesh.position.y = c.bob - 0.18;
+    c.mesh.rotation.x += Math.atan(-slF) * 0.8; c.mesh.rotation.z += Math.atan(slR) * 0.8; if (ud.prop) ud.prop.rotation.z += dt * 40; }
   if (ws){ ud.spinA += vF * dt / (ud.wheelR || WR); for (const wh of ws){ wh.spin.rotation.x = ud.spinA; wh.pivot.position.y = (wh.baseY || WR) + S.droop; if (wh.front) wh.pivot.rotation.y = (c.steerVis || 0) * 0.45; } }
 }
 
@@ -2357,6 +2540,7 @@ function updateTraffic(dt){
   for (const t of traffic){
     if (t.hit > 0){
       t.hit -= dt; t.vx *= Math.exp(-1.6 * dt); t.vz *= Math.exp(-1.6 * dt); t.x += t.vx * dt; t.z += t.vz * dt; t.h += t.spin * dt; t.spin *= Math.exp(-2 * dt);
+      if (t.y > 0 || t.vy > 0){ t.vy -= GRAV * dt; t.y = Math.max(0, t.y + t.vy * dt); if (!t.y) t.vy = 0; }
       collideWorld(t);
       if (t.hit <= 0){
         // back on its wheels: rejoin the nearest lane if it's close and roughly facing the right way, otherwise wait to be towed
@@ -2375,7 +2559,7 @@ function updateTraffic(dt){
         const dx = f.x - t.x, dz = f.z - t.z;
         const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
         if (ahead > 0 && ahead < 16 && side < 3) target = 0;
-        if (onFoot && ahead > -1 && ahead < 3 && side < 1.8 && t.speed > 4){ ped.vx = fx * 10 + (dx * fz - dz * fx > 0 ? 1 : -1) * fz * 4; ped.vz = fz * 10; ped.vy = 6; ped.y = 0.05; }
+        if (onFoot && ahead > -1 && ahead < 3 && side < 1.8 && t.speed > 4){ ped.vx = fx * 10 + (dx * fz - dz * fx > 0 ? 1 : -1) * fz * 4; ped.vz = fz * 10; ped.vy = 4; ped.y = 0.05; }
       }
       if (t.ghost > 0) t.ghost -= dt;
       else { const gap = trafficGap(t, fx, fz); if (gap < 22) target = Math.min(target, t.baseSpeed * clamp((gap - 6) / 12, 0, 1)); }
@@ -2429,7 +2613,7 @@ function updatePeds(dt){
       const cv = Math.hypot(c.vx, c.vz); if (cv < 6 || p.dodge > 0) continue;
       const dx = p.x - c.x, dz = p.z - c.z, ahead = (dx * c.vx + dz * c.vz) / cv, side = (dx * c.vz - dz * c.vx) / cv;
       if (ahead > -1 && ahead < cv * 0.6 + 3 && Math.abs(side) < 2.4){
-        const sd = side >= 0 ? 1 : -1; p.vx = c.vz / cv * sd * 7; p.vz = -c.vx / cv * sd * 7; p.vy = 4.5; p.dodge = 1.2;
+        const sd = side >= 0 ? 1 : -1; p.vx = c.vz / cv * sd * 7; p.vz = -c.vx / cv * sd * 7; p.vy = 2.8; p.dodge = 1.2;
       }
     }
     if (p.dodge > 0){
@@ -2588,12 +2772,12 @@ function emitDebris(c){
     const d = debris[debrisIdx++ % debris.length], m = d.m;
     m.material = d.kind === 2 ? chromeMat : (c.mesh.userData.bodyMat || trimMat);
     m.position.set(c.x + (Math.random() - .5) * 2, (c.y || 0) + 0.8, c.z + (Math.random() - .5) * 2); m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-    d.vx = c.vx * 0.6 + (Math.random() - .5) * 8; d.vz = c.vz * 0.6 + (Math.random() - .5) * 8; d.vy = 4 + Math.random() * 5; d.sx = (Math.random() - .5) * 14; d.sy = (Math.random() - .5) * 14; d.life = 12; d.gy = c.gy || 0; m.visible = true;
+    d.vx = c.vx * 0.6 + (Math.random() - .5) * 8; d.vz = c.vz * 0.6 + (Math.random() - .5) * 8; d.vy = 2.6 + Math.random() * 3.2; d.sx = (Math.random() - .5) * 14; d.sy = (Math.random() - .5) * 14; d.life = 12; d.gy = c.gy || 0; m.visible = true;
   }
 }
 function updateDebris(dt){
   for (const d of debris){ if (d.life <= 0) continue; d.life -= dt; const m = d.m;
-    if (m.position.y > d.gy + 0.08 || d.vy > 0){ d.vy -= 22 * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; m.rotation.x += d.sx * dt; m.rotation.y += d.sy * dt;
+    if (m.position.y > d.gy + 0.08 || d.vy > 0){ d.vy -= GRAV * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; m.rotation.x += d.sx * dt; m.rotation.y += d.sy * dt;
       if (m.position.y <= d.gy + 0.08){ m.position.y = d.gy + 0.08; d.vy = d.vy < -3 ? -d.vy * 0.3 : 0; d.vx *= 0.45; d.vz *= 0.45; d.sx *= 0.4; d.sy *= 0.4; if (!d.vy){ m.rotation.x = d.kind === 2 ? 0 : 0; m.rotation.z = d.kind === 2 ? Math.PI / 2 : 0; } } }
     if (d.life <= 0) m.visible = false; }
 }
@@ -2659,6 +2843,7 @@ function setObjective(p, color){ objMarker.position.set(p.x, 0, p.z); objMarker.
 function startMission(g){
   if (g.type === 'story') return startStory(g);
   mission = { g, type: g.type, t: 0, count: 0 };
+  if (g.act && actStart(mission) === false){ mission = null; g.cd = 4; return; }
   const f = focus();
   if (g.type === 'delivery'){ const p = roadPoint(f.x, f.z, 300, 650), d = Math.hypot(p.x - f.x, p.z - f.z); mission.limit = Math.round(d / 21 + 18); mission.reward = Math.round((1500 + d * 6) / 50) * 50; mission.stage = 'drop'; setObjective(p, 0xffb08a); }
   if (g.type === 'taxi'){ const p = roadPoint(f.x, f.z, 120, 260); mission.limit = 45; mission.stage = 'pickup'; setObjective(p, 0xffd166); passenger.position.set(p.x, 0, p.z); passenger.visible = true; }
@@ -2674,7 +2859,7 @@ function endMission(ok, msg){
   if (story){ storyCleanup(story); if (cine.active) endCine(); }
   if (ok){ addCash(mission.reward); banner('MISSION PASSED', `+${fmtR(mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
   else { banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); blip(180, .4, 'sawtooth'); }
-  mission.g.cd = 8; mission = null; objMarker.visible = false; passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
+  mission.g.cd = 8; mission = null; objMarker.visible = false; actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
   if (story && ok) storyPassed(story);
 }
 // hill sprint: drive past the start of the hill road and race to the lookout; your best time is saved
@@ -2699,9 +2884,9 @@ function updateSprint(dt){
   }
 }
 function updateMission(dt, speed){
-  for (const g of GIVERS){ g.cd -= dt; g.beacon.visible = mode === 'free' && !mission && (g.type !== 'story' || storyLeft()); g.beacon.userData.ring.rotation.z += dt; }
+  for (const g of GIVERS){ g.cd -= dt; g.beacon.visible = (mode === 'free' || mode === 'fly') && !mission && (g.type !== 'story' || storyLeft()); g.beacon.userData.ring.rotation.z += dt; }
   if (!mission){
-    if (onFoot || inPlane || mode !== 'free') return;
+    if (onFoot || inPlane || (mode !== 'free' && mode !== 'fly')) return;
     for (const g of GIVERS) if (g.cd <= 0 && (g.type !== 'story' || storyLeft()) && Math.hypot(player.x - g.x, player.z - g.z) < 6){ startMission(g); break; }
     return;
   }
@@ -2732,6 +2917,11 @@ function updateMission(dt, speed){
   } else if (m.type === 'stunt'){
     obj = `Air time: ${m.count.toFixed(1)} / ${m.need} s · the stunt park is just north`; m.reward = 4000;
     if (m.count >= m.need){ endMission(true); return; }
+  } else if (m.g.act){
+    const r = actUpdate(m, dt, speed);
+    if (r === true){ endMission(true); return; }
+    if (r && r.fail){ endMission(false, r.fail); return; }
+    obj = r;
   } else if (m.type === 'story'){
     m.arrowTo = null;
     for (const c of m.cars) if (!c.dead) stepRunner(c, dt);
@@ -2911,11 +3101,13 @@ function updateRivals(dt, frozen){
     const myProg = progOf(RW[Math.min(r.idx, RW.length - 1)].cp, r.x, r.z);
     if (myProg - pProg > 9000) max *= 0.86; else if (pProg - myProg > 9000) max *= 1.12;
     let target = max; const nx = RW[r.idx + 1];
-    if (nx && dist < 60){ const ang = Math.abs(wrapA(Math.atan2(nx.x - wp.x, nx.z - wp.z) - Math.atan2(wp.x - r.x, wp.z - r.z))); if (ang > 0.6) target = lerp(21, max, clamp((dist - 14) / 46, 0, 1)); }
+    // rivals drive with the same real tyre grip as you, so they slow for corners (more in the wet) and brake earlier at speed
+    const rMu = 1 - roadWet * 0.3, cornerV = 15 * Math.sqrt(rMu);
+    if (nx){ const ang = Math.abs(wrapA(Math.atan2(nx.x - wp.x, nx.z - wp.z) - Math.atan2(wp.x - r.x, wp.z - r.z))); const brakeD = Math.max(0, (vFr(r) * vFr(r) - cornerV * cornerV) / (2 * 9.81 * 0.9 * rMu)) + 16; if (ang > 0.6 && dist < brakeD + 14) target = lerp(cornerV, max, clamp((dist - 14) / Math.max(1, brakeD), 0, 1)); }
     const vF = r.vx * Math.sin(r.h) + r.vz * Math.cos(r.h);
     r.steerVis = clamp(diff * 2.6, -1, 1);
     r.braking = vF > target + 4;
-    stepCar(r, { gas: vF < target, brake: vF > target + 4, hand: Math.abs(diff) > 1.0 && vF > 18, steer: clamp(diff * 2.6, -1, 1) }, dt, { max: max * 1.05, accel: r.spec.accel, grip: r.spec.grip, turn: r.spec.turn });
+    stepCar(r, { gas: vF < target, brake: vF > target + 2, hand: false, steer: clamp(diff * 2.6, -1, 1) }, dt, { real: true, max: max * 1.05, accel: r.spec.accel, grip: r.spec.grip, turn: r.spec.turn, mu: 1 - roadWet * 0.3, gk: 1.12 + (r.spec.grip - 8) * 0.085, df: r.spec.size[1] <= 0.55 ? 0.00011 : 0.00003, wb: Math.max(1.4, r.spec.size[2] * 0.6), roll: 0.15 });
     collideWorld(r);
     for (const t of traffic) if (!t.hit && Math.abs(t.x - r.x) < 3.4 && Math.abs(t.z - r.z) < 3.4){ t.hit = 3; t.vx = r.vx * 0.8; t.vz = r.vz * 0.8; t.spin = (Math.random() - .5) * 6; r.vx *= 0.7; r.vz *= 0.7; }
     if (Math.abs(vF) < 4) r.stuck += dt; else r.stuck = Math.max(0, r.stuck - dt);
@@ -2939,14 +3131,54 @@ const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 
 
 /* ================= environment: day/night, rain, petals ================= */
 let dayT = 0.42, rainI = 0, rainTarget = 0, weatherT = 70;
+/* Chennai weather. "Live Chennai" (the default) copies the real sky over Chennai: the game clock is Chennai's own time,
+   and the weather comes from Open-Meteo (a free weather service) when the page is allowed online. If it isn't, the game
+   uses Chennai's real seasons for today's date: hot and hazy in April and May, evening thunderstorms in the south-west
+   monsoon (June to September), and the heavy north-east monsoon rains of October to December. */
+const WX = { live: store.get('roadRiot.liveSky') !== '0', clock: true, manual: false, src: 'season', temp: 30, hum: 70, cloud: 0.3, rain: 0, storm: 0, haze: 0.35, wind: 3, wx: -0.5, wz: 0.5, nextT: 0 };
+const IST = () => { const d = new Date(Date.now() + 5.5 * 3600e3); return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600 }; };
+// Chennai by month: chance of rain at any hour, afternoon °C, cloudiness, haze
+const CHENNAI_CLIMATE = [[0.04, 29, 0.25, 0.35], [0.02, 31, 0.2, 0.35], [0.02, 33, 0.18, 0.4], [0.03, 35, 0.2, 0.45], [0.05, 37, 0.25, 0.5], [0.1, 37, 0.4, 0.45],
+  [0.14, 35, 0.5, 0.4], [0.16, 35, 0.5, 0.38], [0.18, 34, 0.55, 0.38], [0.3, 32, 0.65, 0.3], [0.42, 29, 0.8, 0.25], [0.26, 29, 0.6, 0.3]];
+const hash3 = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 1440662683) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function setWind(kmh, fromDeg){ const to = (fromDeg + 180) * Math.PI / 180; WX.wind = kmh / 3.6; WX.wx = Math.sin(to) * WX.wind; WX.wz = -Math.cos(to) * WX.wind; }
+function seasonWeather(){
+  const t = IST(), C = CHENNAI_CLIMATE[t.mo], blk = Math.floor(t.h / 3), doy = t.mo * 31 + t.d, sw = t.mo >= 5 && t.mo <= 8;
+  const chance = C[0] * (sw ? (t.h > 15 && t.h < 23 ? 2.4 : 0.35) : 1), r = hash3(t.y, doy, blk), k = hash3(t.y + 7, doy, blk), wet = r < chance;
+  WX.rain = wet ? 0.3 + k * 0.7 : 0; WX.storm = wet && k > 0.6 && t.mo >= 3 ? 1 : 0;
+  WX.cloud = wet ? 0.85 + k * 0.15 : clamp(C[2] + (hash3(t.y, doy, blk + 99) - 0.5) * 0.4, 0, 0.9);
+  WX.haze = C[3] + (t.h > 5 && t.h < 9 ? 0.15 : 0) + (wet ? 0.2 : 0);
+  WX.temp = Math.round(C[1] - 7 + 7 * clamp(1 - Math.abs(t.h - 14) / 9, 0, 1) - (wet ? 4 : 0)); WX.hum = wet ? 92 : 62 + (1 - clamp(1 - Math.abs(t.h - 14) / 9, 0, 1)) * 22;
+  setWind(10 + k * 14, t.mo >= 9 || t.mo <= 1 ? 45 : sw ? 225 : 135);   // north-east monsoon, south-west monsoon, sea breeze
+  WX.src = 'season';
+}
+async function liveWeather(){
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=13.0827&longitude=80.2707&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,visibility&timezone=Asia%2FKolkata', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(to); const c = (await r.json()).current; if (!c) throw new Error('no data');
+    const code = c.weather_code | 0, R = { 51: 0.15, 53: 0.22, 55: 0.3, 56: 0.15, 57: 0.3, 61: 0.4, 63: 0.65, 65: 0.95, 66: 0.45, 67: 0.8, 80: 0.45, 81: 0.7, 82: 1, 95: 0.8, 96: 0.9, 99: 1 };
+    WX.rain = Math.max(R[code] || 0, clamp((c.precipitation || 0) / 10, 0, 1)); WX.storm = code >= 95 ? 1 : 0;
+    WX.cloud = clamp((c.cloud_cover || 0) / 100, 0, 1); WX.temp = Math.round(c.temperature_2m); WX.hum = c.relative_humidity_2m || 70;
+    WX.haze = code === 45 || code === 48 ? 0.95 : clamp(1 - (c.visibility || 20000) / 30000, 0.15, 0.9) * 0.6 + clamp((WX.hum - 60) / 40, 0, 1) * 0.35;
+    setWind(c.wind_speed_10m || 0, c.wind_direction_10m || 0); WX.src = 'live';
+  } catch (e){ seasonWeather(); }
+}
+function refreshWeather(){ if (!WX.live) return; WX.nextT = performance.now() + 15 * 60e3; seasonWeather(); liveWeather(); }
+function wxDesc(){
+  if (rainI > 0.08) return WX.storm && rainI > 0.4 ? 'Thunderstorm' : rainI > 0.7 ? 'Heavy rain' : rainI > 0.3 ? 'Rain' : 'Drizzle';
+  if (WX.haze > 0.8) return 'Mist';
+  const cl = WX.live ? WX.cloud : 0.25;
+  return cl > 0.8 ? 'Overcast' : cl > 0.45 ? 'Partly cloudy' : darkness > 0.6 ? 'Clear night' : WX.haze > 0.45 ? 'Hazy sun' : 'Sunny';
+}
 // time, sky top, sky middle, horizon, haze/fog, sky light, sun, window glow, sun colour
 const SKY = [
   [0.00, '#070b22', '#141a42', '#2a2350', '#1b1c3c', 0.55, 0.05, 1.3, '#9aa8ff'],
   [0.22, '#0f1640', '#2a2c64', '#5a3e6c', '#3a3458', 0.5, 0.12, 1.15, '#c8a0ff'],
   [0.28, '#3a5a9e', '#98a8d4', '#ffc49a', '#d8c4b8', 0.72, 0.55, 0.6, '#ffb070'],
-  [0.35, '#2a68d0', '#64a0e6', '#d4e6f4', '#c2d8ea', 0.7, 1.0, 0.08, '#fff0da'],
-  [0.50, '#2462cc', '#5a98e4', '#d6e8f6', '#c6dcee', 0.72, 1.1, 0.05, '#fff6e8'],
-  [0.66, '#2a66c8', '#68a0e0', '#dce8f0', '#c8d8e6', 0.7, 1.0, 0.08, '#fff0da'],
+  [0.35, '#3d6fb8', '#86a9d4', '#d9e1e4', '#cdd7dc', 0.7, 1.0, 0.08, '#fff2de'],
+  [0.50, '#3a6cb8', '#83a8d6', '#dde5e8', '#d0dadf', 0.72, 1.1, 0.05, '#fff8ec'],
+  [0.66, '#3f6eb4', '#8aaad2', '#e0e4e2', '#d2d8da', 0.7, 1.0, 0.08, '#fff0da'],
   [0.73, '#3a5eac', '#8ca4d4', '#ffd09c', '#e4caa8', 0.75, 0.85, 0.35, '#ffc080'],
   [0.78, '#2a3474', '#9a6890', '#ff9466', '#d08a78', 0.7, 0.6, 0.8, '#ff9050'],
   [0.85, '#0e1238', '#26245a', '#5a3868', '#2c2848', 0.5, 0.12, 1.2, '#c8a0ff'],
@@ -2960,20 +3192,62 @@ function sampleSky(){
   const a = SKY[i], b = SKY[i + 1], t = (dayT - a[0]) / (b[0] - a[0]);
   const mix = (ia, key) => { cA.set(a[ia]); cB.set(b[ia]); env[key].copy(cA).lerp(cB, t).lerp(grey, rainI * 0.55); };
   mix(1, 'top'); mix(2, 'mid'); mix(3, 'bot'); mix(4, 'fog'); mix(8, 'sunCol');
+  env.fog.copy(env.bot).lerp(env.mid, 0.12);   // distant land fades into the hazy band along the horizon const ov = WX.live ? clamp(WX.cloud - 0.5, 0, 0.5) : 0; if (ov){ env.top.lerp(grey, ov * 0.9); env.mid.lerp(grey, ov * 0.8); env.bot.lerp(grey, ov * 0.5); env.fog.lerp(grey, ov * 0.5); }
   const sunRaw = lerp(a[6], b[6], t);
-  return { hemi: lerp(a[5], b[5], t) * (1 - rainI * 0.25), sun: sunRaw * (1 - rainI * 0.6), em: lerp(a[7], b[7], t), dark: clamp((0.62 - sunRaw) / 0.45, 0, 1) + rainI * 0.25 };
+  const shade = WX.live ? clamp(WX.cloud - 0.55, 0, 0.45) : 0;
+  return { hemi: lerp(a[5], b[5], t) * (1 - rainI * 0.25), sun: sunRaw * (1 - rainI * 0.6) * (1 - shade * 1.3), em: lerp(a[7], b[7], t), dark: clamp((0.62 - sunRaw) / 0.45, 0, 1) + rainI * 0.25 };
 }
-const RAIN_N = 1600, rainOff = new Float32Array(RAIN_N * 3), rainPos = new Float32Array(RAIN_N * 6);
-for (let i = 0; i < RAIN_N; i++){ rainOff[i * 3] = (Math.random() - .5) * 120; rainOff[i * 3 + 1] = Math.random() * 50; rainOff[i * 3 + 2] = (Math.random() - .5) * 120; }
-const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc8c0e8, transparent: true, opacity: 0 })); rainLines.frustumCulled = false; scene.add(rainLines);
+// rain: thousands of streaks that fade out at the top, blown sideways by the real wind; more drops the harder it rains
+const RAIN_N = 3600, rainOff = new Float32Array(RAIN_N * 3), rainPos = new Float32Array(RAIN_N * 6), rainCol = new Float32Array(RAIN_N * 6);
+for (let i = 0; i < RAIN_N; i++){ rainOff[i * 3] = (Math.random() - .5) * 120; rainOff[i * 3 + 1] = Math.random() * 50; rainOff[i * 3 + 2] = (Math.random() - .5) * 120; const b = 0.55 + Math.random() * 0.45; rainCol.fill(b, i * 6, i * 6 + 3); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3)); rainGeo.setAttribute('color', new THREE.BufferAttribute(rainCol, 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaab4c4, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); rainLines.frustumCulled = false; scene.add(rainLines);
+// splashes: little rings that spread on the ground (and on the sea) where drops land
+const SPL_N = 260, splashData = new Float32Array(SPL_N * 5), _splC = new THREE.Color(), _splS = new THREE.Vector3(), _splQ = new THREE.Quaternion();
+const splash = new THREE.InstancedMesh(new THREE.RingGeometry(0.7, 1, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), SPL_N);
+splash.frustumCulled = false; splash.userData.dynamic = true; splash.visible = false; scene.add(splash);
+for (let i = 0; i < SPL_N; i++){ splash.setColorAt(i, new THREE.Color(0)); splashData[i * 5 + 3] = 1; splashData[i * 5 + 4] = 0.5; }
+// lightning: a jagged bolt far away, a flash that lights the whole sky, and thunder that arrives later the further away it struck
+const LT = { flash: 0, next: 6, bt: 0 }, lightPos = new Float32Array(60 * 6);
+const lightGeo = new THREE.BufferGeometry(); lightGeo.setAttribute('position', new THREE.BufferAttribute(lightPos, 3));
+const lightning = new THREE.LineSegments(lightGeo, new THREE.LineBasicMaterial({ color: 0xf0eaff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+lightning.frustumCulled = false; lightning.visible = false; scene.add(lightning);
+function strike(){
+  const a = Math.random() * Math.PI * 2, d = 450 + Math.random() * 1600; let x = camera.position.x + Math.cos(a) * d, z = camera.position.z + Math.sin(a) * d, y = 640, n = 0;
+  const seg = (x1, y1, z1) => { if (n >= 60) return; lightPos.set([x, y, z, x1, y1, z1], n * 6); n++; };
+  while (y > 0 && n < 44){ const x1 = x + (Math.random() - .5) * 40, z1 = z + (Math.random() - .5) * 40, y1 = y - 12 - Math.random() * 22;
+    if (Math.random() < 0.18){ const bx = x, by = y, bz = z; for (let k = 0; k < 3; k++){ const nx = x + (Math.random() - .5) * 50, nz = z + (Math.random() - .5) * 50, ny = y - 20 - Math.random() * 20; seg(nx, ny, nz); x = nx; y = ny; z = nz; } x = bx; y = by; z = bz; }
+    seg(x1, Math.max(0, y1), z1); x = x1; y = y1; z = z1; }
+  lightGeo.setDrawRange(0, n * 2); lightGeo.attributes.position.needsUpdate = true;
+  LT.flash = 1; LT.bt = 0.22 + Math.random() * 0.15; thunder(d);
+}
+let noiseBuf2 = null;
+const noiseBuffer = () => { if (!noiseBuf2){ noiseBuf2 = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate); const d = noiseBuf2.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++){ const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b; } } return noiseBuf2; };
+function thunder(dist){
+  if (!actx || muted) return;
+  const t = actx.currentTime + dist / 343, len = 3 + Math.random() * 2.5, peak = clamp(1.5 - dist / 1500, 0.2, 1.1) * 0.55;
+  const src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(dist < 900 ? 1400 : 420, t); lp.frequency.exponentialRampToValueAtTime(90, t + len);
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + (dist < 900 ? 0.03 : 0.3));
+  g.gain.exponentialRampToValueAtTime(peak * 0.35, t + 0.7); g.gain.exponentialRampToValueAtTime(peak * 0.6, t + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(lp); lp.connect(g); g.connect(actx.destination); src.start(t); src.stop(t + len + 0.1);
+}
+// steady hiss of rain (louder outside, muffled inside the cockpit)
+let rainSnd = null;
+function rainSound(){
+  if (!actx) return;
+  if (!rainSnd){ const src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true; const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000; const g = actx.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(actx.destination); src.start(); rainSnd = { g, lp }; }
+  const v = muted || state !== 'play' ? 0 : rainI * rainI * 0.11 * (camMode === 3 && !onFoot ? 0.55 : 1);
+  rainSnd.g.gain.setTargetAtTime(v, actx.currentTime, 0.4); rainSnd.lp.frequency.setTargetAtTime(camMode === 3 && !onFoot ? 2200 : 7000, actx.currentTime, 0.2);
+}
+let roadWet = 0;
 const PET_N = 700, petOff = new Float32Array(PET_N * 3), petPos = new Float32Array(PET_N * 3);
 for (let i = 0; i < PET_N; i++){ petOff[i * 3] = (Math.random() - .5) * 140; petOff[i * 3 + 1] = Math.random() * 30; petOff[i * 3 + 2] = (Math.random() - .5) * 140; }
 const petGeo = new THREE.BufferGeometry(); petGeo.setAttribute('position', new THREE.BufferAttribute(petPos, 3));
 const petTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, 0.6, 0, Math.PI * 2); g.fill(); return new THREE.CanvasTexture(c); })();
-const petMat = new THREE.PointsMaterial({ color: 0xff7a3a, size: 0.28, map: petTex, alphaTest: 0.3, transparent: true, opacity: 0.9, depthWrite: false });
+const petMat = new THREE.PointsMaterial({ color: 0xffb4cc, size: 0.28, map: petTex, alphaTest: 0.3, transparent: true, opacity: 0.9, depthWrite: false });
 const petals = new THREE.Points(petGeo, petMat); petals.frustumCulled = false; scene.add(petals);
-refl.hide.push(rainLines, petals);
+refl.hide.push(rainLines, petals, splash, lightning);
 const headlight = new THREE.SpotLight(0xfff0e0, 0, 95, 0.55, 0.5, 1); scene.add(headlight, headlight.target);
 const glowLight = new THREE.PointLight(0x9dff3a, 0, 7, 2); scene.add(glowLight);
 // stars that fade in as a plane climbs toward space
@@ -2982,11 +3256,24 @@ const hiStars = (() => { const n = 1800, a = new Float32Array(n * 3); for (let i
   const P = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); P.frustumCulled = false; P.visible = false; scene.add(P); refl.hide.push(P); return P; })();
 const SPACE_TOP = new THREE.Color(0x000000), SPACE_MID = new THREE.Color(0x03051a), SPACE_BOT = new THREE.Color(0x2a58c8), SPACE_FOG = new THREE.Color(0x1a2a6a);
 function updateEnv(dt){
-  dayT = (dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
-  weatherT -= dt; if (weatherT <= 0){ rainTarget = rainTarget ? 0 : (Math.random() < 0.45 ? 1 : 0); weatherT = 60 + Math.random() * 70; }
-  rainI += clamp(rainTarget - rainI, -dt * 0.25, dt * 0.25);
+  if (WX.live){
+    if (performance.now() > WX.nextT) refreshWeather();
+    if (!WX.manual) rainTarget = WX.rain;
+    if (WX.clock) dayT = IST().h / 24; else dayT = (dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
+  } else {
+    dayT = (dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
+    weatherT -= dt; if (weatherT <= 0){ rainTarget = rainTarget ? 0 : (Math.random() < 0.45 ? 1 : 0); weatherT = 60 + Math.random() * 70; }
+  }
+  rainI += clamp(rainTarget - rainI, -dt * 0.12, dt * 0.12);
+  // roads soak up quickly in the rain and take a couple of minutes to dry afterwards
+  roadWet = clamp(roadWet + (rainI > 0.1 ? dt * 0.06 * rainI : -dt / 150), 0, Math.max(rainI, roadWet));
   skyTimer -= dt;
   const s = sampleSky();
+  // lightning in a thunderstorm
+  if (WX.storm && rainI > 0.4 && !inSpace){ LT.next -= dt; if (LT.next <= 0){ strike(); LT.next = 5 + Math.random() * 15; } }
+  LT.bt -= dt; lightning.visible = LT.bt > 0;
+  const fl = LT.flash > 0 ? LT.flash * (Math.random() < 0.75 ? 1 : 0.25) : 0; LT.flash = Math.max(0, LT.flash - dt * 3.5);
+  if (fl > 0){ const w = new THREE.Color(0xdcd8ff); env.top.lerp(w, fl * 0.5); env.mid.lerp(w, fl * 0.6); env.bot.lerp(w, fl * 0.5); s.hemi += fl * 2.4; skyTimer = 0; }
   const hk = inPlane && !inPlane.crash ? clamp((inPlane.y - 250) / 600, 0, 1) : 0;
   if (hk > 0){ env.top.lerp(SPACE_TOP, hk); env.mid.lerp(SPACE_MID, hk); env.bot.lerp(SPACE_BOT, hk * 0.7); env.fog.lerp(SPACE_FOG, hk * 0.8); if (hk > 0.02) skyTimer = Math.min(skyTimer, 0.05); }
   hiStars.visible = hk > 0.03; hiStars.material.opacity = hk; hiStars.position.copy(camera.position);
@@ -2994,8 +3281,12 @@ function updateEnv(dt){
     skyTimer = 0.2;
     const gr = skyG.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#' + env.top.getHexString()); gr.addColorStop(.55, '#' + env.mid.getHexString()); gr.addColorStop(1, '#' + env.bot.getHexString());
     skyG.fillStyle = gr; skyG.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true;
+    skyU.uTop.value.copy(env.top); skyU.uMid.value.copy(env.mid); skyU.uBot.value.copy(env.bot);
   }
-  fog.color.copy(env.fog); const alt = inPlane ? Math.max(0, inPlane.y) : 0; fog.near = lerp(lerp(190, 140, darkness), 50, rainI) + (inPlane ? 150 + alt * 2 : 0); fog.far = lerp(lerp(1000, 700, darkness), 320, rainI) + (inPlane ? 700 + Math.min(2200, alt * 8) : 0);
+  skyDome.position.copy(camera.position); skyU.uSun.value.copy(sunDir); skyU.uSunCol.value.copy(env.sunCol).multiplyScalar(s.sun * (1 - rainI * 0.8) * (darkness > 0.6 ? 0.2 : 1)); skyU.uHaze.value = WX.live ? WX.haze : 0.35;
+  if (fl > 0){ skyU.uTop.value.copy(env.top); skyU.uMid.value.copy(env.mid); skyU.uBot.value.copy(env.bot); }
+  fog.color.copy(env.fog); const alt = inPlane ? Math.max(0, inPlane.y) : 0, hz = WX.live ? 1 - clamp(WX.haze, 0, 1) * 0.45 : 1;
+  fog.near = lerp(lerp(240, 140, darkness), 50, rainI) * hz + (inPlane ? 150 + alt * 2 : 0); fog.far = lerp(lerp(2900, 800, darkness), 300, rainI) * hz + (inPlane ? 700 + Math.min(2200, alt * 8) : 0);
   hemi.intensity = s.hemi; sun.intensity = s.sun; sun.color.copy(env.sunCol);
   // daylight: a clear blue sky above and warm light bounced off the ground; at night it turns back to the neon purple
   hemi.color.setRGB(0.8, 0.88, 1).lerp(cNightSky, darkness); hemi.groundColor.setRGB(0.42, 0.4, 0.3).lerp(cNightGround, darkness);
@@ -3014,37 +3305,64 @@ function updateEnv(dt){
   mountainMat.color.setScalar(lerp(1, 0.35, darkness) * (1 - rainI * 0.4));
   // clouds pick up the sun's colour (orange at sunset), go grey and thick in the rain and dim at night
   clouds.position.set(camera.position.x, Math.max(650, camera.position.y + 250), camera.position.z);
-  cloudU.uWind.value.set(time * 0.0012, time * 0.0005);
-  cloudU.uCov.value = lerp(0.52, 0.3, rainI);
+  cloudU.uWind.value.x += (0.0012 + WX.wx * 0.00012) * dt; cloudU.uWind.value.y += (0.0005 + WX.wz * 0.00012) * dt;
+  cloudU.uCov.value = lerp(WX.live ? lerp(0.64, 0.26, WX.cloud) : 0.52, 0.24, rainI);
   cloudU.uLit.value.copy(env.sunCol).multiplyScalar(lerp(1.05, 0.22, darkness) * (1 - rainI * 0.45));
   cloudU.uShade.value.copy(env.mid).lerp(env.fog, 0.5).multiplyScalar(lerp(0.95, 0.5, darkness) * (1 - rainI * 0.35));
   cloudU.uOp.value = lerp(0.95, 0.6, darkness);
   clouds.visible = !(inPlane && inPlane.y > 900);
-  seaMat.color.setHSL(lerp(0.56, 0.66, darkness), lerp(0.62, 0.42, darkness), 0.3 - darkness * 0.14);
+  // the sea: follows the camera (snapped, so the wave grid doesn't swim), lit by the same sun and sky
+  sea.position.set(Math.round(camera.position.x / 8) * 8, -0.2, Math.round(camera.position.z / 8) * 8);
+  waterU.uTime.value = time; waterU.uSun.value.copy(sunDir); waterU.uSunCol.value.copy(env.sunCol).multiplyScalar(s.sun * (1 - darkness * 0.6));
+  waterU.uZen.value.copy(env.mid).lerp(env.top, 0.4); waterU.uHor.value.copy(env.bot); waterU.uLight.value = lerp(1, 0.18, darkness) * (1 - rainI * 0.3) + fl * 0.6;
+  waterU.uRain.value = rainI; waterU.uAmp.value = clamp(0.7 + WX.wind / 12 + rainI * 0.5 + WX.storm * 0.6, 0.6, 2.4);
   waveTex.offset.set(time * 0.012, time * 0.02); waveTex2.offset.set(-time * 0.03, time * 0.01);
   foamTex.offset.y = time * 0.01; foam.position.x = 577 + Math.sin(time * 0.7) * 1.6; foam.material.opacity = 0.55 + Math.sin(time * 0.7 + 1) * 0.2;
-  groundMat.specular.setScalar(0.1 + rainI * 0.4); groundMat.shininess = 30 + rainI * 50;
-  wetness = clamp(rainI + darkness * 0.3, 0, 1);
+  groundMat.specular.setScalar(0.1 + roadWet * 0.4); groundMat.shininess = 30 + roadWet * 50;
+  wetness = clamp(Math.max(rainI, roadWet) + darkness * 0.3, 0, 1); rainSound();
   if (darkness > 0.6) setEnvMap(true); else if (darkness < 0.4) setEnvMap(false);
   updateStreetLife(dt);
   // particles around the camera
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-  rainLines.material.opacity = rainI * 0.55; rainLines.visible = rainI > 0.02;
-  if (rainLines.visible) for (let i = 0; i < RAIN_N; i++){
-    let y = rainOff[i * 3 + 1] - 48 * dt; if (y < 0) y += 50; rainOff[i * 3 + 1] = y;
-    const x = cx + rainOff[i * 3], z = cz + rainOff[i * 3 + 2], wy = cy - 20 + y;
-    rainPos[i * 6] = x; rainPos[i * 6 + 1] = wy; rainPos[i * 6 + 2] = z; rainPos[i * 6 + 3] = x + 0.15; rainPos[i * 6 + 4] = wy + 1.3; rainPos[i * 6 + 5] = z;
+  rainLines.material.opacity = Math.min(1, rainI * 1.3); rainLines.visible = rainI > 0.02 && !inSpace;
+  rainLines.material.color.setScalar(lerp(0.75, 0.3, darkness) + fl * 0.6);
+  const nR = Math.floor(RAIN_N * clamp(rainI * 1.15, 0, 1)), fall = 24, wdx = WX.wx * 0.8, wdz = WX.wz * 0.8;
+  if (rainLines.visible){
+    rainGeo.setDrawRange(0, nR * 2);
+    for (let i = 0; i < nR; i++){
+      let y = rainOff[i * 3 + 1] - fall * dt; if (y < 0) y += 50; rainOff[i * 3 + 1] = y;
+      let ox = rainOff[i * 3] + wdx * dt, oz = rainOff[i * 3 + 2] + wdz * dt; if (ox > 60) ox -= 120; else if (ox < -60) ox += 120; if (oz > 60) oz -= 120; else if (oz < -60) oz += 120; rainOff[i * 3] = ox; rainOff[i * 3 + 2] = oz;
+      const x = cx + ox, z = cz + oz, wy = cy - 20 + y;
+      rainPos[i * 6] = x; rainPos[i * 6 + 1] = wy; rainPos[i * 6 + 2] = z; rainPos[i * 6 + 3] = x - wdx * 0.055; rainPos[i * 6 + 4] = wy + fall * 0.055; rainPos[i * 6 + 5] = z - wdz * 0.055;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
   }
-  rainGeo.attributes.position.needsUpdate = true;
-  petMat.opacity = 0.9 * (1 - rainI) * (0.4 + 0.6 * (1 - darkness * 0.5)); petals.visible = rainI < 0.95;
-  for (let i = 0; i < PET_N; i++){
+  splash.visible = rainI > 0.05 && cy < 90 && !inSpace;
+  if (splash.visible){
+    for (let i = 0; i < SPL_N; i++){
+      const o = i * 5; let age = splashData[o + 3] + dt;
+      if (age > splashData[o + 4]){
+        const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 26, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        splashData[o] = x; splashData[o + 1] = z; splashData[o + 2] = (onLand(x, z) ? (inHillBox(x, z) ? Math.max(0, hillH(x, z)) : 0) + 0.03 : -0.12);
+        age = -Math.random() * 0.4 / Math.max(0.3, rainI); splashData[o + 4] = 0.3 + Math.random() * 0.25;
+      }
+      splashData[o + 3] = age; const k = Math.max(0, age) / splashData[o + 4], sc = age < 0 ? 0.001 : 0.04 + k * 0.22;
+      _cm.compose(_cv.set(splashData[o], splashData[o + 2], splashData[o + 1]), _splQ, _splS.set(sc, 1, sc)); splash.setMatrixAt(i, _cm);
+      splash.setColorAt(i, _splC.setScalar(age < 0 ? 0 : (1 - k) * (1 - k) * 0.32 * rainI * lerp(1, 0.4, darkness)));
+    }
+    splash.instanceMatrix.needsUpdate = true; splash.instanceColor.needsUpdate = true;
+  }
+  // falling blossom petals only where the cherry trees are: the west side of the city and Sakura Isle
+  const nearBlossom = (cx < -120 && cx > -520 && Math.abs(cz) < 520) || Math.hypot(cx - ISLANDS[0].x, cz - ISLANDS[0].z) < 650;
+  petMat.opacity = 0.9 * (1 - rainI) * (0.4 + 0.6 * (1 - darkness * 0.5)); petals.visible = rainI < 0.95 && nearBlossom && cy < 120;
+  if (petals.visible) for (let i = 0; i < PET_N; i++){
     let y = petOff[i * 3 + 1] - 1.6 * dt; if (y < 0) y += 30; petOff[i * 3 + 1] = y;
     petOff[i * 3] += Math.sin(time * 0.9 + i) * 1.2 * dt + 0.8 * dt; if (petOff[i * 3] > 70) petOff[i * 3] -= 140;
     petPos[i * 3] = cx + petOff[i * 3]; petPos[i * 3 + 1] = Math.max(0.1, cy - 10 + y); petPos[i * 3 + 2] = cz + petOff[i * 3 + 2];
   }
-  petGeo.attributes.position.needsUpdate = true;
+  if (petals.visible) petGeo.attributes.position.needsUpdate = true;
   const hh = (dayT * 24) % 24, mm = Math.floor((hh % 1) * 60);
-  const txt = `${String(Math.floor(hh)).padStart(2, '0')}:${String(mm - mm % 5).padStart(2, '0')} · ${rainI > 0.3 ? 'Rain' : darkness > 0.6 ? 'Night' : 'Clear'}`;
+  const txt = `${String(Math.floor(hh)).padStart(2, '0')}:${String(mm - mm % (WX.live && WX.clock ? 1 : 5)).padStart(2, '0')} · ${wxDesc()}${WX.live ? ` · ${WX.temp}°C${WX.src === 'live' ? ' · live' : ''}` : ''}`;
   if ($('clock').textContent !== txt) $('clock').textContent = txt;
 }
 
@@ -3067,10 +3385,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') resetCar();
   if (e.code === 'KeyF' || e.code === 'KeyE') useAction();
   if (e.code === 'KeyX' && mission) endMission(false, 'Mission quit');
-  if (e.code === 'KeyT'){ dayT = (dayT + 1 / 12) % 1; skyTimer = 0; }
+  if (e.code === 'KeyT'){ WX.clock = false; dayT = (dayT + 1 / 12) % 1; skyTimer = 0; }
   if (e.code === 'KeyH' && inSpace && !inSurface) hyperdrive();
+  if (e.code === 'KeyP' && inSpace && !inSurface && hyperT <= 0) summonBlackHole();
   if (e.code === 'KeyG' && inSpace && !inSurface) cycleTarget(e.shiftKey);
-  if (e.code === 'KeyY'){ rainTarget = rainTarget ? 0 : 1; weatherT = 120; banner(rainTarget ? 'RAIN' : 'CLEAR SKIES', rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
+  if (e.code === 'KeyY'){ WX.manual = true; rainTarget = rainTarget ? 0 : 1; weatherT = 120; banner(rainTarget ? 'RAIN' : 'CLEAR SKIES', rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
 });
 addEventListener('keyup', e => { raw[e.code] = false; if (K[e.code]) keys[K[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -3482,7 +3801,7 @@ function findEnterable(){
 function startMode(m){ sprint = null;
   initAudio(); clearHeatStuff(); clearWrecks(); setHeat(0); if (mission) endMission(false, ''); $('banner').classList.remove('show');
   clearParked(); clearRivals(); onFoot = false; ped.mesh.visible = false; bustT = 0; airT = 0; loopRun = null;
-  inSurface = false; spaceTarget = null; hyperT = 0; if (spaceRegion !== 'solar' && spaceScene){ spaceScene.add(ship); } spaceRegion = 'solar';
+  restoreEaten(); inSurface = false; spaceTarget = null; hyperT = 0; if (spaceRegion !== 'solar' && spaceScene){ spaceScene.add(ship); } spaceRegion = 'solar';
   inRocket = false; inSpace = false; Object.assign(rocket, { phase: 'pad', x: rocket.padX, z: rocket.padZ, y: 0, vy: 0 }); rocket.mesh.position.set(rocket.padX, 0.3, rocket.padZ); rocket.mesh.rotation.z = 0; rocket.mesh.userData.flame.visible = false;
   inPlane = null; document.body.classList.remove('flying'); planes.forEach(pl => respawnPlane(pl, pl.home)); setWaypoint(null); toggleWorldMap(false); $('worldmap').hidden = true;
   for (const id of ['tl', 'tr', 'tc', 'br', 'bl']) $(id).hidden = false;
@@ -3634,7 +3953,7 @@ function runAdmin(line){
     case 'speed': { const n = parseFloat(arg); if (!(n >= 1 && n <= 3)) return bad('Use a number from 1 to 3, e.g. speed 2'); admin.speed = n; ok(`Speed x${n}`); break; }
     case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (mode !== 'free') return bad('Only works in Free Roam'); if (mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
     case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); dayT = (n / 24) % 1; skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
-    case 'rain': if (arg === 'on'){ rainTarget = 1; rainI = 1; weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ rainTarget = 0; rainI = 0; weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
+    case 'rain': WX.manual = true; if (arg === 'on'){ rainTarget = 1; rainI = 1; weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ rainTarget = 0; rainI = 0; weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
     case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!mode || !player) return bad('Start Free Roam first'); if (mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
     case 'heal': if (player){ repairCar(player); player.burst = 0; player.y = 0; player.vy = 0; loopRun = null; } ok('Car fixed'); break;
     case 'clear': $('adminLog').innerHTML = ''; break;
@@ -3649,6 +3968,9 @@ setInfMoney(infMoney);
 $('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
 setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
+const skyLabel = () => { $('skyBtn').textContent = 'Sky: ' + (WX.live ? 'Live Chennai' : 'Game'); };
+$('skyBtn').onclick = () => { WX.live = !WX.live; store.set('roadRiot.liveSky', WX.live ? '1' : '0'); WX.clock = true; WX.manual = false; WX.nextT = 0; skyTimer = 0; if (!WX.live){ WX.cloud = 0.3; WX.haze = 0.35; WX.storm = 0; } skyLabel(); };
+skyLabel();
 $('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_HIGH ? 'low' : 'high'); location.reload(); };
 $('adminClose').onclick = () => toggleAdmin(false);
 
@@ -3673,8 +3995,12 @@ function finishRace(){
 function updatePlayerCar(dt){
   const frozen = (mode === 'race' && race.state === 'countdown') || cine.active;
   if (frozen){ player.vx = player.vz = 0; }
-  const P = statsFor(player);
-  if (rainI > 0.3 && !player.spec.rain){ P.grip *= 0.72; P.turn *= 0.95; }
+  const P = statsFor(player), grip0 = P.grip;
+  // real tyres: grip comes from the ground (sand, grass, snow, ice) and drops on a wet road; the rally car's tyres cope better
+  const surf = player.onWater ? SURF.water : surfaceAt(player.x, player.z); player.surf = surf;
+  const wetK = surf === SURF.road ? 1 - rainI * (player.spec.rain ? 0.12 : 0.3) - puddleAt(player.x, player.z) * rainI * Math.min(1, Math.hypot(player.vx, player.vz) / 40) * 0.35 : 1 - rainI * 0.1;
+  Object.assign(P, { real: true, gk: 1.12 + (grip0 - 8) * 0.085 + (player.spec.rain && surf !== SURF.road ? 0.18 : 0) + (player.spec.monster && surf !== SURF.road ? 0.25 : 0),
+    df: player.spec.size[1] <= 0.55 ? 0.00011 : 0.00003, wb: Math.max(1.4, player.spec.size[2] * 0.6), roll: surf.roll * (player.spec.monster || player.spec.rain ? 0.4 : 1), mu: surf.mu * wetK });
   if (player.burst > 0){ player.burst -= dt; P.max *= 0.5; P.grip *= 0.55; }
   // spun out by a police car (PIT): the back steps out and the car rotates for a moment
   if (player.pit > 0){ player.pit -= dt; P.grip *= 0.3; player.h += player.pitR * Math.min(1, player.pit / 0.35) * dt; }
@@ -3697,7 +4023,8 @@ function updatePlayerCar(dt){
     return speed;
   }
   const wasAir = player.y - (player.gy || 0) > 0.02 && !player.onRamp, wasWater = player.onWater;
-  if (player.onWater){ P.grip = 2.4; P.max *= 0.85; P.turn *= 0.85; }
+  if (player.onWater){ P.max *= 0.85; P.turn *= 0.85; }
+  P.mu *= P.grip / grip0; if (ES.shiftT > 0.1 && !(player.shiftCut > 0)) player.shiftCut = 0.12;
   // small physics steps at high speed, so a fast car can never jump through a wall in one frame
   const nSub = clamp(Math.ceil(Math.hypot(player.vx, player.vz) * dt / 0.7), 1, 8);
   let vF = 0, vR = 0, hit = 0, nx = 0, nz = 0;
@@ -3740,12 +4067,12 @@ function updatePlayerCar(dt){
     r.cd -= dt;
     if (r.kind === 'kick'){
       const along = r.ax === 'z' ? player.z - r.z : player.x - r.x, across = r.ax === 'z' ? player.x - r.x : player.z - r.z;
-      if (r.cd <= 0 && player.y < 0.1 && Math.abs(along) < 3 && Math.abs(across) < 4 && speed > 12){ player.vy = clamp(speed * 0.3, 7, 17); player.y = 0.05; r.cd = 1.5; blip(220, .25, 'triangle'); }
+      if (r.cd <= 0 && player.y < 0.1 && Math.abs(along) < 3 && Math.abs(across) < 4 && speed > 12){ player.vy = clamp(speed * 0.3, 7, 17) * 0.62; player.y = 0.05; r.cd = 1.5; blip(220, .25, 'triangle'); }
     } else {
       const a = (player.z - r.z) * r.dir, u = (a + r.len / 2) / r.len, across = Math.abs(player.x - r.x), vAlong = player.vz * r.dir;
       if (player.onRamp === r){
         if (across > r.w / 2 + 0.5 || u < 0){ player.onRamp = null; }
-        else if (u >= 1){ player.onRamp = null; player.y = r.h; player.vy = clamp(r.strength * clamp(speed / 40, 0.6, 1.25), 6, 30); blip(200, .3, 'triangle'); }
+        else if (u >= 1){ player.onRamp = null; player.y = r.h; player.vy = clamp(r.strength * clamp(speed / 40, 0.6, 1.25), 6, 30) * 0.62; blip(200, .3, 'triangle'); }
         else { player.y = u * r.h; player.vy = 0; }
       } else if (across < r.w / 2 && u > 0 && u < 0.35 && vAlong > 3 && player.y <= u * r.h + 0.6){ player.onRamp = r; }
     }
@@ -3780,7 +4107,7 @@ function updatePlayerCar(dt){
     player.x += nx * ov * .6; player.z += nz * ov * .6; o.x -= nx * ov * .4; o.z -= nz * ov * .4;
     const rel = (player.vx - o.vx) * nx + (player.vz - o.vz) * nz;
     if (player.spec.monster && kind === 'traffic' && !o.crushed && Math.hypot(player.vx, player.vz) > 6){
-      o.crushed = true; o.mesh.scale.y = 0.32; o.hit = 4; o.vx *= 0.1; o.vz *= 0.1; o.spin = 0; player.vy = 5; player.y = 0.05; shake = 0.5;
+      o.crushed = true; o.mesh.scale.y = 0.32; o.hit = 4; o.vx *= 0.1; o.vz *= 0.1; o.spin = 0; player.vy = 3.1; player.y = 0.05; shake = 0.5;
       emitSparks(o.x, 0.6, o.z, 12); emitShards(o.x, 1, o.z, 18, 0, 0); blip(80, .3, 'sawtooth'); blip(1900, .08, 'square');
       if (mode === 'free') addStyle('CRUSHED!', 400);
       if (mission && mission.type === 'smash') mission.count++;
@@ -3788,10 +4115,12 @@ function updatePlayerCar(dt){
       return;
     }
     if (rel >= 0) return;
-    const om = o.swat ? 2.2 : 1; player.vx -= rel * nx * .8 * om / mass; player.vz -= rel * nz * .8 * om / mass;
-    if (kind === 'traffic'){ const fresh = !o.hit; o.vx += rel * nx * .9 * mass; o.vz += rel * nz * .9 * mass; o.hit = 3; o.spin = (Math.random() - .5) * 7; if (fresh && -rel > 5 && mode === 'free') addStyle('TAKEDOWN', 150);
+    // momentum: the lighter car takes most of the change in speed (a little bounce, the rest crumples)
+    const m1 = massKg(player), m2 = o.parkedHeavy ? 6000 : massKg(o), J = -(1.25) * rel / (1 / m1 + 1 / m2);
+    player.vx += J * nx / m1; player.vz += J * nz / m1;
+    if (kind === 'traffic'){ const fresh = !o.hit; o.vx -= J * nx / m2; o.vz -= J * nz / m2; if (m2 < 500 && -rel > 9){ o.vy = Math.min(6, -rel * 0.18); o.y = (o.y || 0) + 0.05; } o.hit = 3; o.spin = (Math.random() - .5) * 7; if (fresh && -rel > 5 && mode === 'free') addStyle('TAKEDOWN', 150);
       if (fresh && -rel > 5 && mission && mission.type === 'smash'){ mission.count++; blip(500 + mission.count * 60, .1); } }
-    else { o.vx += rel * nx * .6 * mass; o.vz += rel * nz * .6 * mass; if (kind === 'story') storyHit(o, -rel); }
+    else { o.vx -= J * nx / m2 * 0.85; o.vz -= J * nz / m2 * 0.85; if (kind === 'story') storyHit(o, -rel); }
     if (kind === 'police'){
       // ram a police car hard enough and it's wrecked
       if (-rel > 7) hurtCop(o, (-rel - 5) / 13 * mass, nx, nz, true);
@@ -3814,7 +4143,7 @@ function updatePlayerCar(dt){
   // spikes
   for (const s of spikes){ const along = s.ax === 'z' ? player.z - s.z : player.x - s.x, across = s.ax === 'z' ? player.x - s.x : player.z - s.z;
     if (Math.abs(along) < 1.2 && Math.abs(across) < 8.5 && player.y < 0.5 && !(player.burst > 0) && !admin.god){ player.burst = 8; banner('TYRES BURST!', 'Slow for 8 seconds', 'var(--pink)'); blip(160, .5, 'sawtooth'); shake = .6; } }
-  funCar(dt, speed, vR); engineSmoke(dt, player);
+  player.slip = vR; funCar(dt, speed, vR); engineSmoke(dt, player);
   // flames + neon underglow
   const ud = player.mesh.userData;
   if (ud.flames){ ud.flames.forEach(f => { f.visible = nosOn; f.scale.set(1, 0.7 + Math.random() * 0.6, 1); }); }
@@ -3828,17 +4157,17 @@ function updatePlayerCar(dt){
 
 /* ================= per-frame: on foot ================= */
 function updatePed(dt){
-  const run = keys.nos ? 10 : 5.5, fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
+  const run = keys.nos ? 8 : 4.6, fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   ped.h += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * 3 * dt;
   const tx = Math.sin(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1), tz = Math.cos(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1);
   const pg = ped.gy || 0, k = ped.y > pg + 0.02 ? 0.02 : Math.min(1, dt * 10);
   ped.vx += (tx - ped.vx) * k; ped.vz += (tz - ped.vz) * k;
   ped.x += ped.vx * dt; ped.z += ped.vz * dt;
-  if (keys.hand && ped.y <= pg + 0.01){ ped.vy = 7; ped.y = pg + 0.01; }
+  if (keys.hand && ped.y <= pg + 0.01){ ped.vy = 4.2; ped.y = pg + 0.01; }
   collideWorld(ped, 0.6);
   const g = ped.gy || 0;
   if (ped.y < g || (ped.vy <= 0 && ped.y - g < 0.4)){ ped.y = g; ped.vy = Math.max(0, ped.vy); }
-  if (ped.y > g || ped.vy > 0){ ped.vy -= 22 * dt; ped.y += ped.vy * dt; if (ped.y <= g){ ped.y = g; ped.vy = 0; } }
+  if (ped.y > g || ped.vy > 0){ ped.vy -= GRAV * dt; ped.y += ped.vy * dt; if (ped.y <= g){ ped.y = g; ped.vy = 0; } }
   const sp = Math.hypot(ped.vx, ped.vz); ped.phase += sp * dt * 1.6;
   animPerson(ped.mesh, ped.phase, Math.min(1, sp / 5), false);
   ped.mesh.position.set(ped.x, ped.y, ped.z); ped.mesh.rotation.y = ped.h; ped.mesh.userData.blob.position.y = 0.04 + (ped.gy || 0) - ped.y;
@@ -4193,7 +4522,9 @@ function makeHangar(x, z, col){
   const lab = makeLabel('CHENNAI INTL', '#5ef2ff', 60); lab.position.set(690, 40, 0); scene.add(lab);
 }
 // islands
+const TREE_SPOTS = [];
 function instTrees(spots, parts){
+  for (const sp of spots) TREE_SPOTS.push(sp);
   const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), col = new THREE.Color();
   for (const p of parts){
     const im = new THREE.InstancedMesh(p.geo, p.mat, spots.length);
@@ -4202,10 +4533,7 @@ function instTrees(spots, parts){
   }
 }
 function snowCone(x, z, R, H, low, high, snow){
-  const geo = new THREE.ConeGeometry(R, H, 48, 8, true).toNonIndexed(), pos = geo.attributes.position, cols = [], c = new THREE.Color(), lo = new THREE.Color(low), hi = new THREE.Color(high), sn = new THREE.Color(snow || '#fff4f8');
-  for (let i = 0; i < pos.count; i++){ const t = (pos.getY(i) + H / 2) / H, a = Math.atan2(pos.getZ(i), pos.getX(i)); const line = 0.62 + Math.sin(a * 7) * 0.06; if (snow !== null && t > line) c.copy(sn); else c.copy(lo).lerp(hi, t); cols.push(c.r, c.g, c.b); }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, H / 2 - 0.5, z); scene.add(m);
+  const m = new THREE.Mesh(mountainGeo(R, H, low, high, snow, x * 0.01, null, 0), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, -0.5, z); scene.add(m);
   skyCones.push({ x, z, R, H }); statics.push({ x, z, r: R * 0.8, perm: true });
   return m;
 }
@@ -4241,7 +4569,7 @@ function buildIsland(I){
   const spots = (n, rmin, rmax, extra) => { const out = []; let t = 0; while (out.length < n && t < n * 30){ t++; const a = rand() * Math.PI * 2, d = rmin + rand() * (rmax - rmin), x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d; if (avoid(x, z, 6) || (extra && extra(x, z))) continue; out.push([x, z, 0.8 + rand() * 0.5]); } return out; };
   const far = (cx, cz, r) => (x, z) => Math.hypot(x - cx, z - cz) < r;
   if (I.theme === 'sakura'){
-    const mx = I.x + 190, mz = I.z - 80; snowCone(mx, mz, 230, 320, '#3a2a5e', '#7a5a9a', '#fff4f8');
+    const mx = I.x + 190, mz = I.z - 80; snowCone(mx, mz, 240, 280, '#2f5a2c', '#5e7d44', null);
     for (const [px, pz, t] of [[I.x + 40, I.z + 170, 5], [I.x + 170, I.z + 240, 3], [I.x - 30, I.z + 300, 4]]) islandBoxes.push(makePagoda(px, pz, t, 1.2));
     const toriiMat = lambert(0xd03a3a);
     for (let k = 0; k < 5; k++){ const tz = I.z + 40 + k * 22, tx = I.x + 20; for (const s of [-1, 1]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 7, 8), toriiMat); p.position.set(tx + s * 3.5, 3.5, tz); scene.add(p); } const b1 = new THREE.Mesh(new THREE.BoxGeometry(10, 0.7, 0.9), toriiMat); b1.position.set(tx, 7.2, tz); scene.add(b1); const b2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 0.7), toriiMat); b2.position.set(tx, 6, tz); scene.add(b2); }
@@ -4255,7 +4583,7 @@ function buildIsland(I){
       skyCones.push({ x: px, z: pz, R: R * 1.1, H }); statics.push({ x: px, z: pz, r: R * 0.75, perm: true });
     }
     const ox = I.x + 70, oz = I.z + 220;
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(42, 40), new THREE.MeshPhongMaterial({ color: 0x3aa8c8, shininess: 90, specular: 0xffffff })); pond.rotation.x = -Math.PI / 2; pond.position.set(ox, 0.05, oz); scene.add(pond);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(42, 40), makeWaterMat(true, 0x2f9cb0)); pond.rotation.x = -Math.PI / 2; pond.position.set(ox, 0.05, oz); scene.add(pond);
     statics.push({ x: ox, z: oz, r: 40, perm: true });
     const palms = []; for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; palms.push([ox + Math.cos(a) * 50, oz + Math.sin(a) * 50, 0.9 + rand() * 0.3]); }
     instTrees(palms, [{ geo: G.palmTrunk, mat: lambert(0x7a5a3a) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x2f7a3a, side: THREE.DoubleSide }) }]);
@@ -4292,6 +4620,8 @@ function buildIsland(I){
   } else buildNewIsland(I, rx, rz0, rz1, spots, far);
 }
 ISLANDS.forEach(buildIsland);
+// waves calm down and break into foam around each island and the hill
+ISLANDS.forEach((I, i) => waterU.uIsl.value[i].set(I.x, I.z, I.r + 8)); waterU.uIsl.value[ISLANDS.length].set(HILL_C.x, HILL_C.z, HILL_C.r + 30);
 buildBridges();
 // ---- new islands: Neon Docks, Jungle Isle, Canyon Mesa, Coral Atoll ----
 function buildNewIsland(I, rx, rz0, rz1, spots, far){
@@ -4345,7 +4675,7 @@ function buildNewIsland(I, rx, rz0, rz1, spots, far){
     const fallTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#9fe0f0'; g.fillRect(0, 0, 64, 256); for (let n = 0; n < 220; n++){ g.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.6})`; g.fillRect(Math.random() * 64, Math.random() * 256, 1 + Math.random() * 3, 8 + Math.random() * 30); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; })();
     const fall = new THREE.Mesh(new THREE.PlaneGeometry(18, 60), new THREE.MeshLambertMaterial({ map: fallTex, emissive: 0x3a6a7a, transparent: true, opacity: 0.92 }));
     fall.position.set(cx, 30, cz + 15.2); scene.add(fall); I.fallTex = fallTex;
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(22, 32), new THREE.MeshPhongMaterial({ color: 0x3fb0c0, shininess: 120, specular: 0xffffff, normalMap: waveTex2 })); pool.rotation.x = -Math.PI / 2; pool.position.set(cx, 0.06, cz + 34); scene.add(pool);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(22, 32), makeWaterMat(true, 0x38b8c8)); pool.rotation.x = -Math.PI / 2; pool.position.set(cx, 0.06, cz + 34); scene.add(pool);
     const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); mist.scale.set(30, 14, 1); mist.position.set(cx, 5, cz + 22); scene.add(mist);
     // stepped temple with a glowing shrine
     const stone = new THREE.MeshLambertMaterial({ color: 0x8a8670 }), tx = I.x - 40, tz = I.z + 170;
@@ -4373,7 +4703,7 @@ function buildNewIsland(I, rx, rz0, rz1, spots, far){
   } else if (I.theme === 'atoll'){
     // turquoise lagoon (real water: cars stop at its edge)
     const L = I.lagoon, lx = I.x + L.dx, lz = I.z + L.dz;
-    const lag = new THREE.Mesh(new THREE.CircleGeometry(L.r, 48), new THREE.MeshPhongMaterial({ color: 0x2fc8c0, shininess: 140, specular: 0xffffff, normalMap: waveTex2, normalScale: new THREE.Vector2(0.4, 0.4) })); lag.rotation.x = -Math.PI / 2; lag.position.set(lx, 0.05, lz); scene.add(lag);
+    const lag = new THREE.Mesh(new THREE.CircleGeometry(L.r, 48), makeWaterMat(true, 0x30d0c4)); lag.rotation.x = -Math.PI / 2; lag.position.set(lx, 0.05, lz); scene.add(lag);
     const ring = new THREE.Mesh(new THREE.RingGeometry(L.r, L.r + 6, 48), new THREE.MeshBasicMaterial({ color: 0xf4f0e0, transparent: true, opacity: 0.7 })); ring.rotation.x = -Math.PI / 2; ring.position.set(lx, 0.06, lz); scene.add(ring);
     // striped lighthouse with a turning beam
     const hx = I.x + 280, hz = I.z - 290, red = lambert(0xd83030), wht = lambert(0xf8f4f0);
@@ -4632,6 +4962,199 @@ function planeCam(dt){
 function spawnIslandCars(){
   const spec = CARS.find(c => c.id === 'rally');
   for (const I of ISLANDS){ const c = newCar(makeCar(spec, 0xffd166, 'traffic'), spec); c.owned = false; c.fixed = true; c.x = I.carSpot[0]; c.z = I.carSpot[1]; c.h = 0; parked.push(c); syncMesh(c); }
+  // a boat-car waits at the Coral Atoll dock for the lagoon race
+  const tide = CARS.find(c => c.id === 'tide'), b = newCar(makeCar(tide, 0x30d0c4, 'traffic'), tide); b.owned = false; b.fixed = true; b.x = ACT_DOCK.x; b.z = ACT_DOCK.z; b.h = ACT_DOCK.h; parked.push(b); syncMesh(b);
+}
+
+/* ================= island activities: something different to do on every island ================= */
+// is there room here (on land, away from buildings, rocks and, if asked, trees)?
+function clearAt(x, z, r, trees){
+  if (!onLand(x, z) || !onLand(x + r, z) || !onLand(x - r, z) || !onLand(x, z + r) || !onLand(x, z - r)) return false;
+  for (const B of islandBoxes) if (x > B.x0 - r && x < B.x1 + r && z > B.z0 - r && z < B.z1 + r) return false;
+  for (const S of statics) if (Math.hypot(x - S.x, z - S.z) < S.r + r) return false;
+  for (const c of skyCones) if (Math.hypot(x - c.x, z - c.z) < c.R + r) return false;
+  if (trees) for (const t of TREE_SPOTS) if (Math.abs(t[0] - x) < r + 3 && Math.abs(t[1] - z) < r + 3) return false;
+  return true;
+}
+function clearNear(x, z, r, trees){
+  for (let k = 0; k < 400; k++){ const a = k * 2.399, d = Math.sqrt(k) * 6, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (clearAt(px, pz, r, trees)) return { x: px, z: pz }; }
+  return { x, z };
+}
+const ACTS = [
+  { type: 'blossom', name: 'Blossom Dash', color: 0xff9ec8, desc: 'Collect 12 glowing blossoms in 90 seconds' },
+  { type: 'rally', name: 'Dune Rally', color: 0xffc46a, desc: 'Race through 8 gates over the sand. Sand is slippery, so brake early!' },
+  { type: 'drift', name: 'Ice Drift', color: 0x9fe8ff, desc: 'Slide sideways on the snow and the frozen lake: score 6,000 drift points' },
+  { type: 'lava', name: 'Lava Escape', color: 0xff5a1a, desc: 'The volcano is erupting! Dodge the lava bombs for 60 seconds' },
+  { type: 'cargo', name: 'Cargo Run', color: 0x5ef2ff, desc: 'Pick up 3 containers in the yard and take them to the ship' },
+  { type: 'relic', name: 'Lost Relics', color: 0x7dffb0, desc: 'Find 5 golden relics hidden in the jungle' },
+  { type: 'football', name: 'Car Football', color: 0xffd166, desc: 'Push the giant ball into the goal 3 times' },
+  { type: 'boat', name: 'Lagoon Boat Race', color: 0x30d0c4, desc: 'Sail the Tide Runner round 8 buoys: out to sea, then across into the lagoon' },
+];
+const ACT_TYPES = {}; for (const a of ACTS) ACT_TYPES[a.type] = a;
+const ACT_DOCK = (() => { const I = ISLANDS[7], p = clearNear(I.x, I.z + I.r - 30, 4); return { x: p.x, z: p.z, h: 0 }; })();
+ACTS.forEach((A, i) => {
+  const I = ISLANDS[i], p = A.type === 'boat' ? clearNear(ACT_DOCK.x + 12, ACT_DOCK.z - 6, 5) : clearNear(I.x - 108, I.z - 292, 6);
+  const g = Object.assign({ x: p.x, z: p.z, act: true, isl: I, cd: 0 }, A); g.beacon = makeBeacon(A.color, A.name.toUpperCase()); g.beacon.position.set(g.x, 0, g.z); GIVERS.push(g); A.giver = g;
+});
+// shared props: glowing pickups, lava bombs, the football and goal, buoys, a container to carry
+const hdrCol = c => new THREE.Color(c).multiplyScalar(HDR * 0.9);
+const actPick = []; { const geo = new THREE.OctahedronGeometry(0.9, 0);
+  for (let i = 0; i < 12; i++){ const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffffff }), m = new THREE.Mesh(geo, mat); m.position.y = 1.7; g.add(m);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.set(6, 6, 1); gl.position.y = 1.7; g.add(gl);
+    g.visible = false; scene.add(g); actPick.push({ g, m, gl, on: false, x: 0, z: 0 }); } }
+const actBombs = []; for (let i = 0; i < 7; i++){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.4, 14, 10), new THREE.MeshBasicMaterial({ color: hdrCol(0xff6a1a) })), ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.2, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a10, transparent: true, depthWrite: false }));
+  m.visible = ring.visible = false; scene.add(m, ring); actBombs.push({ m, ring, on: false }); }
+const ballTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#1a1a22';
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++){ const x = i * 42.7 + (j % 2) * 21, y = 16 + j * 32; g.beginPath(); for (let k = 0; k < 5; k++){ const a = k / 5 * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 9); } g.fill(); }
+  return new THREE.CanvasTexture(c); })();
+const ball = { m: new THREE.Mesh(new THREE.SphereGeometry(1.5, 28, 18), new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.5, metalness: 0 })), x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 1.5, kg: 90 };
+ball.m.castShadow = true; ball.m.visible = false; scene.add(ball.m);
+const goalG = new THREE.Group(); { const post = new THREE.MeshLambertMaterial({ color: 0xffffff }), net = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.35 });
+  for (const s of [-1, 1]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 6, 10), post); p.position.set(s * 7, 3, 0); goalG.add(p); }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 14.6, 10), post); bar.rotation.z = Math.PI / 2; bar.position.y = 6; goalG.add(bar);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(14, 6, 14, 6), net); back.position.set(0, 3, -4); goalG.add(back);
+  for (const s of [-1, 1]){ const side = new THREE.Mesh(new THREE.PlaneGeometry(4, 6, 4, 6), net); side.rotation.y = Math.PI / 2; side.position.set(s * 7, 3, -2); goalG.add(side); }
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(14, 4, 14, 4), net); roof.rotation.x = Math.PI / 2; roof.position.set(0, 6, -2); goalG.add(roof);
+  goalG.visible = false; scene.add(goalG); }
+const fieldLines = new THREE.Mesh(new THREE.RingGeometry(9, 9.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); fieldLines.visible = false; scene.add(fieldLines);
+const actBuoys = []; { const geo = new THREE.CylinderGeometry(0.9, 1.2, 2.6, 14), band = new THREE.CylinderGeometry(1.0, 1.05, 0.5, 14);
+  for (let i = 0; i < 8; i++){ const g = new THREE.Group(); g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xff6a1a }))); const w = new THREE.Mesh(band, new THREE.MeshLambertMaterial({ color: 0xffffff })); w.position.y = 0.6; g.add(w); g.visible = false; scene.add(g); actBuoys.push(g); } }
+const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 3.6), new THREE.MeshLambertMaterial({ color: 0xc8302a })); cargoBox.visible = false; scene.add(cargoBox);
+function actCleanup(){
+  for (const p of actPick){ p.on = false; p.g.visible = false; } for (const b of actBombs){ b.on = false; b.m.visible = b.ring.visible = false; }
+  ball.m.visible = goalG.visible = fieldLines.visible = false; for (const b of actBuoys) b.visible = false; cargoBox.visible = false;
+}
+function placePicks(m, n, col, rmin, rmax, trees){
+  const I = m.g.isl; m.picks = [];
+  for (let i = 0; i < n; i++){
+    let p = null; for (let k = 0; k < 80 && !p; k++){ const a = Math.random() * Math.PI * 2, d = rmin + Math.random() * (rmax - rmin), x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d; if (clearAt(x, z, 2.5, trees) && m.picks.every(q => Math.hypot(q.x - x, q.z - z) > 40)) p = { x, z }; }
+    if (!p) p = clearNear(I.x + (Math.random() - .5) * 300, I.z + (Math.random() - .5) * 300, 2.5);
+    const P = actPick[i]; P.on = true; P.x = p.x; P.z = p.z; P.g.position.set(p.x, 0, p.z); P.g.visible = true; P.m.material.color.copy(hdrCol(col)); P.gl.material.color.setHex(col); m.picks.push(P);
+  }
+}
+function gateCourse(m, n, radii){
+  const I = m.g.isl; m.gates = [];
+  for (let i = 0; i < n; i++){ const a = -Math.PI / 2 + (i + 1) / (n + 1) * Math.PI * 2 * 0.95, r = radii[i % radii.length]; m.gates.push(clearNear(I.x + Math.cos(a) * r, I.z + Math.sin(a) * r, 5)); }
+  m.gi = 0; setObjective(m.gates[0], m.g.color);
+}
+function actStart(m){
+  const g = m.g, I = g.isl, t = g.type; m.count = 0;
+  if (t === 'blossom'){ m.limit = 90; m.reward = 6000; placePicks(m, 12, 0xff9ec8, 50, I.r - 40, false); objMarker.visible = false; }
+  if (t === 'rally'){ m.limit = 110; m.reward = 8000; gateCourse(m, 8, [210, 380, 150, 330]); }
+  if (t === 'drift'){ m.limit = 60; m.reward = 7000; m.need = 6000; m.combo = 0; objMarker.visible = false; }
+  if (t === 'lava'){ m.limit = 60; m.reward = 9000; m.hits = 0; m.next = 1.5; m.crater = { x: I.x + 170, y: 226, z: I.z - 60 }; objMarker.visible = false; }
+  if (t === 'cargo'){ m.limit = 150; m.reward = 9000; m.need = 3; m.stage = 'pick'; cargoPoint(m); }
+  if (t === 'relic'){ m.limit = 180; m.reward = 10000; placePicks(m, 5, 0xffd166, 80, I.r - 40, false); for (const P of m.picks) P.gl.scale.set(3, 3, 1); objMarker.visible = false; }
+  if (t === 'football'){ m.limit = 120; m.reward = 8000; m.need = 3; footballSetup(m); objMarker.visible = false; }
+  if (t === 'boat'){
+    if (!player.spec.amphib){ banner('NEED A BOAT', 'Get in the Tide Runner parked at the dock', 'var(--cyan)'); return false; }
+    m.limit = 150; m.reward = 12000; m.gates = [];
+    for (let i = 0; i < 6; i++){ const a = Math.PI / 2 - (i + 1) / 7 * Math.PI * 2, r = I.r + 70; m.gates.push({ x: I.x + Math.cos(a) * r, z: I.z + Math.sin(a) * r, sea: true }); }
+    const L = I.lagoon; m.gates.push({ x: I.x + L.dx - L.r * 0.4, z: I.z + L.dz, lag: true }, { x: I.x + L.dx + L.r * 0.45, z: I.z + L.dz + 20, lag: true });
+    m.gates.forEach((q, i) => { actBuoys[i].position.set(q.x + 7, 0, q.z); actBuoys[i].visible = true; });
+    m.gi = 0; setObjective(m.gates[0], g.color);
+  }
+  return true;
+}
+function cargoPoint(m){
+  const I = m.g.isl;
+  if (m.stage === 'pick'){ let p = null; for (let k = 0; k < 60 && !p; k++){ const x = I.x + Math.random() * 260 - 30, z = I.z + (Math.random() - .5) * 420; if (clearAt(x, z, 4)) p = { x, z }; } setObjective(p || clearNear(I.x + 90, I.z, 4), 0x5ef2ff); }
+  else setObjective(clearNear(I.x + 470, I.z + (Math.random() - .5) * 140, 5), 0xffd166);
+}
+function footballSetup(m){
+  const I = m.g.isl; let best = null;
+  for (let k = 0; k < 300; k++){
+    const a = Math.random() * Math.PI * 2, d = Math.random() * 250, x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, h = Math.random() * Math.PI;
+    let bad = 0; for (let u = -1; u <= 1; u += 0.25) for (const v of [-1, 0, 1]){ const px = x + Math.sin(h) * u * 42 + Math.cos(h) * v * 16, pz = z + Math.cos(h) * u * 42 - Math.sin(h) * v * 16; if (!clearAt(px, pz, 3)) bad += 10; }
+    for (const t of TREE_SPOTS) if (Math.hypot(t[0] - x, t[1] - z) < 45) bad++;
+    if (!best || bad < best.bad) best = { x, z, h, bad };
+  }
+  m.field = best; const fx = Math.sin(best.h), fz = Math.cos(best.h);
+  m.goal = { x: best.x + fx * 40, z: best.z + fz * 40, fx, fz };
+  goalG.position.set(m.goal.x, 0, m.goal.z); goalG.rotation.y = best.h + Math.PI; goalG.visible = true;
+  fieldLines.position.set(best.x, 0.04, best.z); fieldLines.visible = true; resetBall(m);
+}
+function resetBall(m){ Object.assign(ball, { x: m.field.x, y: 6, z: m.field.z, vx: 0, vy: 0, vz: 0 }); ball.m.visible = true; }
+// the ball: real gravity, bounces that lose energy, rolling friction, air drag, and car hits shared by weight
+const _bq = new THREE.Quaternion(), _bax = new THREE.Vector3();
+function stepBall(dt){
+  ball.vy -= GRAV * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt;
+  const sp = Math.hypot(ball.vx, ball.vz), drag = Math.exp(-0.012 * sp * dt);
+  if (ball.y <= ball.r){ ball.y = ball.r; if (ball.vy < -1.5){ ball.vy = -ball.vy * 0.55; blip(140, .06, 'triangle'); } else ball.vy = 0;
+    const roll = Math.max(0, 1 - 0.9 * dt / Math.max(sp, 0.01)); ball.vx *= roll * drag; ball.vz *= roll * drag; } else { ball.vx *= drag; ball.vz *= drag; }
+  const pre = { x: ball.x, z: ball.z }; collideWorld(ball, ball.r);
+  if (!onFoot && player && ball.y < 3.5){
+    const dx = ball.x - player.x, dz = ball.z - player.z, d = Math.hypot(dx, dz), R = ball.r + 1.7;
+    if (d < R && d > 1e-3){ const nx = dx / d, nz = dz / d; ball.x = player.x + nx * R; ball.z = player.z + nz * R;
+      const rel = (ball.vx - player.vx) * nx + (ball.vz - player.vz) * nz;
+      if (rel < 0){ const m1 = ball.kg, m2 = massKg(player), J = -(1.6) * rel / (1 / m1 + 1 / m2); ball.vx += J * nx / m1; ball.vz += J * nz / m1; ball.vy += Math.min(8, J / m1 * 0.25); player.vx -= J * nx / m2; player.vz -= J * nz / m2; blip(110, .1, 'square'); } }
+  }
+  ball.m.position.set(ball.x, ball.y, ball.z);
+  const mv = Math.hypot(ball.x - pre.x, ball.z - pre.z) + sp * dt; if (sp > 0.05){ _bax.set(ball.vz, 0, -ball.vx).normalize(); _bq.setFromAxisAngle(_bax, sp * dt / ball.r); ball.m.quaternion.premultiply(_bq); }
+}
+function updateBombs(m, dt){
+  m.next -= dt;
+  if (m.next <= 0){ const b = actBombs.find(q => !q.on); m.next = Math.max(0.7, 2.2 - m.t * 0.025);
+    if (b){ const lead = 0.8 + Math.random() * 0.8, tx = player.x + player.vx * lead + (Math.random() - .5) * 24, tz = player.z + player.vz * lead + (Math.random() - .5) * 24, T = 2.6;
+      Object.assign(b, { on: true, t: 0, T, x: m.crater.x, y: m.crater.y, z: m.crater.z, tx, tz, vx: (tx - m.crater.x) / T, vz: (tz - m.crater.z) / T, vy: (0 - m.crater.y + 0.5 * GRAV * T * T) / T });
+      b.m.visible = b.ring.visible = true; b.ring.position.set(tx, 0.06, tz); } }
+  for (const b of actBombs){ if (!b.on) continue;
+    b.t += dt; b.vy -= GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
+    const k = b.t / b.T; b.ring.material.opacity = 0.25 + 0.6 * k; b.ring.scale.setScalar(1.3 - k * 0.3);
+    if (b.y <= 0.5){ b.on = false; b.m.visible = b.ring.visible = false; emitSparks(b.tx, 0.6, b.tz, 26); blip(70, .35, 'sawtooth');
+      const d = Math.hypot(player.x - b.tx, player.z - b.tz); shake = Math.max(shake, clamp(1 - d / 40, 0, 0.7));
+      if (d < 5.5 && !onFoot){ m.hits++; damageCar(player, 0.18, (player.x - b.tx) / (d || 1), (player.z - b.tz) / (d || 1)); player.vx += (player.x - b.tx) / (d || 1) * 9; player.vz += (player.z - b.tz) / (d || 1) * 9; player.vy = 4; player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
+}
+function actUpdate(m, dt, speed){
+  const t = m.type, I = m.g.isl, f = focus();
+  if (Math.hypot(f.x - I.x, f.z - I.z) > I.r + (t === 'boat' ? 260 : 120)) return { fail: 'You left ' + I.name };
+  for (const P of actPick) if (P.on){ P.m.rotation.y += dt * 2; P.m.position.y = 1.7 + Math.sin(time * 3 + P.x) * 0.3; }
+  if (t === 'blossom' || t === 'relic'){
+    for (const P of m.picks) if (P.on && Math.hypot(f.x - P.x, f.z - P.z) < 5){ P.on = false; P.g.visible = false; m.count++; blip(900 + m.count * 80, .12, 'triangle'); emitSparks(P.x, 1.6, P.z, 10); }
+    const left = m.picks.filter(P => P.on), n = m.picks.length;
+    if (!left.length) return true;
+    if (t === 'blossom') return `Blossoms: ${m.count} / ${n}`;
+    const d = Math.min(...left.map(P => Math.hypot(f.x - P.x, f.z - P.z)));
+    return `Relics: ${m.count} / ${n} · nearest ${Math.round(d)} m ${d < 40 ? '· very close!' : d < 120 ? '· warm' : '· cold'}`;
+  }
+  if (t === 'rally' || t === 'boat'){
+    const G = m.gates[m.gi], d = Math.hypot(f.x - G.x, f.z - G.z);
+    if (t === 'boat' && !player.spec.amphib) return { fail: 'You left the boat' };
+    if (d < (t === 'boat' ? 14 : 11)){ m.gi++; blip(700 + m.gi * 70, .12, 'triangle'); if (t === 'boat') actBuoys[m.gi - 1].visible = false; if (m.gi >= m.gates.length) return true; setObjective(m.gates[m.gi], m.g.color); }
+    if (t === 'boat') actBuoys.forEach((b, i) => { if (b.visible){ const W = seaHeight(b.position.x, b.position.z); b.position.y = m.gates[i].lag ? -0.3 : W.h - 0.4; b.rotation.z = W.dx * 0.5; } });
+    return `${t === 'boat' ? 'Buoy' : 'Gate'} ${m.gi + 1} / ${m.gates.length} · ${Math.round(d)} m${player.surf ? ' · on ' + player.surf.name : ''}`;
+  }
+  if (t === 'drift'){
+    const slip = Math.abs(player.slip || 0);
+    if (!onFoot && slip > 1.5 && speed > 5){ m.combo += dt; m.count += slip * speed * dt * (1 + Math.min(2, m.combo * 0.5)) * 1.8; } else m.combo = Math.max(0, m.combo - dt * 2);
+    if (m.count >= m.need) return true;
+    return `Drift points: ${Math.round(m.count).toLocaleString()} / ${m.need.toLocaleString()}${m.combo > 1 ? ' · combo x' + (1 + Math.min(2, m.combo * 0.5)).toFixed(1) : ''}`;
+  }
+  if (t === 'lava'){
+    updateBombs(m, dt);
+    if (m.hits >= 3) return { fail: 'Melted by the lava' };
+    if (m.t >= m.limit - 0.05){ m.reward += (3 - m.hits) * 1000; return true; }
+    m.limit = 60.5; return `Survive! ${Math.ceil(60 - m.t)} s left · hits ${m.hits} / 3 · watch for red rings`;
+  }
+  if (t === 'cargo'){
+    const d = Math.hypot(f.x - m.target.x, f.z - m.target.z);
+    cargoBox.visible = m.stage === 'drop' && !onFoot; if (cargoBox.visible){ cargoBox.position.set(player.x, player.y + 1.9 + (player.sus ? player.sus.heave : 0), player.z); cargoBox.rotation.y = player.h; }
+    if (!onFoot && d < 8 && speed < 6){
+      if (m.stage === 'pick'){ m.stage = 'drop'; blip(520, .2, 'square'); banner('', 'Container loaded: take it to the ship', 'var(--cyan)'); }
+      else { m.count++; m.stage = 'pick'; blip(990, .2, 'triangle'); if (m.count >= m.need) return true; banner('', `Delivered ${m.count} / ${m.need}`, 'var(--gold)'); }
+      cargoPoint(m);
+    }
+    return `${m.stage === 'pick' ? 'Pick up a container' : 'Deliver to the ship'} · ${Math.round(d)} m · ${m.count} / ${m.need} done${d < 25 ? ' · stop on the marker' : ''}`;
+  }
+  if (t === 'football'){
+    stepBall(dt);
+    const G = m.goal, along = (ball.x - G.x) * G.fx + (ball.z - G.z) * G.fz, side = (ball.x - G.x) * G.fz - (ball.z - G.z) * G.fx;
+    if (along > 0.5 && along < 4 && Math.abs(side) < 6.5 && ball.y < 6){ m.count++; banner('GOAL!', `${m.count} / ${m.need}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); emitSparks(ball.x, 3, ball.z, 30); if (m.count >= m.need) return true; resetBall(m); }
+    if (Math.hypot(ball.x - m.field.x, ball.z - m.field.z) > 140) resetBall(m);
+    return `Goals: ${m.count} / ${m.need} · ball ${Math.round(Math.hypot(f.x - ball.x, f.z - ball.z))} m away`;
+  }
+  return '';
 }
 const wpMarker = makeBeacon(0x5ef2ff); wpMarker.visible = false; wpMarker.userData.beam.scale.set(4, 8, 4); wpMarker.userData.beam.position.y = 240; wpMarker.userData.ring.scale.set(4, 4, 4);
 function setWaypoint(A){
@@ -4662,6 +5185,7 @@ function drawWorldMap(){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, size, col) => { g.font = `700 ${size}px Teko, "Arial Narrow", sans-serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
   label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(rocket.padX), wmZ(rocket.padZ + 120), 20, '#ffd166');
+  ACTS.forEach((A, i) => { const I = ISLANDS[i]; label('★ ' + A.name, wmX(I.x), wmZ(I.z - I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString()); });
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
   if (waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(waypoint.x), wmZ(waypoint.z), 18 + Math.sin(time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
   for (const pl of planes) if (pl !== inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
@@ -4798,20 +5322,148 @@ const SPACE_BODIES = [
   { name: 'URANUS', r: 270, d: 27000, ang: 0.2, col: '#8ad8e0', tilt: 1.7, fact: 'Uranus spins on its side, like a rolling ball.' },
   { name: 'NEPTUNE', r: 260, d: 32000, ang: 2.8, col: '#3a5ad8', fact: 'The windiest planet. Its winds blow faster than 2,000 km/h.' },
 ];
-function planetTexture(B){
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-  const n = valueNoise(128, [[8, 1], [24, 0.5], [64, 0.25]]), base = new THREE.Color(B.col), tmp = new THREE.Color();
-  if (B.bands){ for (let y = 0; y < 256; y++){ const t = y / 256, k = Math.floor((t * 9 + Math.sin(t * 40) * 0.3) % B.bands.length); g.fillStyle = B.bands[(k + B.bands.length) % B.bands.length]; g.fillRect(0, y, 512, 1); }
-    if (B.name === 'JUPITER'){ g.fillStyle = '#b84a2a'; g.beginPath(); g.ellipse(330, 165, 34, 16, 0, 0, Math.PI * 2); g.fill(); } }
-  const img = g.getImageData(0, 0, 512, 256), d = img.data;
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 512; x++){
-    const v = n[(y >> 1) * 128 + (x >> 2) % 128], k = (y * 512 + x) * 4;
-    if (B.earth){ const lat = Math.abs(y - 128) / 128; if (lat > 0.86) tmp.set('#f4f8ff'); else if (v > 0.55) tmp.set(v > 0.68 ? '#8a7a4a' : '#3a8a3a'); else tmp.set('#1f4fa8').lerp(new THREE.Color('#2f7ad8'), v); }
-    else if (B.bands){ tmp.setRGB(d[k] / 255, d[k + 1] / 255, d[k + 2] / 255).multiplyScalar(0.85 + v * 0.3); }
-    else { tmp.copy(base).multiplyScalar(0.6 + v * 0.7); if (B.name === 'MARS' && Math.abs(y - 128) > 112) tmp.set('#f4ece8'); if (B.sun) tmp.setRGB(1, 0.55 + v * 0.4, 0.15 + v * 0.3); }
-    d[k] = tmp.r * 255; d[k + 1] = tmp.g * 255; d[k + 2] = tmp.b * 255; d[k + 3] = 255;
+/* detailed planets: every texture is painted from 3D noise on the sphere (so there are no seams or pinched poles).
+   Real planets follow what they really look like; imaginary ones get a style of their own (lava, ice, ocean, desert,
+   toxic, jungle, gas giant, crystal), varied by their name so no two look alike */
+function noise3(seed){
+  const p = new Uint16Array(512), v = new Float32Array(256); let s = (seed * 9301 + 49297) % 2147483647 || 1;
+  for (let i = 0; i < 256; i++) p[i] = i;
+  for (let i = 255; i > 0; i--){ s = (s * 16807) % 2147483647; const j = s % (i + 1), t = p[i]; p[i] = p[j]; p[j] = t; }
+  for (let i = 0; i < 256; i++){ p[i + 256] = p[i]; s = (s * 16807) % 2147483647; v[i] = s / 2147483647; }
+  return (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let u = x - X, w = y - Y, q = z - Z; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); q = q * q * (3 - 2 * q);
+    const a = X & 255, b = Y & 255, c = Z & 255, A = p[a] + b, B = p[a + 1] + b, AA = p[A] + c, AB = p[A + 1] + c, BA = p[B] + c, BB = p[B + 1] + c;
+    const l1 = v[p[AA]] + (v[p[BA]] - v[p[AA]]) * u, l2 = v[p[AB]] + (v[p[BB]] - v[p[AB]]) * u, l3 = v[p[AA + 1]] + (v[p[BA + 1]] - v[p[AA + 1]]) * u, l4 = v[p[AB + 1]] + (v[p[BB + 1]] - v[p[AB + 1]]) * u;
+    const m1 = l1 + (l2 - l1) * w, m2 = l3 + (l4 - l3) * w; return m1 + (m2 - m1) * q;
+  };
+}
+const SOLAR_STYLE = { sun: 'sun', mercury: 'mercury', venus: 'venus', earth: 'earth', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', moon: 'moon' };
+const ALIEN_STYLES = { ice: ['ice', 'ocean'], toxic: ['toxic', 'jungle'], desert: ['desert', 'gas'], dark: ['crystal', 'gas', 'dark'], lava: ['lava'], zyra: ['crystal'], pyron: ['lava'] };
+function planetStyle(B, seed){
+  const k = B.sun ? 'sun' : B.earth ? 'earth' : SOLAR_STYLE[(B.style || B.name || '').toLowerCase()];
+  if (k) return k;
+  const list = ALIEN_STYLES[B.kind] || ['lava', 'ice', 'ocean', 'desert', 'toxic', 'jungle', 'gas', 'crystal', 'dark']; return list[seed % list.length];
+}
+function planetMaps(B){
+  const seed = [...String(B.name || B.col)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7), style = planetStyle(B, seed);
+  const N = noise3(seed % 9973 + 3), N2 = noise3(seed % 7919 + 11);
+  const fbm = (n, x, y, z, o) => { let a = 0, f = 1, amp = 0.5, t = 0; for (let i = 0; i < o; i++){ a += n(x * f, y * f, z * f) * amp; t += amp; f *= 2.03; amp *= 0.5; } return a / t; };
+  const big = style === 'earth' || style === 'jupiter' || style === 'saturn';
+  const W = big ? 768 : 512, H = W / 2, tint = new THREE.Color(B.col || '#888888'), r1 = ((seed >> 3) % 1000) / 1000, r2 = ((seed >> 13) % 1000) / 1000;
+  const C = (h) => new THREE.Color(h), mix = (o, a, b, t) => { o[0] = a.r + (b.r - a.r) * t; o[1] = a.g + (b.g - a.g) * t; o[2] = a.b + (b.b - a.b) * t; };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // craters: random spots on the sphere with dark floors, bright rims and (for young ones) rays
+  const craters = []; const nCr = { mercury: 260, moon: 200, mars: 70, dark: 160, ice: 30, desert: 30, crystal: 20 }[style] || 0;
+  let cs = seed || 1; const rnd = () => (cs = (cs * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < nCr; i++){ const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, q = Math.sqrt(1 - z * z), rr = 0.012 + Math.pow(rnd(), 3) * 0.16; craters.push([q * Math.cos(a), z, q * Math.sin(a), Math.cos(rr), rr, rnd() < 0.12]); }
+  const crater = (x, y, z) => { let k = 1;
+    for (const c of craters){ const d = x * c[0] + y * c[1] + z * c[2]; if (d < c[3] - c[4] * 2.2) continue; const ang = Math.acos(Math.min(1, d)) / c[4];
+      if (ang < 1) k *= 0.78 + 0.22 * ang * ang; else if (ang < 1.25) k *= 1 + 0.35 * (1 - Math.abs(ang - 1.08) / 0.17); else if (c[5] && ang < 3.2) k *= 1 + 0.25 * (1 - (ang - 1.25) / 1.95) * (N2(x * 60, y * 60, z * 60) > 0.55 ? 1 : 0); }
+    return k; };
+  const P = { sea: C('#081a44'), shallow: C('#145888'), sand: C('#c9b088'), forest: C('#24451c'), grass: C('#55682e'), desert: C('#b8915e'), rock: C('#5e5244'), snow: C('#f2f5fa'), tundra: C('#6e6a52') };
+  const col = new Uint8ClampedArray(W * H * 4), emi = new Uint8ClampedArray(W * H * 4), rough = new Uint8ClampedArray(W * H * 4), cloud = new Uint8ClampedArray(W * H * 4);
+  let hasE = false, hasC = false, hasR = false; const o = [0, 0, 0], tA = new THREE.Color(), tB = new THREE.Color();
+  for (let j = 0; j < H; j++){
+    const lat = (0.5 - (j + 0.5) / H) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat), alat = Math.abs(lat) / (Math.PI / 2);
+    for (let i = 0; i < W; i++){
+      const lon = (i + 0.5) / W * Math.PI * 2, x = cl * Math.cos(lon), z = cl * Math.sin(lon), k4 = (j * W + i) * 4;
+      let e = 0, ec = null, ro = 0.9, cA = 0;
+      if (style === 'sun'){ const g = fbm(N, x * 9, y * 9, z * 9, 4), gr = N2(x * 70, y * 70, z * 70), spot = sm(0.7, 0.76, fbm(N2, x * 3, y * 3, z * 3, 3)) * sm(0.55, 0.15, alat) * (alat > 0.1 ? 1 : 0);
+        mix(o, C('#ff7a1a'), C('#fff0b0'), g * 0.8 + gr * 0.3); const d = 1 - spot * 0.75; o[0] *= d; o[1] *= d; o[2] *= d; }
+      else if (style === 'mercury' || style === 'moon' || style === 'dark'){
+        const g = fbm(N, x * 4, y * 4, z * 4, 5), mare = style === 'moon' ? sm(0.55, 0.6, fbm(N2, x * 1.7, y * 1.7, z * 1.7, 4)) : 0;
+        if (style === 'moon') mix(o, C('#a9a7a3'), C('#5a5854'), mare); else if (style === 'dark') mix(o, C('#2a2838'), tint, 0.35); else mix(o, C('#8f8479'), C('#a59a8c'), g);
+        const k = (0.7 + g * 0.6) * crater(x, y, z); o[0] *= k; o[1] *= k; o[2] *= k; }
+      else if (style === 'venus'){ const q = fbm(N, x * 2, y * 2, z * 2, 4), b = Math.sin(lat * 9 + q * 7 + fbm(N2, x * 7, y * 7, z * 7, 3) * 2.5) * 0.5 + 0.5;
+        mix(o, C('#c9a15c'), C('#f2e2b8'), b * 0.8 + q * 0.2); }
+      else if (style === 'earth' || style === 'ocean' || style === 'jungle'){
+        const wq = fbm(N2, x * 2.5, y * 2.5, z * 2.5, 3) - 0.5, h = fbm(N, x * 1.5 + wq, y * 1.5 + wq, z * 1.5 + wq, 6) - (style === 'ocean' ? 0.64 : style === 'jungle' ? 0.46 : 0.52);
+        if (h < 0){ mix(o, style === 'jungle' ? C('#1f5a6a') : P.shallow, P.sea, sm(0, 0.1, -h)); ro = 0.25; }
+        else { const m = fbm(N2, x * 5 + 9, y * 5, z * 5, 4), mtn = sm(0.12, 0.24, h);
+          if (style === 'jungle'){ mix(o, C('#2a7a2a'), C('#14501a'), m); }
+          else {
+            // green where it's wet, deserts in the dry belts either side of the tropics, tundra and snow towards the poles
+            const m2 = fbm(N, x * 11, y * 11, z * 11, 3), belt = sm(0.08, 0.2, alat) * sm(0.46, 0.34, alat), dry = sm(0.58, 0.42, m) * belt;
+            mix(o, P.forest, P.grass, sm(0.3, 0.75, m2) * 0.7 + alat * 0.3); tA.setRGB(o[0], o[1], o[2]); tB.copy(P.desert).lerp(P.sand, m2); mix(o, tA, tB, dry);
+            tA.setRGB(o[0], o[1], o[2]); mix(o, tA, P.tundra, sm(0.55, 0.72, alat + (m - 0.5) * 0.2)); tA.setRGB(o[0], o[1], o[2]); mix(o, tA, P.snow, sm(0.74, 0.86, alat + (m2 - 0.5) * 0.1)); }
+          tA.setRGB(o[0], o[1], o[2]); mix(o, tA, P.rock, mtn); if (h > 0.25){ tA.setRGB(o[0], o[1], o[2]); mix(o, tA, P.snow, 0.8); }
+          if (h < 0.012){ tA.setRGB(o[0], o[1], o[2]); mix(o, tA, P.sand, 0.5); }
+          // city lights on the night side
+          if (style === 'earth' && alat < 0.72 && sm(0.58, 0.42, m) * sm(0.08, 0.2, alat) * sm(0.46, 0.34, alat) < 0.5){ const city = sm(0.6, 0.72, fbm(N2, x * 30, y * 30, z * 30, 3)) * sm(0.46, 0.6, fbm(N, x * 6, y * 6, z * 6, 3)); if (city > 0){ e = city; ec = [1, 0.72, 0.38]; } } }
+        if (alat > 0.88 + (fbm(N2, x * 8, y * 8, z * 8, 2) - 0.5) * 0.12){ o[0] = o[1] = 0.95; o[2] = 0.98; ro = 0.7; }
+        // clouds: swirls that curl one way north of the equator and the other way south, plus a band of storms at the equator
+        const cw = (fbm(N, x * 2 + 5, y * 2, z * 2, 3) - 0.5) * 2.2, sw = lat * 1.4 + cw, cx = x * Math.cos(sw) - z * Math.sin(sw), cz = x * Math.sin(sw) + z * Math.cos(sw);
+        cA = sm(0.5, 0.74, fbm(N2, cx * 3 + 4, y * 3.6, cz * 3, 6) + (alat < 0.1 ? 0.06 : 0) - (alat > 0.18 && alat < 0.36 ? 0.08 : 0) + (alat > 0.45 && alat < 0.75 ? 0.05 : 0)) * (style === 'jungle' ? 1.2 : 1);
+        if (style === 'ocean'){ tA.setRGB(o[0], o[1], o[2]); tB.copy(tint); mix(o, tA, tB, 0.2); } }
+      else if (style === 'mars'){
+        const g = fbm(N, x * 3, y * 3, z * 3, 5), dark = sm(0.5, 0.62, fbm(N2, x * 2.2, y * 2.2, z * 2.2, 5));
+        mix(o, C('#c4642f'), C('#5e2a1a'), dark * 0.85); const k = (0.8 + g * 0.4) * crater(x, y, z); o[0] *= k; o[1] *= k; o[2] *= k;
+        const vlon = lon - 1.2, valles = lat > -0.2 && lat < -0.08 && vlon > 0 && vlon < 1.1 ? sm(0.03, 0, Math.abs(lat + 0.14 + Math.sin(vlon * 9) * 0.015 + (N(x * 20, y * 20, z * 20) - 0.5) * 0.03)) : 0;
+        o[0] *= 1 - valles * 0.55; o[1] *= 1 - valles * 0.6; o[2] *= 1 - valles * 0.6;
+        const om = Math.hypot((lon - 2.4) * cl, lat - 0.32); if (om < 0.09){ const t = om / 0.09; const k2 = t < 0.25 ? 0.7 : 1.15 - t * 0.2; o[0] *= k2; o[1] *= k2; o[2] *= k2; }
+        if (alat > 0.86 + (g - 0.5) * 0.1){ mix(o, C('#e6dcd6'), C('#fbf6f2'), g); } }
+      else if (style === 'jupiter' || style === 'saturn' || style === 'gas' || style === 'toxic'){
+        const sat = style === 'saturn', warp = fbm(N, x * 3, y * 1.2, z * 3, 4) - 0.5, edge = fbm(N2, x * 14, y * 26, z * 14, 3) - 0.5;
+        const b = lat * (sat ? 9 : 7.5) + warp * (sat ? 0.8 : 1.6) + edge * (sat ? 0.15 : 0.45), band = (Math.floor(b) % 4 + 4) % 4, f = b - Math.floor(b);
+        const pal = style === 'jupiter' ? ['#efe2c8', '#b9835a', '#e6c99a', '#9c5c3c'] : sat ? ['#efe0b8', '#d9bf88', '#e8d4a6', '#c9aa74'] : style === 'toxic' ? ['#c8e86a', '#5a9a2a', '#e8f0a0', '#3a7a3a']
+          : ['#' + tint.clone().offsetHSL(0, 0, 0.25).getHexString(), '#' + tint.getHexString(), '#' + tint.clone().offsetHSL(0.08, 0, 0.1).getHexString(), '#' + tint.clone().offsetHSL(-0.06, 0, -0.15).getHexString()];
+        tA.set(pal[band]); tB.set(pal[(band + 1) % 4]); mix(o, tA, tB, sm(0.75, 1, f));
+        const k = 0.9 + fbm(N2, x * 8, y * 30, z * 8, 3) * 0.2; o[0] *= k; o[1] *= k; o[2] *= k;
+        if (style === 'jupiter'){ const dl = (lon - 2.4) * cl / 0.17, dt = (lat + 0.38) / 0.075, rr = dl * dl + dt * dt; if (rr < 1.4){ const a = Math.atan2(dt, dl) + rr * 3, sw = 0.5 + 0.5 * Math.sin(a * 3 + rr * 8); tA.setRGB(o[0], o[1], o[2]); mix(o, tA, C(rr < 1 ? '#c0583a' : '#e8c8a8'), (rr < 1 ? 0.75 : 0.4) * (0.7 + sw * 0.3)); } }
+        if (style === 'jupiter' || style === 'gas'){ for (let w = 0; w < 4; w++){ const ol = 1 + w * 1.3 + r1, la = -0.55 + w * 0.08; const rr = Math.hypot((lon - ol) * cl / 0.05, (lat - la) / 0.03); if (rr < 1){ tA.setRGB(o[0], o[1], o[2]); mix(o, tA, C('#fbf6ee'), 0.8 * (1 - rr * rr)); } } } }
+      else if (style === 'uranus' || style === 'neptune'){
+        const nep = style === 'neptune', b = Math.sin(lat * (nep ? 10 : 6) + (fbm(N, x * 3, y * 3, z * 3, 3) - 0.5) * 2) * 0.5 + 0.5;
+        mix(o, nep ? C('#1f46b8') : C('#8fd4dc'), nep ? C('#3a6ae0') : C('#b4e8ec'), b * (nep ? 0.7 : 0.35) + (nep ? 0 : alat * 0.3));
+        if (nep){ const ds = Math.hypot((lon - 3.4) * cl / 0.12, (lat + 0.36) / 0.06); if (ds < 1){ const k = 0.55 + ds * 0.45; o[0] *= k; o[1] *= k; o[2] *= k; }
+          const st = sm(0.66, 0.78, fbm(N2, x * 6, y * 40, z * 6, 3)) * (Math.abs(Math.abs(lat) - 0.45) < 0.12 ? 1 : 0.2); tA.setRGB(o[0], o[1], o[2]); mix(o, tA, C('#f4f8ff'), st * 0.85); } }
+      else if (style === 'lava'){
+        const g = fbm(N, x * 4, y * 4, z * 4, 5), ridge = 1 - Math.abs(fbm(N2, x * 7, y * 7, z * 7, 4) * 2 - 1), sea = sm(0.42, 0.36, fbm(N, x * 1.6 + 7, y * 1.6, z * 1.6, 4));
+        mix(o, C('#120c0a'), C('#3e2c24'), g); const crack = sm(0.9, 0.97, ridge); const hot = Math.max(crack, sea);
+        if (hot > 0){ e = hot; ec = [1, 0.35 + g * 0.3, 0.05]; tA.setRGB(o[0], o[1], o[2]); mix(o, tA, C('#ff6a1a'), hot); } }
+      else if (style === 'ice'){
+        const g = fbm(N, x * 4, y * 4, z * 4, 5), ridge = 1 - Math.abs(fbm(N2, x * 6, y * 6, z * 6, 4) * 2 - 1);
+        mix(o, C('#dfeefa'), C('#9ec4e8'), g); const cr = sm(0.9, 0.96, ridge); tA.setRGB(o[0], o[1], o[2]); mix(o, tA, C('#4a7ab8'), cr * 0.8); const k = crater(x, y, z); o[0] *= k; o[1] *= k; o[2] *= k; ro = 0.4; }
+      else if (style === 'desert'){
+        const g = fbm(N, x * 3, y * 3, z * 3, 5), dunes = Math.sin((x * 0.6 + z * 0.8) * 140 + fbm(N2, x * 6, y * 6, z * 6, 3) * 14) * 0.5 + 0.5;
+        tA.copy(tint).offsetHSL(0, -0.1, 0.05); mix(o, tA, C('#7a4a28'), sm(0.55, 0.7, g)); const k = 0.88 + dunes * 0.14 * sm(0.6, 0.4, g); o[0] *= k; o[1] *= k; o[2] *= k;
+        const kc = crater(x, y, z); o[0] *= kc; o[1] *= kc; o[2] *= kc; }
+      else if (style === 'crystal'){
+        const g = fbm(N, x * 5, y * 5, z * 5, 4), facet = Math.floor(g * 9) / 9, sp = N2(x * 90, y * 90, z * 90);
+        tA.copy(tint); tB.set('#5ef2ff'); mix(o, tA, tB, facet); if (sp > 0.82){ e = (sp - 0.82) * 5; ec = [0.6, 0.95, 1]; } ro = 0.3; }
+      col[k4] = o[0] * 255; col[k4 + 1] = o[1] * 255; col[k4 + 2] = o[2] * 255; col[k4 + 3] = 255;
+      if (e > 0){ hasE = true; emi[k4] = ec[0] * e * 255; emi[k4 + 1] = ec[1] * e * 255; emi[k4 + 2] = ec[2] * e * 255; } emi[k4 + 3] = 255;
+      if (ro < 0.85) hasR = true; rough[k4] = rough[k4 + 1] = rough[k4 + 2] = ro * 255; rough[k4 + 3] = 255;
+      if (cA > 0) hasC = true; cloud[k4] = cloud[k4 + 1] = cloud[k4 + 2] = Math.min(1, cA) * 255; cloud[k4 + 3] = 255;
+    }
   }
-  g.putImageData(img, 0, 0); return new THREE.CanvasTexture(c);
+  const tex = arr => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(arr, W, H), 0, 0); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+  return { style, map: tex(col), emissive: hasE ? tex(emi) : null, rough: hasR ? tex(rough) : null, clouds: hasC ? tex(cloud) : null };
+}
+const planetCache = {};
+function planetTexture(B){ const k = (B.name || '') + B.col; return (planetCache[k] || (planetCache[k] = planetMaps(B))).map; }
+// a planet's material: city lights only show on the night side, lava and crystals glow, oceans shine
+function planetMaterial(B, extra){
+  const k = (B.name || '') + B.col, M = planetCache[k] || (planetCache[k] = planetMaps(B));
+  const mat = new THREE.MeshStandardMaterial(Object.assign({ map: M.map, roughness: 1, metalness: 0, roughnessMap: M.rough || null, emissive: M.emissive ? 0xffffff : 0x000000, emissiveMap: M.emissive, emissiveIntensity: M.emissive ? HDR * 0.9 : 0 }, extra || {}));
+  if (M.style === 'earth') mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = normalize(mat3(modelMatrix) * normal); vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWP;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= smoothstep(0.1, -0.2, dot(normalize(vWN), normalize(-vWP)));');
+  };
+  return { mat, M };
+}
+// thin glowing air round a planet, brightest at the edge and on the sunny side
+function addAtmosphere(mesh, r, color, power){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r * 1.045, 48, 32), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: power || 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
+    vertexShader: 'varying vec3 vN, vV, vS; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vS = normalize(-w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uC; uniform float uK; varying vec3 vN, vV, vS; void main(){ float rim = pow(clamp(1.0 + dot(vN, vV) * 1.0, 0.0, 1.0), 3.0); float day = clamp(dot(-vN, vS) * 0.8 + 0.45, 0.08, 1.0); gl_FragColor = vec4(uC * rim * day * uK * 1.6, 1.0); }' }));
+  mesh.add(m); return m;
+}
+// imaginary planets: clouds and air for the wet ones, rings for some gas giants, a glow for lava and crystal worlds
+function alienExtras(m, r, M, col){
+  if (M.clouds){ const c = new THREE.Mesh(new THREE.SphereGeometry(r * 1.012, 56, 36), new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: M.clouds, transparent: true, depthWrite: false })); m.add(c); }
+  const air = { ocean: '#6ab0ff', jungle: '#8affb0', toxic: '#b8ff6a', gas: col, lava: '#ff7a3a', ice: '#cfe8ff', crystal: '#7af0ff', desert: '#ffc890' }[M.style];
+  if (air) addAtmosphere(m, r, air, M.style === 'lava' ? 0.7 : 0.55);
+  if ((M.style === 'gas' || M.style === 'toxic') && r > 250){ const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.35, r * 2.1, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.4), transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2 + 0.35; m.add(ring); }
 }
 function spaceLabel(text, color){ const l = makeLabel(text, color, 1); l.material.sizeAttenuation = false; l.scale.set(0.16, 0.04, 1); return l; }
 function buildSpace(){
@@ -4829,24 +5481,30 @@ function buildSpace(){
   const sunLight = new THREE.PointLight(0xfff2e0, 1.35, 0, 0); spaceScene.add(sunLight);
   for (const B of SPACE_BODIES){
     const p = new THREE.Vector3(Math.cos(B.ang) * B.d, 0, Math.sin(B.ang) * B.d); B.pos = p;
-    const geo = new THREE.SphereGeometry(B.r, 48, 32), tex = planetTexture(B);
-    const mat = B.sun ? new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1, 1, 1).multiplyScalar(HDR * 0.9) }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 });
-    const m = new THREE.Mesh(geo, mat); m.position.copy(p); if (B.tilt) m.rotation.z = B.tilt; spaceScene.add(m); B.mesh = m;
+    const geo = new THREE.SphereGeometry(B.r, 72, 48);
+    const mat = B.sun ? new THREE.MeshBasicMaterial({ map: planetTexture(B), color: new THREE.Color(1, 1, 1).multiplyScalar(HDR * 0.9) }) : planetMaterial(B).mat;
+    const m = new THREE.Mesh(geo, mat); B.spin = B.sun ? 0.004 : B.bands ? 0.02 : 0.008;
+    const ATM = { VENUS: ['#f0d8a0', 0.9], MARS: ['#e09a6a', 0.35], JUPITER: ['#f0dcc0', 0.3], SATURN: ['#f0e0b8', 0.3], URANUS: ['#a8f0f8', 0.6], NEPTUNE: ['#6a9aff', 0.75] }[B.name];
+    if (ATM) addAtmosphere(m, B.r, ATM[0], ATM[1]); m.position.copy(p); if (B.tilt) m.rotation.z = B.tilt; spaceScene.add(m); B.mesh = m;
     if (B.sun){ const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xffa040), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(B.r * 3.4); glow.material.opacity = 0.7; m.add(glow); }
     if (B.earth){
-      const clouds = new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.02, 48, 32), new THREE.MeshStandardMaterial({ map: noiseTexture(256, [[6, 1], [20, 0.5]]), transparent: true, opacity: 0.35, depthWrite: false })); m.add(clouds); B.clouds = clouds;
-      const atmo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x5ab0ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })); atmo.scale.setScalar(B.r * 2.9); m.add(atmo);
-      const moon = new THREE.Mesh(new THREE.SphereGeometry(44, 32, 20), new THREE.MeshStandardMaterial({ map: planetTexture({ col: '#b8b4b0' }), roughness: 1 })); moon.position.set(520, 60, 0); m.add(moon);
+      const clouds = new THREE.Mesh(new THREE.SphereGeometry(B.r * 1.012, 72, 48), new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: planetCache[(B.name || '') + B.col].clouds, transparent: true, depthWrite: false, roughness: 1 })); m.add(clouds); B.clouds = clouds;
+      addAtmosphere(m, B.r, '#4a9aff', 1.3);
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(44, 48, 32), planetMaterial({ name: 'MOON', col: '#b8b4b0' }).mat); moon.position.set(520, 60, 0); m.add(moon);
       const ml = spaceLabel('MOON', '#e8e4e0'); ml.position.set(520, 140, 0); m.add(ml);
       spaceBodies.push({ name: 'MOON', r: 44, land: 'moon', get pos(){ return moon.getWorldPosition(new THREE.Vector3()); }, fact: 'Astronauts first walked on the Moon in 1969. Fly into it to land!' });
     }
     if (B.rings){
       const rg = new THREE.RingGeometry(B.r * 1.3, B.r * 2.3, 96, 4), rp = rg.attributes.position, uv = rg.attributes.uv;
       for (let i = 0; i < rp.count; i++){ const r = Math.hypot(rp.getX(i), rp.getY(i)); uv.setXY(i, (r - B.r * 1.3) / (B.r), 0.5); }
-      const rc = document.createElement('canvas'); rc.width = 256; rc.height = 4; const rx = rc.getContext('2d'); for (let x = 0; x < 256; x++){ const a = 0.25 + 0.6 * Math.abs(Math.sin(x * 0.11) * Math.cos(x * 0.037)); rx.fillStyle = `rgba(232,212,170,${x > 150 && x < 165 ? 0.05 : a})`; rx.fillRect(x, 0, 1, 4); }
+      // hundreds of thin ringlets, the dark Cassini Division, the narrow Encke Gap and a faint inner C ring
+      const rc = document.createElement('canvas'); rc.width = 512; rc.height = 4; const rx = rc.getContext('2d'); let rs = 7; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+      for (let x = 0; x < 512; x++){ const t = x / 512; let a = t < 0.18 ? 0.18 : t < 0.55 ? 0.75 : t < 0.6 ? 0.04 : t < 0.9 ? 0.55 : 0.25; if (t > 0.82 && t < 0.83) a = 0.05; a *= 0.6 + 0.4 * rr() + 0.25 * Math.sin(x * 0.9);
+        const c = t < 0.18 ? [150, 140, 128] : t < 0.55 ? [236, 220, 186] : [214, 196, 160]; rx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`; rx.fillRect(x, 0, 1, 4); }
       const ring = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(rc), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 })); ring.rotation.x = -Math.PI / 2 + 0.45; m.add(ring);
     }
-    const lab = spaceLabel(B.name, B.sun ? '#ffd166' : '#ffffff'); lab.position.set(p.x, p.y + B.r * 1.35, p.z); spaceScene.add(lab);
+    if (B.name === 'URANUS'){ const ur = new THREE.Mesh(new THREE.RingGeometry(B.r * 1.6, B.r * 2.0, 96), new THREE.MeshBasicMaterial({ color: 0x9ab0b8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); ur.rotation.x = -Math.PI / 2; m.add(ur); }
+    const lab = spaceLabel(B.name, B.sun ? '#ffd166' : '#ffffff'); lab.position.set(p.x, p.y + B.r * 1.35, p.z); spaceScene.add(lab); B.label = lab;
     spaceBodies.push(B);
   }
   // asteroid belt between Mars and Jupiter
@@ -4895,6 +5553,7 @@ function enterSpace(){
   $('modeLabel').textContent = 'Space · Solar System';
 }
 function leaveSpace(){
+  restoreEaten();
   inSpace = false; $('tr').hidden = false;
   rocket.phase = 'descent'; rocket.y = 700; rocket.vy = -60; rocket.x = rocket.padX + 40; rocket.z = rocket.padZ; rocket.mesh.rotation.z = 0;
   camPos.set(rocket.x - 60, 500, rocket.z + 60); camLook.set(rocket.x, 690, rocket.z);
@@ -4973,10 +5632,10 @@ function buildDeep(){
   for (const W of ALIEN_WORLDS){
     const G = GALAXIES[W.galaxy], p = new THREE.Vector3(G.pos[0] + W.off[0], G.pos[1] + W.off[1], G.pos[2] + W.off[2]);
     const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(W.land === 'zyra' ? 0x9ad8ff : 0xffb060).multiplyScalar(HDR), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); star.position.copy(p).add(new THREE.Vector3(-W.r * 6, W.r * 2, -W.r * 4)); star.scale.setScalar(W.r * 4); deepScene.add(star);
-    const m = new THREE.Mesh(new THREE.SphereGeometry(W.r, 48, 32), new THREE.MeshStandardMaterial({ map: planetTexture({ col: W.col, name: W.name }), roughness: 0.8, emissive: new THREE.Color(W.col), emissiveIntensity: 0.25 })); m.position.copy(p); deepScene.add(m);
+    const PM = planetMaterial({ col: W.col, name: W.name, kind: W.land }), m = new THREE.Mesh(new THREE.SphereGeometry(W.r, 64, 40), PM.mat); m.position.copy(p); deepScene.add(m); alienExtras(m, W.r, PM.M, W.col);
     if (W.land === 'zyra'){ const ring = new THREE.Mesh(new THREE.RingGeometry(W.r * 1.4, W.r * 2.1, 96), new THREE.MeshBasicMaterial({ color: 0x9a7aff, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2 + 0.4; m.add(ring); }
     const lab = spaceLabel(W.name, '#7dffb0'); lab.position.copy(p).add(new THREE.Vector3(0, W.r * 1.4, 0)); deepScene.add(lab);
-    deepBodies.push({ name: W.name, r: W.r, pos: p, land: W.land, mesh: m, fact: W.fact, target: true });
+    deepBodies.push({ name: W.name, r: W.r, pos: p, land: W.land, mesh: m, label: lab, fact: W.fact, target: true });
   }
   // Phoenix A: one of the biggest black holes known, sitting in a galaxy cluster far from everything
   const phx = makeBlackHole(9000, { jets: 16, jetCol: 0xff7ad8, warm: 0xffa040, tilt: 0.35 }), phxP = new THREE.Vector3(-150000, 260000, -980000); phx.group.position.copy(phxP); deepScene.add(phx.group); deepBHs.push(phx);
@@ -5093,12 +5752,12 @@ function buildGalaxyInterior(name){
       const W = WORLD_KINDS[Math.floor(rnd() * WORLD_KINDS.length)], pr = 160 + rnd() * 320, pa = rnd() * Math.PI * 2, pd = ST.r * 2.5 + 1800 + j * 2400;
       const pp = sp.clone().add(new THREE.Vector3(Math.cos(pa) * pd, (rnd() - 0.5) * 600, Math.sin(pa) * pd));
       const pname = nextName();
-      const m = new THREE.Mesh(new THREE.SphereGeometry(pr, 40, 24), new THREE.MeshStandardMaterial({ map: planetTexture({ col: W.col, name: pname }), roughness: 0.85, emissive: new THREE.Color(W.col), emissiveIntensity: 0.12 })); m.position.copy(pp); sc.add(m); spinners.push(() => { m.rotation.y += 0.0008; });
+      const PM = planetMaterial({ col: W.col, name: pname, kind: W.kind }), m = new THREE.Mesh(new THREE.SphereGeometry(pr, 56, 36), PM.mat); m.position.copy(pp); sc.add(m); alienExtras(m, pr, PM.M, W.col); spinners.push(() => { m.rotation.y += 0.0008; });
       const canLand = landables < 3 && (j === 0 || rnd() < 0.5);
       let land = null;
       if (canLand){ land = 'gal_' + name.replace(/\W/g, '') + '_' + k + '_' + j; SURFACES[land] = Object.assign({ name: pname.charAt(0) + pname.slice(1).toLowerCase() }, W.s); landables++; }
       const pl = spaceLabel(pname, land ? '#7dffb0' : '#ffffff'); pl.position.copy(pp).add(new THREE.Vector3(0, pr * 1.5, 0)); sc.add(pl);
-      bodies.push({ name: pname, r: pr, pos: pp, land, galKey: name, fact: land ? `${W.s.fact} Fly into it to land and drive the rover.` : 'An imaginary planet. Its surface is too stormy to land on.', bounceMsg: 'Too stormy to land on this one. Try a planet with a green name!' });
+      bodies.push({ name: pname, r: pr, pos: pp, mesh: m, label: pl, land, galKey: name, fact: land ? `${W.s.fact} Fly into it to land and drive the rover.` : 'An imaginary planet. Its surface is too stormy to land on.', bounceMsg: 'Too stormy to land on this one. Try a planet with a green name!' });
     }
   }
   const GI = { name, scene: sc, bodies, bhs, spinners, entry: new THREE.Vector3(0, 14000, 120000) };
@@ -5207,6 +5866,7 @@ function updateTunnel(dt){
 }
 const _aim = new THREE.Object3D();
 function updateSpace(dt){
+  updateEater(dt);
   const yaw = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), pitch = (raw.ArrowUp ? 1 : 0) - (raw.ArrowDown ? 1 : 0) + (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
   ship.rotateY(yaw * 1.1 * dt); ship.rotateX(pitch * 0.9 * dt);
   // autopilot: turn smoothly toward the chosen target unless you are steering yourself
@@ -5221,7 +5881,8 @@ function updateSpace(dt){
   shipVel.multiplyScalar(Math.exp(-0.08 * dt));
   if (hyperT > 0){ hyperT -= dt; shake = Math.max(shake, 0.3); if (hyperT <= 0){ hyperT = 0; finishHyperdrive(); return 0; } }
   // gravity of TON 618 pulls you in from far away
-  if (!deep){ _t.subVectors(ton.pos, ship.position); const dTon = _t.length(); if (dTon < 40000) shipVel.addScaledVector(_t.normalize(), 9e9 / (dTon * dTon) * dt); }
+  if (!deep){ _t.subVectors(ton.pos, ship.position); const dTon = _t.length(); if (dTon < 40000) shipVel.addScaledVector(_t.normalize(), 9e9 / (dTon * dTon) * dt);
+    for (const B of spaceBodies) if (B.made){ _t.subVectors(B.pos, ship.position); const d = _t.length(); if (d < B.r * 14) shipVel.addScaledVector(_t.normalize(), 1300 * B.r * B.r / Math.max(d * d, B.r * B.r) * dt); } }
   // every other black hole pulls too, harder the closer you get
   else if (hyperT <= 0) for (const B of regionBodies()) if (B.blackHole){ _t.subVectors(B.pos, ship.position); const d = _t.length(); if (d < B.r * 14) shipVel.addScaledVector(_t.normalize(), 1300 * B.r * B.r / Math.max(d * d, B.r * B.r) * dt); }
   // fly far enough out of a galaxy and you leave it
@@ -5230,7 +5891,7 @@ function updateSpace(dt){
   ship.userData.flame.visible = !!thrust; ship.userData.flame.scale.set(1, (warpOn ? 2.2 : 1) * (0.8 + Math.random() * 0.4), 1);
   // closest body: facts, landing, collisions
   let near = null, nd = 1e12;
-  for (const B of regionBodies()){ const d = ship.position.distanceTo(B.pos) - B.r; if (d < nd){ nd = d; near = B; } }
+  for (const B of regionBodies()){ if (B.eaten) continue; const d = ship.position.distanceTo(B.pos) - B.r; if (d < nd){ nd = d; near = B; } }
   if (near){
     const factR = near.galaxy || near.nebula ? near.r * 0.6 : near.r * 2.5 + 800;
     if (nd < factR && lastFact !== near.name){ lastFact = near.name; banner(near.name, near.fact, near.blackHole ? 'var(--pink)' : near.galaxy || near.nebula ? '#d8c8ff' : 'var(--gold)'); bannerT = 6; }
@@ -5272,6 +5933,69 @@ function spaceCamUpdate(dt){
   ton.diskMat.uniforms.uTime.value = time; ton.haloMat.uniforms.uTime.value = time; ton.halo.lookAt(spaceCam.position); ton.photon.lookAt(spaceCam.position);
 }
 
+// ---- press P in space: a black hole appears next to the nearest planet, stretches it into a glowing stream
+// (spaghettification), and swallows it. Eaten planets come back when you leave space ----
+let eater = null; const eatenList = [], madeHoles = [];
+function summonBlackHole(){
+  if (eater){ banner('', 'The black hole is still eating!', 'var(--pink)'); return; }
+  let best = null, bd = Infinity;
+  for (const B of regionBodies()){ if (!B.mesh || B.sun || B.blackHole || B.earth || B.galaxy || B.nebula || B.eaten) continue; const d = ship.position.distanceTo(B.pos) - B.r; if (d < bd){ bd = d; best = B; } }
+  if (!best){ banner('NOTHING TO EAT', 'Fly closer to a planet first', 'var(--pink)'); return; }
+  const B = best, sc = currentSpaceScene(), P = B.pos.clone(), UPV = new THREE.Vector3(0, 1, 0);
+  const toShip = new THREE.Vector3().subVectors(ship.position, P).normalize(), side = new THREE.Vector3().crossVectors(toShip, UPV); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize();
+  const R = B.r * 0.42, bhPos = P.clone().addScaledVector(side, B.r * 4.2).addScaledVector(toShip, B.r * 0.6), dir = new THREE.Vector3().subVectors(bhPos, P), dist = dir.length(); dir.normalize();
+  const g = new THREE.Group(); g.position.copy(bhPos); g.scale.setScalar(0.001); sc.add(g);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 40, 24), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+  const diskU = THREE.UniformsUtils.clone(ton.diskMat.uniforms); diskU.uIn.value = R * 1.3; diskU.uOut.value = R * 4.8; diskU.uAlpha.value = 0.9;
+  const disk = new THREE.Mesh(new THREE.RingGeometry(R * 1.3, R * 4.8, 128, 6), new THREE.ShaderMaterial({ uniforms: diskU, vertexShader: ton.diskMat.vertexShader, fragmentShader: ton.diskMat.fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  disk.rotation.x = -Math.PI / 2 + 0.35; g.add(disk);
+  const haloU = THREE.UniformsUtils.clone(ton.haloMat.uniforms); haloU.uIn.value = R * 1.05; haloU.uOut.value = R * 2.1; haloU.uAlpha.value = 0.5;
+  const halo = new THREE.Mesh(new THREE.RingGeometry(R * 1.05, R * 2.1, 96, 4), new THREE.ShaderMaterial({ uniforms: haloU, vertexShader: ton.diskMat.vertexShader, fragmentShader: ton.diskMat.fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); g.add(halo);
+  const photon = new THREE.Mesh(new THREE.TorusGeometry(R * 1.06, R * 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.6).multiplyScalar(HDR * 0.9) })); g.add(photon);
+  // the stream of torn-off planet spiralling in
+  const SN = 900, sPos = new Float32Array(SN * 3), sS = new Float32Array(SN), sA = new Float32Array(SN);
+  for (let i = 0; i < SN; i++){ sS[i] = Math.random(); sA[i] = Math.random() * Math.PI * 2; }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const stream = new THREE.Points(sg, new THREE.PointsMaterial({ size: B.r * 0.06, color: new THREE.Color(1, 0.6, 0.3).multiplyScalar(HDR * 0.8), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  stream.frustumCulled = false; sc.add(stream);
+  const wrap = new THREE.Group(); wrap.position.copy(P); wrap.quaternion.setFromUnitVectors(UPV, dir); sc.add(wrap); wrap.updateMatrixWorld(); wrap.attach(B.mesh);
+  const u = new THREE.Vector3().crossVectors(dir, side).normalize(), v = new THREE.Vector3().crossVectors(dir, u).normalize();
+  eater = { B, sc, g, wrap, P, bhPos, dir, dist, R, t: 0, diskU, haloU, halo, photon, stream, sPos, sS, sA, u, v };
+  B.eaten = true; if (B.label) B.label.visible = false;
+  banner('BLACK HOLE!', `A black hole is eating ${B.name}!`, 'var(--pink)'); bannerT = 5; thunder(400); shake = Math.max(shake, 0.4);
+}
+function updateEater(dt){
+  for (const H of madeHoles){ H.diskU.uTime.value = time; H.haloU.uTime.value = time; H.halo.lookAt(spaceCam.position); H.photon.lookAt(spaceCam.position); }
+  const E = eater; if (!E || E.sc !== currentSpaceScene()) return;
+  E.t += dt; const t = E.t, sm = (a, b, x) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+  E.g.scale.setScalar(Math.max(0.001, sm(0, 1.5, t) * (1 + 0.2 * sm(9, 10, t))));
+  E.diskU.uTime.value = time; E.haloU.uTime.value = time; E.halo.lookAt(spaceCam.position); E.photon.lookAt(spaceCam.position);
+  const k = sm(1.5, 9.2, t), move = E.dist * Math.pow(k, 2.4);
+  E.wrap.position.copy(E.P).addScaledVector(E.dir, move); E.wrap.scale.set(1 - 0.9 * k, 1 + 3.2 * Math.pow(k, 1.4), 1 - 0.9 * k); E.B.mesh.visible = k < 0.97;
+  E.B.pos.copy(E.wrap.position);
+  E.stream.material.opacity = sm(1.8, 3, t) * (1 - sm(9.5, 11, t));
+  const head = E.B.r * (1 + 3.2 * Math.pow(k, 1.4)) * (1 - 0.0);
+  for (let i = 0; i < E.sS.length; i++){
+    let s = E.sS[i] + dt * (0.18 + (i % 7) * 0.03); if (s > 1) s -= 1; E.sS[i] = s;
+    const sx = E.wrap.position.x + E.dir.x * head * 0.9, sy = E.wrap.position.y + E.dir.y * head * 0.9, sz = E.wrap.position.z + E.dir.z * head * 0.9;
+    const a = E.sA[i] + s * 11 + time * 1.5, rad = (E.R * 3.2 * s * (1 - s) * 2 + E.B.r * 0.25 * (1 - s)) * (1 - k * 0.3);
+    const px = sx + (E.bhPos.x - sx) * s * s, py = sy + (E.bhPos.y - sy) * s * s, pz = sz + (E.bhPos.z - sz) * s * s, c = Math.cos(a) * rad, d = Math.sin(a) * rad * 0.35;
+    E.sPos[i * 3] = px + E.u.x * c + E.v.x * d; E.sPos[i * 3 + 1] = py + E.u.y * c + E.v.y * d; E.sPos[i * 3 + 2] = pz + E.u.z * c + E.v.z * d;
+  }
+  E.stream.geometry.attributes.position.needsUpdate = true;
+  if (t > 9.3 && !E.gulped){ E.gulped = true; shake = Math.max(shake, 0.8); thunder(150); E.diskU.uAlpha.value = 1.3;
+    banner('GULP!', `${E.B.name} is gone! Nothing escapes a black hole, not even light. Leave space to bring it back.`, 'var(--pink)'); bannerT = 6;
+    const hole = { name: 'BLACK HOLE', r: E.R, pos: E.bhPos.clone(), blackHole: true, made: true, fact: `This black hole just ate ${E.B.name}. Don't fly too close!` };
+    regionBodies().push(hole); E.hole = hole; }
+  if (t > 11.5){ E.sc.remove(E.stream); E.stream.geometry.dispose(); E.diskU.uAlpha.value = 0.9; madeHoles.push({ g: E.g, sc: E.sc, diskU: E.diskU, haloU: E.haloU, halo: E.halo, photon: E.photon, hole: E.hole, list: regionBodies() }); eatenList.push(E); eater = null; }
+}
+function restoreEaten(){
+  if (eater){ eatenList.push(eater); if (eater.stream.parent) eater.stream.parent.remove(eater.stream); madeHoles.push({ g: eater.g, sc: eater.sc, hole: eater.hole, list: regionBodies(), diskU: eater.diskU, haloU: eater.haloU, halo: eater.halo, photon: eater.photon }); eater = null; }
+  for (const E of eatenList){ E.wrap.position.copy(E.P); E.wrap.scale.set(1, 1, 1); E.wrap.updateMatrixWorld(); E.sc.attach(E.B.mesh); E.B.mesh.visible = true; E.sc.remove(E.wrap); E.B.pos.copy(E.P); E.B.eaten = false; if (E.B.label) E.B.label.visible = true; }
+  for (const H of madeHoles){ if (H.g.parent) H.g.parent.remove(H.g); for (const L of [spaceBodies, deepBodies].concat(Object.values(galInteriors).map(G => G.bodies))){ const i = L.indexOf(H.hole); if (i >= 0) L.splice(i, 1); } }
+  eatenList.length = 0; madeHoles.length = 0;
+}
+
 // ---- planet surfaces: land, drive a six-wheeled rover in low gravity, collect space crystals ----
 const SURFACES = {
   moon: { name: 'The Moon', g: 0.165, sky: ['#000000', '#05040a'], ground: ['#3a3a3e', '#b0b0b4'], hill: 55, craters: 70, fog: ['#000000', 1200, 3200], stars: true, skyBody: 'earth', feature: 'flag', crystal: '#9ad8ff', fact: 'Gravity here is only 1/6 of Earth’s. Press Space to jump really high!' },
@@ -5282,7 +6006,34 @@ const SURFACES = {
   pyron: { name: 'Pyron', g: 0.6, sky: ['#200806', '#a8381a'], ground: ['#241614', '#5a3a30'], hill: 80, craters: 18, fog: ['#5a1a10', 400, 2200], skyBody: 'redsun', feature: 'lavaSea', lava: -14, crystal: '#ffd166', fact: 'Pyron is an imaginary lava world. Stay on the dark rock and out of the glowing lava!' },
 };
 let inSurface = false, surf = null, landedFrom = null;
-const surfCache = {}, TERR = 4000, TS = 200;
+const surfCache = {}, TERR = 4000, TS = 280;
+// close-up ground detail for each world: dust with tiny craters and pebbles on the Moon, wind ripples on Mars,
+// cracked plates on Venus and ice worlds, glowing cracks on lava worlds. Grey, so the ground colour shows through
+function groundDetail(key, P){
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data, em = new Uint8ClampedArray(S * S * 4);
+  const v1 = valueNoise(S, [[16, 1], [64, 0.6], [256, 0.35]]), v2 = valueNoise(S, [[8, 1], [32, 0.5]]);
+  const style = key === 'mars' ? 'mars' : key === 'venus' ? 'plates' : P.lava !== undefined || P.feature === 'lavaSea' ? 'lava' : (P.ground[1] || '').toLowerCase() > '#d' && P.g < 0.4 && P.sky[1] && P.sky[1].includes('8ac8ff') ? 'plates' : P.feature === 'crystals' ? 'crystal' : P.hill >= 140 ? 'dunes' : 'regolith';
+  // cells for cracks: each pixel finds its nearest two random points; where they're nearly equal there's a crack
+  const CN = 14, pts = []; for (let i = 0; i < CN * CN; i++) pts.push([(i % CN + Math.random()) / CN * S, (Math.floor(i / CN) + Math.random()) / CN * S]);
+  const crackAt = (x, y) => { const cx = Math.floor(x / S * CN), cy = Math.floor(y / S * CN); let d1 = 1e9, d2 = 1e9;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++){ const gx = (cx + ox + CN) % CN, gy = (cy + oy + CN) % CN, q = pts[gy * CN + gx]; let dx = Math.abs(x - q[0]), dy = Math.abs(y - q[1]); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); const dd = Math.hypot(dx, dy); if (dd < d1){ d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+    return d2 - d1; };
+  const small = []; for (let i = 0; i < (style === 'regolith' ? 90 : style === 'mars' ? 30 : 12); i++) small.push([Math.random() * S, Math.random() * S, 3 + Math.pow(Math.random(), 2) * 22]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+    const k = y * S + x; let v = 0.62 + v1[k] * 0.42 + (Math.random() - 0.5) * 0.08, e = 0;
+    if (style === 'mars'){ v += Math.sin((x * 0.8 + y * 0.35) * 0.35 + v2[k] * 9) * 0.05 * (v2[k] > 0.45 ? 1 : 0.3); }
+    if (style === 'dunes') v += Math.sin((x * 0.6 + y * 0.8) * 0.28 + v2[k] * 11) * 0.08;
+    if (style === 'plates' || style === 'lava'){ const cr = crackAt(x, y); if (cr < 2.2){ v *= 0.55 + cr * 0.15; if (style === 'lava') e = 1 - cr / 2.2; } }
+    if (style === 'crystal' && Math.random() < 0.004) e = 0.8;
+    for (const [cx, cy, r] of small){ let dx = Math.abs(x - cx), dy = Math.abs(y - cy); dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); const q = Math.hypot(dx, dy) / r; if (q < 1.25){ if (q < 1) v *= 0.82 + 0.18 * q * q + (dx * 0.0 + (x - cx) / r) * 0.05; else v *= 1.12; } }
+    if (Math.random() < 0.012) v *= 0.6; else if (Math.random() < 0.01) v *= 1.25;   // pebbles and glints
+    const gv = Math.max(0, Math.min(255, v * 200)); d.set([gv, gv, gv, 255], k * 4);
+    if (e > 0){ const col = style === 'lava' ? [255, 110, 30] : [140, 240, 255]; em.set([col[0] * e, col[1] * e, col[2] * e, 255], k * 4); } else em[k * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  let et = null; if (style === 'lava' || style === 'crystal'){ const c2 = document.createElement('canvas'); c2.width = c2.height = S; c2.getContext('2d').putImageData(new ImageData(em, S, S), 0, 0); et = new THREE.CanvasTexture(c2); et.wrapS = et.wrapT = THREE.RepeatWrapping; }
+  return { map: t, emissive: et };
+}
 function makeRover(target){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const white = new THREE.MeshStandardMaterial({ color: 0xf0eee8, metalness: 0.3, roughness: 0.45, envMap }), goldFoil = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.3, envMap }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1a22, metalness: 0.6, roughness: 0.4, envMap });
@@ -5332,7 +6083,14 @@ function buildSurface(key){
   for (let k = 0; k < gp.count; k++){ const x = gp.getX(k), z = gp.getZ(k), h = heightAt(x, z); gp.setY(k, h); const sl = Math.min(1, Math.hypot(heightAt(x + 3, z) - h, heightAt(x, z + 3) - h) / 3); c.copy(lo).lerp(hi, Math.min(1, Math.max(0, 0.45 + h / (P.hill * 2.2) + (Math.random() - 0.5) * 0.12 - sl * 0.4))); cols.set([c.r, c.g, c.b], k * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
   const greyTex = (() => { const v = valueNoise(256, [[32, 1], [128, 0.6]]), c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), img = x.createImageData(256, 256); for (let i = 0; i < v.length; i++){ const g = 150 + v[i] * 105; img.data.set([g, g, g, 255], i * 4); } x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(1.25, 1.25, 1.25), map: greyTex })); terrain.material.map.repeat.set(60, 60); terrain.receiveShadow = true; sc.add(terrain);
+  const GD = groundDetail(key, P);
+  const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(1.3, 1.3, 1.3), map: GD.map, emissive: GD.emissive ? 0xffffff : 0x000000, emissiveMap: GD.emissive, emissiveIntensity: GD.emissive ? HDR * 0.7 : 0 }));
+  GD.map.repeat.set(220, 220); if (GD.emissive) GD.emissive.repeat.set(220, 220); terrain.receiveShadow = true; sc.add(terrain); void greyTex;
+  // pebbles and small stones scattered round the landing site, where the rover drives
+  { const pg = new THREE.IcosahedronGeometry(1, 1), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++){ const k = 0.75 + Math.random() * 0.5; pp.setXYZ(i, pp.getX(i) * k, pp.getY(i) * k * 0.7, pp.getZ(i) * k); } pg.computeVertexNormals();
+    const NP = 1800, pm = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ color: new THREE.Color(P.ground[0]).lerp(new THREE.Color(P.ground[1]), 0.3) }), NP), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3();
+    for (let i = 0; i < NP; i++){ const a = Math.random() * Math.PI * 2, r = 12 + Math.sqrt(Math.random()) * 700, x = Math.cos(a) * r, z = Math.sin(a) * r, k = 0.08 + Math.pow(Math.random(), 3) * 0.6; Q.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)); M.compose(V.set(x, heightAt(x, z) + k * 0.2, z), Q, Sc.set(k, k, k)); pm.setMatrixAt(i, M); }
+    pm.receiveShadow = true; sc.add(pm); }
   // rocks (big ones block the rover)
   const rocks = [], rockList = [], M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   for (let k = 0; k < 420; k++){ const x = (Math.random() - 0.5) * TERR * 0.85, z = (Math.random() - 0.5) * TERR * 0.85; if (Math.hypot(x, z) < 50) continue; const r = 0.4 + Math.pow(Math.random(), 3) * 7; rockList.push([x, heightAt(x, z) + r * 0.2, z, r]); if (r > 1.6) rocks.push({ x, z, r: r * 0.9 }); }
@@ -5503,7 +6261,7 @@ function emitSpray(n){
     p.s.position.set(x, 0.1, z); p.life = 1.2; p.vx = (Math.random() - .5) * 3 - player.vx * 0.15; p.vz = (Math.random() - .5) * 3 - player.vz * 0.15; p.s.visible = true; p.s.scale.setScalar(0.8); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.92, 0.97, 1); }
 }
 function emitSparks(x, y, z, n){
-  for (let k = 0; k < n; k++){ const p = sparkPool[sparkIdx++ % sparkPool.length]; p.s.position.set(x, y, z); p.life = 0.5 + Math.random() * 0.4; p.vx = (Math.random() - .5) * 14; p.vy = 3 + Math.random() * 7; p.vz = (Math.random() - .5) * 14; p.s.visible = true; }
+  for (let k = 0; k < n; k++){ const p = sparkPool[sparkIdx++ % sparkPool.length]; p.s.position.set(x, y, z); p.life = 0.5 + Math.random() * 0.4; p.vx = (Math.random() - .5) * 14; p.vy = 2 + Math.random() * 4.5; p.vz = (Math.random() - .5) * 14; p.s.visible = true; }
 }
 // ---- crash damage: dented panels, cracked glass, flying glass, engine smoke ----
 const crackTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -5519,12 +6277,12 @@ const shards = []; let shardIdx = 0;
 for (let i = 0; i < 60; i++){ const m = new THREE.Mesh(shardGeo, shardMat); m.visible = false; scene.add(m); shards.push({ m, life: 0, vx: 0, vy: 0, vz: 0, sx: 0, sy: 0 }); }
 function emitShards(x, y, z, n, vx, vz){
   for (let k = 0; k < n; k++){ const p = shards[shardIdx++ % shards.length]; p.m.position.set(x + (Math.random() - .5) * 1.2, y + Math.random() * 0.4, z + (Math.random() - .5) * 1.2);
-    p.vx = vx * 0.35 + (Math.random() - .5) * 9; p.vy = 2 + Math.random() * 6; p.vz = vz * 0.35 + (Math.random() - .5) * 9; p.sx = (Math.random() - .5) * 24; p.sy = (Math.random() - .5) * 24;
+    p.vx = vx * 0.35 + (Math.random() - .5) * 9; p.vy = 1.3 + Math.random() * 3.8; p.vz = vz * 0.35 + (Math.random() - .5) * 9; p.sx = (Math.random() - .5) * 24; p.sy = (Math.random() - .5) * 24;
     p.life = 3 + Math.random() * 1.5; p.m.scale.setScalar(0.6 + Math.random()); p.m.visible = true; }
 }
 function updateShards(dt){
   for (const p of shards){ if (p.life <= 0) continue; p.life -= dt; const m = p.m;
-    if (m.position.y > 0.03 || p.vy > 0){ p.vy -= 20 * dt; m.position.x += p.vx * dt; m.position.y += p.vy * dt; m.position.z += p.vz * dt; m.rotation.x += p.sx * dt; m.rotation.y += p.sy * dt;
+    if (m.position.y > 0.03 || p.vy > 0){ p.vy -= GRAV * dt; m.position.x += p.vx * dt; m.position.y += p.vy * dt; m.position.z += p.vz * dt; m.rotation.x += p.sx * dt; m.rotation.y += p.sy * dt;
       if (m.position.y <= 0.03){ m.position.y = 0.03; p.vy = p.vy < -3 ? -p.vy * 0.25 : 0; p.vx *= 0.4; p.vz *= 0.4; if (!p.vy){ m.rotation.set(-Math.PI / 2, 0, m.rotation.z); } } }
     if (p.life < 0.6) m.scale.multiplyScalar(0.9); if (p.life <= 0) m.visible = false; }
 }
@@ -5619,7 +6377,7 @@ for (const type in propGeo){
 }
 function knock(p, vx, vz, speed, primary){
   p.state = 1; p.t = 0; const k = primary ? 1.1 : 0.55;
-  p.vx = vx * k + (Math.random() - .5) * 4; p.vz = vz * k + (Math.random() - .5) * 4; p.vy = 3 + speed * (primary ? 0.22 : 0.12) + Math.random() * 3;
+  p.vx = vx * k + (Math.random() - .5) * 4; p.vz = vz * k + (Math.random() - .5) * 4; p.vy = (3 + speed * (primary ? 0.22 : 0.12) + Math.random() * 3) * 0.66;
   p.sx = (Math.random() - .5) * 12; p.sz = (Math.random() - .5) * 12;
   if (primary){
     emitSparks(p.x, p.y + 0.6, p.z, 6); blip(220 + Math.random() * 160, .07, 'square');
@@ -5634,7 +6392,7 @@ function smashProps(x, z, y, vx, vz, speed, rad){
 function updateProps(dt, f){
   for (const p of props){
     if (p.state === 1){
-      p.t += dt; p.vy -= 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.sx * dt; p.rz += p.sz * dt;
+      p.t += dt; p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.sx * dt; p.rz += p.sz * dt;
       const land = onLand(p.x, p.z);
       if (land && p.y <= 0){
         p.y = 0;
@@ -5779,7 +6537,7 @@ function updateFun(dt, realDt){
   // particles
   for (const p of smokePool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 1.8; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += dt * 1.1; p.vx *= 1 - dt; p.vz *= 1 - dt; p.s.material.rotation += p.spinR * dt; p.s.scale.setScalar(1.4 + Math.sqrt(a) * 6); p.s.material.opacity = (1 - a) * (1 - a) * 0.75; }
   updateShards(dt);
-  for (const p of sparkPool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; p.s.material.color.setHex(0xffb040); continue; } p.vy -= 25 * dt; p.s.position.x += p.vx * dt; p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt); p.s.position.z += p.vz * dt; p.s.material.opacity = Math.min(1, p.life * 2); }
+  for (const p of sparkPool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; p.s.material.color.setHex(0xffb040); continue; } p.vy -= GRAV * dt; p.s.position.x += p.vx * dt; p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt); p.s.position.z += p.vz * dt; p.s.material.opacity = Math.min(1, p.life * 2); }
   updateProps(dt, f);
   for (const tr of TRAPS) tr.light.visible = (time * 2 | 0) % 2 === 0;
   blossomMeshes.forEach((g, i) => { if (g.visible){ g.rotation.y = time * 1.5 + i; g.position.y = BLOSSOMS[i][1] + Math.sin(time * 2 + i) * 0.25; } });
@@ -5820,7 +6578,7 @@ function simFrame(realDt, draw){
   updateFun(dt, realDt);
   coinIM.visible = mode === 'free';
   if (coinIM.visible){ for (const c of coins){ _cm.compose(_cv.set(c.x, 1.6 + Math.sin(time * 3 + c.x) * 0.25, c.z), _cq.setFromAxisAngle(UP, time * 2.5 + c.i * 0.7), _cs); coinIM.setMatrixAt(c.i, _cm); } coinIM.instanceMatrix.needsUpdate = true; }
-  for (const p of parked){ p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; collideWorld(p); const g = p.gy || 0; if (p.y > g || p.vy > 0){ p.vy -= 26 * dt; p.y = Math.max(g, p.y + p.vy * dt); } if (p.y < g) p.y = g; syncMesh(p, p.slopeP || 0); }
+  for (const p of parked){ p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; collideWorld(p); const g = p.gy || 0; if (p.y > g || p.vy > 0){ p.vy -= GRAV * dt; p.y = Math.max(g, p.y + p.vy * dt); } if (p.y < g) p.y = g; syncMesh(p, p.slopeP || 0); }
   garageSpot.beacon.userData.ring.rotation.z += dt;
   updateRocketSmoke(dt);
   updateBlaster(dt); updateNet(dt);
