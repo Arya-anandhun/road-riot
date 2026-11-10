@@ -2184,40 +2184,104 @@ function makeAuto(spec, color, kind, target, opts){
 }
 // motorbike: sport bike with a rider in a riding crouch; the whole bike leans into turns
 function makeBike(spec, color, kind, target, opts){
+  opts = opts || {};
   const fancy = kind === 'player' || kind === 'show';
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const bodyG = new THREE.Group(); g.add(bodyG);
   const bodyMat = fancy ? fancyPaint(color) : stdPaint(color);
-  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; bodyG.add(m); return m; };
-  add(new THREE.SphereGeometry(0.32, 16, 12), bodyMat, 0, 0.98, 0.2).scale.set(0.85, 0.7, 1.5);
-  const fair = add(new THREE.SphereGeometry(0.36, 16, 12), bodyMat, 0, 0.92, 0.78); fair.scale.set(0.85, 0.9, 1.3);
-  const screen = add(new THREE.BoxGeometry(0.4, 0.28, 0.03), glassMat, 0, 1.22, 0.98); screen.rotation.x = -0.6;
-  add(new THREE.BoxGeometry(0.34, 0.1, 0.7), trimMat, 0, 0.98, -0.38);
-  add(new THREE.BoxGeometry(0.28, 0.18, 0.55), bodyMat, 0, 1.04, -0.86).rotation.x = 0.25;
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.3, 0.9), bodyMat, sx * 0.2, 0.7, 0.4);
-  add(new THREE.BoxGeometry(0.34, 0.38, 0.55), trimMat, 0, 0.58, 0.02);
-  add(new THREE.CylinderGeometry(0.06, 0.075, 0.8, 10).rotateX(Math.PI / 2), chromeMat, 0.2, 0.62, -0.62);
-  for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8), chromeMat, sx * 0.12, 0.72, 0.98).rotation.x = -0.4;
-  add(new THREE.BoxGeometry(0.72, 0.04, 0.04), trimMat, 0, 1.1, 0.78);
-  add(new THREE.SphereGeometry(0.1, 12, 8), lampMat, 0, 0.98, 1.16).scale.set(1.3, 0.8, 0.6);
-  const tl = fancy ? tailMat.clone() : tailMat; add(new THREE.BoxGeometry(0.18, 0.06, 0.04), tl, 0, 1.08, -1.14);
-  const rider = opts.look ? makePerson(0, opts.look) : fancy ? makePerson(0, cleanLook(save.look)) : makePerson(0x26203a); scene.remove(rider); rider.userData.blob.visible = false; bodyG.add(rider);
-  const ru = rider.userData; rider.position.set(0, 0.1, -0.3); ru.root.rotation.x = 0.7;
-  ru.legs.forEach((l, i) => { l.rotation.x = -1.35; l.rotation.z = (i ? 1 : -1) * 0.25; l.userData.knee.rotation.x = 1.9; });
-  ru.arms.forEach((a, i) => { a.rotation.x = -0.75; a.rotation.z = (i ? 1 : -1) * 0.35; a.userData.knee.rotation.x = -0.6; });
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), bodyMat); helmet.position.set(0, 1.78, 0.01); ru.root.add(helmet);
-  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.172, 16, 8, -0.9, 1.8, 1.1, 0.6), glassMat); visor.position.copy(helmet.position); ru.root.add(visor);
+  const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; (parent || bodyG).add(m); return m; };
+  // a round bar between two points (frame tubes, forks, exhaust pipes)
+  const tube = (a, b, r, mat, r2) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = add(new THREE.CylinderGeometry(r2 || r, r, d.length(), 10), mat);
+    m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: 0.4, roughness: 0.55 }), alu = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.3, envMap });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.25, envMap }), carbon = new THREE.MeshStandardMaterial({ color: 0x24242a, metalness: 0.6, roughness: 0.35, envMap });
+  const smoked = new THREE.MeshStandardMaterial({ color: 0x1a2030, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55, envMap, envMapIntensity: 1.5, side: THREE.DoubleSide });
+  const hq = fancy;
+  // ---- fairing: a sculpted side profile, narrow and pointed at the nose, hiding most of the engine ----
+  const fs = new THREE.Shape(), FP = [[1.13, 0.93], [1.03, 1.07], [0.76, 1.17], [0.52, 1.1], [0.4, 0.96], [0.12, 0.64], [-0.06, 0.37], [0.28, 0.27], [0.46, 0.48], [0.56, 0.8], [0.9, 0.87]];
+  fs.moveTo(FP[0][0], FP[0][1]); fs.splineThru(FP.slice(1).map(([z, y]) => V2(z, y)).concat([V2(1.13, 0.93)]));
+  const fairW = 0.5, fairing = add(sculpt(extrudeSide(fs, fairW, 0.05, hq), (y, z) => (1 - 0.6 * Math.pow(Math.max(0, (z - 0.55) / 0.6), 1.6)) * (1 - 0.25 * Math.max(0, (0.45 - y) / 0.2))), bodyMat);
+  // side vents, a stripe and the twin slim headlights in the nose
+  for (const sx of [-1, 1]){
+    for (let k = 0; k < 3; k++){ const v = add(new THREE.BoxGeometry(0.01, 0.035, 0.2), blackMat, sx * 0.235, 0.66 + k * 0.07, 0.42 - k * 0.04); v.rotation.x = -0.55; }
+    const st = add(new THREE.BoxGeometry(0.012, 0.045, 0.62), trimMat, sx * 0.24, 0.84, 0.66); st.rotation.x = 0.2;
+    const hl = add(new THREE.SphereGeometry(0.075, 14, 8), lampMat, sx * 0.075, 0.985, 1.065); hl.scale.set(0.95, 0.38, 0.5); hl.rotation.y = sx * 0.35; hl.castShadow = false;
+    const drl = add(new THREE.BoxGeometry(0.1, 0.012, 0.012), drlMat, sx * 0.09, 0.95, 1.08); drl.rotation.y = sx * 0.4;
+    // mirrors on stalks
+    tube([sx * 0.2, 1.12, 0.78], [sx * 0.31, 1.2, 0.74], 0.012, blackMat); const mir = add(new THREE.SphereGeometry(0.06, 10, 8), bodyMat, sx * 0.34, 1.21, 0.73); mir.scale.set(1.3, 0.6, 0.45);
+  }
+  const intake = add(new THREE.BoxGeometry(0.12, 0.05, 0.02), blackMat, 0, 0.9, 1.12); intake.rotation.x = 0.3;
+  // tinted windscreen: a curved bubble leaning back over the clocks
+  const ws = add(new THREE.CylinderGeometry(0.2, 0.17, 0.3, 18, 1, true, -Math.PI / 2, Math.PI), smoked, 0, 1.28, 0.7); ws.rotation.x = -0.95; ws.scale.set(1, 1, 0.55); ws.castShadow = false;
+  const dash = add(new THREE.BoxGeometry(0.18, 0.1, 0.05), blackMat, 0, 1.2, 0.62); dash.rotation.x = -0.6;
+  const scr = add(new THREE.PlaneGeometry(0.13, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ef2ff).multiplyScalar(0.8) }), 0, 1.225, 0.6); scr.rotation.x = -0.6 - Math.PI; scr.rotation.y = Math.PI; scr.castShadow = false;
+  // ---- fuel tank (you lean on it), split seat and a tail that sweeps up to a sharp point ----
+  const tank = add(new THREE.SphereGeometry(0.3, 20, 14), bodyMat, 0, 1.08, 0.24); tank.scale.set(0.82, 0.62, 1.15);
+  add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), alu, 0, 1.27, 0.32);
+  const seat = add(new THREE.BoxGeometry(0.28, 0.08, 0.42, 2, 1, 3), blackMat, 0, 1.0, -0.22); seat.rotation.x = 0.08;
+  const ts = new THREE.Shape(); ts.moveTo(-0.02, 0.92); ts.splineThru([V2(-0.45, 1.02), V2(-0.86, 1.2), V2(-1.08, 1.27)]); ts.lineTo(-1.04, 1.18); ts.splineThru([V2(-0.7, 0.98), V2(-0.3, 0.84)]); ts.lineTo(-0.02, 0.92);
+  add(sculpt(extrudeSide(ts, 0.3, 0.04, hq), (y, z) => 1 - 0.55 * Math.max(0, (-z - 0.5) / 0.6)), bodyMat);
+  add(new THREE.BoxGeometry(0.2, 0.06, 0.26), blackMat, 0, 1.13, -0.62).rotation.x = 0.35;   // pillion seat
+  const tl = fancy ? tailMat.clone() : tailMat; const tail = add(new THREE.BoxGeometry(0.13, 0.025, 0.04), tl, 0, 1.22, -1.08); tail.rotation.x = -0.35;
+  for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.02, 8, 6), drlMat.color ? new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa020).multiplyScalar(HDR) }) : lampMat, sx * 0.1, 1.05, -1.0);
+  tube([0, 1.0, -0.95], [0, 0.72, -1.12], 0.015, blackMat); const pl = add(plateGeo, plateMat, 0, 0.7, -1.14); pl.rotation.y = Math.PI; pl.scale.set(0.45, 0.9, 1);
+  // ---- twin-spar aluminium frame, engine, swingarm, chain and rear shock ----
+  for (const sx of [-1, 1]){ tube([sx * 0.11, 1.02, 0.62], [sx * 0.19, 0.86, 0.15], 0.035, alu); tube([sx * 0.19, 0.86, 0.15], [sx * 0.16, 0.56, -0.18], 0.035, alu); }
+  add(new THREE.BoxGeometry(0.4, 0.34, 0.42), blackMat, 0, 0.47, 0.12);
+  for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.42, 0.012, 0.3), alu, 0, 0.68 + k * 0.035, 0.22).rotation.x = -0.4;
+  // four exhaust headers curling under the engine into one pipe, then a big angled silencer on the right
+  for (let k = 0; k < 4; k++){ const x = -0.13 + k * 0.087; tube([x, 0.62, 0.38], [x * 0.6, 0.3, 0.42], 0.022, alu); tube([x * 0.6, 0.3, 0.42], [0.04, 0.25, 0.05], 0.022, alu); }
+  tube([0.04, 0.25, 0.05], [0.17, 0.42, -0.42], 0.04, alu);
+  const muff = tube([0.19, 0.45, -0.42], [0.24, 0.72, -0.92], 0.075, carbon, 0.06); add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 14), alu, 0.245, 0.735, -0.95).quaternion.copy(muff.quaternion);
+  for (const sx of [-1, 1]) tube([sx * 0.13, 0.5, -0.18], [sx * 0.11, WR * 1.15, -0.95], 0.03, alu);
+  tube([-0.15, 0.47, -0.12], [-0.15, WR * 1.15 + 0.06, -0.93], 0.012, blackMat); tube([-0.15, 0.37, -0.12], [-0.15, WR * 1.15 - 0.06, -0.93], 0.012, blackMat);
+  add(new THREE.CylinderGeometry(0.11, 0.11, 0.015, 20).rotateZ(Math.PI / 2), alu, -0.15, WR * 1.15, -0.95);
+  tube([0, 0.5, -0.4], [0, 0.88, -0.3], 0.025, gold); for (let k = 0; k < 6; k++) add(new THREE.TorusGeometry(0.035, 0.008, 6, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: 0.4 }), 0, 0.58 + k * 0.05, -0.38 + k * 0.014);
+  // footpegs and rearsets
+  for (const sx of [-1, 1]){ tube([sx * 0.16, 0.56, -0.2], [sx * 0.27, 0.56, -0.2], 0.015, alu); tube([sx * 0.18, 0.62, -0.1], [sx * 0.2, 0.5, -0.3], 0.012, alu); }
+  // ---- steering: gold upside-down forks, triple clamp, clip-on bars, front fender and twin disc brakes ----
+  const steer = new THREE.Group(); steer.position.set(0, 0, 0); bodyG.add(steer);
+  for (const sx of [-1, 1]){ tube([sx * 0.11, 1.08, 0.64], [sx * 0.11, 0.78, 0.8], 0.032, gold); tube([sx * 0.11, 0.8, 0.79], [sx * 0.1, WR * 1.15, 0.95], 0.024, alu);
+    tube([sx * 0.07, 1.12, 0.62], [sx * 0.33, 1.1, 0.58], 0.016, blackMat); add(new THREE.CylinderGeometry(0.022, 0.022, 0.11, 10).rotateZ(Math.PI / 2), blackMat, sx * 0.33, 1.1, 0.58);
+    tube([sx * 0.27, 1.11, 0.6], [sx * 0.33, 1.11, 0.68], 0.006, alu);
+    const disc = add(new THREE.CylinderGeometry(0.15, 0.15, 0.008, 28).rotateZ(Math.PI / 2), discMat2, sx * 0.08, WR * 1.15, 0.95); disc.castShadow = false;
+    add(new THREE.BoxGeometry(0.03, 0.09, 0.12), caliperMat, sx * 0.095, WR * 1.15 + 0.12, 0.87).rotation.x = 0.5; }
+  add(new THREE.BoxGeometry(0.3, 0.05, 0.12), alu, 0, 1.09, 0.64);
+  const fender = add(new THREE.TorusGeometry(0.46, 0.06, 6, 16, Math.PI * 0.55), bodyMat, 0, WR * 1.15, 0.95); fender.rotation.set(0, Math.PI / 2, Math.PI * 0.25); fender.scale.set(1, 1, 1.4);
+  // ---- the rider, in full racing gear ----
+  const pLook = opts.look || (fancy ? cleanLook(save.look) : null);
+  const suit = new THREE.Color(color).lerp(new THREE.Color(0x111114), 0.25).getHex();
+  const riderLook = { skin: pLook ? pLook.skin : 3, hair: 0x1a1018, style: 'bald', hat: 'none', hatCol: 0, glasses: 'none', shirt: suit, pants: suit, shoes: 0x111116, gloves: 0x18181c, boots: true };
+  const rider = makePerson(0, riderLook); scene.remove(rider); rider.userData.blob.visible = false; bodyG.add(rider);
+  // tucked in like a racer: hips on the seat, chest down over the tank, knees against the tank, feet on the pegs, hands on the bars
+  const lean = 1.0, ru = rider.userData; rider.position.set(0, 1.02 - 0.95 * Math.cos(lean), -0.25 - 0.95 * Math.sin(lean)); ru.root.rotation.x = lean;
+  ru.legs.forEach((l, i) => { l.rotation.x = -2.05; l.rotation.z = (i ? 1 : -1) * 0.22; l.userData.knee.rotation.x = 1.97; });
+  ru.arms.forEach((a, i) => { a.rotation.x = -1.98; a.rotation.z = (i ? 1 : -1) * 0.16; a.userData.knee.rotation.x = -0.3; });
+  // knee sliders, a back hump and white stripes on the suit
+  ru.legs.forEach(l => { const kn = add(new THREE.BoxGeometry(0.06, 0.1, 0.05), new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 }), 0, 0, 0.07, l.userData.knee); kn.position.y = 0.02; });
+  const hump = add(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5 }), 0, 1.58, -0.12, ru.root); hump.scale.set(1, 1.4, 0.6);
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.025, 0.5, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), sx * 0.12, 1.3, 0.11, ru.root);
+  // full-face helmet: shell, chin bar, a big shiny visor, a stripe and a little spoiler on the back
+  const hMat = new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.25, envMap });
+  const helmet = add(new THREE.SphereGeometry(0.165, 22, 16), hMat, 0, 1.79, 0.0, ru.root); helmet.scale.set(1, 1.04, 1.13);
+  const chin = add(new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.4), hMat, 0, 1.72, 0.06, ru.root); chin.scale.set(1.1, 0.9, 1.15);
+  const visor = add(new THREE.SphereGeometry(0.172, 20, 10, -0.95, 1.9, 1.05, 0.62), new THREE.MeshStandardMaterial({ color: 0x0a0a14, metalness: 1, roughness: 0.05, envMap, envMapIntensity: 2 }), 0, 1.79, 0.012, ru.root); visor.scale.set(1, 1.04, 1.13);
+  add(new THREE.TorusGeometry(0.166, 0.012, 6, 30, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0, 1.8, -0.005, ru.root).rotation.set(0, Math.PI / 2, 0);
+  const spoiler = add(new THREE.BoxGeometry(0.16, 0.03, 0.08), hMat, 0, 1.86, -0.18, ru.root); spoiler.rotation.x = 0.5;
+  // wheels: slim tyres, gold spokes on your own bike
   const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : RIMS.silver)), wheels = [];
-  for (const sz of [-1, 1]){ const wh = makeWheel(false, rm, 1); wh.pivot.scale.set(0.5, 1.15, 1.15); wh.baseY = WR * 1.15; wh.pivot.position.set(0, WR * 1.15, sz * 0.95); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh); }
+  for (const sz of [-1, 1]){ const wh = makeWheel(fancy, rm, 1); wh.pivot.scale.set(sz > 0 ? 0.5 : 0.62, 1.15, 1.15); wh.baseY = WR * 1.15; wh.pivot.position.set(0, WR * 1.15, sz * 0.95); g.add(wh.pivot); wh.front = sz > 0; wheels.push(wh); }
   g.userData.wheelR = WR * 1.15;
   if (fancy){
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.1, 8), flameMat); f.rotation.x = -Math.PI / 2; f.position.set(0.2, 0.62, -1.5); f.visible = false; bodyG.add(f); g.userData.flames = [f];
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.1, 8), flameMat); f.rotation.x = -Math.PI / 2 - 0.5; f.position.set(0.26, 0.85, -1.4); f.visible = false; bodyG.add(f); g.userData.flames = [f];
     const glow = opts.glow || 0, under = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.4), new THREE.MeshBasicMaterial({ map: glowTex, color: glow || 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     under.rotation.x = -Math.PI / 2; under.position.y = 0.05; g.add(under); g.userData.under = under; g.userData.glow = glow;
   }
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.7 }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; g.add(blob);
-  Object.assign(g.userData, { wheels, spinA: 0, tail: tl, blob, bodyMat, bodyG, driver: rider, screen, eye: [0, 1.45, -0.02] });
+  if (!fancy) bakeGroup(bodyG, [rider]);
+  Object.assign(g.userData, { wheels, spinA: 0, tail: tl, blob, bodyMat, bodyG, driver: rider, screen: ws, eye: [0, 1.45, -0.02] });
+  void fairing; void intake; void dash; void scr; void steer; void seat; void pl;
   (target || scene).add(g); return g;
 }
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.55, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -2321,6 +2385,10 @@ function makePerson(shirt, look){
     paintGeo(G(new THREE.CylinderGeometry(0.2, 0.15, 0.56, 14), 0, 1.28, 0, 1, 1, 0.62), shirt),
     paintGeo(G(new THREE.SphereGeometry(0.075, 10, 8), -0.21, 1.5, 0), shirt), paintGeo(G(new THREE.SphereGeometry(0.075, 10, 8), 0.21, 1.5, 0), shirt),
     paintGeo(G(new THREE.CylinderGeometry(0.16, 0.15, 0.18, 14), 0, 0.98, 0, 1, 1, 0.7), pants),
+    // a collar at the neck, a belt with a buckle, and a seam down the front of the shirt
+    paintGeo(G(new THREE.TorusGeometry(0.062, 0.018, 6, 14).rotateX(Math.PI / 2), 0, 1.555, 0.005), shirt),
+    ...(look && look.boots ? [] : [paintGeo(G(new THREE.CylinderGeometry(0.162, 0.162, 0.035, 14), 0, 1.03, 0, 1, 1, 0.7), 0x2a2018), paintGeo(G(new THREE.BoxGeometry(0.045, 0.03, 0.01), 0, 1.03, 0.115), 0xc8b070)]),
+    paintGeo(G(new THREE.BoxGeometry(0.008, 0.42, 0.006), 0, 1.3, 0.122), new THREE.Color(shirt).multiplyScalar(0.75).getHex()),
     paintGeo(G(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 10), 0, 1.6, 0), skin),
     paintGeo(G(new THREE.SphereGeometry(0.125, 16, 12), 0, 1.76, 0.01, 1, 1.15, 1.05), skin),
     paintGeo(G(new THREE.SphereGeometry(0.03, 6, 4), 0, 1.75, 0.13), skin),
@@ -2345,9 +2413,20 @@ function makePerson(shirt, look){
     hip.userData.knee = knee; return hip;
   };
   const thigh = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.078, 0.062, 0.46, 10), 0, -0.23, 0), pants), paintGeo(G(new THREE.SphereGeometry(0.064, 8, 6), 0, -0.46, 0), pants)]);
-  const shin = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.058, 0.045, 0.42, 10), 0, -0.21, 0), pants), paintGeo(G(new THREE.SphereGeometry(0.07, 10, 6), 0, -0.45, 0.05, 1, 0.55, 1.9), shoe)]);
+  // shoes: a rubber sole, a rounded upper and a toe cap; riders get tall boots
+  const boots = look && look.boots, glove = look && look.gloves;
+  const shin = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.058, 0.045, 0.42, 10), 0, -0.21, 0), pants),
+    paintGeo(G(new THREE.BoxGeometry(0.1, 0.03, 0.27), 0, -0.485, 0.045), 0x2a2622), paintGeo(G(new THREE.SphereGeometry(0.065, 12, 8), 0, -0.44, 0.03, 0.85, 0.65, 1.75), shoe),
+    paintGeo(G(new THREE.SphereGeometry(0.045, 10, 6), 0, -0.455, 0.13, 1, 0.6, 0.9), shoe),
+    ...(boots ? [paintGeo(G(new THREE.CylinderGeometry(0.064, 0.058, 0.26, 10), 0, -0.33, 0), shoe), paintGeo(G(new THREE.BoxGeometry(0.03, 0.18, 0.03), 0, -0.3, 0.06), 0xd8d8d8)] : [])]);
   const upperArm = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.055, 0.046, 0.3, 10), 0, -0.15, 0), shirt), paintGeo(G(new THREE.SphereGeometry(0.047, 8, 6), 0, -0.3, 0), skin)]);
-  const foreArm = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.043, 0.034, 0.27, 10), 0, -0.135, 0), skin), paintGeo(G(new THREE.SphereGeometry(0.045, 8, 6), 0, -0.3, 0.01, 0.8, 1.1, 1), skin)]);
+  // hands: a palm, four fingers and a thumb (gloved for bike riders)
+  const handCol = glove || skin;
+  const foreArm = () => mergeColored([paintGeo(G(new THREE.CylinderGeometry(0.043, 0.034, 0.27, 10), 0, -0.135, 0), glove ? shirt : skin),
+    paintGeo(G(new THREE.BoxGeometry(0.06, 0.075, 0.03), 0, -0.3, 0.008), handCol),
+    ...[-0.022, -0.007, 0.008, 0.022].map((x, k) => paintGeo(G(new THREE.CylinderGeometry(0.0085, 0.0075, 0.055 + (k === 1 || k === 2 ? 0.01 : 0), 6), x, -0.365, 0.01), handCol)),
+    paintGeo(G(new THREE.CylinderGeometry(0.009, 0.008, 0.045, 6).rotateZ(0.6), 0.036, -0.31, 0.022), handCol),
+    ...(glove ? [paintGeo(G(new THREE.CylinderGeometry(0.048, 0.046, 0.07, 10), 0, -0.25, 0), glove)] : [])]);
   const legs = [limb(-0.09, 0.95, thigh(), shin(), -0.46), limb(0.09, 0.95, thigh(), shin(), -0.46)];
   const arms = [limb(-0.23, 1.5, upperArm(), foreArm(), -0.3), limb(0.23, 1.5, upperArm(), foreArm(), -0.3)];
   arms[0].rotation.z = -0.08; arms[1].rotation.z = 0.08;
@@ -5970,7 +6049,7 @@ const regionBodies = () => spaceRegion === 'solar' ? spaceBodies : spaceRegion =
      (Doppler beaming), and light from close to the hole is reddened as it climbs out (gravitational redshift)
    - stars behind it are bent and stretched round the edge
    - thin jets shoot out of the poles and sparks of hot gas spiral into the disk */
-const BH_FRAG = `uniform vec3 uCam, uHot, uCool; uniform float uTime, uHDR, uIn, uOut;
+const BH_FRAG = `uniform vec3 uCam, uHot, uCool, uOth; uniform float uTime, uHDR, uIn, uOut, uDisk, uBright, uOthR;
   varying vec3 vL;
   float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -5990,19 +6069,22 @@ const BH_FRAG = `uniform vec3 uCam, uHot, uCool; uniform float uTime, uHDR, uIn,
       if (r > BOUND + 0.5 && dot(p, v) > 0.0) break;
       if (T < 0.02) break;
       float dt = clamp(0.07 * r, 0.025, 0.7);
-      vec3 vn = v - 1.5 * h2 * p / pow(r, 5.0) * dt, pn = p + vn * dt;
-      if (p.y * pn.y < 0.0){
+      vec3 acc = -1.5 * h2 * p / pow(r, 5.0);
+      // a second black hole nearby (in a fight) bends the light too, and swallows rays that come too close
+      if (uOthR > 0.0){ vec3 dO = p - uOth; float rO = max(length(dO), 0.2); if (rO < uOthR){ hole = true; break; } acc -= uOthR * 1.2 * dO / (rO * rO * rO); dt = min(dt, max(0.03, 0.1 * rO)); }
+      vec3 vn = v + acc * dt, pn = p + vn * dt;
+      if (uDisk > 0.01 && p.y * pn.y < 0.0){
         vec3 q = mix(p, pn, p.y / (p.y - pn.y)); float rq = length(q.xz);
         if (rq > uIn && rq < uOut){
           float t = (rq - uIn) / (uOut - uIn), ang = atan(q.z, q.x), spin = -uTime * 2.2 / pow(rq, 1.5);
           float sw = vnoise(vec2((ang + spin) * 5.0, log(rq) * 7.0)) * 0.55 + vnoise(vec2((ang + spin * 1.3) * 13.0, log(rq) * 19.0)) * 0.3 + vnoise(vec2((ang + spin) * 31.0, rq * 2.0)) * 0.15;
-          float dens = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.6, 1.0, t)) * (0.12 + 1.3 * sw * sw);
+          float dens = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.6 * uDisk, uDisk, t)) * (0.12 + 1.3 * sw * sw) * min(1.0, uDisk * 1.5);
           float beta = min(0.6, sqrt(0.5 / rq)), gam = 1.0 / sqrt(1.0 - beta * beta);
           vec3 vel = beta * normalize(vec3(-q.z, 0.0, q.x));
           float dop = 1.0 / (gam * (1.0 - dot(vel, -normalize(vn)))), grav = sqrt(max(0.05, 1.0 - 1.0 / rq));
           float g = dop * grav, temp = pow(uIn / rq, 0.7) * g * 1.15;
           vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(0.75, 0.85, 1.0), clamp(temp - 1.0, 0.0, 1.0));
-          col += T * bb * dens * min(pow(g, 4.0), 7.0) * (0.45 + uHDR * 0.5);
+          col += T * bb * dens * min(pow(g, 4.0), 7.0) * (0.45 + uHDR * 0.5) * uBright;
           T *= 1.0 - clamp(dens * 0.9, 0.0, 0.95);
         }
       }
@@ -6016,32 +6098,42 @@ const BH_FRAG = `uniform vec3 uCam, uHot, uCool; uniform float uTime, uHDR, uIn,
 function makeBHVisual(rs, opts){
   opts = opts || {};
   const outer = new THREE.Group(), tiltG = new THREE.Group(); tiltG.rotation.x = opts.tilt || 0.22; outer.add(tiltG);
-  const U = { uCam: { value: new THREE.Vector3(0, 0, 20) }, uTime: { value: 0 }, uHDR: { value: HDR }, uIn: { value: 2.6 }, uOut: { value: 12 }, uHot: { value: new THREE.Color(opts.hot || 0xfff2d8) }, uCool: { value: new THREE.Color(opts.cool || 0xb2300e) } };
+  const U = { uCam: { value: new THREE.Vector3(0, 0, 20) }, uTime: { value: 0 }, uHDR: { value: HDR }, uIn: { value: 2.6 }, uOut: { value: 12 }, uDisk: { value: opts.disk === undefined ? 1 : opts.disk }, uBright: { value: 1 }, uOth: { value: new THREE.Vector3() }, uOthR: { value: 0 }, uHot: { value: new THREE.Color(opts.hot || 0xfff2d8) }, uCool: { value: new THREE.Color(opts.cool || 0xb2300e) } };
   const lens = new THREE.Mesh(new THREE.SphereGeometry(16, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BH_FRAG }));
   lens.scale.setScalar(rs); lens.frustumCulled = false; lens.renderOrder = 2; tiltG.add(lens);
   // jets: thin glowing beams that flicker and flow outwards
-  const jetU = { uTime: U.uTime, uCol: { value: new THREE.Color(opts.jetCol || 0x8ac8ff).multiplyScalar(HDR * 0.7) } };
+  const jetU = { uTime: U.uTime, uCol: { value: new THREE.Color(opts.jetCol || 0x8ac8ff).multiplyScalar(HDR * 0.7) }, uBoost: { value: 1 } }, jets = [];
   const jetMat = new THREE.ShaderMaterial({ uniforms: jetU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform float uTime; uniform vec3 uCol; varying vec2 vU; varying float vF; float h(float x){ return fract(sin(x * 91.3) * 437.5); } void main(){ float y = vU.y; float flow = 0.6 + 0.4 * sin(y * 40.0 - uTime * 9.0 + sin(vU.x * 6.283) * 2.0); float knots = smoothstep(0.85, 1.0, h(floor(y * 18.0 - uTime * 2.0))); float a = pow(vF, 2.0) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.04, y) * (flow + knots); gl_FragColor = vec4(uCol * a, 1.0); }' });
+    fragmentShader: 'uniform float uTime, uBoost; uniform vec3 uCol; varying vec2 vU; varying float vF; float h(float x){ return fract(sin(x * 91.3) * 437.5); } void main(){ float y = vU.y; float flow = 0.6 + 0.4 * sin(y * 40.0 - uTime * 9.0 + sin(vU.x * 6.283) * 2.0); float knots = smoothstep(0.85, 1.0, h(floor(y * 18.0 - uTime * 2.0))); float a = pow(vF, 2.0) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.04, y) * (flow + knots) * uBoost; gl_FragColor = vec4(uCol * a, 1.0); }' });
   for (const sd of [-1, 1]){ const L = 46, g = new THREE.CylinderGeometry(sd > 0 ? 3.2 : 0.35, sd > 0 ? 0.35 : 3.2, L, 24, 12, true); const j = new THREE.Mesh(g, jetMat); j.position.y = sd * (L / 2 + 1.2); j.scale.setScalar(rs); j.position.multiplyScalar(rs); j.frustumCulled = false;
-    if (sd < 0){ const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } tiltG.add(j); }
+    if (sd < 0){ const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } tiltG.add(j); jets.push({ m: j, sd, y0: j.position.y }); }
   // sparks of hot gas spiralling in (they speed up as they fall, like real orbits)
   const SN = 420, sp = new Float32Array(SN * 3), sR = new Float32Array(SN), sA = new Float32Array(SN), sY = new Float32Array(SN);
   for (let i = 0; i < SN; i++){ sR[i] = 3 + Math.random() * 13; sA[i] = Math.random() * Math.PI * 2; sY[i] = (Math.random() - 0.5) * 0.5; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.22 * rs, map: glowTex, color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(HDR), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   sparks.scale.setScalar(rs); sparks.frustumCulled = false; tiltG.add(sparks);
-  const _c = new THREE.Vector3();
+  const _c = new THREE.Vector3(), _w = new THREE.Vector3();
+  const V = { group: outer, tilt: tiltG, lens, U, jets, sparks, other: null, boostV: 1, brightV: 1 };
+  V.setDisk = k => { U.uDisk.value = k; };
+  V.blast = (jet, bright) => { V.boostV = Math.max(V.boostV, jet); V.brightV = Math.max(V.brightV, bright); };
+  V.setOther = o => { V.other = o; if (!o) U.uOthR.value = 0; };
   function update(cam, t, dt){
     U.uTime.value = t; lens.updateMatrixWorld(); U.uCam.value.copy(_c.copy(cam.position)); lens.worldToLocal(U.uCam.value);
+    // flares die down; jets only shine while it has a disk to feed them
+    V.boostV = 1 + (V.boostV - 1) * Math.exp(-dt * 0.7); V.brightV = 1 + (V.brightV - 1) * Math.exp(-dt * 0.9);
+    jetU.uBoost.value = V.boostV * Math.min(1, U.uDisk.value * 1.4); U.uBright.value = V.brightV;
+    for (const J of jets){ J.m.visible = U.uDisk.value > 0.15; const k = 1 + (V.boostV - 1) * 0.5; J.m.scale.set(rs, rs * k, rs); J.m.position.y = J.sd * (23 * k + 1.2) * rs; }
+    sparks.visible = U.uDisk.value > 0.2; sparks.material.opacity = Math.min(1, U.uDisk.value * 1.5);
+    if (V.other){ V.other.lens.getWorldPosition(_w); lens.worldToLocal(_w); U.uOth.value.copy(_w); U.uOthR.value = V.other.lens.getWorldScale(_c).x / lens.getWorldScale(_w.clone()).x; }
     for (let i = 0; i < SN; i++){ const r = sR[i]; sA[i] += dt * 2.2 / Math.pow(r, 1.5); let nr = r - dt * 0.5 / Math.sqrt(r); if (nr < 2.4){ nr = 12 + Math.random() * 4; sA[i] = Math.random() * Math.PI * 2; } sR[i] = nr;
       sp[i * 3] = Math.cos(sA[i]) * nr; sp[i * 3 + 1] = sY[i] * nr * 0.08; sp[i * 3 + 2] = Math.sin(sA[i]) * nr; }
     sg.attributes.position.needsUpdate = true;
   }
-  return { group: outer, update };
+  V.update = update; return V;
 }
 function makeBlackHole(r, opts){
   opts = opts || {};
@@ -6315,13 +6407,20 @@ function updateSpace(dt){
   setPrompt(hyperT > 0 ? 'HYPERJUMP…' : farT ? `🎯 ${spaceTarget.name} · far away · H to hyperjump` : show ? `${spaceTarget ? '🎯 ' : ''}${show.name} · ${Math.max(0, Math.round(dist)).toLocaleString('en-IN')} km · ${spaceTarget ? 'H hyperjump' : 'G lock target · H hyperdrive'}` : 'G lock target · H hyperdrive');
   return v;
 }
+const shipCamPos = new THREE.Vector3(), lastCamPos = new THREE.Vector3();
 function spaceCamUpdate(dt){
+  if (shipCamPos.lengthSq() === 0 || spaceCam.position.distanceToSquared(lastCamPos) > 1) shipCamPos.copy(spaceCam.position);   // the game moved the camera itself (respawn, hyperdrive)
   _u.set(0, 1, 0).applyQuaternion(ship.quaternion); _f.set(0, 0, -1).applyQuaternion(ship.quaternion);
   const back = warpOn ? 75 : 55;
   _t.copy(ship.position).addScaledVector(_f, -back).addScaledVector(_u, 16);
-  spaceCam.position.lerp(_t, 1 - Math.exp(-5 * dt));
+  shipCamPos.lerp(_t, 1 - Math.exp(-5 * dt)); spaceCam.position.copy(shipCamPos);
   if (shake > 0){ spaceCam.position.x += wobble(time * 23) * shake * 3; spaceCam.position.y += wobble(time * 19 + 7) * shake * 3; shake = Math.max(0, shake - dt * 1.5); }
   spaceCam.up.copy(_u); spaceCam.lookAt(_t.copy(ship.position).addScaledVector(_f, 60));
+  // watching a black hole eat or fight: swing the camera round the action, then back to the rocket
+  const SC = spaceCine; SC.k += ((SC.on ? 1 : 0) - SC.k) * Math.min(1, dt * 1.2);
+  if (SC.k > 0.002){ SC.ang += dt * 0.1; const look = _t.clone(); _t.set(Math.cos(SC.ang) * SC.dist, SC.dist * SC.up, Math.sin(SC.ang) * SC.dist).add(SC.center); spaceCam.position.lerp(_t, SC.k * SC.k * (3 - 2 * SC.k));
+    look.lerp(SC.center, SC.k); spaceCam.up.lerp(new THREE.Vector3(0, 1, 0), SC.k).normalize(); spaceCam.lookAt(look); }
+  lastCamPos.copy(spaceCam.position);
   spaceCam.near = 1; spaceCam.far = spaceRegion !== 'solar' ? 5e6 : 4e5;
   spaceCam.fov += ((hyperT > 0 ? 110 : warpOn ? 82 : 62) - spaceCam.fov) * Math.min(1, dt * 3); spaceCam.aspect = camera.aspect; spaceCam.updateProjectionMatrix();
   updateLockReticle(); updateTunnel(dt);
@@ -6357,7 +6456,7 @@ function makeHole(sc, pos){
   const photon = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.6).multiplyScalar(HDR * 0.9) })); g.add(photon);
   const light = new THREE.PointLight(0xff9a50, 0, 0, 0);
   for (const c of g.children) c.visible = false;
-  const vis = makeBHVisual(0.45, { tilt: 0.35, jetCol: 0xa070ff }); g.add(vis.group, light);
+  const vis = makeBHVisual(0.45, { tilt: 0.35, jetCol: 0xa070ff, disk: 0 }); g.add(vis.group, light);
   const H = { vis, g, sc, shown: 0, target: 0, meals: 0, mass: myMass, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
   regionBodies().push(H.body); return H;
 }
@@ -6393,12 +6492,18 @@ function summonBlackHole(){
   // the stream of torn-off planet (or stars) spiralling in
   const SN = B.galaxy ? 1600 : 900, sPos = new Float32Array(SN * 3), sS = new Float32Array(SN), sA = new Float32Array(SN);
   for (let i = 0; i < SN; i++){ sS[i] = Math.random(); sA[i] = Math.random() * Math.PI * 2; }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const sg = new THREE.BufferGeometry(), sCols = new Float32Array(SN * 3); sg.setAttribute('position', new THREE.BufferAttribute(sPos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sCols, 3));
   const sCol = B.galaxy ? new THREE.Color(0.75, 0.8, 1) : B.sun ? new THREE.Color(1, 0.8, 0.4) : new THREE.Color(1, 0.6, 0.3);
-  const stream = new THREE.Points(sg, new THREE.PointsMaterial({ size: B.r * (B.galaxy ? 0.006 : 0.06), color: sCol.multiplyScalar(HDR * 0.8), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const stream = new THREE.Points(sg, new THREE.PointsMaterial({ size: B.r * (B.galaxy ? 0.006 : 0.07), map: glowTex, vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(HDR * 0.8), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   stream.frustumCulled = false; sc.add(stream);
+  // rocky chunks that break off and tumble down the stream, glowing hot (not for suns or galaxies)
+  let chunks = null; const CN = 240;
+  if (!B.galaxy && !B.sun){ chunks = new THREE.InstancedMesh(rockChunkGeo, new THREE.MeshStandardMaterial({ color: 0x3a302a, roughness: 0.9, emissive: 0xff5a10, emissiveIntensity: HDR * 0.5 }), CN); chunks.frustumCulled = false; chunks.count = 0; sc.add(chunks); }
   const u = new THREE.Vector3().crossVectors(dir, side).normalize(), v = new THREE.Vector3().crossVectors(dir, u).normalize();
-  const E = { B, H, sc, P, spot, from, glide, dir, dist, R1, t: 0, stream, sPos, sS, sA, u, v, galaxy: !!B.galaxy, sun: !!B.sun };
+  const E = { B, H, sc, P, spot, from, glide, dir, dist, R1, t: 0, stream, sPos, sCols, sS, sA, u, v, galaxy: !!B.galaxy, sun: !!B.sun, sCol, chunks,
+    cS: new Float32Array(CN).fill(-1), cA: Float32Array.from({ length: CN }, () => Math.random() * 6.28), cK: Float32Array.from({ length: CN }, () => 0.3 + Math.random()), head: new THREE.Vector3(), entry: new THREE.Vector3(), th0: 0 };
+  // the planet heats up and cracks as it's torn apart
+  if (B.mesh && !B.sun && !B.galaxy && B.mesh.material && B.mesh.material.isMeshStandardMaterial){ E.mat0 = B.mesh.material; B.mesh.material = crackMaterial(E.mat0); }
   if (!B.galaxy){ E.parent = B.mesh.parent; E.wrap = new THREE.Group(); E.wrap.position.copy(P); E.wrap.quaternion.setFromUnitVectors(UPV, dir); sc.add(E.wrap); E.wrap.updateMatrixWorld(); E.wrap.attach(B.mesh); }
   if (B.sun && spaceRegion === 'solar'){ E.sunL = spaceScene.userData.sunLight; E.amb = spaceScene.userData.amb; }
   if (B.light) E.light0 = B.light.intensity; if (B.glow) E.glow0 = B.glow.material.opacity;
@@ -6424,8 +6529,35 @@ function updateEater(dt){
   if (E.sun){ if (E.sunL){ E.sunL.intensity = 1.35 * (1 - k); E.amb.intensity = lerp(0.8, 0.12, k); H.light.intensity = 0.45 * k; }
     if (B.light) B.light.intensity = E.light0 * (1 - k); if (B.glow) B.glow.material.opacity = E.glow0 * (1 - k); }
   E.stream.material.opacity = smoothK(1.8, 3, te) * (1 - smoothK(dur + 1.8, dur + 3.3, te));
+  if (te > 0.3 && !E.cine){ E.cine = true; const mid = E.P.clone().lerp(E.spot, 0.5); cineOn(mid, E.galaxy ? B.r * 1.3 : Math.max(E.dist * 1.6, B.r * 7), E.galaxy ? 0.6 : 0.3); }
+  if (E.mat0) B.mesh.material.userData.crackU.uCrack.value = smoothK(0.5, 1.5 + dur * 0.55, te);
+  // the disk lights up as the stream reaches it, and flares while it's being fed
+  const feed = smoothK(3.0, 1.5 + dur, te); H.vis.setDisk(Math.max(H.vis.U.uDisk.value, feed)); if (feed > 0.05) H.vis.brightV = Math.max(H.vis.brightV, 1 + feed * 1.2);
   const hx = H.g.position.x, hy = H.g.position.y, hz = H.g.position.z;
+  if (!E.galaxy){
+    diskBasis(H); const headD = B.r * (1 + 3.2 * Math.pow(k, 1.4)) * 0.9; E.head.copy(E.wrap.position).addScaledVector(E.dir, headD);
+    const rel = _sp.subVectors(E.head, H.g.position); E.th0 = Math.atan2(rel.dot(_e2), rel.dot(_e1)) + 0.6; const Rd = Math.max(1, H.shown) * 0.45 * 8; E.entry.copy(H.g.position).addScaledVector(_e1, Math.cos(E.th0) * Rd).addScaledVector(_e2, Math.sin(E.th0) * Rd);
+    const c0 = E.sCol, hot = new THREE.Color(0.85, 0.9, 1);
+    for (let i = 0; i < E.sS.length; i++){
+      let s = E.sS[i]; s += dt * (0.14 + (i % 7) * 0.025) * (0.6 + s * 0.8); if (s > 1) s -= 1; E.sS[i] = s;
+      streamPoint(E, s, E.sA[i], B.r * 0.35, _sp); E.sPos.set([_sp.x, _sp.y, _sp.z], i * 3);
+      const hk = smoothK(0.4, 0.95, s); E.sCols[i * 3] = c0.r + (hot.r - c0.r) * hk; E.sCols[i * 3 + 1] = c0.g + (hot.g - c0.g) * hk; E.sCols[i * 3 + 2] = c0.b + (hot.b - c0.b) * hk;
+    }
+    E.stream.geometry.attributes.color.needsUpdate = true;
+    if (E.chunks){
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), CN = E.cS.length; let n = 0;
+      for (let i = 0; i < CN; i++){
+        if (E.cS[i] < 0 && k > 0.3 + (i / CN) * 0.55) E.cS[i] = 0;
+        if (E.cS[i] < 0 || E.cS[i] >= 1) continue;
+        E.cS[i] = Math.min(1, E.cS[i] + dt * 0.12 * (0.7 + E.cK[i] * 0.6) * (0.6 + E.cS[i]));
+        const sz = B.r * 0.05 * E.cK[i] * (1 - E.cS[i] * 0.7); streamPoint(E, E.cS[i], E.cA[i], B.r * 0.45, _sp);
+        Q.setFromEuler(new THREE.Euler(time * E.cK[i] * 2 + i, time * 1.3 + i * 0.7, 0)); M4.compose(_sp, Q, S.set(sz, sz, sz * (1 + E.cS[i] * 2))); E.chunks.setMatrixAt(n++, M4);
+      }
+      E.chunks.count = n; E.chunks.instanceMatrix.needsUpdate = true;
+    }
+  }
   for (let i = 0; i < E.sS.length; i++){
+    if (!E.galaxy) break;
     let s = E.sS[i] + dt * (0.18 + (i % 7) * 0.03); if (s > 1) s -= 1; E.sS[i] = s;
     let sx, sy, sz, rad; const a = E.sA[i] + s * 11 + time * 1.5;
     if (E.galaxy){ sx = hx; sy = hy; sz = hz; rad = B.r * (1 - s) * (1 - k * 0.85); }
@@ -6434,27 +6566,36 @@ function updateEater(dt){
     E.sPos[i * 3] = px + E.u.x * c + E.v.x * d; E.sPos[i * 3 + 1] = py + E.u.y * c + E.v.y * d; E.sPos[i * 3 + 2] = pz + E.u.z * c + E.v.z * d;
   }
   E.stream.geometry.attributes.position.needsUpdate = true;
+  if (E.flashS){ const f = (te - E.gulpT) / 1.6; E.flashS.material.opacity = Math.max(0, 1 - f); E.flashS.scale.setScalar(E.R1 * (10 + f * 30)); }
   if (te > 1.5 + dur + 0.1 && !E.gulped){
     E.gulped = true; H.meals++; H.mass += massOf(B); myMass = H.mass; H.target = E.R1; shake = Math.max(shake, 0.8); thunder(150);
+    // the last of it falls in: a flash, the disk flares and the jets blast out
+    H.vis.setDisk(1); H.vis.blast(E.galaxy ? 6 : 4, 3); E.gulpT = te;
+    E.flashS = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.92, 0.8).multiplyScalar(HDR), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); E.flashS.position.copy(H.g.position); E.sc.add(E.flashS);
     H.body.fact = `Your black hole weighs ${fmtMass(H.mass)} after eating ${H.meals} thing${H.meals > 1 ? 's' : ''}. Don’t fly too close!`;
     const msg = B.name === 'EARTH' ? 'EARTH IS GONE! Press F to warp home and get it back.' : E.galaxy ? `${B.name} is gone: billions of stars swallowed! The black hole is gigantic now.` : E.sun && E.sunL ? 'THE SUN IS GONE! The whole Solar System is dark and freezing.' : `${B.name} is gone! Nothing escapes a black hole, not even light.`;
     banner('GULP!', msg + ` It now weighs ${fmtMass(H.mass)}.`, 'var(--pink)'); bannerT = 6;
   }
-  if (te > dur + 3.5){ E.sc.remove(E.stream); E.stream.geometry.dispose(); eatenList.push(E); eater = null; }
+  if (te > dur + 3.5){ endEatFx(E); eatenList.push(E); eater = null; }
+}
+function endEatFx(E){
+  if (E.stream.parent) E.sc.remove(E.stream); if (E.chunks && E.chunks.parent) E.sc.remove(E.chunks); if (E.flashS && E.flashS.parent) E.sc.remove(E.flashS);
+  if (E.mat0){ E.B.mesh.material = E.mat0; E.mat0 = null; } spaceCine.on = false;
 }
 // you flew off mid-meal: the black hole finishes eating at once
 function finishEater(E){
-  if (E.fight){ resolveFight(E); if (E.gw.parent) E.sc.remove(E.gw); if (E.flash.parent) E.sc.remove(E.flash); eater = null; return; }
+  if (E.fight){ resolveFight(E); endFightFx(E); eater = null; return; }
   const B = E.B, H = E.H; H.g.position.copy(E.spot);
   if (E.galaxy){ B.group.scale.setScalar(0.001); B.group.visible = false; } else { E.wrap.position.copy(E.spot); B.mesh.visible = false; if (B.pos.isVector3) B.pos.copy(E.spot); }
   if (E.sunL){ E.sunL.intensity = 0; E.amb.intensity = 0.12; H.light.intensity = 0.45; } if (B.light) B.light.intensity = 0; if (B.glow) B.glow.material.opacity = 0;
-  if (!E.gulped){ E.gulped = true; H.meals++; H.mass += massOf(B); myMass = H.mass; } H.target = E.R1; H.shown = E.R1; H.g.scale.setScalar(E.R1);
-  if (E.stream.parent) E.stream.parent.remove(E.stream); eatenList.push(E); eater = null;
+  if (!E.gulped){ E.gulped = true; H.meals++; H.mass += massOf(B); myMass = H.mass; } H.target = E.R1; H.shown = E.R1; H.g.scale.setScalar(E.R1); H.vis.setDisk(1);
+  endEatFx(E); eatenList.push(E); eater = null;
 }
 function restoreEaten(){
-  if (eater){ if (eater.stream && eater.stream.parent) eater.stream.parent.remove(eater.stream); if (!eatenList.includes(eater)) eatenList.push(eater); eater = null; }
+  if (eater){ if (eater.fight) endFightFx(eater); else endEatFx(eater); if (!eatenList.includes(eater)) eatenList.push(eater); eater = null; }
+  spaceCine.on = false; spaceCine.k = 0;
   for (const E of eatenList){ const B = E.B;
-    if (E.fight){ const T = E.T; T.grp.position.copy(E.orig); T.pos.copy(E.orig); T.grp.scale.setScalar(E.origScale); T.grp.visible = true; T.eaten = false; delete T.mass; if (T.label) T.label.visible = true; if (E.gw.parent) E.gw.parent.remove(E.gw); if (E.flash.parent) E.flash.parent.remove(E.flash); continue; }
+    if (E.fight){ const T = E.T; if (E.Tvis){ E.Tvis.setDisk(1); E.Tvis.setOther(null); E.Tvis.group.scale.set(1, 1, 1); } T.grp.position.copy(E.orig); T.pos.copy(E.orig); T.grp.scale.setScalar(E.origScale); T.grp.visible = true; T.eaten = false; delete T.mass; if (T.label) T.label.visible = true; if (E.gw.parent) E.gw.parent.remove(E.gw); if (E.flash.parent) E.flash.parent.remove(E.flash); continue; }
     if (E.galaxy){ B.group.scale.setScalar(1); B.group.visible = true; }
     else { E.wrap.position.copy(E.P); E.wrap.scale.set(1, 1, 1); E.wrap.updateMatrixWorld(); (E.parent || E.sc).attach(B.mesh); B.mesh.visible = true; E.sc.remove(E.wrap); if (B.pos.isVector3) B.pos.copy(E.P); }
     if (E.sunL){ E.sunL.intensity = 1.35; E.amb.intensity = 0.8; } if (B.light) B.light.intensity = E.light0; if (B.glow) B.glow.material.opacity = E.glow0;
@@ -6463,6 +6604,35 @@ function restoreEaten(){
   eatenList.length = 0; myMass = 10;
 }
 const earthEaten = () => spaceBodies.some(b => b.earth && b.eaten);
+// ---- shared pieces for eating and fighting ----
+// the camera swings round to watch, then goes back behind your rocket
+const spaceCine = { on: false, k: 0, center: new THREE.Vector3(), dist: 1000, ang: 0, up: 0.35 };
+function cineOn(center, dist, up){ spaceCine.on = true; spaceCine.center.copy(center); spaceCine.dist = dist; spaceCine.up = up || 0.35; if (spaceCine.k < 0.05) spaceCine.ang = Math.atan2(spaceCam.position.z - center.z, spaceCam.position.x - center.x); }
+// a planet heating up and cracking: glowing lava lines spread over it as it's torn apart
+function crackMaterial(mat){
+  const m = mat.clone(), u = { uCrack: { value: 0 } }; m.userData.crackU = u;
+  m.onBeforeCompile = sh => { sh.uniforms.uCrack = u.uCrack;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = normalize(position);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vOP; uniform float uCrack;
+      float ch(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float cn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ch(i), ch(i + vec3(1, 0, 0)), f.x), mix(ch(i + vec3(0, 1, 0)), ch(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(ch(i + vec3(0, 0, 1)), ch(i + vec3(1, 0, 1)), f.x), mix(ch(i + vec3(0, 1, 1)), ch(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float n = cn(vOP * 6.0) * 0.6 + cn(vOP * 17.0) * 0.4, line = 1.0 - smoothstep(0.0, 0.025 + uCrack * 0.05, abs(n - 0.5)), spread = smoothstep(1.0 - uCrack * 1.3, 1.0, cn(vOP * 2.5) + 0.25);
+        totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * (line * spread * 3.5 + uCrack * uCrack * 0.35) * uCrack; }`); };
+  m.customProgramCacheKey = () => 'crack'; return m;
+}
+const rockChunkGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 0), q = g.attributes.position; for (let i = 0; i < q.count; i++){ const k = 0.7 + Math.random() * 0.6; q.setXYZ(i, q.getX(i) * k, q.getY(i) * k, q.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+// where a bit of the feeding stream is: it leaves the planet, falls towards the black hole, then joins the disk and
+// circles round faster and faster before it falls in. s goes from 0 (just torn off) to 1 (gone)
+const _sq = new THREE.Quaternion(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _sp = new THREE.Vector3();
+function diskBasis(H){ H.vis.tilt.getWorldQuaternion(_sq); _e1.set(1, 0, 0).applyQuaternion(_sq); _e2.set(0, 0, 1).applyQuaternion(_sq); }
+function streamPoint(E, s, a, spread, out){
+  const Hc = E.H.g.position, Rd = Math.max(1, E.H.shown) * 0.45 * 8;
+  if (s < 0.55){ const q = s / 0.55, k = q * q * (1.5 - 0.5 * q); out.lerpVectors(E.head, E.entry, k); const r = spread * (1 - q * 0.8); out.addScaledVector(E.u, Math.cos(a + q * 6) * r).addScaledVector(E.v, Math.sin(a + q * 6) * r * 0.45); }
+  else { const q = (s - 0.55) / 0.45, th = E.th0 + q * q * Math.PI * 2.6, r = Rd * (1 - q * 0.78); out.copy(Hc).addScaledVector(_e1, Math.cos(th) * r).addScaledVector(_e2, Math.sin(th) * r); const w = Math.sin(a) * Rd * 0.05 * (1 - q); out.addScaledVector(_e1, w); }
+  return out;
+}
 // ---- black hole fights: yours and another one circle each other faster and faster (they give off gravitational waves
 // and lose energy), then merge in a flash. The one with more mass swallows the other ----
 function startFight(T){
@@ -6478,7 +6648,18 @@ function startFight(T){
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(HDR), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   gw.visible = flash.visible = false; sc.add(gw, flash);
   if (!T.orig) T.orig = T.pos.clone();
-  eater = { fight: true, T, H, sc, t: 0, from, center: T.pos.clone(), e1, e2, d0, tm, ym: H.mass, youWin, theta: 0, gw, flash, orig: T.orig.clone(), origScale: T.grp.scale.x };
+  // each black hole bends the other's light
+  const Tvis = T.grp === ton.group ? ton.vis : T.bh && T.bh.vis; if (Tvis){ H.vis.setOther(Tvis); Tvis.setOther(H.vis); }
+  // ripples of space (gravitational waves) spreading out in the plane they circle in
+  const n = new THREE.Vector3().crossVectors(e1, e2).normalize(), rq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), rings = [];
+  for (let i = 0; i < 14; i++){ const r = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 0.8, 1).multiplyScalar(HDR * 0.7), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    r.quaternion.copy(rq); r.visible = false; r.userData.t = -1; sc.add(r); rings.push(r); }
+  // a stream of gas torn off the lighter one's disk, spiralling over to the heavier one
+  const TSN = 900, tPos = new Float32Array(TSN * 3), tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+  const tear = new THREE.Points(tg, new THREE.PointsMaterial({ size: (Math.max(H.target, 1) + T.r) * 0.06, map: glowTex, color: new THREE.Color(1, 0.62, 0.3).multiplyScalar(HDR * 0.8), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  tear.frustumCulled = false; sc.add(tear);
+  eater = { fight: true, T, H, sc, t: 0, from, center: T.pos.clone(), e1, e2, d0, tm, ym: H.mass, youWin, theta: 0, gw, flash, orig: T.orig.clone(), origScale: T.grp.scale.x,
+    Tvis, rings, lastHalf: 0, tear, tPos, tS: Float32Array.from({ length: TSN }, () => Math.random()), tA: Float32Array.from({ length: TSN }, () => Math.random() * 6.28), disk0: H.vis.U.uDisk.value };
   banner('BLACK HOLE FIGHT!', `${followed ? 'Your black hole followed you here! ' : ''}Yours: ${fmtMass(H.mass)}  vs  ${T.name}: ${fmtMass(tm)}. The heavier one wins!`, 'var(--pink)'); bannerT = 6; thunder(500); shake = Math.max(shake, 0.4);
 }
 function updateFight(E, dt){
@@ -6487,29 +6668,54 @@ function updateFight(E, dt){
   const lightShare = E.youWin ? 0.2 : 0.8, start = E.center.clone().addScaledVector(E.e1, E.d0 * lightShare), tStart = E.center.clone().addScaledVector(E.e1, -E.d0 * (1 - lightShare));
   if (E.t < glide){ const k = smoothK(0, glide, E.t); H.g.position.lerpVectors(E.from, start, k); T.grp.position.lerpVectors(E.center, tStart, k); T.pos.copy(T.grp.position); return; }
   const te = E.t - glide;
+  if (!E.cine){ E.cine = true; cineOn(E.center, E.d0 * 2.4, 0.45); }
+  // ripples: one every half turn, so they come faster and faster as the two spiral in
+  const half = Math.floor(E.theta / (Math.PI / 2));
+  if (te < dur && half > E.lastHalf){ E.lastHalf = half; const r = E.rings.find(q => q.userData.t < 0); if (r){ r.userData.t = 0; r.userData.big = 1; } }
+  for (const r of E.rings){ if (r.userData.t < 0) continue; if (r.userData.delay > 0){ r.userData.delay -= dt; r.visible = false; continue; } r.userData.t += dt; const a = r.userData.t / (r.userData.big > 1 ? 3.5 : 2.6);
+    r.visible = a < 1; r.position.copy(E.center); r.scale.setScalar(E.d0 * (0.15 + a * (r.userData.big > 1 ? 9 : 3.2))); r.material.opacity = (r.userData.big > 1 ? 0.9 : 0.75) * (1 - a) * (1 - a); if (a >= 1) r.userData.t = -1; }
   if (te < dur){
-    const k = te / dur, sep = E.d0 * Math.pow(1 - k, 0.7), w = 0.8 + 9 * k * k * k; E.theta += w * dt;
+    const k = te / dur, sep = E.d0 * Math.pow(1 - k, 0.7), w = 1.4 + 9 * k * k * k; E.theta += w * dt;
     const c = Math.cos(E.theta), sn = Math.sin(E.theta), ux = E.e1.x * c + E.e2.x * sn, uy = E.e1.y * c + E.e2.y * sn, uz = E.e1.z * c + E.e2.z * sn;
     H.g.position.set(E.center.x + ux * sep * lightShare, E.center.y + uy * sep * lightShare, E.center.z + uz * sep * lightShare);
     T.grp.position.set(E.center.x - ux * sep * (1 - lightShare), E.center.y - uy * sep * (1 - lightShare), E.center.z - uz * sep * (1 - lightShare)); T.pos.copy(T.grp.position);
+    // the lighter one's disk is torn away into a stream that spirals over to the heavier one
+    const light = E.youWin ? T.grp.position : H.g.position, heavy = E.youWin ? H.g.position : T.grp.position, lightVis = E.youWin ? E.Tvis : H.vis;
+    if (lightVis && lightVis.U.uDisk.value > 0) lightVis.setDisk(Math.max(0.15, (E.youWin ? 1 : E.disk0) * (1 - k * 0.85)));
+    E.tear.material.opacity = smoothK(0, 1.5, te) * 0.9;
+    for (let i = 0; i < E.tS.length; i++){ let s2 = E.tS[i]; s2 += dt * (0.25 + (i % 5) * 0.05); if (s2 > 1) s2 -= 1; E.tS[i] = s2;
+      const q = Math.pow(s2, 1.3), rr = sep * 0.22 * Math.sin(Math.PI * s2), a = E.tA[i] + s2 * 7 + E.theta;
+      _sp.lerpVectors(light, heavy, q).addScaledVector(E.e1, Math.cos(a) * rr * 0.6).addScaledVector(E.e2, Math.sin(a) * rr * 0.6).addScaledVector(new THREE.Vector3().crossVectors(E.e1, E.e2), Math.sin(a * 1.7) * rr * 0.15);
+      E.tPos.set([_sp.x, _sp.y, _sp.z], i * 3); }
+    E.tear.geometry.attributes.position.needsUpdate = true;
     shake = Math.max(shake, k * 0.5); return;
   }
-  if (!E.merged){ resolveFight(E); E.mergeT = 0; }
-  // the gravitational wave: a ripple racing out through space, and a flash of light
+  if (!E.merged){ resolveFight(E); E.mergeT = 0;
+    // merger: three big ripples one after another
+    for (let j = 0; j < 3; j++){ const r = E.rings.find(q => q.userData.t < 0); if (r){ r.userData.t = 0; r.userData.big = 2; r.userData.delay = j * 0.35; } }
+  }
+  E.tear.material.opacity = Math.max(0, E.tear.material.opacity - dt * 2);
+  // the blinding flash, the first giant ripple, and the new black hole wobbling ("ringing") before it settles
   E.mergeT += dt; const m = E.mergeT / 3;
-  E.gw.visible = E.flash.visible = m < 1; E.gw.position.copy(E.center); E.gw.lookAt(spaceCam.position); E.gw.scale.setScalar(E.d0 * (0.2 + m * 6)); E.gw.material.opacity = 0.8 * (1 - m);
-  E.flash.position.copy(E.center); E.flash.scale.setScalar(E.d0 * (1 + m * 3)); E.flash.material.opacity = Math.max(0, 1 - m * 2);
-  if (m >= 1){ E.sc.remove(E.gw); E.sc.remove(E.flash); eater = null; }
+  E.gw.visible = E.flash.visible = m < 1; E.gw.position.copy(E.center); E.gw.lookAt(spaceCam.position); E.gw.scale.setScalar(E.d0 * (0.2 + m * 8)); E.gw.material.opacity = 0.9 * (1 - m);
+  E.flash.position.copy(E.center); E.flash.scale.setScalar(E.d0 * (2 + m * 5)); E.flash.material.opacity = Math.max(0, 1 - m * 1.6);
+  const win = E.youWin ? H.vis : E.Tvis; if (win){ const wb = 0.25 * Math.sin(E.mergeT * 20) * Math.exp(-E.mergeT * 2); win.group.scale.set(1 + wb, 1 - wb, 1 + wb); }
+  if (m >= 1.2){ endFightFx(E); eater = null; }
+}
+function endFightFx(E){
+  for (const o of [E.gw, E.flash, E.tear, ...E.rings]) if (o && o.parent) E.sc.remove(o);
+  E.H.vis.setOther(null); if (E.Tvis){ E.Tvis.setOther(null); E.Tvis.group.scale.set(1, 1, 1); } E.H.vis.group.scale.set(1, 1, 1); spaceCine.on = false;
 }
 function resolveFight(E){
   if (E.merged) return; E.merged = true; const H = E.H, T = E.T;
   H.g.position.copy(E.center); T.grp.position.copy(E.center); T.pos.copy(E.center); shake = Math.max(shake, 1); thunder(80); setTimeout(() => thunder(300), 250);
   if (E.youWin){
     H.mass += E.tm; myMass = H.mass; H.meals++; H.target = Math.max(H.target * 1.3, T.r * 1.1); T.eaten = true; T.grp.visible = false; if (T.label) T.label.visible = false;
+    H.vis.setDisk(1); H.vis.blast(6, 3.5);
     H.body.fact = `Your black hole beat ${T.name}! It weighs ${fmtMass(H.mass)} now.`;
     banner('YOU WIN!', `Your black hole swallowed ${T.name}! It weighs ${fmtMass(H.mass)} now.`, 'var(--gold)');
   } else {
-    T.mass = E.tm + H.mass; T.grp.scale.setScalar(E.origScale * 1.08); myMass = 10;
+    T.mass = E.tm + H.mass; T.grp.scale.setScalar(E.origScale * 1.08); myMass = 10; if (E.Tvis) E.Tvis.blast(6, 3.5);
     if (H.g.parent) H.g.parent.remove(H.g); const L = regionBodies(), i = L.indexOf(H.body); if (i >= 0) L.splice(i, 1); delete holes[spaceRegion];
     banner(`${T.name} WINS!`, `It weighs ${fmtMass(E.tm)}, yours was only ${fmtMass(E.ym)}. Eat more (galaxies are heavy!) and press P for a new one.`, 'var(--pink)');
   }
