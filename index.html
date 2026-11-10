@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
-<title>Road Riot</title>
+<title>Monsoon Rush</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -258,7 +258,7 @@ body.touch #bl{display:none}
 <div class="overlay" id="menu">
   <div class="card">
     <div class="kicker">சென்னை · Chennai</div>
-    <h1 class="title">Road Riot</h1>
+    <h1 class="title">Monsoon Rush</h1>
     <p class="tag">Drive through Chennai, from temple towers to Marina Beach. Do missions, steal cars, race rivals, fly through the stunt park and outrun the police. Earn cash and spend it in the garage.</p>
     <div class="modes">
       <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases, and a story at the purple marker. Race up Sea View Hill, south of the beach. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
@@ -269,7 +269,7 @@ body.touch #bl{display:none}
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
@@ -1713,7 +1713,7 @@ const policeHoodMat = (() => { const c = document.createElement('canvas'); c.wid
   return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), transparent: true, roughness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); })();
 const plateMat = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = '#16121c'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#8a8496'; g.lineWidth = 4; g.strokeRect(3, 3, 250, 58);
-  g.fillStyle = '#fff3f8'; g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROAD RIOT', 128, 36);
+  g.fillStyle = '#fff3f8'; g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSOON RUSH', 128, 36, 240);
   g.font = '600 11px sans-serif'; g.fillStyle = '#b8a8c8'; g.fillText('SUNSET COAST', 128, 11);
   return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.4, metalness: 0.2 }); })();
 // side decals: original flame swoosh painted on a transparent canvas
@@ -2477,25 +2477,26 @@ function puddleAt(x, z){ const n = Math.sin(x * 0.07) * Math.sin(z * 0.083) + Ma
 // the player's car: forces instead of fixed turn rates. The car points where you steer, but the tyres can only pull it
 // round so hard (about 1 g on a dry road, much less on sand, snow, ice or in the rain); ask for more and it slides
 function stepCarReal(c, inp, dt, P){
-  const gy = c.gy || 0, air = c.y > gy + 0.02 && !c.onRamp;
+  const gy = c.gy || 0, air = c.y > gy + 0.02 && !c.onRamp, arc = !!P.arcade;
   let sh = Math.sin(c.h), ch = Math.cos(c.h), vF = c.vx * sh + c.vz * ch, vR = c.vx * ch - c.vz * sh;
   if (!air){
-    const sp = Math.abs(vF), gripA = P.mu * GRAV * P.gk * (1 + P.df * vF * vF);
+    // Arcade: about twice the grip of real tyres, a punchier engine and sharper steering, but you can still slide and drift
+    const mu = arc ? 1 - (1 - P.mu) * 0.5 : P.mu, sp = Math.abs(vF), gripA = mu * GRAV * P.gk * (arc ? 1.9 : 1) * (1 + P.df * vF * vF);
     // engine: full shove off the line (as much as the tyres can take), then power-limited so it pulls less as speed rises
-    const a0 = Math.min(P.accel * 0.45, gripA * 1.05), pw = a0 * P.max * 0.4, drag = Math.max(0, pw / P.max - P.roll) / (P.max * P.max);
+    const a0 = Math.min(P.accel * (arc ? 0.85 : 0.45), gripA * (arc ? 1.6 : 1.05)), pw = a0 * P.max * (arc ? 0.75 : 0.4), drag = Math.max(0, pw / P.max - P.roll) / (P.max * P.max);
     let aL = 0;
     if (inp.gas){ if (vF < -0.5) aL = gripA * 0.95; else aL = Math.min(a0, pw / Math.max(sp, 1)) * (c.shiftCut > 0 ? 0.35 : 1); }
-    if (inp.brake){ if (vF > 0.5) aL = -gripA * 0.97; else if (vF > -14) aL = -Math.min(a0, 4.5); }
+    if (inp.brake){ if (vF > 0.5) aL = -gripA * (arc ? 1.15 : 0.97); else if (vF > -14) aL = -Math.min(a0, arc ? 9 : 4.5); }
     if (inp.hand) aL -= Math.sign(vF) * gripA * 0.4;
     aL -= Math.sign(vF) * (drag * vF * vF + P.roll + (!inp.gas && !inp.brake ? 0.45 : 0));
     let nF = vF + aL * dt;
     if ((!inp.gas || vF > 0.5) && !(inp.brake && vF <= 0.5) && vF * nF < 0) nF = 0;
     c.vx += sh * (nF - vF); c.vz += ch * (nF - vF); vF = nF;
     // steering: the front wheels turn less at speed; the turn rate can't ask more of the tyres than they have
-    const st = Math.abs(vF), dmax = 0.6 * (P.turn / 2.4) / (1 + (st / 26) * (st / 26));
+    const st = Math.abs(vF), sv = arc ? 42 : 26, dmax = (arc ? 0.7 : 0.6) * (P.turn / 2.4) / (1 + (st / sv) * (st / sv));
     let yr = vF * Math.tan(inp.steer * dmax) / P.wb;
-    const cap = gripA * (inp.hand ? 2.4 : 1.15) / Math.max(st, 3); yr = clamp(yr, -cap, cap);
-    c.yr = (c.yr || 0) + (yr - (c.yr || 0)) * (1 - Math.exp(-(c.yawK || 16) * dt));
+    const cap = gripA * (inp.hand ? 2.4 : arc ? 1.35 : 1.15) / Math.max(st, 3); yr = clamp(yr, -cap, cap);
+    c.yr = (c.yr || 0) + (yr - (c.yr || 0)) * (1 - Math.exp(-(c.yawK || 16) * (arc ? 1.5 : 1) * dt));
     c.h += c.yr * dt; sh = Math.sin(c.h); ch = Math.cos(c.h);
     // the tyres drag the car's movement round to where it points; past the limit it keeps sliding (and slides
     // more easily once it's already sideways, like real tyres)
@@ -2503,6 +2504,8 @@ function stepCarReal(c, inp, dt, P){
     const used = Math.min(Math.abs(aL), gripA), lat = Math.sqrt(Math.max(0, gripA * gripA - used * used * 0.6)) * (inp.hand ? 0.38 : 1) * (Math.abs(vR) > 3.5 ? 0.82 : 1);
     vR -= Math.sign(vR) * Math.min(Math.abs(vR), lat * dt);
     c.vx = sh * vF + ch * vR; c.vz = ch * vF - sh * vR;
+    // stability assist: unless you're drifting on purpose (Space), the car straightens itself up instead of spinning round
+    if (!inp.hand && vF > 3){ const slip = wrapA(Math.atan2(c.vx, c.vz) - c.h), k = 1 - Math.exp(-(arc ? 5 : 1.6) * dt) ; if (Math.abs(slip) > 0.06){ c.h += slip * k; c.yr *= 1 - k * 0.6; } }
   } else {
     // in the air only drag acts; the car keeps its spin
     c.h += (c.yr || 0) * dt * 0.6;
@@ -2512,6 +2515,8 @@ function stepCarReal(c, inp, dt, P){
   return carMove(c, vF, vR, gy, air, dt);
 }
 const vFr = c => c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h);
+// Arcade driving (the default) is fast and forgiving; Real is the full real-world physics
+let driveArcade = store.get('rush.drive') !== 'real';
 function stepCar(c, inp, dt, P){
   if (P.real) return stepCarReal(c, inp, dt, P);
   let sh = Math.sin(c.h), ch = Math.cos(c.h);
@@ -3372,12 +3377,12 @@ function updateRivals(dt, frozen){
     if (myProg - pProg > 9000) max *= 0.86; else if (pProg - myProg > 9000) max *= 1.12;
     let target = max; const nx = RW[r.idx + 1];
     // rivals drive with the same real tyre grip as you, so they slow for corners (more in the wet) and brake earlier at speed
-    const rMu = 1 - roadWet * 0.3, cornerV = 15 * Math.sqrt(rMu);
-    if (nx){ const ang = Math.abs(wrapA(Math.atan2(nx.x - wp.x, nx.z - wp.z) - Math.atan2(wp.x - r.x, wp.z - r.z))); const brakeD = Math.max(0, (vFr(r) * vFr(r) - cornerV * cornerV) / (2 * 9.81 * 0.9 * rMu)) + 16; if (ang > 0.6 && dist < brakeD + 14) target = lerp(cornerV, max, clamp((dist - 14) / Math.max(1, brakeD), 0, 1)); }
+    const rMu = 1 - roadWet * 0.3, cornerV = (driveArcade ? 21 : 15) * Math.sqrt(rMu);
+    if (nx){ const ang = Math.abs(wrapA(Math.atan2(nx.x - wp.x, nx.z - wp.z) - Math.atan2(wp.x - r.x, wp.z - r.z))); const brakeD = Math.max(0, (vFr(r) * vFr(r) - cornerV * cornerV) / (2 * 9.81 * (driveArcade ? 1.8 : 0.9) * rMu)) + 16; if (ang > 0.6 && dist < brakeD + 14) target = lerp(cornerV, max, clamp((dist - 14) / Math.max(1, brakeD), 0, 1)); }
     const vF = r.vx * Math.sin(r.h) + r.vz * Math.cos(r.h);
     r.steerVis = clamp(diff * 2.6, -1, 1);
     r.braking = vF > target + 4;
-    stepCar(r, { gas: vF < target, brake: vF > target + 2, hand: false, steer: clamp(diff * 2.6, -1, 1) }, dt, { real: true, max: max * 1.05, accel: r.spec.accel, grip: r.spec.grip, turn: r.spec.turn, mu: 1 - roadWet * 0.3, gk: 1.12 + (r.spec.grip - 8) * 0.085, df: r.spec.size[1] <= 0.55 ? 0.00011 : 0.00003, wb: Math.max(1.4, r.spec.size[2] * 0.6), roll: 0.15 });
+    stepCar(r, { gas: vF < target, brake: vF > target + 2, hand: false, steer: clamp(diff * 2.6, -1, 1) }, dt, { real: true, arcade: driveArcade, max: max * 1.05, accel: r.spec.accel, grip: r.spec.grip, turn: r.spec.turn, mu: 1 - roadWet * 0.3, gk: 1.12 + (r.spec.grip - 8) * 0.085, df: r.spec.size[1] <= 0.55 ? 0.00011 : 0.00003, wb: Math.max(1.4, r.spec.size[2] * 0.6), roll: 0.15 });
     collideWorld(r);
     for (const t of traffic) if (!t.hit && Math.abs(t.x - r.x) < 3.4 && Math.abs(t.z - r.z) < 3.4){ t.hit = 3; t.vx = r.vx * 0.8; t.vz = r.vz * 0.8; t.spin = (Math.random() - .5) * 6; r.vx *= 0.7; r.vz *= 0.7; }
     if (Math.abs(vF) < 4) r.stuck += dt; else r.stuck = Math.max(0, r.stuck - dt);
@@ -4240,6 +4245,9 @@ setInfMoney(infMoney);
 $('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
 setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
+const driveLabel = () => { $('driveBtn').textContent = 'Driving: ' + (driveArcade ? 'Arcade' : 'Real'); };
+$('driveBtn').onclick = () => { driveArcade = !driveArcade; store.set('rush.drive', driveArcade ? 'arcade' : 'real'); driveLabel(); };
+driveLabel();
 const skyLabel = () => { $('skyBtn').textContent = 'Sky: ' + (WX.live ? 'Live Chennai' : 'Game'); };
 $('skyBtn').onclick = () => { WX.live = !WX.live; store.set('roadRiot.liveSky', WX.live ? '1' : '0'); WX.clock = true; WX.manual = false; WX.nextT = 0; skyTimer = 0; if (!WX.live){ WX.cloud = 0.3; WX.haze = 0.35; WX.storm = 0; } skyLabel(); };
 skyLabel();
@@ -4271,7 +4279,7 @@ function updatePlayerCar(dt){
   // real tyres: grip comes from the ground (sand, grass, snow, ice) and drops on a wet road; the rally car's tyres cope better
   const surf = player.onWater ? SURF.water : surfaceAt(player.x, player.z); player.surf = surf;
   const wetK = surf === SURF.road ? 1 - rainI * (player.spec.rain ? 0.12 : 0.3) - puddleAt(player.x, player.z) * rainI * Math.min(1, Math.hypot(player.vx, player.vz) / 40) * 0.35 : 1 - rainI * 0.1;
-  Object.assign(P, { real: true, gk: 1.12 + (grip0 - 8) * 0.085 + (player.spec.rain && surf !== SURF.road ? 0.18 : 0) + (player.spec.monster && surf !== SURF.road ? 0.25 : 0),
+  Object.assign(P, { real: true, arcade: driveArcade, gk: 1.12 + (grip0 - 8) * 0.085 + (player.spec.rain && surf !== SURF.road ? 0.18 : 0) + (player.spec.monster && surf !== SURF.road ? 0.25 : 0),
     df: player.spec.size[1] <= 0.55 ? 0.00011 : 0.00003, wb: Math.max(1.4, player.spec.size[2] * 0.6), roll: surf.roll * (player.spec.monster || player.spec.rain ? 0.4 : 1), mu: surf.mu * wetK });
   if (player.burst > 0){ player.burst -= dt; P.max *= 0.5; P.grip *= 0.55; }
   // spun out by a police car (PIT): the back steps out and the car rotates for a moment
@@ -5547,7 +5555,7 @@ function makeRocket(target){
     x.fillStyle = '#f4f2f6'; x.fillRect(0, 0, 256, 512);
     x.fillStyle = '#16121c'; x.fillRect(0, 60, 256, 26); x.fillRect(0, 300, 256, 14); for (let k = 0; k < 4; k++) x.fillRect(k * 64, 420, 32, 40);
     x.fillStyle = '#ff4fa3'; x.fillRect(0, 96, 256, 6); x.fillStyle = '#5ef2ff'; x.fillRect(0, 106, 256, 3);
-    x.save(); x.translate(64, 200); x.rotate(Math.PI / 2); x.fillStyle = '#16121c'; x.font = '700 40px Teko, "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.fillText('ROAD RIOT', 0, 14); x.restore();
+    x.save(); x.translate(64, 200); x.rotate(Math.PI / 2); x.fillStyle = '#16121c'; x.font = '700 40px Teko, "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.fillText('MONSOON RUSH', 0, 14, 230); x.restore();
     return new THREE.MeshPhysicalMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMap }); })();
   const prof = [[0.0, 3.2], [2.0, 4.2], [2.2, 5], [2.2, 23], [2.0, 25.5], [1.5, 28], [0.8, 30.5], [0.2, 32], [0.0, 32.3]].map(([r, y]) => V2(r, y));
   const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), skin); body.castShadow = true; g.add(body);
@@ -6834,14 +6842,14 @@ function buildSurface(key){
   const place = (m, x, z, dy) => { m.position.set(x, heightAt(x, z) + (dy || 0), z); m.castShadow = true; feats.add(m); return m; };
   if (P.feature === 'flag'){
     const pole = place(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 8), chromeMat), 60, 40, 2);
-    const fc = document.createElement('canvas'); fc.width = 128; fc.height = 80; const fx = fc.getContext('2d'); fx.fillStyle = '#1a0f2e'; fx.fillRect(0, 0, 128, 80); fx.fillStyle = '#ff4fa3'; fx.font = '700 30px Teko, sans-serif'; fx.textAlign = 'center'; fx.fillText('ROAD RIOT', 64, 50);
+    const fc = document.createElement('canvas'); fc.width = 128; fc.height = 80; const fx = fc.getContext('2d'); fx.fillStyle = '#1a0f2e'; fx.fillRect(0, 0, 128, 80); fx.fillStyle = '#ff4fa3'; fx.font = '700 30px Teko, sans-serif'; fx.textAlign = 'center'; fx.fillText('MONSOON RUSH', 64, 50, 120);
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide })); flag.position.set(60.9, pole.position.y + 1.4, 40); feats.add(flag);
     const lander = place(new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.35, envMap })), 75, 52, 2.2);
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), chromeMat); leg.position.set(75 + a * 1.9, lander.position.y - 1.2, 52 + b * 1.9); leg.rotation.set(b * 0.4, 0, -a * 0.4); feats.add(leg); }
     solids.push({ x: 75, z: 52, r: 3 });
   } else if (P.feature === 'base'){
     for (const [x, z, r] of [[130, -90, 14], [158, -70, 8], [112, -58, 7]]){ const d = place(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8f4ff, metalness: 0.4, roughness: 0.15, transparent: true, opacity: 0.75, envMap })), x, z, -0.5); const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 8, 48), neonEdge2); ring.rotation.x = Math.PI / 2; ring.position.set(x, d.position.y + 0.3, z); feats.add(ring); solids.push({ x, z, r }); }
-    const lab = makeLabel('ROAD RIOT MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
+    const lab = makeLabel('MONSOON RUSH MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
     surfDevils = []; for (let k = 0; k < 5; k++){ const dv = new THREE.Mesh(new THREE.ConeGeometry(6, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8a070, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); dv.rotation.x = Math.PI; dv.userData = { a: Math.random() * 6, r: 200 + k * 140 }; feats.add(dv); surfDevils.push(dv); }
   } else if (P.feature === 'lava'){
     const lavaM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff5a1a).multiplyScalar(HDR) });
