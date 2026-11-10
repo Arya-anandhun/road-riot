@@ -600,34 +600,40 @@ const WATER_SHORES = [];   // land the waves break against: [x, z, radius]
 const waterU = { uTime: { value: 0 }, uAmp: { value: 1 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
   uLight: { value: 1 }, uRain: { value: 0 }, uBr: { value: [new THREE.Vector4(1e6, 1e6, 1e6, 1e6), new THREE.Vector4(1e6, 1e6, 1e6, 1e6)] }, uIsl: { value: Array.from({ length: 12 }, () => new THREE.Vector3(1e6, 1e6, 0)) }, tN: { value: null } };
 const WAVE_GLSL = WAVES.map(w => `{ float a = ${(w.dx * w.k).toFixed(5)} * p.x + ${(w.dz * w.k).toFixed(5)} * p.y - ${w.w.toFixed(5)} * uTime + ${w.ph.toFixed(2)}; h += ${w.A} * sin(a); d += ${w.A} * cos(a) * vec2(${(w.dx * w.k).toFixed(5)}, ${(w.dz * w.k).toFixed(5)}); }`).join('\n');
-const WATER_COMMON = `uniform float uTime, uAmp; uniform vec3 uIsl[12]; uniform vec4 uBr[2];
+const WATER_SHORE = `uniform vec3 uIsl[12]; uniform vec4 uBr[2];
   float boxD(vec2 p, vec2 a, vec2 b){ vec2 q = max(a - p, p - b); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
   float shoreD(vec2 p){
     float d = boxD(p, vec2(-500.0, -760.0), vec2(575.0, 497.0));
+    d = min(d, boxD(p, vec2(-5400.0, -3000.0), vec2(80.0, 3000.0)));   // the countryside west of the city
+    d = min(d, boxD(p, vec2(80.0, -2505.0), vec2(600.0, -497.0)));     // land north of the city round the stunt park
     d = min(d, boxD(p, vec2(617.0, -483.0), vec2(768.0, 483.0)));   // airport pier
     d = min(d, boxD(p, vec2(555.0, -13.0), vec2(635.0, 13.0)));     // bridge from the beach to the pier
     for (int i = 0; i < 2; i++){ vec2 a = uBr[i].xy, b = uBr[i].zw, ab = b - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); d = min(d, length(p - a - ab * t) - 11.0); }   // sea bridges
     for (int i = 0; i < 12; i++) d = min(d, length(p - uIsl[i].xy) - uIsl[i].z);
-    return d; }
+    return d; }`;
+const WATER_COMMON = `uniform float uTime, uAmp; ${WATER_SHORE}
   vec3 swell(vec2 p){ float h = 0.0; vec2 d = vec2(0.0); ${WAVE_GLSL} return vec3(h, d); }`;
 function makeWaterMat(pool, shallowHex){
   const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPool: { value: pool ? 1 : 0 }, uShal: { value: new THREE.Color(shallowHex || 0x2f9c98) } }]);
   for (const k in waterU) u[k] = waterU[k];
   return new THREE.ShaderMaterial({ uniforms: u, fog: true,
-    vertexShader: `${WATER_COMMON} uniform float uPool; varying vec3 vW; varying float vShore; varying vec2 vD;
+    vertexShader: `${WATER_COMMON} uniform float uPool; varying vec3 vW; varying float vShore0; varying vec2 vD;
       #include <fog_pars_vertex>
       void main(){
         vec4 w = modelMatrix * vec4(position, 1.0); float sd = uPool > 0.5 ? 60.0 : shoreD(w.xz);
         float fade = uPool > 0.5 ? 0.0 : uAmp * smoothstep(-2.0, 30.0, sd) * (0.35 + 0.65 * smoothstep(-2.0, 120.0, sd)) * (1.0 - smoothstep(250.0, 700.0, distance(w.xz, cameraPosition.xz)));
-        vec3 s = swell(w.xz); w.y += s.x * fade; vW = w.xyz; vShore = sd; vD = s.yz * fade;
+        vec3 s = swell(w.xz); w.y += s.x * fade; vW = w.xyz; vShore0 = sd; vD = s.yz * fade;
         vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform vec3 uSun, uSunCol, uZen, uHor, uShal; uniform float uLight, uRain, uPool, uTime; uniform sampler2D tN; varying vec3 vW; varying float vShore; varying vec2 vD;
+    fragmentShader: `uniform vec3 uSun, uSunCol, uZen, uHor, uShal; uniform float uLight, uRain, uPool, uTime; uniform sampler2D tN; varying vec3 vW; varying float vShore0; varying vec2 vD;
+      ${WATER_SHORE}
       #include <fog_pars_fragment>
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
       void main(){
+        // under land the sea is never drawn (the land sits only a hand's width above it, too close to trust the depth test far away)
+        float vShore = uPool > 0.5 ? 60.0 : shoreD(vW.xz); if (vShore < -1.5) discard;
         float dist = distance(vW, cameraPosition), far = smoothstep(150.0, 2500.0, dist);
         // ripples: two scrolling detail layers, plus rain pocking the surface; they blur out with distance like real water
         vec3 n1 = texture2D(tN, vW.xz * 0.045 + vec2(0.021, 0.013) * uTime).xyz * 2.0 - 1.0, n2 = texture2D(tN, vW.xz * 0.13 - vec2(0.017, 0.031) * uTime).xyz * 2.0 - 1.0;
@@ -5537,6 +5543,8 @@ function buildSpace(){
   const jets = new THREE.Group(); jets.rotation.x = 0.22; ton.group.add(jets);
   for (const sd of [-1, 1]){ const jet = new THREE.Mesh(new THREE.ConeGeometry(ton.r * 0.4, ton.r * 6, 24, 1, true), jetMat); jet.position.y = sd * ton.r * 3; if (sd > 0) jet.rotation.x = Math.PI; jets.add(jet); }
   ton.diskMat = diskMat;
+  for (const c of ton.group.children) c.visible = false;
+  ton.vis = makeBHVisual(ton.r * 0.45, { tilt: 0.22, jetCol: 0x6ab0ff }); ton.group.add(ton.vis.group);
   const tl = spaceLabel('TON 618', '#ff9a5a'); tl.position.set(ton.pos.x, ton.pos.y + ton.r * 5, ton.pos.z); spaceScene.add(tl); ton.label = tl;
   spaceBodies.push({ name: 'TON 618', r: ton.r, pos: ton.pos, blackHole: true, grp: ton.group, label: tl, fact: 'One of the biggest black holes ever found, over 40 billion times heavier than the Sun. Its pull is strong. Don’t get too close!' });
   // the player's rocket in space: the model's nose points along -z of the ship group
@@ -5654,6 +5662,86 @@ const curGal = () => spaceRegion.startsWith('gal:') ? galInteriors[spaceRegion.s
 const currentSpaceScene = () => spaceRegion === 'solar' ? spaceScene : spaceRegion === 'deep' ? deepScene : curGal().scene;
 const regionBodies = () => spaceRegion === 'solar' ? spaceBodies : spaceRegion === 'deep' ? deepBodies : curGal().bodies;
 // ---- black holes anywhere: event horizon, swirling accretion disk, lensed halo, photon ring and jets; they pull you in ----
+/* a detailed black hole, drawn by tracing light rays through its gravity (in units of its event-horizon size):
+   - light bends round it, so the far side of the glowing disk shows up over the top and under the bottom, and a thin
+     bright ring forms where light circles the hole before escaping
+   - the side of the disk spinning toward you is brighter and bluer, the side spinning away dimmer and redder
+     (Doppler beaming), and light from close to the hole is reddened as it climbs out (gravitational redshift)
+   - stars behind it are bent and stretched round the edge
+   - thin jets shoot out of the poles and sparks of hot gas spiral into the disk */
+const BH_FRAG = `uniform vec3 uCam, uHot, uCool; uniform float uTime, uHDR, uIn, uOut;
+  varying vec3 vL;
+  float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }
+  vec3 starfield(vec3 d){ vec3 c = vec3(0.0);
+    for (int k = 0; k < 2; k++){ float sc = k == 0 ? 90.0 : 210.0; vec3 q = d * sc, id = floor(q), f = fract(q) - 0.5; float h = hash3(id + float(k) * 17.3);
+      if (h > 0.965) c += smoothstep(0.42, 0.0, length(f)) * mix(vec3(1.0, 0.82, 0.65), vec3(0.65, 0.78, 1.0), hash3(id + 5.1)) * (0.6 + 30.0 * (h - 0.965)); }
+    return c; }
+  void main(){
+    vec3 ro = uCam, rd = normalize(vL - uCam); const float BOUND = 16.0;
+    float b = dot(ro, rd), c = dot(ro, ro) - BOUND * BOUND, h = b * b - c;
+    if (c > 0.0){ if (h < 0.0 || -b - sqrt(h) < 0.0) discard; ro += rd * (-b - sqrt(h)); }
+    vec3 p = ro, v = rd, col = vec3(0.0); float T = 1.0; vec3 Lm = cross(p, v); float h2 = dot(Lm, Lm); bool hole = false;
+    for (int i = 0; i < 150; i++){
+      float r = length(p);
+      if (r < 1.0){ hole = true; break; }
+      if (r > BOUND + 0.5 && dot(p, v) > 0.0) break;
+      if (T < 0.02) break;
+      float dt = clamp(0.07 * r, 0.025, 0.7);
+      vec3 vn = v - 1.5 * h2 * p / pow(r, 5.0) * dt, pn = p + vn * dt;
+      if (p.y * pn.y < 0.0){
+        vec3 q = mix(p, pn, p.y / (p.y - pn.y)); float rq = length(q.xz);
+        if (rq > uIn && rq < uOut){
+          float t = (rq - uIn) / (uOut - uIn), ang = atan(q.z, q.x), spin = -uTime * 2.2 / pow(rq, 1.5);
+          float sw = vnoise(vec2((ang + spin) * 5.0, log(rq) * 7.0)) * 0.55 + vnoise(vec2((ang + spin * 1.3) * 13.0, log(rq) * 19.0)) * 0.3 + vnoise(vec2((ang + spin) * 31.0, rq * 2.0)) * 0.15;
+          float dens = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.6, 1.0, t)) * (0.12 + 1.3 * sw * sw);
+          float beta = min(0.6, sqrt(0.5 / rq)), gam = 1.0 / sqrt(1.0 - beta * beta);
+          vec3 vel = beta * normalize(vec3(-q.z, 0.0, q.x));
+          float dop = 1.0 / (gam * (1.0 - dot(vel, -normalize(vn)))), grav = sqrt(max(0.05, 1.0 - 1.0 / rq));
+          float g = dop * grav, temp = pow(uIn / rq, 0.7) * g * 1.15;
+          vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(0.75, 0.85, 1.0), clamp(temp - 1.0, 0.0, 1.0));
+          col += T * bb * dens * min(pow(g, 4.0), 7.0) * (0.45 + uHDR * 0.5);
+          T *= 1.0 - clamp(dens * 0.9, 0.0, 0.95);
+        }
+      }
+      p = pn; v = vn;
+    }
+    if (hole){ gl_FragColor = vec4(col, 1.0); return; }
+    vec3 dir = normalize(v); float bend = acos(clamp(dot(dir, rd), -1.0, 1.0)), ab = smoothstep(0.015, 0.2, bend);
+    vec3 bg = starfield(dir) * ab * T;
+    gl_FragColor = vec4(col + bg, clamp(1.0 - T * (1.0 - ab), 0.0, 1.0));
+  }`;
+function makeBHVisual(rs, opts){
+  opts = opts || {};
+  const outer = new THREE.Group(), tiltG = new THREE.Group(); tiltG.rotation.x = opts.tilt || 0.22; outer.add(tiltG);
+  const U = { uCam: { value: new THREE.Vector3(0, 0, 20) }, uTime: { value: 0 }, uHDR: { value: HDR }, uIn: { value: 2.6 }, uOut: { value: 12 }, uHot: { value: new THREE.Color(opts.hot || 0xfff2d8) }, uCool: { value: new THREE.Color(opts.cool || 0xb2300e) } };
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(16, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BH_FRAG }));
+  lens.scale.setScalar(rs); lens.frustumCulled = false; lens.renderOrder = 2; tiltG.add(lens);
+  // jets: thin glowing beams that flicker and flow outwards
+  const jetU = { uTime: U.uTime, uCol: { value: new THREE.Color(opts.jetCol || 0x8ac8ff).multiplyScalar(HDR * 0.7) } };
+  const jetMat = new THREE.ShaderMaterial({ uniforms: jetU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uTime; uniform vec3 uCol; varying vec2 vU; varying float vF; float h(float x){ return fract(sin(x * 91.3) * 437.5); } void main(){ float y = vU.y; float flow = 0.6 + 0.4 * sin(y * 40.0 - uTime * 9.0 + sin(vU.x * 6.283) * 2.0); float knots = smoothstep(0.85, 1.0, h(floor(y * 18.0 - uTime * 2.0))); float a = pow(vF, 2.0) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.04, y) * (flow + knots); gl_FragColor = vec4(uCol * a, 1.0); }' });
+  for (const sd of [-1, 1]){ const L = 46, g = new THREE.CylinderGeometry(sd > 0 ? 3.2 : 0.35, sd > 0 ? 0.35 : 3.2, L, 24, 12, true); const j = new THREE.Mesh(g, jetMat); j.position.y = sd * (L / 2 + 1.2); j.scale.setScalar(rs); j.position.multiplyScalar(rs); j.frustumCulled = false;
+    if (sd < 0){ const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } tiltG.add(j); }
+  // sparks of hot gas spiralling in (they speed up as they fall, like real orbits)
+  const SN = 420, sp = new Float32Array(SN * 3), sR = new Float32Array(SN), sA = new Float32Array(SN), sY = new Float32Array(SN);
+  for (let i = 0; i < SN; i++){ sR[i] = 3 + Math.random() * 13; sA[i] = Math.random() * Math.PI * 2; sY[i] = (Math.random() - 0.5) * 0.5; }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.22 * rs, map: glowTex, color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(HDR), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sparks.scale.setScalar(rs); sparks.frustumCulled = false; tiltG.add(sparks);
+  const _c = new THREE.Vector3();
+  function update(cam, t, dt){
+    U.uTime.value = t; lens.updateMatrixWorld(); U.uCam.value.copy(_c.copy(cam.position)); lens.worldToLocal(U.uCam.value);
+    for (let i = 0; i < SN; i++){ const r = sR[i]; sA[i] += dt * 2.2 / Math.pow(r, 1.5); let nr = r - dt * 0.5 / Math.sqrt(r); if (nr < 2.4){ nr = 12 + Math.random() * 4; sA[i] = Math.random() * Math.PI * 2; } sR[i] = nr;
+      sp[i * 3] = Math.cos(sA[i]) * nr; sp[i * 3 + 1] = sY[i] * nr * 0.08; sp[i * 3 + 2] = Math.sin(sA[i]) * nr; }
+    sg.attributes.position.needsUpdate = true;
+  }
+  return { group: outer, update };
+}
 function makeBlackHole(r, opts){
   opts = opts || {};
   const grp = new THREE.Group();
@@ -5673,9 +5761,14 @@ function makeBlackHole(r, opts){
   const photon = new THREE.Mesh(new THREE.TorusGeometry(r * 1.06, r * 0.018, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.6).multiplyScalar(HDR * 0.9) })); grp.add(photon);
   if (opts.jets){ const jets = new THREE.Group(); jets.rotation.x = opts.tilt || 0.22; grp.add(jets); const jm = new THREE.MeshBasicMaterial({ color: new THREE.Color(opts.jetCol || 0x6ab0ff), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     for (const sd of [-1, 1]){ const L = r * opts.jets, j = new THREE.Mesh(new THREE.ConeGeometry(r * 0.4, L, 24, 1, true), jm); j.position.y = sd * L / 2; if (sd > 0) j.rotation.x = Math.PI; jets.add(j); } }
-  return { group: grp, diskMat, haloMat, halo, photon, r };
+  // the old flat disk is kept (other code still points at it) but hidden behind the new ray-traced one
+  for (const c of grp.children) c.visible = false;
+  const vis = makeBHVisual(r * 0.45, { tilt: opts.tilt || 0.22, hot: 0xfff2d8, cool: opts.cool || 0xb2300e, jetCol: opts.jetCol });
+  if (opts.warm === 0x5ab0ff){ vis.group.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uHot){ o.material.uniforms.uHot.value.set(0xe8f4ff); o.material.uniforms.uCool.value.set(0x2a4ad8); } }); }
+  grp.add(vis.group);
+  return { group: grp, diskMat, haloMat, halo, photon, r, vis };
 }
-function animBH(bh){ bh.diskMat.uniforms.uTime.value = time; bh.haloMat.uniforms.uTime.value = time; bh.halo.lookAt(spaceCam.position); bh.photon.lookAt(spaceCam.position); }
+function animBH(bh){ bh.diskMat.uniforms.uTime.value = time; bh.haloMat.uniforms.uTime.value = time; bh.halo.lookAt(spaceCam.position); bh.photon.lookAt(spaceCam.position); if (bh.vis) bh.vis.update(spaceCam, time, gdt); }
 
 // ---- inside every galaxy: star systems, planets to land on, gas clouds, black holes ----
 const GAL_INTERIOR = {
@@ -5936,7 +6029,7 @@ function spaceCamUpdate(dt){
   for (const B of SPACE_BODIES) if (B.mesh) B.mesh.rotation.y += dt * (B.sun ? 0.02 : 0.05);
   if (earthBody().clouds) earthBody().clouds.rotation.y += dt * 0.02;
   if (asteroidBelt) asteroidBelt.rotation.y += dt * 0.004;
-  ton.diskMat.uniforms.uTime.value = time; ton.haloMat.uniforms.uTime.value = time; ton.halo.lookAt(spaceCam.position); ton.photon.lookAt(spaceCam.position);
+  ton.diskMat.uniforms.uTime.value = time; ton.haloMat.uniforms.uTime.value = time; ton.halo.lookAt(spaceCam.position); ton.photon.lookAt(spaceCam.position); if (ton.group.visible) ton.vis.update(spaceCam, time, dt);
 }
 
 // ---- press P in space: one hungry black hole eats whatever is nearest to your rocket (a planet, the Moon, Earth,
@@ -5959,8 +6052,10 @@ function makeHole(sc, pos){
   const disk = new THREE.Mesh(new THREE.RingGeometry(1.3, 4.8, 128, 6), D.mat); disk.rotation.x = -Math.PI / 2 + 0.35; g.add(disk);
   const halo = new THREE.Mesh(new THREE.RingGeometry(1.05, 2.1, 96, 4), Hl.mat); g.add(halo);
   const photon = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.6).multiplyScalar(HDR * 0.9) })); g.add(photon);
-  const light = new THREE.PointLight(0xff9a50, 0, 0, 0); g.add(light);
-  const H = { g, sc, shown: 0, target: 0, meals: 0, mass: myMass, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
+  const light = new THREE.PointLight(0xff9a50, 0, 0, 0);
+  for (const c of g.children) c.visible = false;
+  const vis = makeBHVisual(0.45, { tilt: 0.35, jetCol: 0xa070ff }); g.add(vis.group, light);
+  const H = { vis, g, sc, shown: 0, target: 0, meals: 0, mass: myMass, diskU: D.u, haloU: Hl.u, halo, photon, light, body: { name: 'HUNGRY BLACK HOLE', r: 1, pos: g.position, blackHole: true, made: true, fact: 'A black hole you made. It grows every time it eats. Don’t fly too close!' } };
   regionBodies().push(H.body); return H;
 }
 // there is only ever one black hole of yours: if it's waiting somewhere else, it follows you through hyperspace
@@ -6011,7 +6106,7 @@ function summonBlackHole(){
 }
 function updateEater(dt){
   for (const k in holes){ const H = holes[k]; if (H.sc !== currentSpaceScene()) continue; H.shown += (H.target - H.shown) * Math.min(1, dt * 1.8); H.g.scale.setScalar(Math.max(0.001, H.shown)); H.body.r = Math.max(1, H.shown);
-    H.diskU.uTime.value = time; H.haloU.uTime.value = time; H.halo.lookAt(spaceCam.position); H.photon.lookAt(spaceCam.position); }
+    H.diskU.uTime.value = time; H.haloU.uTime.value = time; H.halo.lookAt(spaceCam.position); H.photon.lookAt(spaceCam.position); H.vis.update(spaceCam, time, dt); }
   const E = eater; if (!E) return;
   if (E.sc !== currentSpaceScene()){ finishEater(E); return; }
   if (E.fight) return updateFight(E, dt);
