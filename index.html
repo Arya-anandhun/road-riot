@@ -409,7 +409,7 @@ const post = (() => {
   function setSize(){
     renderer.getDrawingBufferSize(sz); const W = Math.max(1, sz.x), H = Math.max(1, sz.y);
     main.setSize(W, H); bright.setSize(Math.max(1, W >> 1), Math.max(1, H >> 1)); cu.uTexel.value.set(1 / W, 1 / H);
-    cu.uSharp.value = renderer.getPixelRatio() < (devicePixelRatio || 1) - 0.01 ? 0.5 : 0.28;
+    cu.uSharp.value = renderer.getPixelRatio() < (devicePixelRatio || 1) - 0.01 ? 0.3 : 0.15;
     for (let i = 0; i < LV; i++){ const w = Math.max(1, W >> (i + 1)), h = Math.max(1, H >> (i + 1)); blurA[i].setSize(w, h); blurB[i].setSize(w, h); }
   }
   function draw(mat, target){ quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
@@ -3986,7 +3986,7 @@ function inBuilding(x, z, y){
 }
 /* driver view (camMode 3): sit behind the wheel. Chennai cars are right-hand drive, so the seat is on the right.
    The cockpit is built the first time you sit in a car and rides on the body, so it leans and bounces with it. */
-const CAM_NAMES = ['CHASE CAM', 'CLOSE CAM', 'FAR CAM', 'DRIVER VIEW'];
+const CAM_NAMES = ['CHASE CAM', 'CLOSE CAM', 'FAR CAM', 'COCKPIT VIEW'];
 function cycleCam(){ camMode = (camMode + 1) % 4; store.set('marinaHeat.cam', camMode); banner('', CAM_NAMES[camMode]); }
 const dashMat = new THREE.MeshStandardMaterial({ color: 0x161519, roughness: 0.8, metalness: 0.05 });
 const dashTrim = new THREE.MeshStandardMaterial({ color: 0x34333b, roughness: 0.35, metalness: 0.6, envMap });
@@ -5412,7 +5412,8 @@ function updatePlane(dt){
   const climb = raw.ArrowUp || keys.up, dive = raw.ArrowDown || keys.down, steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   pl.thr = clamp(pl.thr + ((up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
   const cap = nosCap(), boost = !!keys.nos && nos > 0;
-  if (boost) nos = Math.max(0, nos - dt); else nos = Math.min(cap, nos + dt * 0.15);
+  // the afterburner drinks from the nitro tank, but slowly enough for a good long burn
+  if (boost) nos = Math.max(0, nos - dt * 0.28); else nos = Math.min(cap, nos + dt * 0.15);
   if (admin.infNitro) nos = cap; nosOn = boost;
   // the air gets thinner the higher you go; jet engines need its oxygen, so they lose power and finally cut out
   const air = clamp(1 - (pl.y - 450) / 450, 0, 1);
@@ -5425,24 +5426,32 @@ function updatePlane(dt){
     pl.thr = 0; nosOn = false;
     if (pl.y < 380){ pl.out = false; pl.thr = 0.6; banner('ENGINE RESTARTED', 'Thick air again! Pull up!', 'var(--cyan)'); bannerT = 3; blip(440, .2, 'triangle'); }
   }
-  const target = pl.out ? 0 : (pl.thr * 95 * admin.speed + (boost ? 290 : 0)) * (0.3 + 0.7 * air);   // afterburner: past the speed of sound
-  pl.v += (target - pl.v) * (target > pl.v ? 0.4 : pl.out ? 0.05 : 0.22) * dt;
-  // gravity: climbing steeply in thin air (or with no engine) bleeds speed, diving builds it
-  if (pl.y > 3 && (pl.out || air < 1)) pl.v = clamp(pl.v - Math.sin(pl.p) * (pl.out ? 26 : 14 * (1 - air)) * dt, 8, 280);
-  const ground = pl.y <= 0.05, pitchIn = (climb ? 1 : 0) - (dive ? 1 : 0);
+  // ---- flight physics, real but friendly: engine thrust (less in thin air), air drag that jumps up near the speed of
+  // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
+  const ground = pl.y <= 0.05, pitchIn = (climb ? 1 : 0) - (dive ? 1 : 0), mach = pl.v / SOUND, VS = 62;
+  const thrust = pl.out ? 0 : (pl.thr * 7.2 * admin.speed + (boost ? 20 : 0)) * (0.35 + 0.65 * air);
+  const wave = 1 + 0.6 * smoothK(0.82, 1.0, mach) * (1 - 0.45 * smoothK(1.1, 1.5, mach));
+  const drag = 9.2e-5 * pl.v * pl.v * wave * (0.3 + 0.7 * air) + (ground ? 0.25 + (keys.hand || (dn && pl.thr === 0) ? 9 : 0) : 0);
+  const induced = ground ? 0 : 1.6 * Math.max(0, (pl.gLoad || 1) - 1) ** 2 * clamp(90 / Math.max(pl.v, 40), 0.3, 2.2);
+  pl.v = Math.max(0, pl.v + (thrust - drag - induced - (ground ? 0 : 9.81 * Math.sin(pl.p))) * dt);
+  // the wings only lift with enough speed: below about 220 km/h you stall, the nose drops and you sink.
+  // How hard you can pull (and turn) grows with the square of your speed, up to 9 g
+  const nMax = Math.min(9, (pl.v / VS) ** 2); pl.stall = !ground && pl.v < VS;
   if (ground){
-    if (keys.hand || (dn && pl.thr === 0)) pl.v = Math.max(0, pl.v - 16 * dt);
     pl.h += steer * 1.0 * dt * clamp(pl.v / 6, 0, 1) * (pl.v > 30 ? 0.35 : 1);
-    pl.r += (0 - pl.r) * Math.min(1, dt * 5);
-    if (pl.v > 36 && pitchIn > 0) pl.p = Math.min(0.35, pl.p + 0.6 * dt); else pl.p = Math.max(0, pl.p - 0.8 * dt);
+    pl.r += (0 - pl.r) * Math.min(1, dt * 5); pl.gLoad = 1;
+    if (pl.v > VS - 4 && pitchIn > 0) pl.p = Math.min(0.35, pl.p + 0.6 * dt); else pl.p = Math.max(0, pl.p - 0.8 * dt);
   } else {
-    pl.p = clamp(pl.p + pitchIn * 0.85 * dt, -1.1, 1.1);
-    pl.r += (steer * 0.95 - pl.r) * Math.min(1, dt * 2.5);
-    pl.h += pl.r * 0.8 * dt * clamp(pl.v / 45, 0.3, 1.2);
-    if (pl.v < 32) pl.p -= (32 - pl.v) * 0.03 * dt;
+    const qMax = Math.min(1.1, nMax * 9.81 / Math.max(pl.v, 20)); pl.p = clamp(pl.p + pitchIn * qMax * dt, -1.3, 1.3);
+    pl.r += (steer * 1.15 - pl.r) * Math.min(1, dt * 2.8);
+    let turn = 9.81 * Math.tan(pl.r) / Math.max(pl.v, 45) * 1.8; const tMax = nMax * 9.81 / Math.max(pl.v, 20); turn = clamp(turn, -tMax, tMax); pl.h += turn * dt;
+    pl.gLoad = Math.min(9.5, Math.hypot(1, pl.v * turn / 9.81) + (pitchIn > 0 ? pl.v * qMax / 9.81 : pitchIn < 0 ? -0.6 : 0));
+    if (pl.stall) pl.p -= (1 - (pl.v / VS) ** 2) * 1.2 * dt;
     if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, dt * 0.5);   // no engine: the nose falls and you plunge
+    // stall warning: a beeping horn
+    if (pl.stall && pl.y > 5){ pl.warnT = (pl.warnT || 0) - dt; if (pl.warnT <= 0){ pl.warnT = 0.35; blip(880, .12, 'square'); } }
   }
-  const vy = Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, 32 - pl.v) * 0.6), cp = Math.cos(pl.p);
+  const vy = Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, VS - pl.v) * 0.5), cp = Math.cos(pl.p);
   pl.x += Math.sin(pl.h) * cp * pl.v * dt; pl.z += Math.cos(pl.h) * cp * pl.v * dt; pl.y += vy * dt;
   if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
   if (pl.y > 1400){ pl.y = 1400; pl.p = Math.min(pl.p, 0); }
@@ -5482,7 +5491,81 @@ function planeFx(pl, dt, boost){
   if (T.ring && T.boomT > 0){ T.boomT += dt; const a = T.boomT / 1.4; T.ring.visible = a < 1; T.ring.scale.setScalar(5 + a * 160); T.ring.material.opacity = 0.35 * (1 - a); if (a >= 1) T.boomT = 0; }
   if (boost) shake = Math.max(shake, 0.12 + mach * 0.12);
 }
+/* cockpit views (press C to Driver view): a jet cockpit with a glass head-up display, and a rocket capsule with a round
+   window and glowing screens. The cockpit is a model that sits around the camera */
+const HUDG = '#39ff8a';
+function screenTex(w, h){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); return { cv, ctx: cv.getContext('2d'), tex, t: 0 }; }
+const cockpits = {};
+function jetCockpit(){
+  const g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: 0x24262c, emissive: 0x0c0d10 }), metal = new THREE.MeshLambertMaterial({ color: 0x4a4e58, emissive: 0x111216 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  const panel = add(new THREE.BoxGeometry(1.1, 0.34, 0.3), dark, 0, -0.42, -0.74); panel.rotation.x = -0.45;
+  add(new THREE.BoxGeometry(1.2, 0.05, 0.4), metal, 0, -0.215, -0.8).rotation.x = -0.1;
+  // three screens: engine, attitude and radar
+  const scr = [screenTex(256, 192), screenTex(256, 192), screenTex(256, 192)];
+  scr.forEach((S, i) => { const m = add(new THREE.PlaneGeometry(0.24, 0.18), new THREE.MeshBasicMaterial({ map: S.tex }), (i - 1) * 0.29, -0.3, -0.585); m.rotation.x = -0.45; });
+  // the head-up display: a tilted green glass in front of you
+  const hud = screenTex(512, 420); const hm = add(new THREE.PlaneGeometry(0.3, 0.246), new THREE.MeshBasicMaterial({ map: hud.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0, -0.1, -0.62); hm.rotation.x = -0.12;
+  add(new THREE.BoxGeometry(0.34, 0.012, 0.06), metal, 0, -0.235, -0.6);
+  // canopy frame: a hoop over your head, side rails, and the frame in front
+  const bow = add(new THREE.TorusGeometry(0.62, 0.025, 6, 30, Math.PI), metal, 0, -0.18, -0.95); bow.scale.set(1, 1.05, 1);
+  for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 0.05, 1.8), metal, sx * 0.6, -0.2, -0.2); add(new THREE.BoxGeometry(0.22, 0.12, 0.7), dark, sx * 0.48, -0.42, -0.15); }
+  // the stick between your knees and the throttle on the left
+  add(new THREE.CylinderGeometry(0.02, 0.025, 0.3, 8), dark, 0.0, -0.62, -0.4).rotation.x = 0.3;
+  add(new THREE.BoxGeometry(0.06, 0.1, 0.06), dark, 0.0, -0.48, -0.45);
+  add(new THREE.BoxGeometry(0.06, 0.09, 0.1), metal, -0.42, -0.36, -0.25);
+  for (let k = 0; k < 10; k++){ const b = add(new THREE.BoxGeometry(0.018, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: [0x39ff8a, 0xffb040, 0xff4040][k % 3] }), -0.45 + k * 0.1, -0.415, -0.53); b.rotation.x = -0.45; }
+  g.userData = { hud, scr }; return g;
+}
+function capsuleCockpit(){
+  const g = new THREE.Group(), wallTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#5a5e68'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#3a3e46'; x.lineWidth = 2;
+    for (let i = 0; i < 256; i += 32){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } x.fillStyle = '#2a2e36'; for (let n = 0; n < 60; n++) x.fillRect((n * 37) % 256 + 4, (n * 53) % 256 + 4, 3, 3); return new THREE.CanvasTexture(c); })();
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(new THREE.RingGeometry(0.47, 3, 48), new THREE.MeshBasicMaterial({ map: wallTex, color: 0x9aa0aa }), 0, 0, -0.62);
+  add(new THREE.TorusGeometry(0.48, 0.04, 10, 48), new THREE.MeshBasicMaterial({ color: 0x8a8e98 }), 0, 0, -0.6);
+  for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; add(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8ccd4 }), Math.cos(a) * 0.53, Math.sin(a) * 0.53, -0.59); }
+  const scr = [screenTex(256, 192), screenTex(256, 192)];
+  scr.forEach((S, i) => { const m = add(new THREE.PlaneGeometry(0.2, 0.15), new THREE.MeshBasicMaterial({ map: S.tex }), (i ? 1 : -1) * 0.4, -0.29, -0.55); m.rotation.y = (i ? -1 : 1) * 0.3; });
+  for (let k = 0; k < 12; k++) add(new THREE.CircleGeometry(0.008, 8), new THREE.MeshBasicMaterial({ color: [0x39ff8a, 0xffb040, 0x5ef2ff, 0xff4040][k % 4] }), -0.3 + (k % 6) * 0.12, -0.42 - Math.floor(k / 6) * 0.04, -0.6);
+  g.userData = { scr }; return g;
+}
+function cockpitFor(kind, sc){ const key = kind + (sc === scene ? 'm' : 's'); if (!cockpits[key]){ cockpits[key] = kind === 'jet' ? jetCockpit() : capsuleCockpit(); sc.add(cockpits[key]); } return cockpits[key]; }
+function hideCockpits(except){ for (const k in cockpits) if (cockpits[k] !== except) cockpits[k].visible = false; }
+function placeCockpit(rig, cam){ rig.visible = true; rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
+// the jet's head-up display: a pitch ladder that tilts with the wings, heading tape, speed, height, Mach and g
+function drawJetHUD(S, pl){
+  const c = S.ctx, W = S.cv.width, H = S.cv.height; c.clearRect(0, 0, W, H); c.strokeStyle = c.fillStyle = HUDG; c.lineWidth = 2.5; c.font = '600 22px "Chakra Petch", monospace'; c.textAlign = 'center';
+  c.save(); c.translate(W / 2, H / 2); c.rotate(pl.r); const ppd = 9;
+  for (let d = -40; d <= 40; d += 5){ if (!d) continue; const y = (pl.p * 57.3 - d) * ppd; if (Math.abs(y) > H * 0.42) continue; const w = d % 10 ? 40 : 70; c.setLineDash(d < 0 ? [8, 6] : []); c.beginPath(); c.moveTo(-w - 30, y); c.lineTo(-30, y); c.moveTo(30, y); c.lineTo(w + 30, y); c.stroke(); c.setLineDash([]); if (!(d % 10)) { c.fillText(String(Math.abs(d)), -w - 52, y + 7); c.fillText(String(Math.abs(d)), w + 52, y + 7); } }
+  const hy = pl.p * 57.3 * ppd; if (Math.abs(hy) < H * 0.45){ c.beginPath(); c.moveTo(-W * 0.4, hy); c.lineTo(-40, hy); c.moveTo(40, hy); c.lineTo(W * 0.4, hy); c.stroke(); }
+  c.restore();
+  c.beginPath(); c.moveTo(W / 2 - 30, H / 2); c.lineTo(W / 2 - 10, H / 2); c.lineTo(W / 2, H / 2 + 10); c.lineTo(W / 2 + 10, H / 2); c.lineTo(W / 2 + 30, H / 2); c.stroke();
+  const hd = ((pl.h * 57.3) % 360 + 360) % 360; c.beginPath(); c.moveTo(W * 0.2, 40); c.lineTo(W * 0.8, 40); c.stroke();
+  for (let d = Math.floor(hd / 10) * 10 - 30; d <= hd + 30; d += 10){ const x = W / 2 + (d - hd) * 5; c.beginPath(); c.moveTo(x, 40); c.lineTo(x, d % 30 ? 30 : 24); c.stroke(); if (!(d % 30)) c.fillText(String(((d % 360) + 360) % 360 / 10 | 0).padStart(2, '0'), x, 20); }
+  c.textAlign = 'left'; c.strokeRect(14, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.v * 3.6)), 22, H / 2 + 7);
+  c.textAlign = 'right'; c.strokeRect(W - 106, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.y)), W - 22, H / 2 + 7);
+  c.textAlign = 'left'; c.fillText(`M ${(pl.v / SOUND).toFixed(2)}`, 18, H - 70); c.fillText(`G ${(pl.gLoad || 1).toFixed(1)}`, 18, H - 42); c.fillText(`THR ${Math.round(pl.thr * 100)}${nosOn ? ' AB' : ''}`, 18, H - 14);
+  c.textAlign = 'right'; c.fillText('KM/H · M', W - 18, H - 14);
+  if (pl.stall && time % 0.6 < 0.35){ c.textAlign = 'center'; c.font = '700 40px "Chakra Petch", monospace'; c.fillStyle = '#ff5a4a'; c.fillText('STALL', W / 2, H * 0.75); }
+  S.tex.needsUpdate = true;
+}
+function drawGauge(S, title, rows, col){
+  const c = S.ctx, W = S.cv.width, H = S.cv.height; c.fillStyle = '#05080a'; c.fillRect(0, 0, W, H); c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(4, 4, W - 8, H - 8);
+  c.fillStyle = col; c.font = '700 20px "Chakra Petch", monospace'; c.textAlign = 'left'; c.fillText(title, 14, 30);
+  rows.forEach(([k, v, f], i) => { const y = 64 + i * 38; c.font = '600 17px "Chakra Petch", monospace'; c.fillStyle = col; c.fillText(k, 14, y); c.textAlign = 'right'; c.fillText(v, W - 14, y); c.textAlign = 'left';
+    if (f !== undefined){ c.strokeRect(14, y + 6, W - 28, 8); c.fillRect(14, y + 6, (W - 28) * clamp(f, 0, 1), 8); } });
+  S.tex.needsUpdate = true;
+}
+function drawRadar(S, pl){
+  const c = S.ctx, W = S.cv.width, H = S.cv.height; c.fillStyle = '#04080a'; c.fillRect(0, 0, W, H); c.strokeStyle = HUDG; c.lineWidth = 1.5;
+  for (const r of [30, 60, 90]){ c.beginPath(); c.arc(W / 2, H - 10, r, Math.PI, 2 * Math.PI); c.stroke(); }
+  const a = time * 2 % Math.PI; c.beginPath(); c.moveTo(W / 2, H - 10); c.lineTo(W / 2 - Math.cos(a) * 95, H - 10 - Math.sin(a) * 95); c.stroke();
+  c.fillStyle = '#5ef2ff'; for (const A of AIRPORTS){ const dx = A.rx - pl.x, dz = (A.rz0 + A.rz1) / 2 - pl.z, s = Math.sin(-pl.h), co = Math.cos(-pl.h), rx = dx * co + dz * s, rz = -dx * s + dz * co, k = 90 / 3000; if (rz < 0 || Math.hypot(rx, rz) * k > 92) continue; c.fillRect(W / 2 - rx * k - 3, H - 10 - rz * k - 3, 6, 6); }
+  c.fillStyle = HUDG; c.font = '700 18px "Chakra Petch", monospace'; c.fillText('RADAR', 12, 24); S.tex.needsUpdate = true;
+}
 function planeCam(dt){
+  if (camMode === 3) return jetPovCam(dt);
+  hideCockpits(); if (inPlane.mesh.userData.canopy) inPlane.mesh.userData.canopy.visible = true;
   const pl = inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;
   const tgt = new THREE.Vector3(pl.x - fx * back, pl.y + 1.3 + 7 - Math.sin(pl.p) * back * 0.5, pl.z - fz * back);
   tgt.y = Math.max(tgt.y, 1.5);
@@ -5811,16 +5894,23 @@ function updateRocket(dt){
   const m = rocket.mesh, ud = m.userData; rocket.t += dt;
   if (rocket.phase === 'pad'){
     ud.flame.visible = false; rocket.y = 0;
-    if (keys.gas){ rocket.phase = 'ascent'; rocket.vy = 0; rocket.t = 0; banner('LIFT OFF!', 'Hold W to climb · A/D to lean', 'var(--peach)'); blip(120, .6, 'sawtooth'); shake = 0.8; }
+    if (keys.gas){ rocket.phase = 'ascent'; rocket.vy = 0; rocket.t = 0; rocket.fuel = 1; banner('LIFT OFF!', 'Hold W for full thrust · Shift to boost · A/D to lean', 'var(--peach)'); blip(120, .6, 'sawtooth'); shake = 0.8; }
     setPrompt('W · Launch   F · Climb out');
   } else if (rocket.phase === 'ascent'){
-    rocket.vy = Math.min(260, rocket.vy + (keys.gas || nosOn ? 22 : 9) * dt * (keys.nos ? 1.8 : 1));
+    // real rocket physics: thrust minus gravity minus air drag (the air thins as you climb), and the rocket gets lighter
+    // as it burns its fuel, so it speeds up faster and faster. The computer throttles back to keep it under 4 g for the crew
+    const full = rocket.fuel > 0 ? (keys.gas ? 1 : 0.62) * (keys.nos ? 1.35 : 1) : 0, mass = 0.35 + 0.65 * rocket.fuel;
+    let acc = 18 * full / mass; acc = Math.min(acc, 4 * 9.81 + 9.81);
+    const rho = Math.exp(-rocket.y / 250), drag = 0.0016 * rho * rocket.vy * Math.abs(rocket.vy);
+    rocket.g = (acc - drag) / 9.81; rocket.vy += (acc - 9.81 - drag) * dt; rocket.fuel = Math.max(0, rocket.fuel - full * dt / 70);
+    if (rocket.fuel <= 0 && !rocket.dry){ rocket.dry = true; banner('OUT OF FUEL', 'The computer brings you back down to the pad', 'var(--pink)'); }
+    if (rocket.dry && rocket.vy < 0){ rocket.phase = 'descent'; rocket.dry = false; }
     rocket.y += rocket.vy * dt;
     const lean = (keys.left ? 1 : 0) - (keys.right ? 1 : 0); m.rotation.z += (lean * 0.12 - m.rotation.z) * Math.min(1, dt * 2); rocket.x -= m.rotation.z * rocket.vy * 0.3 * dt;
-    ud.flame.visible = true; ud.flame.scale.set(1, 0.85 + Math.random() * 0.3 + Math.min(1, rocket.vy / 120) * 0.6, 1);
+    ud.flame.visible = full > 0; ud.flame.scale.set(1, (0.85 + Math.random() * 0.3 + Math.min(1, rocket.vy / 120) * 0.6) * (0.5 + full * 0.5), 1);
     if (rocket.y < 60) puffRocketSmoke(3, 1); shake = Math.max(shake, 0.25 * Math.max(0, 1 - rocket.y / 300));
     if (heat > 0 && rocket.y > 60){ const r = 2000 * heat; setHeat(0); addCash(r); banner('ESCAPED TO SPACE', `+${fmtR(r)}`, 'var(--cyan)'); }
-    setPrompt(rocket.y < 900 ? `Altitude ${Math.round(rocket.y)} m · space at 900 m` : '');
+    setPrompt(rocket.y < 900 ? `Altitude ${Math.round(rocket.y)} m · ${Math.round(rocket.vy)} m/s · fuel ${Math.round(rocket.fuel * 100)}% · ${(rocket.g || 0).toFixed(1)} g · space at 900 m` : '');
     if (rocket.y > 900) enterSpace();
   } else if (rocket.phase === 'descent'){
     // automatic landing: slow down near the pad, touch down gently
@@ -5833,7 +5923,30 @@ function updateRocket(dt){
   m.position.set(rocket.x, rocket.y + 0.3, rocket.z);
   return rocket.vy;
 }
+// sitting in the plane: the camera rides at the pilot's eye, with the cockpit around it
+function jetPovCam(dt){
+  const pl = inPlane, M = pl.mesh, ud = M.userData; M.updateMatrixWorld();
+  if (ud.canopy === undefined){ ud.canopy = M.children.find(o => o.isMesh && o.material === canopyMat) || null; }
+  if (ud.canopy) ud.canopy.visible = false;
+  camera.position.set(0, 1.02, 3.55).applyMatrix4(M.matrixWorld); M.getWorldQuaternion(camera.quaternion); camera.rotateY(Math.PI);
+  if (shake > 0){ camera.rotateX(wobble(time * 31) * shake * 0.01); camera.rotateY(wobble(time * 27 + 3) * shake * 0.01); shake = Math.max(0, shake - dt * 2); }
+  if (pl.gLoad > 4) camera.rotateX(-(pl.gLoad - 4) * 0.004);
+  camPos.copy(camera.position); camLook.copy(camera.position).add(new THREE.Vector3(0, 0, -10).applyQuaternion(camera.quaternion));
+  const rig = cockpitFor('jet', scene); hideCockpits(rig); placeCockpit(rig, camera);
+  const R = rig.userData; R.hud.t -= dt; if (R.hud.t <= 0){ R.hud.t = 1 / 20; drawJetHUD(R.hud, pl);
+    drawGauge(R.scr[0], 'ENGINE', [['THROTTLE', Math.round(pl.thr * 100) + '%', pl.thr], ['AFTERBURNER', nosOn ? 'ON' : 'OFF', nos / nosCap()], ['AIR', Math.round(clamp(1 - (pl.y - 450) / 450, 0, 1) * 100) + '%', clamp(1 - (pl.y - 450) / 450, 0, 1)]], '#ffb040');
+    drawGauge(R.scr[1], 'FLIGHT', [['SPEED', Math.round(pl.v * 3.6) + ' km/h', pl.v / 450], ['HEIGHT', Math.round(pl.y) + ' m', pl.y / 900], ['G LOAD', (pl.gLoad || 1).toFixed(1) + ' g', (pl.gLoad || 1) / 9]], HUDG);
+    drawRadar(R.scr[2], pl); }
+}
 function rocketCam(dt){
+  if (camMode === 3){
+    // inside the capsule, lying on your back and looking straight up through the window as you climb
+    const m = rocket.mesh; m.visible = false; camera.position.set(rocket.x, rocket.y + 27.5, rocket.z); camera.up.set(0, 0, -1); camera.lookAt(rocket.x, rocket.y + 200, rocket.z); camera.up.set(0, 1, 0);
+    if (shake > 0){ camera.rotateX(wobble(time * 31) * shake * 0.02); camera.rotateY(wobble(time * 27 + 3) * shake * 0.02); shake = Math.max(0, shake - dt * 1.5); }
+    const rig = cockpitFor('capsule', scene); hideCockpits(rig); placeCockpit(rig, camera); capsuleScreens(rig, dt, Math.abs(rocket.vy), rocket.y, rocket.fuel === undefined ? 1 : rocket.fuel, rocket.g || 1, rocket.phase === 'pad' ? 'ON THE PAD' : rocket.phase === 'ascent' ? 'CLIMBING' : 'LANDING');
+    return;
+  }
+  rocket.mesh.visible = true; hideCockpits();
   const tgt = new THREE.Vector3(rocket.x - 48, Math.max(6, rocket.y * 0.85 + 10), rocket.z + 48);
   camPos.lerp(tgt, 1 - Math.exp(-4 * dt)); camLook.lerp(_camAim.set(rocket.x, rocket.y + 16, rocket.z), 1 - Math.exp(-6 * dt));
   camera.position.copy(camPos);
@@ -6120,10 +6233,20 @@ function buildSpace(){
 }
 const earthBody = () => SPACE_BODIES[3];
 // start beside Earth (so you can see it) with the nose pointing at the Sun; lookAt aims +z, the nose is -z, so turn around
+// gravity: each body's pull at its surface grows with its size; you feel only the one whose pull is strongest
+let spaceGrav = null;
+function gravityBody(){
+  let best = null, bg = 0;
+  for (const B of spaceBodies){ if (B.eaten || B.galaxy || B.blackHole || !B.r) continue; const GM = 5 * Math.sqrt(B.r / 160) * B.r * B.r * (B.sun ? 0.5 : 1), d = ship.position.distanceTo(B.pos); if (d > B.r * 25) continue; const g = GM / (d * d); if (g > bg){ bg = g; best = { B, GM, d, g }; } }
+  return best;
+}
 function placeShipByEarth(){
   const E = earthBody(), side = new THREE.Vector3(-E.pos.z, 0, E.pos.x).normalize();
   ship.position.copy(E.pos).addScaledVector(side, E.r + 380).add(new THREE.Vector3(0, 60, 0));
   ship.lookAt(0, 0, 0); ship.rotateY(Math.PI); shipVel.set(0, 0, 0);
+  // you arrive in orbit round Earth: moving sideways at just the right speed to keep falling round it
+  { const rel = new THREE.Vector3().subVectors(ship.position, E.pos), d = rel.length(), GM = 5 * Math.sqrt(E.r / 160) * E.r * E.r, dir = new THREE.Vector3(0, 1, 0).cross(rel).normalize();
+    shipVel.copy(dir).multiplyScalar(Math.sqrt(GM / d)); ship.lookAt(ship.position.clone().sub(dir)); }
   _f.set(0, 0, -1).applyQuaternion(ship.quaternion); spaceCam.position.copy(ship.position).addScaledVector(_f, -55);
 }
 function enterSpace(){
@@ -6266,34 +6389,44 @@ const BH_FRAG = `uniform vec3 uCam, uHot, uCool, uOth; uniform float uTime, uHDR
     vec3 ro = uCam, rd = normalize(vL - uCam); const float BOUND = 16.0;
     float b = dot(ro, rd), c = dot(ro, ro) - BOUND * BOUND, h = b * b - c;
     if (c > 0.0){ if (h < 0.0 || -b - sqrt(h) < 0.0) discard; ro += rd * (-b - sqrt(h)); }
-    vec3 p = ro, v = rd, col = vec3(0.0); float T = 1.0; vec3 Lm = cross(p, v); float h2 = dot(Lm, Lm); bool hole = false;
-    for (int i = 0; i < 150; i++){
-      float r = length(p);
+    vec3 p = ro, v = rd, col = vec3(0.0); float T = 1.0; vec3 Lm = cross(p, v); float h2 = dot(Lm, Lm); bool hole = false; float minR = 99.0, ring = 0.0;
+    for (int i = 0; i < 170; i++){
+      float r = length(p); minR = min(minR, r);
       if (r < 1.0){ hole = true; break; }
       if (r > BOUND + 0.5 && dot(p, v) > 0.0) break;
       if (T < 0.02) break;
-      float dt = clamp(0.07 * r, 0.025, 0.7);
+      float rxz = length(p.xz), H = 0.1 + 0.07 * rxz;
+      // smaller steps near the disk so the glowing gas comes out smooth instead of in dots
+      float dt = clamp(0.07 * r, 0.025, 0.7); if (uDisk > 0.01 && abs(p.y) < H * 2.5 && rxz < uOut + 1.0) dt = min(dt, 0.16 + 0.035 * rxz);
       vec3 acc = -1.5 * h2 * p / pow(r, 5.0);
       // a second black hole nearby (in a fight) bends the light too, and swallows rays that come too close
       if (uOthR > 0.0){ vec3 dO = p - uOth; float rO = max(length(dO), 0.2); if (rO < uOthR){ hole = true; break; } acc -= uOthR * 1.2 * dO / (rO * rO * rO); dt = min(dt, max(0.03, 0.1 * rO)); }
       vec3 vn = v + acc * dt, pn = p + vn * dt;
-      if (uDisk > 0.01 && p.y * pn.y < 0.0){
-        vec3 q = mix(p, pn, p.y / (p.y - pn.y)); float rq = length(q.xz);
-        if (rq > uIn && rq < uOut){
-          float t = (rq - uIn) / (uOut - uIn), ang = atan(q.z, q.x), spin = -uTime * 2.2 / pow(rq, 1.5);
-          float sw = vnoise(vec2((ang + spin) * 5.0, log(rq) * 7.0)) * 0.55 + vnoise(vec2((ang + spin * 1.3) * 13.0, log(rq) * 19.0)) * 0.3 + vnoise(vec2((ang + spin) * 31.0, rq * 2.0)) * 0.15;
-          float dens = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.6 * uDisk, uDisk, t)) * (0.12 + 1.3 * sw * sw) * min(1.0, uDisk * 1.5);
+      // the photon ring: light that skims round the hole just outside its edge piles up into a thin bright ring
+      ring += exp(-pow((r - 1.52) / 0.06, 2.0)) * dt;
+      // the disk is a thick, puffy layer of glowing gas (thicker further out); it glows and lets some light through
+      if (uDisk > 0.01){
+        vec3 q = (p + pn) * 0.5; float rq = length(q.xz), Hq = 0.1 + 0.07 * rq, vy = exp(-pow(q.y / Hq, 2.0));
+        if (vy > 0.01 && rq > uIn * 0.9 && rq < uOut){
+          float t = (rq - uIn) / (uOut - uIn), ang = atan(q.z, q.x), spin = -uTime * 2.2 / pow(rq, 1.5), a2 = ang + spin;
+          // streaks that follow the orbit: slow change round the disk, quick change across it
+          float sw = vnoise(vec2(a2 * 3.0, log(rq) * 9.0)) * 0.62 + vnoise(vec2(a2 * 7.0 + 1.7, log(rq) * 26.0 + q.y * 2.0)) * 0.38;
+          float rad = smoothstep(uIn * 0.9, uIn + 0.6, rq) * (1.0 - smoothstep(uOut * 0.55 * uDisk, uOut * uDisk, rq));
+          float dens = vy * rad * (0.2 + 1.1 * sw * sw) * min(1.0, uDisk * 1.5) * 1.3;
           float beta = min(0.6, sqrt(0.5 / rq)), gam = 1.0 / sqrt(1.0 - beta * beta);
           vec3 vel = beta * normalize(vec3(-q.z, 0.0, q.x));
           float dop = 1.0 / (gam * (1.0 - dot(vel, -normalize(vn)))), grav = sqrt(max(0.05, 1.0 - 1.0 / rq));
           float g = dop * grav, temp = pow(uIn / rq, 0.7) * g * 1.15;
-          vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(0.75, 0.85, 1.0), clamp(temp - 1.0, 0.0, 1.0));
-          col += T * bb * dens * min(pow(g, 4.0), 7.0) * (0.45 + uHDR * 0.5) * uBright;
-          T *= 1.0 - clamp(dens * 0.9, 0.0, 0.95);
+          vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(0.78, 0.87, 1.0), clamp(temp - 1.0, 0.0, 1.0));
+          col += T * bb * dens * dt * min(pow(g, 4.0), 7.0) * (0.28 + uHDR * 0.32) * uBright;
+          T *= exp(-dens * dt * 0.55);
         }
       }
       p = pn; v = vn;
     }
+    // soft glow hanging round the disk, and the bright ring
+    if (!hole) col += T * vec3(1.0, 0.82, 0.6) * ring * (0.35 + 0.9 * uDisk) * (0.6 + uHDR * 0.45) * uBright;
+    col += vec3(1.0, 0.6, 0.3) * exp(-max(0.0, minR - 2.4) / 2.2) * 0.12 * uDisk * uBright * T;
     if (hole){ gl_FragColor = vec4(col, 1.0); return; }
     vec3 dir = normalize(v); float bend = acos(clamp(dot(dir, rd), -1.0, 1.0)), ab = smoothstep(0.015, 0.2, bend);
     vec3 bg = starfield(dir) * ab * T;
@@ -6575,7 +6708,11 @@ function updateSpace(dt){
   if (thrust) shipVel.addScaledVector(_f, acc * dt);
   if (brake) shipVel.multiplyScalar(Math.exp(-2.5 * dt));
   if (shipVel.length() > maxV) shipVel.multiplyScalar(Math.exp(-(warpOn ? 1 : 3) * dt) * (maxV / shipVel.length()) + (1 - Math.exp(-(warpOn ? 1 : 3) * dt)));
-  shipVel.multiplyScalar(Math.exp(-0.08 * dt));
+  // space has no air, so nothing slows you down unless you brake (S). The planet or moon you're closest to pulls on you
+  // (gravity gets weaker with distance squared), so you can coast round it in an orbit
+  if (spaceRegion === 'solar' && hyperT <= 0){ const G = gravityBody(); spaceGrav = G;
+    if (G){ _t.subVectors(G.B.pos, ship.position); const d = _t.length(); shipVel.addScaledVector(_t.normalize(), G.GM / (d * d) * dt); } }
+  else spaceGrav = null;
   if (hyperT > 0){ hyperT -= dt; shake = Math.max(shake, 0.3); if (hyperT <= 0){ hyperT = 0; finishHyperdrive(); return 0; } }
   // gravity of TON 618 pulls you in from far away
   if (!deep){ _t.subVectors(ton.pos, ship.position); const dTon = _t.length(); if (dTon < 40000) shipVel.addScaledVector(_t.normalize(), 9e9 / (dTon * dTon) * dt);
@@ -6612,6 +6749,11 @@ function updateSpace(dt){
   return v;
 }
 const shipCamPos = new THREE.Vector3(), lastCamPos = new THREE.Vector3();
+function capsuleScreens(rig, dt, speed, alt, fuel, g, status){
+  const R = rig.userData; R.scr[0].t -= dt; if (R.scr[0].t > 0) return; R.scr[0].t = 0.1;
+  drawGauge(R.scr[0], 'FLIGHT', [['SPEED', Math.round(speed) + ' m/s', speed / 900], ['HEIGHT', Math.round(alt) + ' m', alt / 900], ['G FORCE', g.toFixed(1) + ' g', g / 5]], HUDG);
+  drawGauge(R.scr[1], status, [['FUEL', Math.round(fuel * 100) + '%', fuel], ['ENGINE', fuel > 0 ? 'OK' : 'EMPTY', fuel > 0 ? 1 : 0], ['O2', '98%', 0.98]], '#5ef2ff');
+}
 function spaceCamUpdate(dt){
   if (shipCamPos.lengthSq() === 0 || spaceCam.position.distanceToSquared(lastCamPos) > 1) shipCamPos.copy(spaceCam.position);   // the game moved the camera itself (respawn, hyperdrive)
   _u.set(0, 1, 0).applyQuaternion(ship.quaternion); _f.set(0, 0, -1).applyQuaternion(ship.quaternion);
@@ -6620,6 +6762,16 @@ function spaceCamUpdate(dt){
   shipCamPos.lerp(_t, 1 - Math.exp(-5 * dt)); spaceCam.position.copy(shipCamPos);
   if (shake > 0){ spaceCam.position.x += wobble(time * 23) * shake * 3; spaceCam.position.y += wobble(time * 19 + 7) * shake * 3; shake = Math.max(0, shake - dt * 1.5); }
   spaceCam.up.copy(_u); spaceCam.lookAt(_t.copy(ship.position).addScaledVector(_f, 60));
+  // cockpit view in space: sit in the capsule at the nose and look out of the window
+  if (camMode === 3 && !spaceCine.on && spaceCine.k < 0.05){
+    ship.visible = false; ship.updateMatrixWorld(); spaceCam.position.set(0, 0, -12).applyMatrix4(ship.matrixWorld); ship.getWorldQuaternion(spaceCam.quaternion);
+    if (shake > 0){ spaceCam.rotateX(wobble(time * 31) * shake * 0.015); spaceCam.rotateY(wobble(time * 27 + 3) * shake * 0.015); }
+    const rig = cockpitFor('capsule', currentSpaceScene()); for (const k in cockpits) if (cockpits[k] !== rig) cockpits[k].visible = false; placeCockpit(rig, spaceCam);
+    const G = spaceGrav, d = G ? G.d - G.B.r : 0, bound = G && shipVel.lengthSq() < 2 * G.GM / G.d;
+    capsuleScreens(rig, dt, shipVel.length(), d, 1, warpOn ? 3 : 1, G ? (bound ? 'ORBIT: ' + G.B.name : 'NEAR ' + G.B.name) : 'DEEP SPACE');
+    lastCamPos.copy(spaceCam.position); spaceCam.near = 0.05; spaceCam.far = spaceRegion !== 'solar' ? 5e6 : 4e5; spaceCam.fov = 72; spaceCam.aspect = camera.aspect; spaceCam.updateProjectionMatrix(); updateLockReticle(); updateTunnel(dt); return;
+  }
+  ship.visible = true; for (const k in cockpits) if (k.endsWith('s')) cockpits[k].visible = false;
   // watching a black hole eat or fight: swing the camera round the action, then back to the rocket
   const SC = spaceCine; SC.k += ((SC.on ? 1 : 0) - SC.k) * Math.min(1, dt * 1.2);
   if (SC.k > 0.002){ SC.ang += dt * 0.1; const look = _t.clone(); _t.set(Math.cos(SC.ang) * SC.dist, SC.dist * SC.up, Math.sin(SC.ang) * SC.dist).add(SC.center); spaceCam.position.lerp(_t, SC.k * SC.k * (3 - 2 * SC.k));
@@ -7582,8 +7734,11 @@ function simFrame(realDt, draw){
     }
     if (!povNow) setPov(null); else glowLight.intensity = 0; // the underglow would light up the cabin
     const pmax = statsFor(player).max;
-    camera.near = povNow ? 0.2 : 0.5;
-    camera.fov = povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0); camera.updateProjectionMatrix();
+    const vPov = camMode === 3 && (inPlane || inRocket) && !inSpace; if (!vPov && !inSpace) hideCockpits();
+    if (!inRocket && rocket.mesh && !rocket.mesh.visible) rocket.mesh.visible = true;
+    if (!inPlane) for (const p of planes){ const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
+    camera.near = vPov ? 0.05 : povNow ? 0.2 : 0.5;
+    camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0); camera.updateProjectionMatrix();
     post.u.uSpeed.value = inSpace ? (warpOn ? 0.95 : clamp(speed / 900, 0, 0.35)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
     $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
