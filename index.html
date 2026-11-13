@@ -5677,12 +5677,22 @@ function jetCockpit(){
   g.userData = { hud, scr }; return g;
 }
 function capsuleCockpit(){
-  const g = new THREE.Group(), wallTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#5a5e68'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#3a3e46'; x.lineWidth = 2;
-    for (let i = 0; i < 256; i += 32){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } x.fillStyle = '#2a2e36'; for (let n = 0; n < 60; n++) x.fillRect((n * 37) % 256 + 4, (n * 53) % 256 + 4, 3, 3); return new THREE.CanvasTexture(c); })();
+  // the wall round the window: dark painted metal panels with rivets, darker toward the edges and shadowed next to the window
+  const g = new THREE.Group(), wallTex = (() => { const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#4a4f59'; x.fillRect(0, 0, N, N);
+    x.strokeStyle = '#2c3038'; x.lineWidth = 3; for (let i = 0; i <= 8; i++){ const a = i / 8 * Math.PI * 2; x.beginPath(); x.moveTo(N / 2 + Math.cos(a) * N * 0.09, N / 2 + Math.sin(a) * N * 0.09); x.lineTo(N / 2 + Math.cos(a) * N * 0.7, N / 2 + Math.sin(a) * N * 0.7); x.stroke(); }
+    for (const rr of [0.16, 0.3]){ x.beginPath(); x.arc(N / 2, N / 2, N * rr, 0, Math.PI * 2); x.stroke(); }
+    x.fillStyle = '#6a707c'; for (let i = 0; i < 48; i++){ const a = i / 48 * Math.PI * 2; for (const rr of [0.175, 0.315]){ x.beginPath(); x.arc(N / 2 + Math.cos(a) * N * rr, N / 2 + Math.sin(a) * N * rr, 3, 0, Math.PI * 2); x.fill(); } }
+    let gr = x.createRadialGradient(N / 2, N / 2, N * 0.08, N / 2, N / 2, N * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.12, 'rgba(0,0,0,0.1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)');
+    x.fillStyle = gr; x.fillRect(0, 0, N, N); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-  add(new THREE.RingGeometry(0.47, 3, 48), new THREE.MeshBasicMaterial({ map: wallTex, color: 0x9aa0aa }), 0, 0, -0.62);
-  add(new THREE.TorusGeometry(0.48, 0.04, 10, 48), new THREE.MeshBasicMaterial({ color: 0x8a8e98 }), 0, 0, -0.6);
-  for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; add(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8ccd4 }), Math.cos(a) * 0.53, Math.sin(a) * 0.53, -0.59); }
+  const W = 3; const wg = new THREE.RingGeometry(0.5, W, 64, 1), wp = wg.attributes.position, wuv = wg.attributes.uv; for (let i = 0; i < wp.count; i++) wuv.setXY(i, 0.5 + wp.getX(i) / (W * 2), 0.5 + wp.getY(i) / (W * 2));
+  add(wg, new THREE.MeshBasicMaterial({ map: wallTex }), 0, 0, -0.62);
+  // a chunky window frame: dark outer collar, a bright chrome lip catching the light, and a black rubber seal against the glass
+  add(new THREE.TorusGeometry(0.515, 0.045, 16, 96), new THREE.MeshBasicMaterial({ color: 0x23262d }), 0, 0, -0.6);
+  const lip = add(new THREE.TorusGeometry(0.478, 0.012, 10, 96), new THREE.MeshBasicMaterial({ color: 0x9aa3b0 }), 0, 0, -0.585);
+  const hi = add(new THREE.TorusGeometry(0.535, 0.006, 6, 96, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0x7c8592 }), 0, 0, -0.565); hi.rotation.z = Math.PI * 0.15;
+  add(new THREE.RingGeometry(0.455, 0.47, 96), new THREE.MeshBasicMaterial({ color: 0x07080a }), 0, 0, -0.588);
+  for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; add(new THREE.CylinderGeometry(0.011, 0.013, 0.02, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: k % 3 ? 0x5a616c : 0x7a828e }), Math.cos(a) * 0.515, Math.sin(a) * 0.515, -0.548); }
   const scr = [screenTex(256, 192), screenTex(256, 192)];
   scr.forEach((S, i) => { const m = add(new THREE.PlaneGeometry(0.2, 0.15), new THREE.MeshBasicMaterial({ map: S.tex }), (i ? 1 : -1) * 0.4, -0.29, -0.55); m.rotation.y = (i ? -1 : 1) * 0.3; });
   for (let k = 0; k < 12; k++) add(new THREE.CircleGeometry(0.008, 8), new THREE.MeshBasicMaterial({ color: [0x39ff8a, 0xffb040, 0x5ef2ff, 0xff4040][k % 4] }), -0.3 + (k % 6) * 0.12, -0.42 - Math.floor(k / 6) * 0.04, -0.6);
@@ -6558,54 +6568,61 @@ const regionBodies = () => spaceRegion === 'solar' ? spaceBodies : spaceRegion =
 const BH_FRAG = `uniform vec3 uCam, uHot, uCool, uOth; uniform float uTime, uHDR, uIn, uOut, uDisk, uBright, uOthR;
   varying vec3 vL;
   float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-  float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }
+  float hash1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
+  float noise1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash1(i), hash1(i + 1.0), f); }
   vec3 starfield(vec3 d){ vec3 c = vec3(0.0);
     for (int k = 0; k < 2; k++){ float sc = k == 0 ? 90.0 : 210.0; vec3 q = d * sc, id = floor(q), f = fract(q) - 0.5; float h = hash3(id + float(k) * 17.3);
       if (h > 0.965) c += smoothstep(0.42, 0.0, length(f)) * mix(vec3(1.0, 0.82, 0.65), vec3(0.65, 0.78, 1.0), hash3(id + 5.1)) * (0.6 + 30.0 * (h - 0.965)); }
     return c; }
+  // the glowing gas where a light ray crosses the thin disk: fine rings of hot gas that orbit (inner rings faster),
+  // brightest at the inner edge, a bit brighter on the side spinning toward you
+  vec4 diskAt(vec3 q, vec3 v){
+    float rq = length(q.xz); if (rq < uIn * 0.92 || rq > uOut * max(uDisk, 0.05)) return vec4(0.0);
+    float ang = atan(q.z, q.x), a2 = ang - uTime * 1.6 / pow(rq, 1.5), lr = log(rq);
+    float rings = 0.45 + 0.55 * noise1(lr * 34.0) * (0.6 + 0.4 * noise1(lr * 9.0 + 3.0));
+    float clump = 0.72 + 0.28 * sin(a2 * 3.0 + noise1(lr * 7.0) * 6.283) * sin(a2 * 2.0 + 1.3 + noise1(lr * 15.0 + 9.0) * 6.283);
+    float edgeIn = smoothstep(uIn * 0.92, uIn * 1.12, rq), edgeOut = 1.0 - smoothstep(uOut * 0.45 * uDisk, uOut * uDisk, rq);
+    float prof = pow(uIn / rq, 1.6) * edgeIn * edgeOut;
+    float beta = min(0.55, sqrt(0.5 / rq)), gam = 1.0 / sqrt(1.0 - beta * beta);
+    vec3 vel = beta * normalize(vec3(-q.z, 0.0, q.x));
+    float dop = 1.0 / (gam * (1.0 - dot(vel, -v))), grav = sqrt(max(0.1, 1.0 - 1.0 / rq)), g = dop * grav;
+    float temp = clamp(pow(uIn / rq, 0.8) * g, 0.0, 1.4);
+    vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(1.0, 0.93, 0.8), clamp(temp - 1.0, 0.0, 0.4));
+    float lum = prof * rings * clump * clamp(g * g * g, 0.25, 2.4) * min(1.0, uDisk * 1.5);
+    return vec4(bb * lum, clamp(edgeIn * edgeOut * (0.35 + 0.6 * rings) * min(1.0, uDisk * 1.5), 0.0, 0.92));
+  }
   void main(){
     vec3 ro = uCam, rd = normalize(vL - uCam); const float BOUND = 16.0;
     float b = dot(ro, rd), c = dot(ro, ro) - BOUND * BOUND, h = b * b - c;
     if (c > 0.0){ if (h < 0.0 || -b - sqrt(h) < 0.0) discard; ro += rd * (-b - sqrt(h)); }
-    vec3 p = ro, v = rd, col = vec3(0.0); float T = 1.0; vec3 Lm = cross(p, v); float h2 = dot(Lm, Lm); bool hole = false; float minR = 99.0, ring = 0.0;
-    for (int i = 0; i < 170; i++){
+    vec3 p = ro, v = rd, col = vec3(0.0); float T = 1.0; vec3 Lm = cross(p, v); float h2 = dot(Lm, Lm); bool hole = false; float minR = 99.0;
+    // a tiny random nudge per pixel hides the steps of the ray march
+    float jit = hash1(dot(gl_FragCoord.xy, vec2(1.0, 57.0)) + fract(uTime * 7.0) * 13.0);
+    for (int i = 0; i < 150; i++){
       float r = length(p); minR = min(minR, r);
       if (r < 1.0){ hole = true; break; }
       if (r > BOUND + 0.5 && dot(p, v) > 0.0) break;
       if (T < 0.02) break;
-      float rxz = length(p.xz), H = 0.1 + 0.07 * rxz;
-      // smaller steps near the disk so the glowing gas comes out smooth instead of in dots
-      float dt = clamp(0.07 * r, 0.025, 0.7); if (uDisk > 0.01 && abs(p.y) < H * 2.5 && rxz < uOut + 1.0) dt = min(dt, 0.16 + 0.035 * rxz);
+      float dt = clamp(0.085 * r, 0.025, 0.9) * (i == 0 ? jit + 0.05 : 1.0);
       vec3 acc = -1.5 * h2 * p / pow(r, 5.0);
       // a second black hole nearby (in a fight) bends the light too, and swallows rays that come too close
       if (uOthR > 0.0){ vec3 dO = p - uOth; float rO = max(length(dO), 0.2); if (rO < uOthR){ hole = true; break; } acc -= uOthR * 1.2 * dO / (rO * rO * rO); dt = min(dt, max(0.03, 0.1 * rO)); }
       vec3 vn = v + acc * dt, pn = p + vn * dt;
-      // the photon ring: light that skims round the hole just outside its edge piles up into a thin bright ring
-      ring += exp(-pow((r - 1.52) / 0.06, 2.0)) * dt;
-      // the disk is a thick, puffy layer of glowing gas (thicker further out); it glows and lets some light through
-      if (uDisk > 0.01){
-        vec3 q = (p + pn) * 0.5; float rq = length(q.xz), Hq = 0.1 + 0.07 * rq, vy = exp(-pow(q.y / Hq, 2.0));
-        if (vy > 0.01 && rq > uIn * 0.9 && rq < uOut){
-          float t = (rq - uIn) / (uOut - uIn), ang = atan(q.z, q.x), spin = -uTime * 2.2 / pow(rq, 1.5), a2 = ang + spin;
-          // streaks that follow the orbit: slow change round the disk, quick change across it
-          float sw = vnoise(vec2(a2 * 3.0, log(rq) * 9.0)) * 0.62 + vnoise(vec2(a2 * 7.0 + 1.7, log(rq) * 26.0 + q.y * 2.0)) * 0.38;
-          float rad = smoothstep(uIn * 0.9, uIn + 0.6, rq) * (1.0 - smoothstep(uOut * 0.55 * uDisk, uOut * uDisk, rq));
-          float dens = vy * rad * (0.2 + 1.1 * sw * sw) * min(1.0, uDisk * 1.5) * 1.3;
-          float beta = min(0.6, sqrt(0.5 / rq)), gam = 1.0 / sqrt(1.0 - beta * beta);
-          vec3 vel = beta * normalize(vec3(-q.z, 0.0, q.x));
-          float dop = 1.0 / (gam * (1.0 - dot(vel, -normalize(vn)))), grav = sqrt(max(0.05, 1.0 - 1.0 / rq));
-          float g = dop * grav, temp = pow(uIn / rq, 0.7) * g * 1.15;
-          vec3 bb = mix(uCool, uHot, clamp(temp, 0.0, 1.0)); bb = mix(bb, vec3(0.78, 0.87, 1.0), clamp(temp - 1.0, 0.0, 1.0));
-          col += T * bb * dens * dt * min(pow(g, 4.0), 7.0) * (0.28 + uHDR * 0.32) * uBright;
-          T *= exp(-dens * dt * 0.55);
-        }
+      // the ray crosses the disk: take the exact crossing point, so the disk is crisp, both in front and bent over the top
+      if (uDisk > 0.01 && p.y * pn.y < 0.0){
+        vec3 q = mix(p, pn, p.y / (p.y - pn.y)); vec4 D = diskAt(q, normalize(vn));
+        col += T * D.rgb * (0.9 + uHDR * 0.9) * uBright; T *= 1.0 - D.a;
       }
       p = pn; v = vn;
     }
-    // soft glow hanging round the disk, and the bright ring
-    if (!hole) col += T * vec3(1.0, 0.82, 0.6) * ring * (0.35 + 0.9 * uDisk) * (0.6 + uHDR * 0.45) * uBright;
-    col += vec3(1.0, 0.6, 0.3) * exp(-max(0.0, minR - 2.4) / 2.2) * 0.12 * uDisk * uBright * T;
+    // the photon ring: light that just escapes after circling the hole makes a thin, sharp ring at the edge of the shadow
+    float bImp = sqrt(h2), rw = max(0.018, length(uCam) * 0.0012);
+    float ring = exp(-pow(max(0.0, bImp - 2.61) / rw, 2.0)) * step(2.585, bImp);
+    if (!hole) col += T * vec3(1.0, 0.78, 0.48) * ring * (0.35 + 0.5 * uDisk) * (0.6 + uHDR * 0.35) * uBright;
+    // a soft warm glow hanging round the disk
+    col += vec3(1.0, 0.55, 0.22) * exp(-max(0.0, minR - 2.6) / 2.4) * 0.07 * uDisk * uBright * T;
+    // keep the brightest gas golden instead of a white blob
+    col = 2.6 * (1.0 - exp(-col / 2.6));
     if (hole){ gl_FragColor = vec4(col, 1.0); return; }
     vec3 dir = normalize(v); float bend = acos(clamp(dot(dir, rd), -1.0, 1.0)), ab = smoothstep(0.015, 0.2, bend);
     vec3 bg = starfield(dir) * ab * T;
@@ -6614,18 +6631,19 @@ const BH_FRAG = `uniform vec3 uCam, uHot, uCool, uOth; uniform float uTime, uHDR
 function makeBHVisual(rs, opts){
   opts = opts || {};
   const outer = new THREE.Group(), tiltG = new THREE.Group(); tiltG.rotation.x = opts.tilt || 0.22; outer.add(tiltG);
-  const U = { uCam: { value: new THREE.Vector3(0, 0, 20) }, uTime: { value: 0 }, uHDR: { value: HDR }, uIn: { value: 2.6 }, uOut: { value: 12 }, uDisk: { value: opts.disk === undefined ? 1 : opts.disk }, uBright: { value: 1 }, uOth: { value: new THREE.Vector3() }, uOthR: { value: 0 }, uHot: { value: new THREE.Color(opts.hot || 0xfff2d8) }, uCool: { value: new THREE.Color(opts.cool || 0xb2300e) } };
+  const U = { uCam: { value: new THREE.Vector3(0, 0, 20) }, uTime: { value: 0 }, uHDR: { value: HDR }, uIn: { value: 2.6 }, uOut: { value: 12 }, uDisk: { value: opts.disk === undefined ? 1 : opts.disk }, uBright: { value: 1 }, uOth: { value: new THREE.Vector3() }, uOthR: { value: 0 }, uHot: { value: new THREE.Color(opts.hot || 0xffd894) }, uCool: { value: new THREE.Color(opts.cool || 0xc2400c) } };
   const lens = new THREE.Mesh(new THREE.SphereGeometry(16, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BH_FRAG }));
   lens.scale.setScalar(rs); lens.frustumCulled = false; lens.renderOrder = 2; tiltG.add(lens);
-  // jets: thin glowing beams that flicker and flow outwards
-  const jetU = { uTime: U.uTime, uCol: { value: new THREE.Color(opts.jetCol || 0x8ac8ff).multiplyScalar(HDR * 0.7) }, uBoost: { value: 1 } }, jets = [];
-  const jetMat = new THREE.ShaderMaterial({ uniforms: jetU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform float uTime, uBoost; uniform vec3 uCol; varying vec2 vU; varying float vF; float h(float x){ return fract(sin(x * 91.3) * 437.5); } void main(){ float y = vU.y; float flow = 0.6 + 0.4 * sin(y * 40.0 - uTime * 9.0 + sin(vU.x * 6.283) * 2.0); float knots = smoothstep(0.85, 1.0, h(floor(y * 18.0 - uTime * 2.0))); float a = pow(vF, 2.0) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.04, y) * (flow + knots) * uBoost; gl_FragColor = vec4(uCol * a, 1.0); }' });
-  for (const sd of [-1, 1]){ const L = 46, g = new THREE.CylinderGeometry(sd > 0 ? 3.2 : 0.35, sd > 0 ? 0.35 : 3.2, L, 24, 12, true); const j = new THREE.Mesh(g, jetMat); j.position.y = sd * (L / 2 + 1.2); j.scale.setScalar(rs); j.position.multiplyScalar(rs); j.frustumCulled = false;
-    if (sd < 0){ const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } tiltG.add(j); jets.push({ m: j, sd, y0: j.position.y }); }
+  // jets: huge beams shooting out of the poles: a wide glowing sheath round a bright white-hot core, with knots racing outwards
+  const jetU = { uTime: U.uTime, uCol: { value: new THREE.Color(opts.jetCol || 0x8ac8ff).multiplyScalar(HDR * 0.9) }, uBoost: { value: 1 } }, jets = [];
+  const jetFrag = core => 'uniform float uTime, uBoost; uniform vec3 uCol; varying vec2 vU; varying float vF; float h(float x){ return fract(sin(x * 91.3) * 437.5); } void main(){ float y = vU.y; float flow = 0.7 + 0.3 * sin(y * 30.0 - uTime * 9.0); float knots = pow(0.5 + 0.5 * sin(y * 16.0 - uTime * 3.5), 10.0) * 1.6; float a = pow(vF, ' + (core ? '1.5' : '3.0') + ') * pow(1.0 - y, 1.2) * smoothstep(0.0, 0.03, y) * (flow + knots) * uBoost; vec3 c = ' + (core ? 'mix(uCol, vec3(0.85, 0.95, 1.0), 0.25) * 1.3' : 'uCol * 0.6') + '; gl_FragColor = vec4(c * a, 1.0); }';
+  const jetVS = 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
+  const jetMats = [false, true].map(core => new THREE.ShaderMaterial({ uniforms: jetU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: jetVS, fragmentShader: jetFrag(core) }));
+  for (const sd of [-1, 1]) for (const core of [false, true]){
+    const L = 110, r0 = core ? 0.12 : 0.35, r1 = core ? 1.6 : 7.5, g = new THREE.CylinderGeometry(sd > 0 ? r1 : r0, sd > 0 ? r0 : r1, L, core ? 16 : 32, 16, true); const j = new THREE.Mesh(g, jetMats[core ? 1 : 0]); j.scale.setScalar(rs); j.frustumCulled = false; j.renderOrder = 3;
+    if (sd < 0){ const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } tiltG.add(j); jets.push({ m: j, sd, half: L / 2 }); }
   // sparks of hot gas spiralling in (they speed up as they fall, like real orbits)
   const SN = 420, sp = new Float32Array(SN * 3), sR = new Float32Array(SN), sA = new Float32Array(SN), sY = new Float32Array(SN);
   for (let i = 0; i < SN; i++){ sR[i] = 3 + Math.random() * 13; sA[i] = Math.random() * Math.PI * 2; sY[i] = (Math.random() - 0.5) * 0.5; }
@@ -6642,7 +6660,7 @@ function makeBHVisual(rs, opts){
     // flares die down; jets only shine while it has a disk to feed them
     V.boostV = 1 + (V.boostV - 1) * Math.exp(-dt * 0.7); V.brightV = 1 + (V.brightV - 1) * Math.exp(-dt * 0.9);
     jetU.uBoost.value = V.boostV * Math.min(1, U.uDisk.value * 1.4); U.uBright.value = V.brightV;
-    for (const J of jets){ J.m.visible = U.uDisk.value > 0.15; const k = 1 + (V.boostV - 1) * 0.5; J.m.scale.set(rs, rs * k, rs); J.m.position.y = J.sd * (23 * k + 1.2) * rs; }
+    for (const J of jets){ J.m.visible = U.uDisk.value > 0.15; const k = 1 + (V.boostV - 1) * 0.5; J.m.scale.set(rs, rs * k, rs); J.m.position.y = J.sd * (J.half * k + 3.0) * rs; }
     sparks.visible = U.uDisk.value > 0.2; sparks.material.opacity = Math.min(1, U.uDisk.value * 1.5);
     if (V.other){ V.other.lens.getWorldPosition(_w); lens.worldToLocal(_w); U.uOth.value.copy(_w); U.uOthR.value = V.other.lens.getWorldScale(_c).x / lens.getWorldScale(_w.clone()).x; }
     for (let i = 0; i < SN; i++){ const r = sR[i]; sA[i] += dt * 2.2 / Math.pow(r, 1.5); let nr = r - dt * 0.5 / Math.sqrt(r); if (nr < 2.4){ nr = 12 + Math.random() * 4; sA[i] = Math.random() * Math.PI * 2; } sR[i] = nr;
@@ -6672,7 +6690,7 @@ function makeBlackHole(r, opts){
     for (const sd of [-1, 1]){ const L = r * opts.jets, j = new THREE.Mesh(new THREE.ConeGeometry(r * 0.4, L, 24, 1, true), jm); j.position.y = sd * L / 2; if (sd > 0) j.rotation.x = Math.PI; jets.add(j); } }
   // the old flat disk is kept (other code still points at it) but hidden behind the new ray-traced one
   for (const c of grp.children) c.visible = false;
-  const vis = makeBHVisual(r * 0.45, { tilt: opts.tilt || 0.22, hot: 0xfff2d8, cool: opts.cool || 0xb2300e, jetCol: opts.jetCol });
+  const vis = makeBHVisual(r * 0.45, { tilt: opts.tilt || 0.22, cool: opts.cool, jetCol: opts.jetCol });
   if (opts.warm === 0x5ab0ff){ vis.group.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uHot){ o.material.uniforms.uHot.value.set(0xe8f4ff); o.material.uniforms.uCool.value.set(0x2a4ad8); } }); }
   grp.add(vis.group);
   return { group: grp, diskMat, haloMat, halo, photon, r, vis };
@@ -7918,7 +7936,7 @@ function simFrame(realDt, draw){
     if (!inPlane) for (const p of planes){ const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
     camera.near = vPov ? 0.05 : povNow ? 0.2 : 0.5;
     camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0); camera.updateProjectionMatrix();
-    post.u.uSpeed.value = inSpace ? (warpOn ? 0.95 : clamp(speed / 900, 0, 0.35)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
+    post.u.uSpeed.value = inSpace ? (warpOn ? (camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (camMode === 3 ? 0.3 : 1)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
     $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
     const su = inSurface ? `KM/H · GRAVITY ${Math.round(surf.P.g * 100)}% OF EARTH` : inSpace ? 'KM/S' + (warpOn ? ' · WARP' : '') : inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : inPlane ? `KM/H · ALT ${Math.round(inPlane.y)} M · THROTTLE ${Math.round(inPlane.thr * 100)}%` : 'KM/H'; if ($('speedUnit').textContent !== su) $('speedUnit').textContent = su;
