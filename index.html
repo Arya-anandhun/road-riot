@@ -189,6 +189,18 @@ body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-w
 #comboFeed .bad{color:var(--pink)} #comboFeed .good{color:var(--cyan)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8;transition:opacity .25s}
 #flash.on{opacity:.55;transition:none}
+/* the tribute intro: a white car driving down the beach road into the sunset */
+#intro{position:fixed;inset:0;z-index:50;background:#000;opacity:1;transition:opacity .8s ease;cursor:pointer;overflow:hidden}
+#intro.out{opacity:0;pointer-events:none}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#introText{position:absolute;left:16px;right:16px;top:14%;text-align:center;pointer-events:none;color:var(--ink);display:grid;justify-items:center}
+#introText>*{grid-area:1/1}
+#introText p{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(30px,5.4vw,60px);letter-spacing:.04em;line-height:1.05;opacity:0;transition:opacity 1.6s ease;text-shadow:0 2px 24px rgba(40,10,40,.7)}
+#introText h3{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(46px,9vw,112px);letter-spacing:.03em;line-height:.95;color:#fff6ee;opacity:0;transition:opacity 1.8s ease;text-shadow:0 0 36px rgba(255,150,110,.6),0 3px 20px rgba(40,10,40,.7)}
+#introText b{margin-top:clamp(58px,10.4vw,128px);font-family:var(--display);font-weight:500;font-size:clamp(24px,3.6vw,42px);letter-spacing:.08em;color:var(--sakura);opacity:0;transition:opacity 1.8s ease;text-shadow:0 2px 18px rgba(40,10,40,.7)}
+#introText h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(56px,11vw,128px);letter-spacing:.06em;line-height:.9;color:var(--gold);opacity:0;transition:opacity 1.4s ease;text-shadow:0 0 40px rgba(255,140,90,.55)}
+#introText .on{opacity:1}
+#introSkip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));font-family:var(--ui);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,243,248,.55);pointer-events:none}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(40,0,40,.55) 100%)}
 body.slowmo #vignette{opacity:1}
 body.inGarage .hud{display:none!important}
@@ -225,6 +237,7 @@ body.touch #bl{display:none}
   <div id="netInfo" hidden></div>
 </div>
 <div class="hud" id="combo" hidden><div class="cTop"><span id="comboMult"></span><span id="comboPts"></span></div><div class="cbar"><i id="comboBar"></i></div><div id="comboFeed"></div></div>
+<div id="intro" hidden><canvas id="introCv"></canvas><div id="introText"><p id="introL1">For everyone who loved to drive</p><h3 id="introBig">It was never goodbye</h3><b id="introL2">He was my legend</b><h2 id="introTitle">Monsoon Rush</h2></div><span id="introSkip">Press any key or tap to skip</span></div>
 <div id="flash"></div><div id="vignette"></div><div id="lbox"><i></i><i></i></div>
 <div id="cine" hidden><div class="lbox top"></div><div class="lbox bot"></div><div id="cineBox"><b id="cineWho"></b><p id="cineText"></p><span id="cineHint">SPACE OR TAP TO CONTINUE</span></div></div>
 <div class="hud" id="tr" hidden><canvas id="minimap" width="340" height="340"></canvas></div>
@@ -269,7 +282,7 @@ body.touch #bl{display:none}
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
@@ -4582,6 +4595,140 @@ $('adminBtn').onclick = () => toggleAdmin(true);
 $('moneyBtn').onclick = () => setInfMoney(!infMoney);
 setInfMoney(infMoney);
 $('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
+/* ================= tribute intro =================
+   A white car drives away down the beach road into the sunset, with a thank-you to everyone who loves to drive.
+   It plays the first time the game opens (any key or tap skips it) and again from the "Watch intro" button */
+// the intro's music: a slow, gentle piece written for this game (soft piano over warm chords, with lots of echo)
+function introMusic(){
+  if (!actx) return null;
+  const A = actx, t0 = A.currentTime + 0.15, beat = 60 / 72, bar = beat * 4, f = m => 440 * Math.pow(2, (m - 69) / 12);
+  const out = A.createGain(); out.gain.setValueAtTime(0.0001, A.currentTime); out.gain.exponentialRampToValueAtTime(0.9, t0 + 1.5); toBus(out, 0.6);
+  const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+  const nodes = [];
+  const note = (type, m, t, dur, vol, att, dest, detune) => { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.value = f(m); if (detune) o.detune.value = detune;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(dest || lp); o.start(t); o.stop(t + dur + 0.05); nodes.push(o); };
+  // a soft piano: a clean tone with a quiet overtone, struck and slowly fading
+  const piano = (m, t, dur, vol) => { note('sine', m, t, dur, vol, 0.008); note('triangle', m + 12, t, dur * 0.45, vol * 0.18, 0.006); note('sine', m + 19, t, dur * 0.25, vol * 0.06, 0.004); };
+  const padF = A.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = 650; padF.connect(out);
+  const chords = [[50, [62, 66, 69, 73]], [47, [62, 66, 69, 71]], [43, [59, 62, 66, 67]], [45, [61, 64, 67, 69]], [50, [62, 66, 69, 74]]];
+  const tune = [[], [[81, 2], [78, 2]], [[79, 1], [78, 1], [76, 2]], [[76, 2], [73, 2]], [[74, 4]]];
+  chords.forEach(([bass, ch], i) => {
+    const tb = t0 + i * bar, last = i === chords.length - 1, len = last ? bar * 1.6 : bar;
+    note('sine', bass - 12, tb, len + 0.4, 0.09, 0.08);
+    for (const m of ch.slice(0, 3)) for (const d of [-7, 7]) note('sawtooth', m - 12, tb, len + 0.8, 0.012, 1.0, padF, d);
+    if (!last) [0, 1, 2, 3, 2, 1, 2, 3].forEach((k, j) => piano(ch[k], tb + j * beat / 2, 1.6, 0.045 + (j === 0 ? 0.02 : 0)));
+    let tt = tb; for (const [m, b] of tune[i]){ piano(m, tt, b * beat + 1.2, 0.07); tt += b * beat; }
+  });
+  return { stop(){ const t = A.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    setTimeout(() => { for (const o of nodes) try { o.stop(); } catch (e){} out.disconnect(); }, 1000); } };
+}
+const intro = (() => {
+  const el = $('intro'), cv = $('introCv'), ctx = cv.getContext('2d'), L1 = $('introL1'), L2 = $('introL2'), BG = $('introBig'), TT = $('introTitle');
+  let on = false, t0 = 0, raf = 0, W = 0, H = 0, endT = 0, music = null;
+  const DUR = 18;
+  function size(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // a palm tree silhouette: a curved trunk and drooping fronds
+  function palm(x, yb, h, lean){
+    ctx.strokeStyle = '#1a0a1e'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, h * 0.05);
+    const tx = x + lean * h * 0.35, ty = yb - h; ctx.beginPath(); ctx.moveTo(x, yb); ctx.quadraticCurveTo(x + lean * h * 0.05, yb - h * 0.6, tx, ty); ctx.stroke();
+    ctx.lineWidth = Math.max(1, h * 0.035);
+    for (let k = 0; k < 7; k++){ const a = -Math.PI / 2 + (k - 3) * 0.55 + lean * 0.2, r = h * (0.42 + (k % 2) * 0.08);
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + Math.cos(a) * r * 0.7, ty + Math.sin(a) * r * 0.55 - h * 0.05, tx + Math.cos(a) * r, ty + Math.sin(a) * r * 0.3 + h * 0.18); ctx.stroke(); }
+  }
+  // the car seen from behind: a smooth white coupe (in shadow, because the sun is in front of it) with a warm rim of sunlight
+  function car(cx, yb, s){
+    const w = s, h = s * 0.42;
+    ctx.save(); ctx.translate(cx, yb);
+    ctx.fillStyle = 'rgba(10,0,10,.55)'; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.62, h * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#120812'; for (const sx of [-1, 1]) ctx.fillRect(sx * w * 0.38 - w * 0.08, -h * 0.26, w * 0.16, h * 0.27);
+    // body
+    const g = ctx.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#f4e6ee'); g.addColorStop(0.45, '#cdbfd0'); g.addColorStop(1, '#7d6a84');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w * 0.5, -h * 0.12); ctx.lineTo(-w * 0.5, -h * 0.5); ctx.quadraticCurveTo(-w * 0.49, -h * 0.62, -w * 0.4, -h * 0.64);
+    ctx.lineTo(-w * 0.3, -h * 0.66); ctx.quadraticCurveTo(-w * 0.24, -h, -w * 0.1, -h); ctx.lineTo(w * 0.1, -h); ctx.quadraticCurveTo(w * 0.24, -h, w * 0.3, -h * 0.66); ctx.lineTo(w * 0.4, -h * 0.64);
+    ctx.quadraticCurveTo(w * 0.49, -h * 0.62, w * 0.5, -h * 0.5); ctx.lineTo(w * 0.5, -h * 0.12); ctx.quadraticCurveTo(w * 0.5, -h * 0.04, w * 0.42, -h * 0.04); ctx.lineTo(-w * 0.42, -h * 0.04); ctx.quadraticCurveTo(-w * 0.5, -h * 0.04, -w * 0.5, -h * 0.12); ctx.fill();
+    // rear window, with the sunset glowing through it
+    const gw = ctx.createLinearGradient(0, -h * 0.95, 0, -h * 0.68); gw.addColorStop(0, '#ffb070'); gw.addColorStop(1, '#3a1a3a');
+    ctx.fillStyle = gw; ctx.beginPath(); ctx.moveTo(-w * 0.25, -h * 0.68); ctx.quadraticCurveTo(-w * 0.2, -h * 0.94, -w * 0.08, -h * 0.94); ctx.lineTo(w * 0.08, -h * 0.94); ctx.quadraticCurveTo(w * 0.2, -h * 0.94, w * 0.25, -h * 0.68); ctx.closePath(); ctx.fill();
+    // warm rim of sunlight along the roof
+    ctx.strokeStyle = 'rgba(255,200,150,.9)'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.beginPath(); ctx.moveTo(-w * 0.28, -h * 0.72); ctx.quadraticCurveTo(-w * 0.22, -h * 1.0, -w * 0.08, -h * 1.0); ctx.lineTo(w * 0.08, -h * 1.0); ctx.quadraticCurveTo(w * 0.22, -h * 1.0, w * 0.28, -h * 0.72); ctx.stroke();
+    // a thin full-width tail light bar that glows, plus a blank number plate
+    ctx.shadowColor = '#ff2a3a'; ctx.shadowBlur = s * 0.12; ctx.fillStyle = '#ff3448';
+    ctx.fillRect(-w * 0.46, -h * 0.5, w * 0.92, h * 0.07); ctx.fillRect(-w * 0.46, -h * 0.5, w * 0.12, h * 0.14); ctx.fillRect(w * 0.34, -h * 0.5, w * 0.12, h * 0.14);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#e9e2ea'; ctx.fillRect(-w * 0.11, -h * 0.32, w * 0.22, h * 0.13);
+    ctx.fillStyle = '#2a1a2c'; ctx.fillRect(-w * 0.44, -h * 0.16, w * 0.88, h * 0.1);
+    ctx.restore();
+  }
+  function introFrame(now){
+    if (!on) return;
+    const t = (now - t0) / 1000; raf = requestAnimationFrame(introFrame);
+    const hy = H * 0.56, sunR = Math.min(W, H) * 0.14, sunY = hy - sunR * (0.55 - t * 0.012);
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, hy); sky.addColorStop(0, '#140a26'); sky.addColorStop(0.45, '#4a1a52'); sky.addColorStop(0.78, '#c8466a'); sky.addColorStop(1, '#ffa070');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hy + 1);
+    // a few early stars high up, twinkling
+    ctx.fillStyle = '#fff0fa'; for (let i = 0; i < 40; i++){ ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 1.5 + i * 2.1); ctx.fillRect(((i * 0.618) % 1) * W, ((i * 0.381) % 1) * hy * 0.4, 1.5, 1.5); } ctx.globalAlpha = 1;
+    // sun with a big soft glow
+    const glow = ctx.createRadialGradient(W / 2, sunY, sunR * 0.5, W / 2, sunY, sunR * 4.5); glow.addColorStop(0, 'rgba(255,190,120,.55)'); glow.addColorStop(1, 'rgba(255,120,100,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, hy);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hy); ctx.clip();
+    const sg = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR); sg.addColorStop(0, '#fff4c8'); sg.addColorStop(0.6, '#ffc070'); sg.addColorStop(1, '#ff7a5a');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W / 2, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+    // thin purple clouds drifting across the sun
+    ctx.fillStyle = 'rgba(70,20,70,.55)'; for (let i = 0; i < 4; i++){ const cy = hy - sunR * (0.25 + i * 0.32), cw = W * (0.18 + i * 0.07), cx = ((t * (6 + i * 3) + i * 230) % (W + cw)) - cw; ctx.beginPath(); ctx.ellipse(cx + cw / 2, cy, cw / 2, sunR * 0.035 + i, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    // far hills on the land side
+    ctx.fillStyle = '#2a1036'; ctx.beginPath(); ctx.moveTo(W * 0.52, hy); for (let x = W * 0.52; x <= W; x += 8) ctx.lineTo(x, hy - (Math.sin(x * 0.011) * 0.5 + 0.6) * H * 0.025 * sm(W * 0.52, W * 0.7, x)); ctx.lineTo(W, hy); ctx.fill();
+    // ground: the sea on the left (with the sun's shimmering path on it), the beach on the right
+    const sea = ctx.createLinearGradient(0, hy, 0, H); sea.addColorStop(0, '#6a2a5a'); sea.addColorStop(1, '#1a0c2a'); ctx.fillStyle = sea; ctx.fillRect(0, hy, W, H - hy);
+    const sand = ctx.createLinearGradient(0, hy, 0, H); sand.addColorStop(0, '#8a3c4c'); sand.addColorStop(1, '#2a1424'); ctx.fillStyle = sand;
+    ctx.beginPath(); ctx.moveTo(W / 2 + 2, hy); ctx.lineTo(W, hy); ctx.lineTo(W, H); ctx.lineTo(W * 0.62, H); ctx.fill();
+    for (let i = 0; i < 46; i++){ const y = hy + Math.pow(i / 46, 1.8) * (H - hy), k = (y - hy) / (H - hy), wv = sunR * (0.5 + k * 3) * (0.6 + 0.4 * Math.sin(t * 2 + i * 1.7));
+      ctx.fillStyle = `rgba(255,${170 + 50 * (1 - k) | 0},120,${0.5 * (1 - k * 0.6)})`; ctx.fillRect(W * 0.46 - wv / 2 + Math.sin(t * 1.3 + i) * 6 - k * W * 0.28, y, wv, 1 + k * 2.5); }
+    // the road, in perspective, running straight to the sun
+    const proj = z => hy + (H - hy) / z, halfW = z => W * 0.42 / z;
+    ctx.fillStyle = '#24122c'; ctx.beginPath(); ctx.moveTo(W / 2 - 1, hy); ctx.lineTo(W / 2 + 1, hy); ctx.lineTo(W / 2 + W * 0.42, H); ctx.lineTo(W / 2 - W * 0.42, H); ctx.fill();
+    const camZ = t * 9;
+    ctx.fillStyle = 'rgba(255,235,220,.85)';
+    for (let k = Math.floor(camZ / 6); k < camZ / 6 + 60; k++){ const z1 = k * 6 - camZ, z2 = z1 + 2.6; if (z1 < 0.35) continue; const y1 = proj(z1), y2 = proj(z2), w1 = Math.max(0.6, W * 0.008 / z1), w2 = Math.max(0.5, W * 0.008 / z2);
+      ctx.beginPath(); ctx.moveTo(W / 2 - w1, y1); ctx.lineTo(W / 2 + w1, y1); ctx.lineTo(W / 2 + w2, y2); ctx.lineTo(W / 2 - w2, y2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,200,180,.6)'; ctx.lineWidth = 1.5; for (const sx of [-1, 1]){ ctx.beginPath(); ctx.moveTo(W / 2 + sx, hy); ctx.lineTo(W / 2 + sx * W * 0.4, H); ctx.stroke(); }
+    // street lamps and palms going past
+    const items = [];
+    for (let k = Math.floor(camZ / 7); k < camZ / 7 + 30; k++){ const z = k * 7 - camZ; if (z > 0.5) items.push({ z, kind: k % 3 === 0 ? 'palmL' : 'lamp' }); }
+    for (let k = Math.floor(camZ / 11); k < camZ / 11 + 20; k++){ const z = k * 11 + 4 - camZ; if (z > 0.5) items.push({ z, kind: 'palm' }); }
+    items.sort((a, b) => b.z - a.z);
+    for (const it of items){ const y = proj(it.z), sc = (H - hy) / it.z;
+      if (it.kind === 'lamp'){ const x = W / 2 + halfW(it.z) * 1.08; ctx.strokeStyle = '#1a0a1e'; ctx.lineWidth = Math.max(1, sc * 0.02); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - sc * 0.9); ctx.lineTo(x - sc * 0.18, y - sc * 0.92); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,214,150,.95)'; ctx.shadowColor = '#ffc070'; ctx.shadowBlur = sc * 0.15; ctx.beginPath(); ctx.arc(x - sc * 0.18, y - sc * 0.9, Math.max(1, sc * 0.025), 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+      else if (it.kind === 'palm') palm(W / 2 + halfW(it.z) * 1.7, y, sc * 1.3, 0.35);
+      else palm(W / 2 - halfW(it.z) * 1.25, y, sc * 1.15, -0.4); }
+    // the car pulls slowly away from us toward the sun
+    const zc = 1.35 + Math.pow(t / 15, 2.1) * 30;
+    car(W / 2 + halfW(zc) * 0.45, proj(zc), Math.min(W, 900) * 0.42 / zc);
+    // fade in from black, and to black at the end
+    const fade = Math.max(1 - sm(0, 1.6, t), sm(DUR - 1.4, DUR, t));
+    if (fade > 0){ ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+    L1.classList.toggle('on', t > 2 && t < 6); BG.classList.toggle('on', t > 7 && t < 12.6); L2.classList.toggle('on', t > 8.6 && t < 12.6); TT.classList.toggle('on', t > 13.4 && t < DUR - 1.2);
+    if (t > DUR) close();
+  }
+  const keyStop = e => { if (!on) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'keydown') close(); };
+  function play(byClick){
+    if (on) return; on = true;
+    // music: always when you press "Watch intro"; on the automatic first play only if sound is on and the browser allows it
+    if (byClick) initAudio(); if (actx && (byClick || !muted)){ if (actx.resume) actx.resume(); music = introMusic(); } clearTimeout(endT); el.hidden = false; el.classList.remove('out'); size(); t0 = performance.now(); [L1, L2, BG, TT].forEach(x => x.classList.remove('on'));
+    addEventListener('resize', size); addEventListener('keydown', keyStop, true); addEventListener('keyup', keyStop, true); raf = requestAnimationFrame(introFrame);
+  }
+  function close(){
+    if (!on) return; on = false; store.set('roadRiot.introSeen', '1'); if (music){ music.stop(); music = null; } el.classList.add('out'); cancelAnimationFrame(raf);
+    removeEventListener('resize', size); removeEventListener('keydown', keyStop, true); removeEventListener('keyup', keyStop, true);
+    endT = setTimeout(() => { if (!on) el.hidden = true; }, 850);
+  }
+  el.addEventListener('pointerdown', e => { e.preventDefault(); close(); });
+  return { play, close, get on(){ return on; } };
+})();
+$('introBtn').onclick = () => intro.play(true);
+if (!store.get('roadRiot.introSeen')) intro.play();
 setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
 const driveLabel = () => { $('driveBtn').textContent = 'Driving: ' + (driveArcade ? 'Arcade' : 'Real'); };
