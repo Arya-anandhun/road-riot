@@ -199,6 +199,8 @@ body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-w
 #introText h3{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(46px,9vw,112px);letter-spacing:.03em;line-height:.95;color:#fff6ee;opacity:0;transition:opacity 1.8s ease;text-shadow:0 0 36px rgba(255,150,110,.6),0 3px 20px rgba(40,10,40,.7)}
 #introText b{margin-top:clamp(58px,10.4vw,128px);font-family:var(--display);font-weight:500;font-size:clamp(24px,3.6vw,42px);letter-spacing:.08em;color:var(--sakura);opacity:0;transition:opacity 1.8s ease;text-shadow:0 2px 18px rgba(40,10,40,.7)}
 #introText h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(56px,11vw,128px);letter-spacing:.06em;line-height:.9;color:var(--gold);opacity:0;transition:opacity 1.4s ease;text-shadow:0 0 40px rgba(255,140,90,.55)}
+#introMem{font-family:var(--display);font-weight:500;font-size:clamp(32px,5.6vw,64px);letter-spacing:.05em;line-height:1;color:var(--ink);opacity:0;transition:opacity 1.8s ease;text-shadow:0 2px 24px rgba(40,10,40,.7)}
+#introMem span{display:block;margin-top:12px;font-family:var(--ui);font-size:clamp(13px,1.7vw,18px);letter-spacing:.34em;color:var(--sakura)}
 #introText .on{opacity:1}
 #introSkip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));font-family:var(--ui);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,243,248,.55);pointer-events:none}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(40,0,40,.55) 100%)}
@@ -237,7 +239,7 @@ body.touch #bl{display:none}
   <div id="netInfo" hidden></div>
 </div>
 <div class="hud" id="combo" hidden><div class="cTop"><span id="comboMult"></span><span id="comboPts"></span></div><div class="cbar"><i id="comboBar"></i></div><div id="comboFeed"></div></div>
-<div id="intro" hidden><canvas id="introCv"></canvas><div id="introText"><p id="introL1">For everyone who loved to drive</p><h3 id="introBig">It was never goodbye</h3><b id="introL2">He was my legend</b><h2 id="introTitle">Monsoon Rush</h2></div><span id="introSkip">Press any key or tap to skip</span></div>
+<div id="intro" hidden><canvas id="introCv"></canvas><div id="introText"><p id="introL1">For everyone who loved to drive</p><h3 id="introBig">It was never goodbye</h3><b id="introL2">He was my legend</b><div id="introMem">In memory of Paul Walker<span>1973 – 2013</span></div><h2 id="introTitle">Monsoon Rush</h2></div><span id="introSkip">Press any key or tap to skip</span></div>
 <div id="flash"></div><div id="vignette"></div><div id="lbox"><i></i><i></i></div>
 <div id="cine" hidden><div class="lbox top"></div><div class="lbox bot"></div><div id="cineBox"><b id="cineWho"></b><p id="cineText"></p><span id="cineHint">SPACE OR TAP TO CONTINUE</span></div></div>
 <div class="hud" id="tr" hidden><canvas id="minimap" width="340" height="340"></canvas></div>
@@ -4596,7 +4598,7 @@ $('moneyBtn').onclick = () => setInfMoney(!infMoney);
 setInfMoney(infMoney);
 $('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
 /* ================= tribute intro =================
-   A white car drives away down the beach road into the sunset, with a thank-you to everyone who loves to drive.
+   A red car drives away down the beach road into the sunset, with a thank-you to everyone who loves to drive.
    It plays the first time the game opens (any key or tap skips it) and again from the "Watch intro" button */
 // the intro's music: a slow, gentle piece written for this game (soft piano over warm chords, with lots of echo)
 function introMusic(){
@@ -4610,8 +4612,8 @@ function introMusic(){
   // a soft piano: a clean tone with a quiet overtone, struck and slowly fading
   const piano = (m, t, dur, vol) => { note('sine', m, t, dur, vol, 0.008); note('triangle', m + 12, t, dur * 0.45, vol * 0.18, 0.006); note('sine', m + 19, t, dur * 0.25, vol * 0.06, 0.004); };
   const padF = A.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = 650; padF.connect(out);
-  const chords = [[50, [62, 66, 69, 73]], [47, [62, 66, 69, 71]], [43, [59, 62, 66, 67]], [45, [61, 64, 67, 69]], [50, [62, 66, 69, 74]]];
-  const tune = [[], [[81, 2], [78, 2]], [[79, 1], [78, 1], [76, 2]], [[76, 2], [73, 2]], [[74, 4]]];
+  const chords = [[50, [62, 66, 69, 73]], [47, [62, 66, 69, 71]], [43, [59, 62, 66, 67]], [45, [61, 64, 67, 69]], [43, [59, 62, 66, 71]], [45, [61, 64, 69, 73]], [50, [62, 66, 69, 74]]];
+  const tune = [[], [[81, 2], [78, 2]], [[79, 1], [78, 1], [76, 2]], [[76, 2], [73, 2]], [[71, 2], [74, 2]], [[76, 3], [73, 1]], [[74, 4]]];
   chords.forEach(([bass, ch], i) => {
     const tb = t0 + i * bar, last = i === chords.length - 1, len = last ? bar * 1.6 : bar;
     note('sine', bass - 12, tb, len + 0.4, 0.09, 0.08);
@@ -4623,9 +4625,9 @@ function introMusic(){
     setTimeout(() => { for (const o of nodes) try { o.stop(); } catch (e){} out.disconnect(); }, 1000); } };
 }
 const intro = (() => {
-  const el = $('intro'), cv = $('introCv'), ctx = cv.getContext('2d'), L1 = $('introL1'), L2 = $('introL2'), BG = $('introBig'), TT = $('introTitle');
+  const el = $('intro'), cv = $('introCv'), ctx = cv.getContext('2d'), L1 = $('introL1'), L2 = $('introL2'), BG = $('introBig'), MEM = $('introMem'), TT = $('introTitle');
   let on = false, t0 = 0, raf = 0, W = 0, H = 0, endT = 0, music = null;
-  const DUR = 18;
+  const DUR = 22;
   function size(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
   const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // a palm tree silhouette: a curved trunk and drooping fronds
@@ -4636,27 +4638,78 @@ const intro = (() => {
     for (let k = 0; k < 7; k++){ const a = -Math.PI / 2 + (k - 3) * 0.55 + lean * 0.2, r = h * (0.42 + (k % 2) * 0.08);
       ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + Math.cos(a) * r * 0.7, ty + Math.sin(a) * r * 0.55 - h * 0.05, tx + Math.cos(a) * r, ty + Math.sin(a) * r * 0.3 + h * 0.18); ctx.stroke(); }
   }
-  // the car seen from behind: a smooth white coupe (in shadow, because the sun is in front of it) with a warm rim of sunlight
-  function car(cx, yb, s){
-    const w = s, h = s * 0.42;
+  // the car seen from behind: an original red sports coupe with wide hips, a rear wing and a slim light bar.
+  // The sun is in front of it, so the back is a little shaded, with the sunset reflecting off the paint
+  function car(cx, yb, s, t){
+    const w = s, h = s * 0.42, rr = (x, y, ww, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, ww, hh, r) : ctx.rect(x, y, ww, hh); };
     ctx.save(); ctx.translate(cx, yb);
-    ctx.fillStyle = 'rgba(10,0,10,.55)'; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.62, h * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#120812'; for (const sx of [-1, 1]) ctx.fillRect(sx * w * 0.38 - w * 0.08, -h * 0.26, w * 0.16, h * 0.27);
-    // body
-    const g = ctx.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#f4e6ee'); g.addColorStop(0.45, '#cdbfd0'); g.addColorStop(1, '#7d6a84');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w * 0.5, -h * 0.12); ctx.lineTo(-w * 0.5, -h * 0.5); ctx.quadraticCurveTo(-w * 0.49, -h * 0.62, -w * 0.4, -h * 0.64);
-    ctx.lineTo(-w * 0.3, -h * 0.66); ctx.quadraticCurveTo(-w * 0.24, -h, -w * 0.1, -h); ctx.lineTo(w * 0.1, -h); ctx.quadraticCurveTo(w * 0.24, -h, w * 0.3, -h * 0.66); ctx.lineTo(w * 0.4, -h * 0.64);
-    ctx.quadraticCurveTo(w * 0.49, -h * 0.62, w * 0.5, -h * 0.5); ctx.lineTo(w * 0.5, -h * 0.12); ctx.quadraticCurveTo(w * 0.5, -h * 0.04, w * 0.42, -h * 0.04); ctx.lineTo(-w * 0.42, -h * 0.04); ctx.quadraticCurveTo(-w * 0.5, -h * 0.04, -w * 0.5, -h * 0.12); ctx.fill();
-    // rear window, with the sunset glowing through it
-    const gw = ctx.createLinearGradient(0, -h * 0.95, 0, -h * 0.68); gw.addColorStop(0, '#ffb070'); gw.addColorStop(1, '#3a1a3a');
-    ctx.fillStyle = gw; ctx.beginPath(); ctx.moveTo(-w * 0.25, -h * 0.68); ctx.quadraticCurveTo(-w * 0.2, -h * 0.94, -w * 0.08, -h * 0.94); ctx.lineTo(w * 0.08, -h * 0.94); ctx.quadraticCurveTo(w * 0.2, -h * 0.94, w * 0.25, -h * 0.68); ctx.closePath(); ctx.fill();
-    // warm rim of sunlight along the roof
-    ctx.strokeStyle = 'rgba(255,200,150,.9)'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.beginPath(); ctx.moveTo(-w * 0.28, -h * 0.72); ctx.quadraticCurveTo(-w * 0.22, -h * 1.0, -w * 0.08, -h * 1.0); ctx.lineTo(w * 0.08, -h * 1.0); ctx.quadraticCurveTo(w * 0.22, -h * 1.0, w * 0.28, -h * 0.72); ctx.stroke();
-    // a thin full-width tail light bar that glows, plus a blank number plate
-    ctx.shadowColor = '#ff2a3a'; ctx.shadowBlur = s * 0.12; ctx.fillStyle = '#ff3448';
-    ctx.fillRect(-w * 0.46, -h * 0.5, w * 0.92, h * 0.07); ctx.fillRect(-w * 0.46, -h * 0.5, w * 0.12, h * 0.14); ctx.fillRect(w * 0.34, -h * 0.5, w * 0.12, h * 0.14);
-    ctx.shadowBlur = 0; ctx.fillStyle = '#e9e2ea'; ctx.fillRect(-w * 0.11, -h * 0.32, w * 0.22, h * 0.13);
-    ctx.fillStyle = '#2a1a2c'; ctx.fillRect(-w * 0.44, -h * 0.16, w * 0.88, h * 0.1);
+    // red glow from the tail lights on the road, and the shadow under the car
+    ctx.globalCompositeOperation = 'lighter';
+    const rg = ctx.createRadialGradient(0, -h * 0.02, 0, 0, -h * 0.02, w * 0.75); rg.addColorStop(0, 'rgba(255,40,70,.32)'); rg.addColorStop(1, 'rgba(255,40,70,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(0, h * 0.02, w * 0.75, h * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(8,0,10,.6)'; ctx.beginPath(); ctx.ellipse(0, -h * 0.01, w * 0.58, h * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    // the body
+    const body = () => { ctx.beginPath(); ctx.moveTo(-w * 0.5, -h * 0.14); ctx.lineTo(-w * 0.5, -h * 0.46); ctx.quadraticCurveTo(-w * 0.49, -h * 0.6, -w * 0.38, -h * 0.62); ctx.lineTo(-w * 0.31, -h * 0.63);
+      ctx.quadraticCurveTo(-w * 0.26, -h * 0.98, -w * 0.12, -h); ctx.lineTo(w * 0.12, -h); ctx.quadraticCurveTo(w * 0.26, -h * 0.98, w * 0.31, -h * 0.63); ctx.lineTo(w * 0.38, -h * 0.62);
+      ctx.quadraticCurveTo(w * 0.49, -h * 0.6, w * 0.5, -h * 0.46); ctx.lineTo(w * 0.5, -h * 0.14); ctx.quadraticCurveTo(w * 0.5, -h * 0.05, w * 0.44, -h * 0.05); ctx.lineTo(-w * 0.44, -h * 0.05); ctx.quadraticCurveTo(-w * 0.5, -h * 0.05, -w * 0.5, -h * 0.14); ctx.closePath(); };
+    // side mirrors poking out
+    ctx.fillStyle = '#b81a2a'; for (const sx of [-1, 1]){ rr(sx > 0 ? w * 0.36 : -w * 0.46, -h * 0.79, w * 0.1, h * 0.07, w * 0.02); ctx.fill(); }
+    const g = ctx.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#ff8f84'); g.addColorStop(0.4, '#e3283a'); g.addColorStop(0.75, '#a3121f'); g.addColorStop(1, '#4a0810');
+    body(); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); body(); ctx.clip();
+    // the sunset reflecting in the paint: a warm band across the hips and a glint that slides across
+    const band = ctx.createLinearGradient(0, -h * 0.66, 0, -h * 0.42); band.addColorStop(0, 'rgba(255,170,120,0)'); band.addColorStop(0.45, 'rgba(255,150,130,.38)'); band.addColorStop(1, 'rgba(160,60,120,0)');
+    ctx.fillStyle = band; ctx.fillRect(-w, -h * 0.66, w * 2, h * 0.24);
+    const gx = (((t * 0.22) % 1.6) - 0.8) * w; ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.moveTo(gx - w * 0.03, -h); ctx.lineTo(gx + w * 0.05, -h); ctx.lineTo(gx + w * 0.11, 0); ctx.lineTo(gx + w * 0.03, 0); ctx.fill();
+    // panel lines: the boot lid and the shoulder crease
+    ctx.strokeStyle = 'rgba(60,0,12,.6)'; ctx.lineWidth = Math.max(1, s * 0.004);
+    ctx.beginPath(); ctx.moveTo(-w * 0.34, -h * 0.6); ctx.lineTo(w * 0.34, -h * 0.6); ctx.moveTo(-w * 0.3, -h * 0.6); ctx.lineTo(-w * 0.28, -h * 0.4); ctx.lineTo(w * 0.28, -h * 0.4); ctx.lineTo(w * 0.3, -h * 0.6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,235,240,.55)'; ctx.beginPath(); ctx.moveTo(-w * 0.49, -h * 0.47); ctx.quadraticCurveTo(-w * 0.45, -h * 0.58, -w * 0.36, -h * 0.6); ctx.moveTo(w * 0.49, -h * 0.47); ctx.quadraticCurveTo(w * 0.45, -h * 0.58, w * 0.36, -h * 0.6); ctx.stroke();
+    ctx.restore();
+    // wide tyres with tread lines rolling round
+    for (const sx of [-1, 1]){
+      const x0 = sx > 0 ? w * 0.32 : -w * 0.48; rr(x0, -h * 0.24, w * 0.16, h * 0.24, w * 0.025); ctx.fillStyle = '#141016'; ctx.fill();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(70,55,75,.8)'; ctx.lineWidth = Math.max(1, h * 0.012);
+      const per = h * 0.045, off = (t * 40) % per; for (let y = -h * 0.24 - off; y < 0; y += per){ ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w * 0.16, y + per * 0.4); ctx.stroke(); }
+      ctx.restore();
+    }
+    // rear window with the sunset glowing through, two seat headrests inside, and a little brake light on top
+    const gw = ctx.createLinearGradient(0, -h * 0.95, 0, -h * 0.67); gw.addColorStop(0, '#ffc080'); gw.addColorStop(0.55, '#c0607a'); gw.addColorStop(1, '#3a1a3a');
+    const win = () => { ctx.beginPath(); ctx.moveTo(-w * 0.26, -h * 0.67); ctx.quadraticCurveTo(-w * 0.21, -h * 0.94, -w * 0.09, -h * 0.94); ctx.lineTo(w * 0.09, -h * 0.94); ctx.quadraticCurveTo(w * 0.21, -h * 0.94, w * 0.26, -h * 0.67); ctx.closePath(); };
+    win(); ctx.fillStyle = gw; ctx.fill();
+    ctx.save(); win(); ctx.clip(); ctx.fillStyle = 'rgba(30,10,30,.85)'; for (const sx of [-1, 1]){ rr(sx * w * 0.1 - w * 0.06, -h * 0.86, w * 0.12, h * 0.2, w * 0.03); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,240,230,.25)'; ctx.lineWidth = Math.max(1, s * 0.003); for (let k = 1; k < 5; k++){ ctx.beginPath(); ctx.moveTo(-w * 0.22, -h * (0.69 + k * 0.045)); ctx.lineTo(w * 0.22, -h * (0.69 + k * 0.045)); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(40,20,40,.9)'; ctx.lineWidth = Math.max(1, s * 0.008); win(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,205,160,.95)'; ctx.lineWidth = Math.max(1, s * 0.01); ctx.beginPath(); ctx.moveTo(-w * 0.29, -h * 0.7); ctx.quadraticCurveTo(-w * 0.23, -h * 1.0, -w * 0.11, -h * 1.0); ctx.lineTo(w * 0.11, -h * 1.0); ctx.quadraticCurveTo(w * 0.23, -h * 1.0, w * 0.29, -h * 0.7); ctx.stroke();
+    // rear wing on two struts
+    ctx.fillStyle = '#2a1e2e'; for (const sx of [-1, 1]) ctx.fillRect(sx * w * 0.24 - w * 0.012, -h * 0.71, w * 0.024, h * 0.1);
+    const wg = ctx.createLinearGradient(0, -h * 0.75, 0, -h * 0.69); wg.addColorStop(0, '#ff8578'); wg.addColorStop(1, '#7a0c16'); ctx.fillStyle = wg;
+    rr(-w * 0.42, -h * 0.75, w * 0.84, h * 0.055, w * 0.01); ctx.fill(); ctx.fillStyle = '#2a1e2e'; for (const sx of [-1, 1]) ctx.fillRect(sx * w * 0.42 - (sx > 0 ? w * 0.012 : 0), -h * 0.79, w * 0.012, h * 0.1);
+    // tail lights: a slim bar across the back and bright hooked ends, glowing
+    ctx.fillStyle = '#1c0a10'; rr(-w * 0.485, -h * 0.59, w * 0.97, h * 0.17, h * 0.04); ctx.fill();
+    ctx.save(); ctx.shadowColor = '#ff2a40'; ctx.shadowBlur = s * 0.09;
+    ctx.fillStyle = '#c0182c'; rr(-w * 0.45, -h * 0.545, w * 0.9, h * 0.05, h * 0.02); ctx.fill();
+    ctx.fillStyle = '#ff4a5e'; for (const sx of [-1, 1]){ ctx.beginPath(); const x1 = sx * w * 0.47, x2 = sx * w * 0.3; ctx.moveTo(x1, -h * 0.57); ctx.lineTo(x2, -h * 0.57); ctx.lineTo(x2, -h * 0.5); ctx.lineTo(x1 - sx * w * 0.04, -h * 0.5); ctx.lineTo(x1 - sx * w * 0.04, -h * 0.44); ctx.lineTo(x1, -h * 0.44); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = '#ffd0d6'; for (const sx of [-1, 1]) ctx.fillRect(sx > 0 ? w * 0.31 : -w * 0.46, -h * 0.548, w * 0.15, Math.max(1, h * 0.012));
+    ctx.fillStyle = 'rgba(255,90,100,.9)'; ctx.fillRect(-w * 0.07, -h * 0.955, w * 0.14, Math.max(1, h * 0.014));
+    // a blank number plate and the dark lower bumper with diffuser fins
+    ctx.fillStyle = '#efe8f0'; rr(-w * 0.11, -h * 0.37, w * 0.22, h * 0.11, w * 0.008); ctx.fill();
+    ctx.fillStyle = '#20141f'; ctx.beginPath(); ctx.moveTo(-w * 0.3, -h * 0.21); ctx.lineTo(w * 0.3, -h * 0.21); ctx.lineTo(w * 0.28, -h * 0.05); ctx.lineTo(-w * 0.28, -h * 0.05); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,100,125,.6)'; ctx.lineWidth = Math.max(1, s * 0.004); for (let k = -2; k <= 2; k++){ ctx.beginPath(); ctx.moveTo(k * w * 0.05, -h * 0.2); ctx.lineTo(k * w * 0.052, -h * 0.06); ctx.stroke(); }
+    // twin exhaust pipes each side, glowing a little inside
+    const pipes = [-0.235, -0.165, 0.165, 0.235];
+    for (const px of pipes){ const x = px * w, y = -h * 0.12, r = w * 0.027;
+      ctx.fillStyle = '#d8d0dc'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+      const pg = ctx.createRadialGradient(x, y, 0, x, y, r * 0.75); pg.addColorStop(0, 'rgba(255,120,60,.8)'); pg.addColorStop(1, '#120a12'); ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(x, y, r * 0.72, r * 0.56, 0, 0, Math.PI * 2); ctx.fill(); }
+    // exhaust heat: soft puffs drifting up and fading, and a shimmer of hot air
+    for (let i = 0; i < 14; i++){ const L = 1.3, age = (t + i * L / 14) % L, k = age / L, px = pipes[i % 4] * w;
+      ctx.fillStyle = `rgba(225,205,225,${0.16 * (1 - k) * Math.min(1, k * 6)})`; ctx.beginPath();
+      ctx.arc(px + Math.sin(i * 7.3 + t) * w * 0.04 * k, -h * 0.12 - k * h * 0.3, w * (0.02 + k * 0.09), 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,220,200,.12)'; ctx.lineWidth = Math.max(1, s * 0.006);
+    for (const px of [-0.2, 0.2]) for (let k = 0; k < 3; k++){ ctx.beginPath(); for (let j = 0; j <= 10; j++){ const yy = -h * (0.16 + j * 0.03 + k * 0.02), xx = px * w + Math.sin(j * 1.3 + t * 9 + k * 2) * w * 0.012; j ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
     ctx.restore();
   }
   function introFrame(now){
@@ -4704,19 +4757,19 @@ const intro = (() => {
       else if (it.kind === 'palm') palm(W / 2 + halfW(it.z) * 1.7, y, sc * 1.3, 0.35);
       else palm(W / 2 - halfW(it.z) * 1.25, y, sc * 1.15, -0.4); }
     // the car pulls slowly away from us toward the sun
-    const zc = 1.35 + Math.pow(t / 15, 2.1) * 30;
-    car(W / 2 + halfW(zc) * 0.45, proj(zc), Math.min(W, 900) * 0.42 / zc);
+    const zc = 1.35 + Math.pow(t / 19, 2.1) * 32;
+    car(W / 2 + halfW(zc) * 0.45, proj(zc), Math.min(W, 900) * 0.42 / zc, t);
     // fade in from black, and to black at the end
     const fade = Math.max(1 - sm(0, 1.6, t), sm(DUR - 1.4, DUR, t));
     if (fade > 0){ ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
-    L1.classList.toggle('on', t > 2 && t < 6); BG.classList.toggle('on', t > 7 && t < 12.6); L2.classList.toggle('on', t > 8.6 && t < 12.6); TT.classList.toggle('on', t > 13.4 && t < DUR - 1.2);
+    L1.classList.toggle('on', t > 2 && t < 6); BG.classList.toggle('on', t > 7 && t < 12.4); L2.classList.toggle('on', t > 8.6 && t < 12.4); MEM.classList.toggle('on', t > 13.2 && t < 17); TT.classList.toggle('on', t > 17.8 && t < DUR - 1.2);
     if (t > DUR) close();
   }
   const keyStop = e => { if (!on) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'keydown') close(); };
   function play(byClick){
     if (on) return; on = true;
     // music: always when you press "Watch intro"; on the automatic first play only if sound is on and the browser allows it
-    if (byClick) initAudio(); if (actx && (byClick || !muted)){ if (actx.resume) actx.resume(); music = introMusic(); } clearTimeout(endT); el.hidden = false; el.classList.remove('out'); size(); t0 = performance.now(); [L1, L2, BG, TT].forEach(x => x.classList.remove('on'));
+    if (byClick) initAudio(); if (actx && (byClick || !muted)){ if (actx.resume) actx.resume(); music = introMusic(); } clearTimeout(endT); el.hidden = false; el.classList.remove('out'); size(); t0 = performance.now(); [L1, L2, BG, MEM, TT].forEach(x => x.classList.remove('on'));
     addEventListener('resize', size); addEventListener('keydown', keyStop, true); addEventListener('keyup', keyStop, true); raf = requestAnimationFrame(introFrame);
   }
   function close(){
