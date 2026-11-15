@@ -573,7 +573,24 @@ groundMat.onBeforeCompile = sh => {
       float nz = texture2D(tNoise, vWXZ * 0.37).r, nz2 = texture2D(tNoise, vWXZ * 0.031).r;
       float pud = smoothstep(0.42, 0.62, texture2D(tNoise, vWXZ * 0.011 + 0.3).g);
       float wetK = uWet * (0.3 + 0.7 * pud);
-      diffuseColor.rgb *= (0.84 + nz * 0.24 + (nz2 - 0.5) * 0.14) * (1.0 - wetK * 0.4);`)
+      diffuseColor.rgb *= (0.84 + nz * 0.24 + (nz2 - 0.5) * 0.14) * (1.0 - wetK * 0.4);
+      // close-up detail, faded out with distance so it never shimmers: asphalt grain with bright stone chips, a few
+      // thin cracks and darker repair patches on the roads; paving slabs with joints on the footpaths
+      {
+        float lum = dot(texelColor.rgb, vec3(0.3333)), sat = max(texelColor.r, max(texelColor.g, texelColor.b)) - min(texelColor.r, min(texelColor.g, texelColor.b));
+        float road = (1.0 - smoothstep(0.22, 0.32, lum)) * (1.0 - smoothstep(0.04, 0.09, sat));
+        float walk = smoothstep(0.44, 0.5, lum) * (1.0 - smoothstep(0.6, 0.66, lum)) * (1.0 - smoothstep(0.05, 0.1, sat));
+        float nearK = 1.0 - smoothstep(25.0, 110.0, length(vViewPosition));
+        float g1 = texture2D(tNoise, vWXZ * 2.7).r, g2 = texture2D(tNoise, vWXZ * 8.3 + 0.37).g;
+        float chips = smoothstep(0.72, 0.86, g2) * nearK;
+        float crk = (1.0 - smoothstep(0.0, 0.018, abs(texture2D(tNoise, vWXZ * 0.11).r - 0.5))) * smoothstep(0.58, 0.72, texture2D(tNoise, vWXZ * 0.021 + 0.5).g);
+        float patchK = smoothstep(0.66, 0.7, texture2D(tNoise, vWXZ * 0.035 + 0.21).r) * 0.14;
+        diffuseColor.rgb *= mix(1.0, (1.0 + (g1 - 0.5) * 0.24 * nearK) * (1.0 + chips * 0.32) * (1.0 - crk * 0.3) * (1.0 - patchK), road);
+        vec2 tl = fract(vWXZ / 1.25), tid = floor(vWXZ / 1.25);
+        float joint = (1.0 - smoothstep(0.0, 0.035, min(min(tl.x, 1.0 - tl.x), min(tl.y, 1.0 - tl.y)))) * nearK;
+        float th = fract(sin(dot(tid, vec2(12.9898, 78.233))) * 43758.5453);
+        diffuseColor.rgb *= mix(1.0, (0.9 + th * 0.16) * (1.0 - joint * 0.32) * (1.0 + (g1 - 0.5) * 0.12), walk);
+      }`)
     .replace('#include <envmap_fragment>', `#include <envmap_fragment>
       float fres = 0.2 + 0.8 * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
       vec2 wob = (texture2D(tNoise, vWXZ * 0.45).rg - 0.5) * 0.02 * (1.0 - pud * 0.7);
@@ -797,10 +814,11 @@ function facade(bodyCol, litCols, litP){
     const lit = rand() < litP, px = x * 32 + 6, py = y * 32 + 8, col = litCols[Math.floor(rand() * litCols.length)];
     g.fillStyle = 'rgba(10,4,20,.55)'; g.fillRect(px - 1.5, py - 1.5, 23, 19);
     if (lit){
-      const gr = g.createLinearGradient(0, py, 0, py + 16); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(40,20,50,1)'); g.fillStyle = gr; g.fillRect(px, py, 20, 16);
+      const gr = g.createLinearGradient(px, py, px + 20, py + 16); gr.addColorStop(0, '#9cb4cc'); gr.addColorStop(0.5, '#3c4c64'); gr.addColorStop(1, '#5a6a84'); g.fillStyle = gr; g.fillRect(px, py, 20, 16);
+      g.fillStyle = 'rgba(255,240,220,.18)'; g.fillRect(px + 1, py + 1, 7, 14);
       h.fillStyle = col; h.fillRect(px, py, 20, 16); h.fillStyle = 'rgba(0,0,0,.45)'; if (Math.random() < .5) h.fillRect(px + (Math.random() < .5 ? 0 : 10), py, 10, 16);
     } else {
-      const gr = g.createLinearGradient(px, py, px + 20, py + 16); gr.addColorStop(0, 'rgba(70,60,110,.95)'); gr.addColorStop(0.5, 'rgba(20,10,36,.95)'); gr.addColorStop(1, 'rgba(45,30,70,.95)'); g.fillStyle = gr; g.fillRect(px, py, 20, 16);
+      const gr = g.createLinearGradient(px, py, px + 20, py + 16); gr.addColorStop(0, '#8ea8c4'); gr.addColorStop(0.5, '#2c3a52'); gr.addColorStop(1, '#4a5a74'); g.fillStyle = gr; g.fillRect(px, py, 20, 16);
     }
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(px + 9.5, py, 1, 16); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(px - 1.5, py + 16.5, 23, 1.5);
   }
@@ -820,7 +838,7 @@ function decoFacade(bodyCol, accent, litCols){
     for (let x = 0; x < 256; x += 16){
       if (x >= 112 && x < 144) continue;
       const lit = Math.random() < 0.42, col = litCols[Math.floor(Math.random() * litCols.length)];
-      const gr = g.createLinearGradient(0, py + 12, 0, py + 26); gr.addColorStop(0, lit ? col : '#5a6a8a'); gr.addColorStop(1, lit ? '#3a2030' : '#1a1630'); g.fillStyle = gr; g.fillRect(x + 1, py + 13, 14, 13);
+      const gr = g.createLinearGradient(0, py + 12, 0, py + 26); gr.addColorStop(0, '#a8c4dc'); gr.addColorStop(1, '#2a3a54'); g.fillStyle = gr; g.fillRect(x + 1, py + 13, 14, 13);
       if (lit){ h.fillStyle = col; h.fillRect(x + 1, py + 13, 14, 13); }
     }
     g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, py + 26, 256, 1.5);
@@ -836,6 +854,7 @@ const beachDistrict = x => x > 330;
 const neonFacades = [facade('#4a2a5e', ['#ff9ad0', '#ffd7a8'], .45), facade('#5e3060', ['#ffd7a8', '#ff7fc0'], .4), facade('#33285a', ['#7ff0ff', '#c8a8ff'], .45), facade('#6a3a5a', ['#ffb3e6', '#ffe0b0'], .4), facade('#2a2050', ['#ff6fb5', '#7ff0ff'], .5)];
 const sakFacades = [facade('#6e5058', ['#ffd59a'], .35), facade('#5a4652', ['#ffe2b0', '#ffb08a'], .35), facade('#7a5a5a', ['#ffd59a'], .3)];
 const allFacades = neonFacades.concat(sakFacades);
+allFacades.forEach(weatherWalls); decoFacades.forEach(weatherWalls);
 // Chennai walls: bright painted plaster with monsoon stains, small barred windows under concrete sunshades,
 // wooden shutters and the odd balcony; windows glow warm or tube-light white at night
 function chennaiFacade(wall, shutter, litP){
@@ -849,7 +868,7 @@ function chennaiFacade(wall, shutter, litP){
     for (let x = 0; x < 4; x++){
       const px = x * 64 + 19, py = fy + 10, lit = Math.random() < litP, col = Math.random() < 0.6 ? '#ffe2a8' : '#eaf6ff';
       g.fillStyle = '#8a8278'; g.fillRect(px - 5, py - 5, 36, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(px - 5, py - 1, 36, 3);
-      if (lit){ const gr = g.createLinearGradient(0, py, 0, py + 16); gr.addColorStop(0, col); gr.addColorStop(1, '#6a5040'); g.fillStyle = gr; g.fillRect(px, py + 1, 26, 16); h.fillStyle = col; h.fillRect(px, py + 1, 26, 16); }
+      if (lit){ const gr = g.createLinearGradient(0, py, 0, py + 16); gr.addColorStop(0, '#5a6470'); gr.addColorStop(1, '#2a2228'); g.fillStyle = gr; g.fillRect(px, py + 1, 26, 16); h.fillStyle = col; h.fillRect(px, py + 1, 26, 16); }
       else { g.fillStyle = '#2a2228'; g.fillRect(px, py + 1, 26, 16); g.fillStyle = shutter; g.fillRect(px - 4, py + 1, 5, 16); g.fillRect(px + 25, py + 1, 5, 16); }
       g.fillStyle = 'rgba(25,20,20,.7)'; for (let k = 4; k < 26; k += 5) g.fillRect(px + k, py + 1, 1, 16); g.fillRect(px, py + 9, 26, 1);
       if ((x + y) % 3 === 0){ g.fillStyle = 'rgba(40,36,40,.85)'; g.fillRect(px - 7, py + 18, 40, 2); for (let k = 0; k <= 40; k += 4) g.fillRect(px - 7 + k, py + 18, 1, 7); g.fillRect(px - 7, py + 24, 40, 1.5); }
@@ -860,9 +879,11 @@ function chennaiFacade(wall, shutter, litP){
   return new THREE.MeshLambertMaterial({ map: ta, emissive: 0xffffff, emissiveMap: te, emissiveIntensity: 0.75 });
 }
 const CH_WALLS = [['#f2d16b', '#2f6a8a'], ['#9ad6b8', '#8a4a2a'], ['#f4a6a0', '#2a6a4a'], ['#8fc4e8', '#7a3a2a'], ['#f3ead8', '#3a6a8a'], ['#e08a5a', '#2a4a6a'], ['#c8a6e0', '#5a3a2a'], ['#f6c08a', '#2a5a6a']];
-const chFacades = CH_WALLS.map(([w, sh]) => chennaiFacade(w, sh, 0.42));
-const chHouseFacades = [['#b8d86a', '#7a3a2a'], ['#ff9ec0', '#2a5a6a'], ['#ffd84a', '#3a6a8a'], ['#7ac8f0', '#8a4a2a']].map(([w, sh]) => chennaiFacade(w, sh, 0.35));
-const glassFacades = [facade('#2a4a6a', ['#eaf6ff', '#ffe8c0'], .5), facade('#34566e', ['#eaf6ff'], .45), facade('#3a4a5a', ['#ffe8c0', '#eaf6ff'], .5), facade('#2a5a6a', ['#eaf6ff'], .45), facade('#4a5a6e', ['#ffe8c0'], .4)];
+const chFacades = CH_WALLS.map(([w, sh]) => weatherWalls(chennaiFacade(w, sh, 0.42)));
+const chHouseFacades = [['#b8d86a', '#7a3a2a'], ['#ff9ec0', '#2a5a6a'], ['#ffd84a', '#3a6a8a'], ['#7ac8f0', '#8a4a2a']].map(([w, sh]) => weatherWalls(chennaiFacade(w, sh, 0.35)));
+const glassFacades = [facade('#2a4a6a', ['#eaf6ff', '#ffe8c0'], .5), facade('#34566e', ['#eaf6ff'], .45), facade('#3a4a5a', ['#ffe8c0', '#eaf6ff'], .5), facade('#2a5a6a', ['#eaf6ff'], .45), facade('#4a5a6e', ['#ffe8c0'], .4)].map(weatherWalls);
+// Chennai walls and glass towers: windows light up only after dark (by day they're plain glass)
+const cityGlow = chFacades.concat(chHouseFacades, glassFacades);
 const chIdx = (x, z, n) => ((Math.floor(x * 0.37 + z * 0.61) % n) + n) % n;
 // shop signboards along the street, in Tamil and English
 const SHOPS = [['SRI GANESH STORES', 'ஸ்டோர்ஸ்', '#d8282a'], ['ANNAI TIFFIN CENTRE', 'உணவகம்', '#1f6fd0'], ['VEL MEDICALS', 'மருந்தகம்', '#1f8a3c'], ['THENDRAL BAKERY', 'பேக்கரி', '#f0a020'],
@@ -876,7 +897,31 @@ function boxUV(geo, w, h, d){
   }
   uv.needsUpdate = true;
 }
-const roofMat = new THREE.MeshLambertMaterial({ color: 0x3a2847 });
+const roofMat = new THREE.MeshLambertMaterial({ color: 0x8f897e });
+/* every building wall gets a little weathering in the shader: flat roofs become stained concrete, walls get darker and
+   dirtier near the street (splashes and shade), with faint rain streaks running down. Costs no extra draw calls */
+function weatherWalls(mat){
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.tNoise = groundUni.tNoise;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW, vFN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 fwp = vec4(transformed, 1.0); vec3 fwn = objectNormal;
+        #ifdef USE_INSTANCING
+          fwp = instanceMatrix * fwp; fwn = mat3(instanceMatrix) * fwn;
+        #endif
+        fwp = modelMatrix * fwp; vFW = fwp.xyz; vFN = normalize(mat3(modelMatrix) * fwn);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tNoise; varying vec3 vFW, vFN;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        if (vFN.y > 0.6){
+          float r1 = texture2D(tNoise, vFW.xz * 0.06).r, r2 = texture2D(tNoise, vFW.xz * 0.45).g;
+          diffuseColor.rgb = vec3(0.46, 0.44, 0.41) * (0.74 + r1 * 0.34 + (r2 - 0.5) * 0.14);
+        } else {
+          float st = texture2D(tNoise, vec2((vFW.x + vFW.z) * 0.09, vFW.y * 0.01)).r;
+          diffuseColor.rgb *= mix(0.66, 1.0, smoothstep(0.0, 5.5, vFW.y)) * (0.9 + st * 0.18);
+        }`);
+  };
+  return mat;
+}   // stair and lift rooms on the roof: bare concrete
 const tileRoofMat = new THREE.MeshLambertMaterial({ color: 0xb5532e });
 const neonEdge = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4fa3).multiplyScalar(HDR * 0.8) });
 const neonEdge2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ef2ff).multiplyScalar(HDR * 0.8) });
@@ -915,7 +960,7 @@ for (const b of buildings){
     const nt = tall ? (Math.random() < 0.35 ? 1 : 0) : 1 + Math.floor(Math.random() * 2);
     for (let k = 0; k < nt; k++) decoParts.tank.push([b.x0 + 4 + Math.random() * (w - 8), b.h, b.z0 + 4 + Math.random() * (d - 8), 1.3, 2.2, 1.3, 0x18181c]);
     // parapet wall around the flat roof
-    if (!tall) decoParts.ledge.push([cx, b.h, cz, w + 0.3, 1.0, d + 0.3, 0xf3ead8]);
+    if (!tall) for (const [x, z, sx, sz] of [[cx, b.z0, w + 0.3, 0.3], [cx, b.z1, w + 0.3, 0.3], [b.x0, cz, 0.3, d], [b.x1, cz, 0.3, d]]) decoParts.ledge.push([x, b.h, z, sx, 1.0, sz, 0xe8dfcc]);
   }
   if (!tall){
     // shop boards on the sides that face a road
@@ -964,9 +1009,57 @@ const neonMats = [];   // glowing signs: brighter at night
       g.font = '700 46px Teko, "Arial Narrow", sans-serif'; g.fillText(en, 256, 90, 480);
       const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0xe8e8e8 });
       const im = new THREE.InstancedMesh(pl, mat, list.length), M4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
-      list.forEach(([x, z, ry, len], i) => { qq.setFromAxisAngle(up, ry); M4.compose(v3.set(x, 3.4, z), qq, s3.set(len, len / 4.6, 1)); im.setMatrixAt(i, M4); });
+      list.forEach(([x, z, ry, len], i) => { qq.setFromAxisAngle(up, ry); M4.compose(v3.set(x, 3.45 + len / 9.2, z), qq, s3.set(len, len / 4.6, 1)); im.setMatrixAt(i, M4); });   // above the awning
       scene.add(im);
     });
+  }
+  // shop fronts under the signboards: rolling shutters, glass windows full of goods, open stalls; plus striped awnings
+  {
+    const all = shopSigns.flat(), N = all.length;
+    if (N){
+      const FW = 512, FH = 128, kinds = 4, c = document.createElement('canvas'); c.width = FW; c.height = FH * kinds; const g = c.getContext('2d');
+      const goods = ['#e04a3a', '#f0b030', '#3a9ad8', '#5ac85a', '#d85aa8', '#f4f0e0', '#8a5a3a'];
+      for (let k = 0; k < kinds; k++){
+        const y0 = k * FH; g.fillStyle = '#3a3634'; g.fillRect(0, y0, FW, FH);
+        for (let bay = 0; bay < 4; bay++){
+          const x0 = bay * 128 + 6, w = 116, kind = (k + bay) % 4;
+          if (kind === 0){ // rolling metal shutter
+            const gr = g.createLinearGradient(0, y0, 0, y0 + FH); gr.addColorStop(0, '#9a9ea4'); gr.addColorStop(1, '#6a6e74'); g.fillStyle = gr; g.fillRect(x0, y0 + 8, w, FH - 8);
+            g.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = y0 + 10; yy < y0 + FH; yy += 5) g.fillRect(x0, yy, w, 1.5);
+            g.fillStyle = '#4a4e54'; g.fillRect(x0 + w / 2 - 8, y0 + FH - 10, 16, 4);
+          } else if (kind === 1 || kind === 2){ // glass window with shelves of goods
+            g.fillStyle = '#20262c'; g.fillRect(x0, y0 + 8, w, FH - 8);
+            for (let sy = 0; sy < 3; sy++){ g.fillStyle = '#c8b898'; g.fillRect(x0 + 4, y0 + 40 + sy * 28, w - 8, 3);
+              for (let ix = x0 + 6; ix < x0 + w - 10; ix += 7 + Math.random() * 6){ g.fillStyle = goods[Math.floor(Math.random() * goods.length)]; const hh = 8 + Math.random() * 14; g.fillRect(ix, y0 + 40 + sy * 28 - hh, 5 + Math.random() * 4, hh); } }
+            const gl = g.createLinearGradient(x0, y0, x0 + w, y0 + FH); gl.addColorStop(0, 'rgba(200,225,255,.35)'); gl.addColorStop(0.4, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(200,225,255,.18)'); g.fillStyle = gl; g.fillRect(x0, y0 + 8, w, FH - 8);
+            g.strokeStyle = '#8a8e94'; g.lineWidth = 3; g.strokeRect(x0, y0 + 8, w, FH - 8);
+          } else { // open stall: dark inside, a counter and hanging things
+            g.fillStyle = '#1a1614'; g.fillRect(x0, y0 + 8, w, FH - 8); g.fillStyle = '#ffe2a8'; g.fillRect(x0 + 20, y0 + 14, w - 40, 3);
+            for (let ix = x0 + 8; ix < x0 + w - 8; ix += 10){ g.fillStyle = goods[Math.floor(Math.random() * goods.length)]; g.fillRect(ix, y0 + 20, 6, 14 + Math.random() * 12); }
+            g.fillStyle = '#7a5a3a'; g.fillRect(x0, y0 + FH - 34, w, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0, y0 + FH - 34, w, 4);
+            for (let ix = x0 + 6; ix < x0 + w - 12; ix += 14){ g.fillStyle = goods[Math.floor(Math.random() * goods.length)]; g.beginPath(); g.arc(ix + 6, y0 + FH - 40, 6, 0, Math.PI * 2); g.fill(); }
+          }
+        }
+        g.fillStyle = '#5a5450'; for (let bay = 0; bay <= 4; bay++) g.fillRect(bay * 128 - 3, y0, 9, FH);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
+      const M4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+      for (let k = 0; k < kinds; k++){
+        const list = all.filter((_, i) => i % kinds === k); if (!list.length) continue;
+        const pg = new THREE.PlaneGeometry(1, 1), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, (kinds - 1 - k + uv.getY(i)) / kinds);
+        const im = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ map: tex }), list.length);
+        list.forEach(([x, z, ry, len], i) => { qq.setFromAxisAngle(up, ry); M4.compose(v3.set(x + Math.sin(ry) * 0.02, 1.45, z + Math.cos(ry) * 0.02), qq, s3.set(len, 2.9, 1)); im.setMatrixAt(i, M4); });
+        im.receiveShadow = GFX_HIGH; scene.add(im);
+      }
+      // awnings: a striped cloth canopy sloping out over the footpath
+      const ac = document.createElement('canvas'); ac.width = 64; ac.height = 8; const ag = ac.getContext('2d'); for (let x = 0; x < 64; x += 16){ ag.fillStyle = '#ffffff'; ag.fillRect(x, 0, 8, 8); ag.fillStyle = '#d8d0c4'; ag.fillRect(x + 8, 0, 8, 8); }
+      const atex = new THREE.CanvasTexture(ac); atex.wrapS = THREE.RepeatWrapping; atex.repeat.set(6, 1);
+      const AW = ['#d83a3a', '#2a7ad8', '#2a9a5a', '#e0a020', '#8a3ab8', '#e05a8a'];
+      const ag2 = new THREE.BoxGeometry(1, 0.06, 1); ag2.translate(0, 0, 0.5);
+      const aim = new THREE.InstancedMesh(ag2, new THREE.MeshLambertMaterial({ map: atex }), N), col = new THREE.Color(), tilt = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+      all.forEach(([x, z, ry, len], i) => { qq.setFromAxisAngle(up, ry).multiply(tilt.setFromAxisAngle(X, 0.32)); M4.compose(v3.set(x, 3.05, z), qq, s3.set(len * 0.96, 1, 1.7)); aim.setMatrixAt(i, M4); aim.setColorAt(i, col.set(AW[i % AW.length])); });
+      aim.castShadow = aim.receiveShadow = GFX_HIGH; scene.add(aim);
+    }
   }
   // vertical blade signs with invented hotel names
   const NAMES = ['SEA BREEZE', 'BAY VIEW', 'MARINA', 'COROMANDEL', 'SURYA', 'MALLI', 'KADAL', 'NILA'];
@@ -1882,13 +1975,21 @@ function bakeGroup(grp, keep){
 // vertex, so a car in the distance costs 2 draw calls instead of ~25. updateLOD() swaps between the two versions.
 const farLitMat = new THREE.MeshLambertMaterial({ vertexColors: true }), farGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lodCars = [];
+// the average colour of a painted texture (so far-away cars get black tyres, not white ones)
+const _avgTex = new Map();
+function avgTexColor(tex){
+  if (_avgTex.has(tex)) return _avgTex.get(tex);
+  const c = new THREE.Color(0.5, 0.5, 0.5);
+  try { const img = tex.image, cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d'); g.drawImage(img, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4){ r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4 * 255; c.setRGB(r / n, gg / n, b / n); } catch (e){}
+  _avgTex.set(tex, c); return c;
+}
 function buildFar(g){
   const ud = g.userData, inv = new THREE.Matrix4(), mw = new THREE.Matrix4(), lit = [], glow = [];
   g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
   const take = m => {
     const mat = m.material; if (!m.isMesh || !m.visible || Array.isArray(mat) || mat.transparent) return;
     const glows = mat.isMeshBasicMaterial || (mat.emissive && mat.emissiveIntensity > 0.5 && mat.emissive.r + mat.emissive.g + mat.emissive.b > 0.3);
-    const col = mat.isMeshBasicMaterial ? mat.color : glows ? mat.emissive.clone().multiplyScalar(mat.emissiveIntensity) : mat.color;
+    const col = mat.isMeshBasicMaterial ? mat.color : glows ? mat.emissive.clone().multiplyScalar(mat.emissiveIntensity) : mat.map ? mat.color.clone().multiply(avgTexColor(mat.map)) : mat.color;
     const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(mw.multiplyMatrices(inv, m.matrixWorld));
     const n = geo.attributes.position.count, ca = new Float32Array(n * 3); for (let i = 0; i < n; i++){ ca[i * 3] = col.r; ca[i * 3 + 1] = col.g; ca[i * 3 + 2] = col.b; }
     geo.setAttribute('color', new THREE.BufferAttribute(ca, 3)); (glows ? glow : lit).push(geo);
@@ -2137,7 +2238,7 @@ function makeCar(spec, color, kind, target, opts){
     if (spec.swat){ for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.04, 0.22, l * 0.5), new THREE.MeshBasicMaterial({ color: 0xffd166 }), sx * (w / 2 + 0.02), bb + H * 0.7, -0.2); add(new THREE.BoxGeometry(0.06, 0.12, 0.5), trimMat, sx * (w / 2 + 0.04), bb + H * 0.3, L - 0.6); } add(new THREE.BoxGeometry(w * 0.9, 0.3, 0.2), trimMat, 0, bb + 0.2, L + 0.15); }
   }
   // wheels
-  const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : RIMS.silver));
+  const rm = rimMat(opts.rim != null ? opts.rim : (fancy ? RIMS.gold : 0x6c7078));
   const wheels = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){
     // the tyre's outer face lines up with the lip of the wheel arch above it: flush with the body, not poking out or sunk in
@@ -2198,9 +2299,15 @@ function makeAuto(spec, color, kind, target, opts){
   add(new THREE.BoxGeometry(1.1, 0.5, 0.06), bodyMat, 0, 0.75, 0.62);
   const lamp = add(new THREE.SphereGeometry(0.11, 10, 8), lampMat, 0, 1.25, 1.12);
   const screen = add(new THREE.BoxGeometry(0.85, 0.55, 0.04), glassMat, 0, 1.75, 0.66); screen.rotation.x = -0.15;
-  add(new THREE.BoxGeometry(1.5, 0.08, 2.05), black, 0, 2.05, -0.3);
-  for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 1.15, 0.05), black, sx * 0.48, 1.5, 0.66); add(new THREE.BoxGeometry(0.04, 1.2, 1.0), black, sx * 0.72, 1.45, -0.8); }
-  add(new THREE.BoxGeometry(1.45, 1.25, 0.05), black, 0, 1.42, -1.3);
+  // the canvas hood: an arched shell stretched over the cabin, curving down at the back
+  const arch = (r, h) => { const S = new THREE.Shape(); S.moveTo(-r, 0); S.lineTo(-r, h * 0.55); S.quadraticCurveTo(-r, h, 0, h); S.quadraticCurveTo(r, h, r, h * 0.55); S.lineTo(r, 0); return S; };
+  const hoodS = arch(0.76, 0.6), hole = new THREE.Path(arch(0.71, 0.55).getPoints(16)); hoodS.holes.push(hole);
+  const hood = add(new THREE.ExtrudeGeometry(hoodS, { depth: 1.95, bevelEnabled: false, curveSegments: 10 }), black, 0, 1.5, -1.28);
+  add(new THREE.ExtrudeGeometry(arch(0.76, 0.6), { depth: 0.05, bevelEnabled: false, curveSegments: 10 }), black, 0, 1.5, -1.33);
+  add(new THREE.BoxGeometry(1.52, 0.6, 0.05), black, 0, 1.2, -1.3);
+  const stripe = stdPaint(0xffc21a); add(new THREE.BoxGeometry(1.54, 0.05, 1.96), stripe, 0, 1.52, -0.3);
+  for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 1.15, 0.05), black, sx * 0.48, 1.5, 0.66); add(new THREE.BoxGeometry(0.04, 0.85, 0.05), black, sx * 0.74, 1.1, 0.0); }
+  void hood;
   add(new THREE.BoxGeometry(1.2, 0.5, 0.25), black, 0, 1.05, -0.95);
   add(new THREE.BoxGeometry(0.7, 0.04, 0.04), trimMat, 0, 1.38, 0.48);
   const tl = fancy ? tailMat.clone() : tailMat; for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.16, 0.1, 0.04), tl, sx * 0.55, 0.75, -1.31);
@@ -3534,12 +3641,12 @@ function wxDesc(){
 const SKY = [
   [0.00, '#070b22', '#141a42', '#2a2350', '#1b1c3c', 0.55, 0.05, 1.3, '#9aa8ff'],
   [0.22, '#0f1640', '#2a2c64', '#5a3e6c', '#3a3458', 0.5, 0.12, 1.15, '#c8a0ff'],
-  [0.28, '#3a5a9e', '#98a8d4', '#ffc49a', '#d8c4b8', 0.72, 0.55, 0.6, '#ffb070'],
-  [0.35, '#3d6fb8', '#86a9d4', '#d9e1e4', '#cdd7dc', 0.7, 1.0, 0.08, '#fff2de'],
-  [0.50, '#3a6cb8', '#83a8d6', '#dde5e8', '#d0dadf', 0.72, 1.1, 0.05, '#fff8ec'],
-  [0.66, '#3f6eb4', '#8aaad2', '#e0e4e2', '#d2d8da', 0.7, 1.0, 0.08, '#fff0da'],
-  [0.73, '#3a5eac', '#8ca4d4', '#ffd09c', '#e4caa8', 0.75, 0.85, 0.35, '#ffc080'],
-  [0.78, '#2a3474', '#9a6890', '#ff9466', '#d08a78', 0.7, 0.6, 0.8, '#ff9050'],
+  [0.28, '#3a5a9e', '#98a8d4', '#ffc49a', '#d8c4b8', 0.6, 0.7, 0.6, '#ffb070'],
+  [0.35, '#2a62c4', '#6fa2e0', '#cfe0ec', '#c2d4e0', 0.52, 1.45, 0.08, '#ffeed4'],
+  [0.50, '#2864c8', '#6aa4e4', '#d2e2ee', '#c6d6e2', 0.52, 1.55, 0.05, '#fff6e6'],
+  [0.66, '#2d64c0', '#74a4dc', '#dde2e2', '#ccd6dc', 0.52, 1.45, 0.08, '#ffe8c8'],
+  [0.73, '#3a5eac', '#8ca4d4', '#ffd09c', '#e4caa8', 0.62, 1.15, 0.35, '#ffb870'],
+  [0.78, '#2a3474', '#9a6890', '#ff9466', '#d08a78', 0.62, 0.75, 0.8, '#ff8a48'],
   [0.85, '#0e1238', '#26245a', '#5a3868', '#2c2848', 0.5, 0.12, 1.2, '#c8a0ff'],
   [1.00, '#070b22', '#141a42', '#2a2350', '#1b1c3c', 0.55, 0.05, 1.3, '#9aa8ff'],
 ];
@@ -3655,10 +3762,11 @@ function updateEnv(dt){
   hemi.intensity = s.hemi; sun.intensity = s.sun; sun.color.copy(env.sunCol);
   // daylight: a clear blue sky above and warm light bounced off the ground; at night it turns back to the neon purple
   hemi.color.setRGB(0.8, 0.88, 1).lerp(cNightSky, darkness); hemi.groundColor.setRGB(0.42, 0.4, 0.3).lerp(cNightGround, darkness);
-  post.u.uLift.value.set(lerp(0, 0.035, darkness), lerp(0.004, 0, darkness), lerp(0.012, 0.055, darkness)); post.u.uVig.value = lerp(0.22, 0.35, darkness);
+  post.u.uLift.value.set(lerp(0, 0.035, darkness), lerp(0.004, 0, darkness), lerp(0.012, 0.055, darkness)); post.u.uVig.value = lerp(0.24, 0.35, darkness); post.u.uSat.value = lerp(1.2, 1.1, darkness) - rainI * 0.12;
   for (const m of allFacades) m.emissiveIntensity = s.em * lerp(1, HDR * 0.5, clamp((s.em - 0.4) / 0.8, 0, 1));
   lampMat.emissiveIntensity = lerp(1.0, 1.4 * HDR, darkness); tailMat.emissiveIntensity = lerp(0.9, 1.05 * HDR, darkness);
   for (const m of decoFacades) m.emissiveIntensity = s.em * lerp(0.5, HDR * 0.45, clamp((s.em - 0.4) / 0.8, 0, 1));
+  for (const m of cityGlow) m.emissiveIntensity = s.em * 0.58 * lerp(1, HDR * 0.5, clamp((s.em - 0.4) / 0.8, 0, 1));
   darkness = clamp(s.dark, 0, 1);
   // sun / moon travels across the west sky
   const ang = (dayT - 0.25) * Math.PI * 2, el = Math.sin(ang);
@@ -6598,7 +6706,7 @@ function noise3(seed){
     const m1 = l1 + (l2 - l1) * w, m2 = l3 + (l4 - l3) * w; return m1 + (m2 - m1) * q;
   };
 }
-const SOLAR_STYLE = { sun: 'sun', mercury: 'mercury', venus: 'venus', earth: 'earth', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', moon: 'moon' };
+const SOLAR_STYLE = { sun: 'sun', mercury: 'mercury', venus: 'venus', earth: 'earth', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', moon: 'moon', europa: 'ice', titan: 'desert' };
 const ALIEN_STYLES = { ice: ['ice', 'ocean'], toxic: ['toxic', 'jungle'], desert: ['desert', 'gas'], dark: ['crystal', 'gas', 'dark'], lava: ['lava'], zyra: ['crystal'], pyron: ['lava'] };
 function planetStyle(B, seed){
   const k = B.sun ? 'sun' : B.earth ? 'earth' : SOLAR_STYLE[(B.style || B.name || '').toLowerCase()];
@@ -6802,6 +6910,15 @@ function buildSpace(){
       const ml = spaceLabel('MOON', '#e8e4e0'); ml.position.set(520, 140, 0); m.add(ml);
       spaceBodies.push({ name: 'MOON', r: 44, land: 'moon', mesh: moon, label: ml, get pos(){ return moon.getWorldPosition(new THREE.Vector3()); }, fact: 'Astronauts first walked on the Moon in 1969. Fly into it to land!' });
     }
+    // two moons you can land on: icy Europa round Jupiter, and hazy orange Titan round Saturn
+    for (const [host, nm, land, r, dist, col, fact] of [['JUPITER', 'EUROPA', 'europa', 40, 1500, '#d8d0c0', 'Europa, one of Jupiter’s moons. Under its ice there is a huge salty ocean! Fly into it to land.'],
+      ['SATURN', 'TITAN', 'titan', 52, 1750, '#d8a040', 'Titan, Saturn’s biggest moon, with thick orange air and lakes of liquid gas. Fly into it to land!']]){
+      if (B.name !== host) continue;
+      const mm = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), planetMaterial({ name: nm, col }).mat); mm.position.set(dist, 40, dist * 0.3); m.add(mm);
+      if (land === 'titan') addAtmosphere(mm, r, '#e0a050', 1.1);
+      const ml2 = spaceLabel(nm, '#f0e8d8'); ml2.position.set(dist, 40 + r + 90, dist * 0.3); m.add(ml2);
+      spaceBodies.push({ name: nm, r, land, mesh: mm, label: ml2, get pos(){ return mm.getWorldPosition(new THREE.Vector3()); }, fact });
+    }
     if (B.rings){
       const rg = new THREE.RingGeometry(B.r * 1.3, B.r * 2.3, 96, 4), rp = rg.attributes.position, uv = rg.attributes.uv;
       for (let i = 0; i < rp.count; i++){ const r = Math.hypot(rp.getX(i), rp.getY(i)); uv.setXY(i, (r - B.r * 1.3) / (B.r), 0.5); }
@@ -6845,6 +6962,150 @@ function buildSpace(){
   spaceBodies.push({ name: 'TON 618', r: ton.r, pos: ton.pos, blackHole: true, grp: ton.group, label: tl, fact: 'One of the biggest black holes ever found, over 40 billion times heavier than the Sun. Its pull is strong. Don’t get too close!' });
   // the player's rocket in space: the model's nose points along -z of the ship group
   ship = new THREE.Group(); const rk = makeRocket(ship); rk.rotation.x = -Math.PI / 2; rk.position.z = 14; spaceScene.add(ship); ship.userData.flame = rk.userData.flame;
+  buildSpaceFun();
+}
+/* ================= things to do in the Solar System =================
+   ORBIT HUB: a space station next to Earth. Fly into it to pick up a cargo job, then deliver it to a planet or moon.
+   STAR CRYSTALS: glowing crystals hidden in the asteroid belt between Mars and Jupiter. Fly through one to grab it.
+   COMETS: three icy comets swing round the Sun on long orbits with glowing tails. Catch one for a big reward.
+   SATURN RING RACE: twelve gates weave round Saturn's rings. Fly through the first gate to start the clock. */
+const SF = { built: false, crystals: [], comets: [], gates: [], station: null, cargo: null, race: null, hintT: 0 };
+// your space scores live in the save (made on first use, so older saves and account syncs keep working)
+const SS = () => save.space || (save.space = { crystals: 0, comets: 0, jobs: 0, raceBest: 0 });
+const fmtSecs = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+function buildSpaceFun(){
+  if (SF.built) return; SF.built = true;
+  const sc = spaceScene, E = earthBody(), HD = c => new THREE.Color(c).multiplyScalar(HDR * 0.9);
+  // ---- the Orbit Hub ----
+  {
+    const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.7, roughness: 0.35 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a3e48, metalness: 0.6, roughness: 0.5 });
+    const panel = new THREE.MeshStandardMaterial({ color: 0x1a2c6a, metalness: 0.8, roughness: 0.25, emissive: 0x0a1440, emissiveIntensity: 0.6 });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
+    add(new THREE.CylinderGeometry(16, 16, 70, 24), metal); add(new THREE.SphereGeometry(16, 20, 12), metal, 0, 35, 0); add(new THREE.CylinderGeometry(9, 12, 18, 16), dark, 0, -42, 0);
+    const ring = new THREE.Group(); g.add(ring);
+    ring.add(new THREE.Mesh(new THREE.TorusGeometry(80, 7, 12, 64).rotateX(Math.PI / 2), metal));
+    for (let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2, s = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 64, 8).rotateZ(Math.PI / 2), dark); s.position.set(Math.cos(a) * 48, 0, Math.sin(a) * 48); s.rotation.y = -a; ring.add(s); }
+    for (let k = 0; k < 24; k++){ const a = k / 24 * Math.PI * 2, w = new THREE.Mesh(new THREE.BoxGeometry(3, 3.5, 6), new THREE.MeshBasicMaterial({ color: HD(k % 3 ? 0xfff0c8 : 0x9ad8ff) })); w.position.set(Math.cos(a) * 87, 0, Math.sin(a) * 87); w.rotation.y = -a; ring.add(w); }
+    for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(70, 1, 3), dark, sx * 50, 10, 0); for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(34, 0.8, 30), panel, sx * (40 + k * 36), 10, 0); }
+    const lights = []; for (const [x, y, z, c] of [[0, 46, 0, 0xff3040], [0, -52, 0, 0x40ff80], [100, 10, 0, 0xffffff], [-100, 10, 0, 0xffffff]]){ const l = new THREE.Mesh(new THREE.SphereGeometry(2.5, 8, 6), new THREE.MeshBasicMaterial({ color: HD(c) })); l.position.set(x, y, z); g.add(l); lights.push(l); }
+    const side = new THREE.Vector3(-E.pos.z, 0, E.pos.x).normalize();
+    g.position.copy(E.pos).addScaledVector(side, E.r + 900).add(new THREE.Vector3(0, 180, 0)); g.rotation.z = 0.3; sc.add(g);
+    const lab = spaceLabel('ORBIT HUB', '#9ad8ff'); lab.position.copy(g.position).add(new THREE.Vector3(0, 150, 0)); sc.add(lab);
+    SF.station = { name: 'ORBIT HUB', r: 60, pos: g.position.clone(), vis: g, ring, lights, label: lab, noCrash: true, station: true, fact: 'A space station where astronauts live and work. Fly into it to pick up a cargo job!' };
+    spaceBodies.push(SF.station);
+  }
+  // ---- star crystals in the asteroid belt ----
+  {
+    const N = 40, geo = new THREE.OctahedronGeometry(1, 0); geo.scale(0.7, 1.4, 0.7);
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), N), cols = [0x5ef2ff, 0xff7ad8, 0x9dff6a, 0xffd166], col = new THREE.Color();
+    const gpos = new Float32Array(N * 3), gcol = new Float32Array(N * 3), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gpos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
+    const glow = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex, size: 160, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    for (let i = 0; i < N; i++){ const c = cols[i % 4]; col.setHex(c).multiplyScalar(HDR); im.setColorAt(i, col); col.setHex(c); gcol.set([col.r * 0.8, col.g * 0.8, col.b * 0.8], i * 3); SF.crystals.push({ pos: new THREE.Vector3(), spin: Math.random() * 6 }); placeCrystal(i); }
+    im.frustumCulled = glow.frustumCulled = false; sc.add(im, glow); SF.crystalMesh = im; SF.crystalGlow = glow;
+  }
+  // ---- comets: an icy head inside a glowing cloud, and a long tail that always points away from the Sun ----
+  {
+    const tailMat = new THREE.ShaderMaterial({ uniforms: { uHDR: { value: HDR } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float vT, vF; void main(){ vT = position.y; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uHDR; varying float vT, vF; void main(){ float t = clamp(vT, 0.0, 1.0); float a = pow(1.0 - t, 1.6) * pow(vF, 1.4); vec3 c = mix(vec3(0.85, 0.95, 1.0), vec3(0.35, 0.6, 1.0), t); gl_FragColor = vec4(c * a * (0.35 + uHDR * 0.25), 1.0); }' });
+    const tailGeo = new THREE.ConeGeometry(1, 1, 24, 1, true); tailGeo.translate(0, -0.5, 0); tailGeo.rotateX(Math.PI);   // tip at y = 1, open end at y = 0 (the head)
+    { const q = tailGeo.attributes.position; for (let i = 0; i < q.count; i++){ const y = q.getY(i); q.setX(i, q.getX(i) * (0.25 + y * 0.75)); q.setZ(i, q.getZ(i) * (0.25 + y * 0.75)); } }
+    const DEF = [{ name: 'COMET KIRA', a: 26000, b: 9000, c: 21000, w: 0.012, tilt: [0.5, 0.3, 0], ph: 0.4 }, { name: 'COMET NOVA', a: 20000, b: 7000, c: 15500, w: 0.016, tilt: [-0.35, 1.6, 0.2], ph: 2.6 }, { name: 'COMET TARA', a: 32000, b: 12000, c: 27000, w: 0.009, tilt: [0.25, 3.8, -0.3], ph: 4.4 }];
+    for (const D of DEF){
+      const g = new THREE.Group(); sc.add(g);
+      g.add(new THREE.Mesh(new THREE.DodecahedronGeometry(26, 1), new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 1, flatShading: true })));
+      const coma = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.75, 0.9, 1).multiplyScalar(HDR * 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); coma.scale.setScalar(340); g.add(coma);
+      const tail = new THREE.Mesh(tailGeo, tailMat); tail.scale.set(260, 2600, 260); g.add(tail);
+      const lab = spaceLabel(D.name, '#bfe8ff'); sc.add(lab);
+      const B = Object.assign({ r: 26, pos: new THREE.Vector3(), vis: g, tail, label: lab, noCrash: true, comet: true, th: D.ph, caughtT: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(...D.tilt)),
+        fact: 'A comet: a dirty snowball of ice and dust. When it comes near the Sun the ice turns to gas and makes a tail millions of km long. Catch it!' }, D);
+      SF.comets.push(B); spaceBodies.push(B); moveComet(B, 0);
+    }
+  }
+  // ---- Saturn ring race: twelve gates weaving in and out of the ring plane ----
+  {
+    const S = SPACE_BODIES.find(b => b.name === 'SATURN'), N = 12, tq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.45);
+    for (let i = 0; i < N; i++){
+      const a = i / N * Math.PI * 2, r = S.r * (i % 2 ? 2.45 : 2.85), y = (i % 3 - 1) * 110;
+      const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).applyQuaternion(tq).add(S.pos);
+      const next = new THREE.Vector3(Math.cos(a + 0.2) * r, y, Math.sin(a + 0.2) * r).applyQuaternion(tq).add(S.pos);
+      const m = new THREE.Mesh(new THREE.TorusGeometry(110, 7, 8, 44), new THREE.MeshBasicMaterial({ color: HD(0x5ef2ff) })); m.position.copy(p); m.lookAt(next); sc.add(m);
+      SF.gates.push({ name: `RACE GATE ${i + 1}`, pos: p, r: 0, mesh: null, vis: m, gate: i });
+    }
+    const lab = spaceLabel('RING RACE START', '#5ef2ff'); lab.position.copy(SF.gates[0].pos).add(new THREE.Vector3(0, 160, 0)); sc.add(lab); SF.raceLabel = lab;
+    SF.raceStart = { name: 'SATURN RING RACE', r: 0, pos: SF.gates[0].pos, noCrash: true, fact: 'Fly through the glowing gates round Saturn as fast as you can! The first gate starts the clock.' };
+    spaceBodies.push(SF.raceStart);
+  }
+}
+function placeCrystal(i){
+  const C = SF.crystals[i], a = Math.random() * Math.PI * 2, r = 11600 + Math.random() * 1200;
+  C.pos.set(Math.cos(a) * r, (Math.random() - 0.5) * 260, Math.sin(a) * r);
+  if (SF.crystalGlow){ SF.crystalGlow.geometry.attributes.position.setXYZ(i, C.pos.x, C.pos.y, C.pos.z); SF.crystalGlow.geometry.attributes.position.needsUpdate = true; }
+}
+const _cM = new THREE.Matrix4(), _cQ = new THREE.Quaternion(), _cS = new THREE.Vector3(), _cE = new THREE.Euler(), _cV = new THREE.Vector3();
+function moveComet(B, dt){
+  B.th += B.w * dt;
+  B.pos.set(Math.cos(B.th) * B.a - B.c, 0, Math.sin(B.th) * B.b).applyQuaternion(B.q);   // the Sun sits at one end of the ellipse
+  B.vis.position.copy(B.pos); B.label.position.copy(B.pos).add(_cV.set(0, 220, 0));
+  // the tail points straight away from the Sun, and grows longer the closer the comet comes to it
+  _cV.copy(B.pos).normalize(); B.tail.quaternion.setFromUnitVectors(_cS.set(0, 1, 0), _cV);
+  const near = clamp(1 - (B.pos.length() - 3000) / 28000, 0.25, 1); B.tail.scale.set(200 + near * 160, 1200 + near * 4200, 200 + near * 160);
+}
+function cargoDone(){
+  const C = SF.cargo; SF.cargo = null; SS().jobs++; addCash(C.reward); persist();
+  banner('CARGO DELIVERED!', `+${fmtR(C.reward)} · ${SS().jobs} jobs done · fly back to the Orbit Hub for another`, 'var(--gold)'); bannerT = 6;
+  blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); spaceTarget = SF.station;
+}
+const CARGO = [['MERCURY', 'solar panels'], ['VENUS', 'heat shields'], ['MOON', 'moon-base snacks'], ['MARS', 'rover spare tyres'], ['JUPITER', 'storm sensors'], ['EUROPA', 'ice drills'], ['SATURN', 'ring cameras'], ['TITAN', 'a submarine'], ['URANUS', 'a telescope'], ['NEPTUNE', 'wind meters']];
+function updateSpaceFun(dt){
+  if (!SF.built || spaceRegion !== 'solar' || hyperT > 0) return;
+  const P = ship.position, t = time;
+  // station: spin the ring, blink the lights, and hand out jobs
+  const St = SF.station; St.ring.rotation.y += dt * 0.15; St.lights.forEach((l, k) => l.visible = (t * 1.5 + k * 0.25) % 1 < 0.5);
+  if (P.distanceTo(St.pos) < 160){
+    if (!SF.cargo){
+      const pick = CARGO[Math.floor(Math.random() * CARGO.length)], dest = spaceBodies.find(b => b.name === pick[0]);
+      if (dest){ const d = St.pos.distanceTo(dest.pos); SF.cargo = { dest, reward: Math.round((40000 + d * 12) / 1000) * 1000 }; spaceTarget = dest;
+        banner('CARGO JOB!', `Take ${pick[1]} to ${dest.name.charAt(0) + dest.name.slice(1).toLowerCase()} for ${fmtR(SF.cargo.reward)} · autopilot is aiming, hold W (Shift goes faster)`, 'var(--cyan)'); bannerT = 7; blip(660, .15, 'triangle'); }
+    } else if (SF.hintT <= 0){ banner('', `Your cargo is for ${SF.cargo.dest.name} · it's locked as your target`, 'var(--cyan)'); SF.hintT = 4; }
+  }
+  SF.hintT -= dt;
+  if (SF.cargo){ const D = SF.cargo.dest; if (P.distanceTo(D.pos) - D.r < D.r * 1.2 + 250) cargoDone(); }
+  // crystals: spin, and collect when you fly close
+  const im = SF.crystalMesh;
+  for (let i = 0; i < SF.crystals.length; i++){
+    const C = SF.crystals[i]; C.spin += dt * 1.5;
+    if (P.distanceTo(C.pos) < 90){ SS().crystals++; addCash(25000); persist(); placeCrystal(i);
+      banner('STAR CRYSTAL!', `+${fmtR(25000)} · ${SS().crystals} collected · more are hidden all round the asteroid belt`, 'var(--cyan)'); bannerT = 3; blip(1320, .12, 'triangle'); setTimeout(() => blip(1760, .2, 'triangle'), 90); }
+    _cM.compose(C.pos, _cQ.setFromEuler(_cE.set(0, C.spin, 0.3)), _cS.setScalar(26)); im.setMatrixAt(i, _cM);
+  }
+  im.instanceMatrix.needsUpdate = true;
+  // comets
+  for (const B of SF.comets){
+    moveComet(B, dt); B.caughtT = Math.max(0, B.caughtT - dt);
+    if (B.caughtT <= 0 && P.distanceTo(B.pos) < 220){ B.caughtT = 90; SS().comets++; addCash(150000); persist(); shake = Math.max(shake, 0.4);
+      banner('COMET CAUGHT!', `${B.name} · +${fmtR(150000)} · comets caught: ${SS().comets}`, '#bfe8ff'); bannerT = 5; blip(990, .2, 'triangle'); setTimeout(() => blip(1480, .3, 'triangle'), 120); }
+  }
+  // ring race
+  const R = SF.race, G = SF.gates;
+  G.forEach((g, i) => { const want = R ? R.next : 0; g.vis.material.color.setHex(i === want ? 0xffd166 : 0x5ef2ff).multiplyScalar(HDR * (i === want ? 1.1 : 0.45)); g.vis.rotation.z += dt * (i === want ? 1.2 : 0.2); });
+  SF.raceCool = Math.max(0, (SF.raceCool || 0) - dt);
+  if (!R){ if (SF.raceCool <= 0 && P.distanceTo(G[0].pos) < 140){ SF.race = { next: 1, t: 0 }; spaceTarget = G[1]; banner('RING RACE!', 'Fly through the gold gates · the autopilot aims, you hold W', 'var(--gold)'); bannerT = 3; blip(880, .2, 'triangle'); } }
+  else {
+    R.t += dt;
+    // race flight assist: in space nothing stops you sliding sideways, so during the race the rocket's motion is
+    // gently turned to follow its nose (like a racing spaceship in a game, not a real one)
+    if (!keys.left && !keys.right && !keys.up && !keys.down && !raw.ArrowUp && !raw.ArrowDown){ _aim.position.copy(P); _aim.lookAt(G[R.next].pos); _aim.rotateY(Math.PI); ship.quaternion.slerp(_aim.quaternion, Math.min(1, dt * 7)); }
+    { let v = shipVel.length(); if (v > 1){ v = Math.min(v, keys.nos ? 900 : 520); _cV.set(0, 0, -1).applyQuaternion(ship.quaternion).multiplyScalar(v); shipVel.lerp(_cV, Math.min(1, dt * 4)); } }
+    if (P.distanceTo(G[R.next].pos) < 140){
+      blip(1000 + R.next * 40, .1, 'triangle');
+      if (R.next === 0){ const best = !SS().raceBest || R.t < SS().raceBest; if (best) SS().raceBest = R.t; addCash(best ? 300000 : 150000); persist();
+        banner(best ? 'NEW RECORD!' : 'RACE FINISHED!', `${fmtSecs(R.t)} · +${fmtR(best ? 300000 : 150000)} · best ${fmtSecs(SS().raceBest)}`, 'var(--gold)'); bannerT = 6; SF.race = null; spaceTarget = null; SF.raceCool = 8; }
+      else { R.next = (R.next + 1) % G.length; spaceTarget = G[R.next]; }
+    }
+    if (SF.race && P.distanceTo(G[R.next].pos) > 9000){ SF.race = null; spaceTarget = null; banner('RACE CANCELLED', 'You flew too far from the gates', 'var(--pink)'); }
+    if (SF.race) setPrompt(`RING RACE · ${fmtSecs(R.t)} · ${R.next === 0 ? 'last gate!' : `gate ${R.next + 1} of ${G.length}`}${SS().raceBest ? ' · best ' + fmtSecs(SS().raceBest) : ''}`);
+  }
 }
 const earthBody = () => SPACE_BODIES[3];
 // start beside Earth (so you can see it) with the nose pointing at the Sun; lookAt aims +z, the nose is -z, so turn around
@@ -6870,6 +7131,7 @@ function enterSpace(){
   placeShipByEarth(); lastFact = '';
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 120);
   banner('SPACE!', 'W thrust · ↑↓ pitch · A/D turn · Shift warp · G pick a target · H hyperdrive', 'var(--cyan)'); blip(880, .3, 'triangle');
+  setTimeout(() => { if (inSpace && !inSurface && spaceRegion === 'solar'){ banner('THINGS TO DO', 'Fly into the ORBIT HUB for cargo jobs · grab star crystals in the asteroid belt · catch a comet · race Saturn’s rings · land on Europa and Titan. Press G to pick one!', 'var(--gold)'); bannerT = 8; } }, 5000);
   $('modeLabel').textContent = 'Space · Solar System';
 }
 function leaveSpace(){
@@ -7376,7 +7638,7 @@ function updateSpace(dt){
     // fly into a galaxy's middle to go inside it
     if (near.galaxy && GAL_INTERIOR[near.name] && ship.position.distanceTo(near.pos) < near.r * 0.35 && hyperT <= 0){ enterGalaxy(near.name); return 0; }
     if (near.solarLink && nd < 200){ goHomeSolar(); return 0; }
-    if (nd < 30 && !near.galaxy && !near.nebula && hyperT <= 0){   // no crashing while in the hyperspace tunnel
+    if (nd < 30 && !near.galaxy && !near.nebula && !near.noCrash && hyperT <= 0){   // no crashing while in the hyperspace tunnel
       if (near.earth){ leaveSpace(); return 0; }
       if (near.land){ landOn(near); return 0; }
       if (near.blackHole) respawnInRegion('SPAGHETTIFIED!', `${near.name} stretched your rocket like a noodle!`);
@@ -7728,6 +7990,8 @@ const SURFACES = {
   mercury: { name: 'Mercury', g: 0.38, sky: ['#000000', '#08060a'], ground: ['#3a3430', '#9a9088'], hill: 45, craters: 80, fog: ['#000000', 1200, 3200], stars: true, skyBody: 'bigsun', feature: 'none', crystal: '#ffd166', fact: 'Days on Mercury reach 430 °C, and nights drop to −180 °C!' },
   venus: { name: 'Venus', g: 0.9, sky: ['#7a4a18', '#e8a040'], ground: ['#4a2a14', '#b07a40'], hill: 70, craters: 6, fog: ['#c08038', 100, 900], skyBody: 'none', feature: 'lava', crystal: '#ff9a5a', fact: 'The air on Venus is so thick and hot (465 °C) that a real rover would be crushed and cooked in hours!' },
   zyra: { name: 'Zyra', g: 0.25, sky: ['#12062a', '#7a3ac8'], ground: ['#24143e', '#6a4aa8'], hill: 110, craters: 10, fog: ['#4a2490', 500, 2600], stars: true, skyBody: 'moons', feature: 'crystals', crystal: '#5ef2ff', fact: 'Zyra is an imaginary alien world. Low gravity and glowing crystal towers everywhere!' },
+  europa: { name: 'Europa', g: 0.134, sky: ['#000000', '#060a16'], ground: ['#7a8ca4', '#eef4fa'], hill: 35, craters: 6, fog: ['#000000', 1200, 3200], stars: true, skyBody: 'moons', feature: 'none', crystal: '#9ad8ff', fact: 'Europa: under this ice shell is an ocean with more water than all of Earth’s oceans. Scientists think something might even live in it!' },
+  titan: { name: 'Titan', g: 0.14, sky: ['#7a4410', '#e0a050'], ground: ['#3e2c16', '#a07a40'], hill: 55, craters: 4, fog: ['#c88838', 260, 1700], skyBody: 'none', feature: 'none', crystal: '#ffd166', fact: 'Titan: the air is thicker than Earth’s and so cold that it rains liquid gas. With such low gravity you could fly by flapping wings!' },
   pyron: { name: 'Pyron', g: 0.6, sky: ['#200806', '#a8381a'], ground: ['#241614', '#5a3a30'], hill: 80, craters: 18, fog: ['#5a1a10', 400, 2200], skyBody: 'redsun', feature: 'lavaSea', lava: -14, crystal: '#ffd166', fact: 'Pyron is an imaginary lava world. Stay on the dark rock and out of the glowing lava!' },
 };
 let inSurface = false, surf = null, landedFrom = null;
@@ -7737,7 +8001,7 @@ const surfCache = {}, TERR = 4000, TS = 280;
 function groundDetail(key, P){
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data, em = new Uint8ClampedArray(S * S * 4);
   const v1 = valueNoise(S, [[16, 1], [64, 0.6], [256, 0.35]]), v2 = valueNoise(S, [[8, 1], [32, 0.5]]);
-  const style = key === 'mars' ? 'mars' : key === 'venus' ? 'plates' : P.lava !== undefined || P.feature === 'lavaSea' ? 'lava' : (P.ground[1] || '').toLowerCase() > '#d' && P.g < 0.4 && P.sky[1] && P.sky[1].includes('8ac8ff') ? 'plates' : P.feature === 'crystals' ? 'crystal' : P.hill >= 140 ? 'dunes' : 'regolith';
+  const style = key === 'mars' ? 'mars' : key === 'venus' || key === 'europa' ? 'plates' : key === 'titan' ? 'dunes' : P.lava !== undefined || P.feature === 'lavaSea' ? 'lava' : (P.ground[1] || '').toLowerCase() > '#d' && P.g < 0.4 && P.sky[1] && P.sky[1].includes('8ac8ff') ? 'plates' : P.feature === 'crystals' ? 'crystal' : P.hill >= 140 ? 'dunes' : 'regolith';
   // cells for cracks: each pixel finds its nearest two random points; where they're nearly equal there's a crack
   const CN = 14, pts = []; for (let i = 0; i < CN * CN; i++) pts.push([(i % CN + Math.random()) / CN * S, (Math.floor(i / CN) + Math.random()) / CN * S]);
   const crackAt = (x, y) => { const cx = Math.floor(x / S * CN), cy = Math.floor(y / S * CN); let d1 = 1e9, d2 = 1e9;
@@ -8312,7 +8576,7 @@ function simFrame(realDt, draw){
   if (playing && player){
     let speed = 0;
     if (inSurface) speed = updateSurface(dt);
-    else if (inSpace) speed = updateSpace(dt);
+    else if (inSpace){ speed = updateSpace(dt); if (inSpace && !inSurface) updateSpaceFun(dt); }
     else if (inRocket) speed = updateRocket(dt);
     else if (inPlane) speed = updatePlane(dt);
     else if (onFoot) updatePed(dt);
