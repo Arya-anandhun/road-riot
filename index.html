@@ -3980,7 +3980,24 @@ function buildEngineSound(){
   const pipe2 = A.createBiquadFilter(); pipe2.type = 'peaking'; pipe2.frequency.value = 420; pipe2.Q.value = 1.6; pipe2.gain.value = 4;
   ES.cycLP = A.createBiquadFilter(); ES.cycLP.type = 'lowpass'; ES.cycLP.Q.value = 0.9; ES.cycLP.frequency.value = 1400;
   const comp = A.createDynamicsCompressor(); comp.threshold.value = -9; comp.ratio.value = 3;
-  ES.cycOut = gain(0); ES.cyc.connect(pipe1); pipe1.connect(pipe2); pipe2.connect(ES.cycLP); ES.cycLP.connect(comp); comp.connect(ES.cycOut); ES.cycOut.connect(engGain);
+  ES.cycOut = gain(0); ES.cyc.connect(pipe1); pipe1.connect(pipe2); pipe2.connect(ES.cycLP);
+  // growl: the exhaust pulses are driven into soft clipping, harder the more gas you give (that's the raspy roar)
+  const growl = A.createWaveShaper(), gc = new Float32Array(2048); for (let i = 0; i < 2048; i++){ const x = i / 1024 - 1; gc[i] = Math.tanh(x * 2.2) * 0.9 + Math.sin(x * 3.1) * 0.08; } growl.curve = gc; growl.oversample = '2x';
+  ES.drive = gain(1); ES.post = gain(0.7); ES.cycLP.connect(ES.drive); ES.drive.connect(growl); growl.connect(ES.post); ES.post.connect(comp);
+  // howl: a resonance that sweeps up with the revs (the "scream" of a high-revving engine), fed from the same pulses
+  ES.howl = A.createBiquadFilter(); ES.howl.type = 'bandpass'; ES.howl.Q.value = 3.2; ES.howl.frequency.value = 600; ES.howlG = gain(0); pipe2.connect(ES.howl); ES.howl.connect(ES.howlG); ES.howlG.connect(comp);
+  comp.connect(ES.cycOut); ES.cycOut.connect(engGain);
+  // deep rumble under it all: a sine an octave below the firing note (big engines shake the floor)
+  ES.sub = osc('sine'); ES.subLP = A.createBiquadFilter(); ES.subLP.type = 'lowpass'; ES.subLP.frequency.value = 160; ES.subG = gain(0); ES.sub.connect(ES.subLP); ES.subLP.connect(ES.subG); ES.subG.connect(engGain);
+  // the tyres on the road (a low hum that grows with speed) and gravel / grass crunching off-road
+  ES.roadF = A.createBiquadFilter(); ES.roadF.type = 'lowpass'; ES.roadF.frequency.value = 380; ES.roadG = gain(0); noiseSrc().connect(ES.roadF); ES.roadF.connect(ES.roadG); toBus(ES.roadG, 0);
+  ES.gravF = A.createBiquadFilter(); ES.gravF.type = 'bandpass'; ES.gravF.Q.value = 0.6; ES.gravF.frequency.value = 900; ES.gravG = gain(0); ES.gravAM = gain(1); noiseSrc().connect(ES.gravF); ES.gravF.connect(ES.gravAM); ES.gravAM.connect(ES.gravG); toBus(ES.gravG, 0.05);
+  // turbo: the whistle (two tones) plus the rush of air through it
+  ES.tw2 = osc('sine'); ES.tw2G = gain(0); ES.tw2.connect(ES.tw2G); ES.tw2G.connect(engGain);
+  ES.tAirF = A.createBiquadFilter(); ES.tAirF.type = 'highpass'; ES.tAirF.frequency.value = 2600; ES.tAirG = gain(0); noiseSrc().connect(ES.tAirF); ES.tAirF.connect(ES.tAirG); ES.tAirG.connect(engGain);
+  // one nearby traffic car you can hear going past (pitch shifts as it passes: the Doppler effect)
+  ES.trSrc = null; ES.trLP = A.createBiquadFilter(); ES.trLP.type = 'lowpass'; ES.trLP.frequency.value = 900; ES.trG = gain(0);
+  ES.trPan = A.createStereoPanner ? A.createStereoPanner() : null; ES.trLP.connect(ES.trG); if (ES.trPan){ ES.trG.connect(ES.trPan); toBus(ES.trPan, 0.12); } else toBus(ES.trG, 0.12);
   // burble: a slow wobble on the volume, stronger at idle and when you lift off
   ES.lfo = osc('sine'); ES.lfoG = gain(0.2); ES.lfo.connect(ES.lfoG); ES.lfoG.connect(ES.am.gain);
   // intake / jet / rocket roar: band-passed noise
@@ -4006,6 +4023,34 @@ function buildEngineSound(){
   JS.w1 = osc('sine'); JS.w2 = osc('triangle'); JS.w3 = osc('sine'); JS.wG = gain(0);
   [[JS.w1, 0.6], [JS.w2, 0.25], [JS.w3, 0.3]].forEach(([o, v]) => { const g = gain(v); o.connect(g); g.connect(JS.wG); }); JS.wG.connect(engGain);
 }
+// an exhaust pop: a sharp crack with a low boom behind it (unburnt fuel going bang in the exhaust)
+function exhaustPop(big){
+  if (!actx || muted) return;
+  const t = actx.currentTime + 0.002, out = actx.createGain(); toBus(out, 0.35); const k = big ? 1.5 : 1;
+  sfxNoise('bandpass', 900 + Math.random() * 900, 0.9, t, 0.05 + Math.random() * 0.04, 0.22 * k, out, 0.001);
+  sfxOsc('sine', 70 + Math.random() * 40, t, 0.12 * k, 0.32 * k, out, 0.002, 38);
+  if (big) sfxNoise('highpass', 3000, 0.7, t, 0.04, 0.08, out, 0.001);
+}
+// turbo blow-off: air rushing out of a valve with a fluttery "chu-tu-tu" at the end
+function blowOff(){
+  if (!actx || muted) return;
+  const t = actx.currentTime + 0.003, ch = actx.createGain(); toBus(ch, 0.2); ch.gain.setValueAtTime(1, t);
+  const f = sfxNoise('bandpass', 3600, 1.4, t, 0.55, 0.16, ch, 0.01); f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.5);
+  for (let k = 0; k < 6; k++){ const tt = t + 0.18 + k * 0.045; ch.gain.setValueAtTime(1, tt); ch.gain.linearRampToValueAtTime(0.25, tt + 0.03); }
+}
+// a gear change: a little mechanical clunk
+function gearClunk(sporty){
+  if (!actx || muted) return;
+  const t = actx.currentTime + 0.002, out = actx.createGain(); toBus(out, 0.1);
+  sfxOsc('sine', 140, t, 0.09, 0.2, out, 0.002, 70); sfxNoise('bandpass', 1400, 2.5, t, 0.04, 0.07, out, 0.001);
+  if (sporty) setTimeout(() => exhaustPop(false), 40);
+}
+// landing after a jump: the suspension bottoms out with a heavy thud and a rattle
+function landThud(k){
+  if (!actx || muted) return;
+  const t = actx.currentTime + 0.002, out = actx.createGain(), v = clamp(k, 0.3, 1.4); toBus(out, 0.25);
+  sfxOsc('sine', 95, t, 0.3, 0.5 * v, out, 0.002, 34); sfxNoise('lowpass', 500, 0.8, t, 0.2, 0.3 * v, out, 0.002); sfxNoise('bandpass', 2600, 1.5, t + 0.03, 0.12, 0.06 * v, out, 0.002);
+}
 function engineBurst(dur, freq, type, vol){
   if (!actx || muted || !engNoise) return;
   const s = actx.createBufferSource(); s.buffer = engNoise; s.loopStart = Math.random(); const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = actx.createGain(), t = actx.currentTime;
@@ -4022,7 +4067,10 @@ function updateEngineSound(dt, speed){
     setEngineVoice(id);
     const frac = clamp(speed / Math.max(10, P.max * 1.05), 0, 1), gears = [0, 0.14, 0.28, 0.44, 0.6, 0.78, 1.01];
     let gear = 0; while (gear < 5 && frac > gears[gear + 1]) gear++;
-    if (gear > ES.gear && gas){ ES.shiftT = 0.16; if (turbo || save.up.turbo) ES.bovT = 0.01; }
+    const isTurbo = !!(turbo || save.up.turbo), sporty = cyl >= 6 || isTurbo;
+    if (gear > ES.gear && gas && speed > 3){ ES.shiftT = 0.16; gearClunk(sporty); }
+    // changing down while braking: a quick blip of revs and a pop
+    if (gear < ES.gear && !gas && speed > 8){ ES.rpm += 1400; if (sporty && Math.random() < 0.7) setTimeout(() => exhaustPop(cyl >= 8), 60); }
     ES.gear = gear;
     const inGear = (frac - gears[gear]) / (gears[gear + 1] - gears[gear]);
     let target = speed < 1 ? (gas ? 2600 : 850) : 1300 + inGear * 5600 + (gas ? 300 : 0);
@@ -4034,25 +4082,46 @@ function updateEngineSound(dt, speed){
     set(ES.o1.frequency, f); set(ES.o2.frequency, f / 2); set(ES.o3.frequency, f * 2);
     set(ES.lfo.frequency, Math.max(4, f / cyl)); set(ES.lfoG.gain, gas ? 0.08 : 0.28);
     set(ES.lp.frequency, gas ? 380 + rpm * 0.45 + (nosOn ? 900 : 0) : 260 + rpm * 0.16);
-    tone = 0.12; master = (0.05 + (gas ? 0.05 : 0.015) + r * 0.035) * (ES.shiftT > 0 ? 0.5 : 1);
+    // much louder than before: the engine is the star
+    tone = 0.12; master = (0.05 + (gas ? 0.05 : 0.015) + r * 0.035) * (ES.shiftT > 0 ? 0.5 : 1) * 2.3 * (camMode === 3 ? 0.8 : 1);
+    // each kind of engine has its own character: 4-cylinders rasp, V8s rumble and burble, V12s scream
+    const howlMul = cyl >= 12 ? 4.2 : cyl >= 8 ? 2.6 : cyl >= 6 ? 3.4 : 3.0, howlV = cyl >= 12 ? 1.5 : cyl >= 8 ? 0.7 : cyl >= 6 ? 1.0 : 1.1;
+    set(ES.howl.frequency, Math.min(5200, f * howlMul + (nosOn ? 300 : 0)), 0.05); set(ES.howlG.gain, (gas ? 0.35 + r * 0.9 : 0.1 + r * 0.2) * howlV * (nosOn ? 1.4 : 1), 0.06);
+    set(ES.drive.gain, gas ? 1.6 + r * 2.2 + (nosOn ? 1.5 : 0) : 0.9, 0.05); set(ES.post.gain, gas ? 0.55 : 0.75, 0.05);
+    set(ES.sub.frequency, f / 2, 0.05); set(ES.subG.gain, (cyl >= 8 ? 0.16 : cyl >= 6 ? 0.08 : 0.04) * (gas ? 1 : 0.6) * (1 - r * 0.5), 0.08);
     set(ES.on.playbackRate, rpm / 1000, 0.03); set(ES.off.playbackRate, rpm / 1000, 0.03);
     set(ES.onG.gain, gas ? 1.7 : 0.12, 0.06); set(ES.offG.gain, gas ? 0.25 : speed < 1 ? 0.55 : 0.85, 0.06);
     set(ES.cycLP.frequency, gas ? 900 + rpm * 0.8 + (nosOn ? 1500 : 0) : 500 + rpm * 0.35); cycVol = 1.6;
-    nG = gas ? 0.012 + r * 0.035 : 0.004; nF = 500 + rpm * 0.25;
-    if (turbo || save.up.turbo || nosOn){ twG = gas ? r * 0.012 + (nosOn ? 0.018 : 0) : 0; twF = 1600 + rpm * 0.6; }
+    // intake: air sucked in through the filter, a howl that follows the revs
+    nG = gas ? 0.02 + r * 0.05 : 0.006; nF = Math.min(6000, f * 4.5); set(ES.nbp.Q, 2.2, 0.1);
+    // turbo: boost builds up a moment after you press the gas (turbo lag) and makes a rising whistle
+    ES.boost = (ES.boost || 0) + ((isTurbo && gas ? r : 0) - (ES.boost || 0)) * Math.min(1, dt * (gas ? 1.6 : 5));
+    const bst = ES.boost; twG = bst * 0.045 + (nosOn ? 0.02 : 0); twF = 2400 + bst * 4200;
+    set(ES.tw2.frequency, twF * 1.51, 0.08); set(ES.tw2G.gain, bst * 0.015, 0.08); set(ES.tAirG.gain, bst * 0.02 + (nosOn ? 0.03 : 0), 0.1);
+    // nitro: a deep rushing roar on top of the engine
+    if (nosOn){ rum = 0.14; rumF = 150; roar = 0.07; roarF = 900 + r * 900; }
     // lift off at high revs: exhaust pops and crackles, plus a turbo blow-off
-    if (ES.wasGas && !gas && rpm > 3800){ ES.popT = 0.9; if (turbo || save.up.turbo) ES.bovT = 0.01; }
-    if (ES.popT > 0){ ES.popT -= dt; ES.popAcc += dt; if (ES.popAcc > 0.05 && Math.random() < 0.45){ ES.popAcc = 0; engineBurst(0.04 + Math.random() * 0.05, 300 + Math.random() * 500, 'lowpass', 0.12); } }
-    if (ES.bovT > 0){ ES.bovT = 0; engineBurst(0.35, 3200, 'highpass', 0.05); }
+    if (ES.wasGas && !gas && rpm > 3500){ ES.popT = sporty ? 1.1 : 0.6; if (isTurbo && ES.boost > 0.3) blowOff(); }
+    if (ES.popT > 0){ ES.popT -= dt; ES.popAcc += dt; if (ES.popAcc > 0.06 && Math.random() < (sporty ? 0.5 : 0.3)){ ES.popAcc = 0; exhaustPop(cyl >= 8 && Math.random() < 0.4); } }
+    // hitting the rev limiter: the engine cuts in and out with little crackles
+    if (gas && rpm > 6900 && Math.random() < dt * 8) exhaustPop(false);
     // nitro kicking in: a rushing whoosh and a thump
     if (nosOn && !ES.wasNos && !muted){ const t0 = actx.currentTime + 0.003, out = actx.createGain(); toBus(out, 0.3); sfxOsc('sine', 85, t0, 0.35, 0.25, out, 0.003, 40);
       const f = sfxNoise('bandpass', 400, 1.2, t0, 0.7, 0.12, out, 0.05); f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(3200, t0 + 0.6); }
     ES.wasNos = nosOn;
     ES.wasGas = gas;
     const sh = Math.sin(player.h), ch = Math.cos(player.h), vR = Math.abs(player.vx * ch - player.vz * sh);
-    scG = player.y < 0.1 && speed > 8 && vR > 3.5 ? Math.min(0.05, (vR - 3.5) * 0.008) : 0;
-    if (scG > 0){ set(ES.sbp.frequency, 2050 + Math.random() * 550, 0.02); set(ES.sbp2.frequency, 1000 + Math.random() * 260, 0.02); }
-    const wk = clamp((speed - 15) / 60, 0, 1.3); wind = wk * wk * 0.03 * (camMode === 3 ? 0.6 : 1); windF = 500 + speed * 9;
+    // tyres: squeal when sliding (higher and louder the more you slide), and skid under very hard braking
+    const onRoad = !player.surf || player.surf === SURF.road || player.surf === SURF.ice, ground = player.y < 0.1;
+    const slide = ground && speed > 8 && vR > 3 ? Math.min(0.12, (vR - 3) * 0.014) : 0, skid = ground && keys.brake && !gas && speed > 14 ? clamp((speed - 14) / 40, 0, 1) * 0.06 : 0;
+    scG = onRoad ? Math.max(slide, skid) : slide * 0.25;
+    if (scG > 0){ set(ES.sbp.frequency, 1750 + Math.min(vR, 16) * 55 + Math.random() * 400, 0.02); set(ES.sbp2.frequency, 900 + Math.min(vR, 16) * 25 + Math.random() * 200, 0.02); }
+    // road hum, and crunching on gravel, grass, sand or snow
+    set(ES.roadG.gain, ground && onRoad ? Math.min(0.06, speed * 0.0012) : 0, 0.1); set(ES.roadF.frequency, 220 + speed * 5, 0.1);
+    const rough = ground && !onRoad && !player.onWater ? Math.min(0.14, speed * 0.004 + (slide ? 0.04 : 0)) : 0;
+    set(ES.gravG.gain, rough, 0.08); set(ES.gravF.frequency, player.surf === SURF.sand || player.surf === SURF.snow ? 650 : 1300, 0.2); if (rough) set(ES.gravAM.gain, 0.5 + Math.random() * 0.9, 0.01);
+    // wind gets loud at high speed
+    const wk = clamp((speed - 12) / 55, 0, 1.4); wind = wk * wk * 0.06 * (camMode === 3 ? 0.55 : 1); windF = 500 + speed * 9;
   } else if (kind === 'jet' && inPlane){
     // a jet: the turbine spools up slowly (whine rising), the exhaust roars, and the afterburner adds a deep crackling thunder
     const pl = inPlane, thr = pl.out ? 0 : pl.thr, A = pl.mesh.userData.ab, abk = A ? A.k : 0, air = clamp(1 - (pl.y - 450) / 450, 0.15, 1);
@@ -4081,7 +4150,9 @@ function updateEngineSound(dt, speed){
   set(engGain.gain, mute ? 0 : kind === 'car' || (kind === 'rocket' && rocket.phase !== 'pad') ? master : kind === 'off' || kind === 'space' ? 0 : 0.9, 0.08);
   set(ES.am.gain, tone * 0.75, 0.05); if (ES.cycOut) set(ES.cycOut.gain, cycVol, 0.05);
   if (JS){ set(JS.rumG.gain, rum, 0.08); set(JS.rumLP.frequency, rumF, 0.1); set(JS.roarG.gain, roar, 0.08); set(JS.roarF.frequency, roarF, 0.1); set(JS.abG.gain, abv, abv > JS.abG.gain.value ? 0.03 : 0.12); set(JS.wG.gain, wG, 0.1); }
-  set(ES.windG.gain, mute ? 0 : wind, 0.15); set(ES.windF.frequency, windF, 0.2); set(ES.nG.gain, nG, 0.06); set(ES.nbp.frequency, nF, 0.08); set(ES.twG.gain, twG, 0.08); set(ES.tw.frequency, twF, 0.08); set(ES.scG.gain, mute ? 0 : scG, 0.05);
+  set(ES.windG.gain, mute ? 0 : wind, 0.15); set(ES.windF.frequency, windF, 0.2);
+  if (kind !== 'car' || mute){ set(ES.howlG.gain, 0); set(ES.subG.gain, 0); set(ES.roadG.gain, 0); set(ES.gravG.gain, 0); set(ES.tw2G.gain, 0); set(ES.tAirG.gain, 0); }
+  trafficVoice(dt, mute || kind === 'space' || kind === 'rover' || inSpace); set(ES.nG.gain, nG, 0.06); set(ES.nbp.frequency, nF, 0.08); set(ES.twG.gain, twG, 0.08); set(ES.tw.frequency, twF, 0.08); set(ES.scG.gain, mute ? 0 : scG, 0.05);
 }
 /* sound effects. Every game sound calls blip(pitch, length, kind) and gets a proper sound for that kind:
    - 'triangle' (or none): a bell chime for rewards, menus and checkpoints
@@ -4092,6 +4163,21 @@ function updateEngineSound(dt, speed){
 const sfxEnv = (g, t, peak, att, dur) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
 function sfxOsc(type, f, t, dur, peak, out, att, f2){ const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.8); sfxEnv(g, t, peak, att || 0.004, dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.03); return o; }
 function sfxNoise(ftype, f, q, t, dur, peak, out, att){ const s = actx.createBufferSource(); s.buffer = noiseBuffer(); const fl = actx.createBiquadFilter(); fl.type = ftype; fl.frequency.value = f; fl.Q.value = q || 0.7; const g = actx.createGain(); sfxEnv(g, t, peak, att || 0.002, dur); s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.03); return fl; }
+// the nearest traffic car makes engine noise too: louder as it gets close, panned left or right, and the pitch drops
+// as it passes you (the Doppler effect: sound waves get squashed when a car comes toward you and stretched as it goes)
+const _trV = new THREE.Vector3();
+function trafficVoice(dt, off){
+  if (!ES.trLP) return;
+  if (!ES.trSrc){ const s = actx.createBufferSource(); s.buffer = makeEngineCycle(4, 'even', false); s.loop = true; s.connect(ES.trLP); s.start(); ES.trSrc = s; }
+  const t = actx.currentTime; let best = null, bd = 60;
+  if (!off && typeof traffic !== 'undefined') for (const c of traffic){ const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); if (d < bd && c.mesh.visible !== false){ bd = d; best = c; } }
+  if (!best){ ES.trG.gain.setTargetAtTime(0, t, 0.2); return; }
+  const dx = best.x - camera.position.x, dz = best.z - camera.position.z, d = Math.max(1, Math.hypot(dx, dz)), sp = Math.hypot(best.vx || 0, best.vz || 0);
+  const closing = -((best.vx || 0) * dx + (best.vz || 0) * dz) / d, dop = clamp(343 / (343 - closing), 0.8, 1.25);
+  ES.trSrc.playbackRate.setTargetAtTime((0.9 + sp * 0.06) * dop, t, 0.08);
+  ES.trG.gain.setTargetAtTime(clamp(6 / d, 0, 1) * 0.35 * (0.4 + Math.min(1, sp / 20)), t, 0.1);
+  if (ES.trPan){ _trV.set(dx, 0, dz).applyQuaternion(_cQ.copy(camera.quaternion).invert()); ES.trPan.pan.setTargetAtTime(clamp(_trV.x / d, -0.85, 0.85), t, 0.1); }
+}
 function blip(freq, dur, type){
   if (!actx || muted) return;
   const A = actx, t = A.currentTime + 0.003, out = A.createGain(); type = type || 'triangle';
@@ -4101,7 +4187,7 @@ function blip(freq, dur, type){
     sfxOsc('sine', freq, t, L, 0.09, out, 0.003); sfxOsc('sine', freq * 2, t, L * 0.55, 0.035, out); sfxOsc('sine', freq * 3.01, t, L * 0.3, 0.018, out); sfxOsc('triangle', freq * 1.004, t, L * 0.8, 0.03, out, 0.006);
   } else if (type === 'sawtooth' && freq < 260){
     // a crash: a thump that drops in pitch, a crunch of bent metal, a rattle of bits, and a low growl
-    toBus(out, 0.3); const big = clamp(dur / 0.4, 0.4, 1.6);
+    toBus(out, 0.3); const big = clamp(dur / 0.4, 0.4, 1.6) * 1.6;
     sfxOsc('sine', freq * 1.6, t, 0.25 + dur * 0.5, 0.3 * big, out, 0.002, Math.max(25, freq * 0.4));
     sfxNoise('bandpass', 700 + freq * 3, 0.8, t, 0.12 + dur * 0.45, 0.22 * big, out);
     sfxNoise('highpass', 3200, 0.7, t + 0.02, 0.1 + dur * 0.3, 0.05 * big, out);
@@ -5025,6 +5111,7 @@ function updatePlayerCar(dt){
   else if (wasAir){
     if (airT > 0.6 && mode === 'free'){ addStyle(`BIG AIR ${airT.toFixed(1)}s`, Math.round(airT * 300)); nos = Math.min(nosCap(), nos + 0.5); }
     if (airT > 0.4) shake = 0.4;
+    if (airT > 0.3) landThud(airT * 0.8);
     airT = 0;
   }
   if (player.onRamp){ pitch = -Math.atan2(player.onRamp.h, player.onRamp.len); }
