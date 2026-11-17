@@ -3932,32 +3932,55 @@ function initAudio(){
 // ---- engine sound: a synthesized piston engine with gears, burble, turbo whistle, exhaust pops and tyre screech ----
 // each car gets its own voice from its cylinder count (a 4-cylinder buzzes higher, a V12 sings, a V8 rumbles)
 const ENGINE_VOICE = { hatch: [4, 0, 'even'], legend: [6, 1, 'even'], sunset: [6, 0, 'even'], rally: [4, 1, 'boxer'], tusker: [8, 0, 'cross'], kaze: [6, 1, 'even'], hyper: [8, 1, 'cross'], nebula: [12, 0, 'even'], blaze: [6, 1, 'even'], shadow: [6, 1, 'even'], sedan: [4, 0, 'even'], compact: [4, 0, 'even'], suv: [6, 0, 'even'], coupe: [6, 0, 'even'], cop: [8, 0, 'cross'] };
-// one full engine cycle (two crank turns at 1000 rpm) built from individual cylinder firings; looping it faster raises the revs.
-// cross-plane V8s fire unevenly (that's the burble); boxers have a lopsided rumble; "on load" bangs are sharper and louder than coasting
+/* ---- the engine: how a real one makes its sound ----
+   Every time a cylinder fires, a sharp bang of hot gas shoots into the exhaust. The bangs come faster as the revs rise.
+   The exhaust pipe and silencer then ring at their own fixed notes (they don't change with revs), and that ring is
+   what makes a V8 rumble, a V12 scream or a little car rasp. So the bangs are a looping sample that plays faster with
+   the revs, and the pipe is a set of fixed filters, different for each car. (Speeding up a whole engine recording
+   instead sounds like a fast-forwarded tape: buzzy and fake.) */
+// each car's engine: cylinders, firing style, idle and redline revs, three pipe resonances [Hz, width, boost],
+// an echo inside the pipe [ms], how open the silencer is [off-throttle Hz, full-throttle Hz], deep rumble, rev howl and volume
+const ENGINE_PROFILES = {
+  muscle: { cyl: 8, style: 'cross', idle: 700, red: 6400, f: [[80, 1.1, 11], [250, 1.4, 6], [820, 1.2, 2]], echo: 5.6, muf: [520, 2300], sub: 0.2, howl: [2.0, 0.2], vol: 1.0 },
+  supercar: { cyl: 12, style: 'even', idle: 1000, red: 8800, f: [[150, 1.0, 5], [620, 2.0, 8], [1850, 2.4, 7]], echo: 2.3, muf: [1300, 6500], sub: 0.03, howl: [4.4, 1.0], vol: 1.0 },
+  racer: { cyl: 6, style: 'even', idle: 1100, red: 9400, f: [[210, 1.0, 4], [900, 1.8, 8], [2500, 2.2, 6]], echo: 1.7, muf: [1500, 7000], sub: 0.02, howl: [5.0, 0.9], vol: 1.0 },
+  six: { cyl: 6, style: 'even', idle: 800, red: 7300, f: [[110, 1.2, 8], [400, 1.5, 6], [1150, 1.5, 4]], echo: 3.0, muf: [800, 3800], sub: 0.06, howl: [3.4, 0.45], vol: 1.0 },
+  four: { cyl: 4, style: 'even', idle: 850, red: 6800, f: [[130, 1.2, 7], [480, 1.6, 6], [1350, 1.6, 4]], echo: 3.6, muf: [750, 3200], sub: 0.04, howl: [3.0, 0.35], vol: 1.0 },
+  boxer: { cyl: 4, style: 'boxer', idle: 850, red: 7400, f: [[95, 1.2, 10], [340, 1.4, 6], [1100, 1.4, 4]], echo: 4.4, muf: [700, 3300], sub: 0.09, howl: [2.6, 0.4], vol: 1.0 },
+  bike: { cyl: 4, style: 'even', idle: 1300, red: 12500, f: [[220, 1.0, 4], [820, 1.8, 7], [2400, 2.0, 6]], echo: 1.5, muf: [1400, 7000], sub: 0.01, howl: [5.0, 0.8], vol: 1.1 },
+  single: { cyl: 1, style: 'even', idle: 950, red: 5200, f: [[140, 1.5, 9], [430, 2.0, 5], [1000, 1.5, 3]], echo: 4.0, muf: [600, 1900], sub: 0.05, howl: [1.5, 0.1], vol: 1.5 },
+};
+const ENGINE_OF = { hatch: 'four', sedan: 'four', compact: 'four', coupe: 'four', suv: 'six', legend: 'six', sunset: 'muscle', tusker: 'muscle', crusher: 'muscle', swat: 'muscle', cop: 'muscle', tide: 'six',
+  rally: 'boxer', kaze: 'racer', blaze: 'racer', aero: 'racer', hyper: 'supercar', shadow: 'supercar', nebula: 'supercar', phantom: 'supercar', viper: 'bike', auto: 'single' };
+const engineProfile = id => ENGINE_PROFILES[ENGINE_OF[id] || 'four'];
+// one full engine cycle (two crank turns at 1000 rpm): a sharp bang for each cylinder plus the slower push of gas behind it.
+// Cross-plane V8s fire unevenly (that's the burble), boxers lopsidedly; coasting bangs are softer, with the odd crackle
 const cycleCache = {};
 function makeEngineCycle(cyl, style, load){
   const key = cyl + style + load; if (cycleCache[key]) return cycleCache[key];
   const sr = actx.sampleRate, L = Math.round(sr * 0.12), d = new Float32Array(L), spacing = L / cyl;
   const cross = [0, 0.8, 2.2, 3, 4, 4.85, 6.15, 7], boxer = [0, 1.15, 2, 3.1];
-  const f0 = (cyl >= 12 ? 230 : cyl >= 8 ? 120 : cyl >= 6 ? 160 : 190) * (load ? 1 : 0.85), tau = sr * (load ? 0.0042 : 0.0065), grit = load ? 0.55 : 0.28;
-  let seed = cyl * 977 + (load ? 13 : 7); const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let seed = cyl * 977 + (load ? 13 : 7) + style.length; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const tau = sr * (load ? 0.0007 : 0.001), push = Math.round(sr * (load ? 0.0035 : 0.005));
   for (let k = 0; k < cyl; k++){
     const slot = style === 'cross' && cyl === 8 ? cross[k] : style === 'boxer' && cyl === 4 ? boxer[k] : k;
-    const pos = Math.round(slot * spacing), amp = (0.7 + rnd() * 0.6) * (load ? 1 : 0.5);
-    for (let i = 0; i < tau * 9; i++){
-      const t = i / sr, env = Math.exp(-i / tau) * (1 - Math.exp(-i / (sr * 0.0005)));
-      d[(pos + i) % L] += amp * env * (Math.sin(2 * Math.PI * f0 * t) * 0.8 + Math.sin(2 * Math.PI * f0 * 2.6 * t) * 0.22 + (rnd() * 2 - 1) * grit);
-    }
+    const pos = Math.round(slot * spacing), amp = (0.78 + rnd() * 0.44) * (load ? 1 : 0.42);
+    for (let i = 0; i < tau * 10; i++){ const env = Math.exp(-i / tau) * (1 - Math.exp(-i / (sr * 0.00012))); d[(pos + i) % L] += amp * env * (1 + (rnd() * 2 - 1) * (load ? 0.3 : 0.5)); }
+    for (let i = 0; i < push; i++) d[(pos + i) % L] += amp * 0.35 * Math.sin(Math.PI * i / push);
+    if (!load && rnd() < 0.35){ const p2 = (pos + Math.round(spacing * 0.5)) % L; for (let i = 0; i < tau * 6; i++) d[(p2 + i) % L] += 0.25 * Math.exp(-i / tau) * (rnd() * 2 - 1); }
   }
-  // soften the noise with a looping one-pole filter, then normalise
-  let y = 0; const a = load ? 0.4 : 0.25; for (let pass = 0; pass < 2; pass++) for (let i = 0; i < L; i++){ y += a * (d[i] - y); d[i] = y; }
-  let pk = 0; for (let i = 0; i < L; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < L; i++) d[i] = d[i] / pk * 0.9;
+  let mean = 0; for (let i = 0; i < L; i++) mean += d[i]; mean /= L; let pk = 0; for (let i = 0; i < L; i++){ d[i] -= mean; pk = Math.max(pk, Math.abs(d[i])); }
+  for (let i = 0; i < L; i++) d[i] = d[i] / pk * 0.9;
   const buf = actx.createBuffer(1, L, sr); buf.copyToChannel(d, 0); return (cycleCache[key] = buf);
 }
 function setEngineVoice(id){
   if (ES.voice === id || !ES.cyc) return; ES.voice = id;
-  const [cyl, , style] = ENGINE_VOICE[id] || [4, 0, 'even'];
-  for (const k of ['on', 'off']){ if (ES[k]) try { ES[k].stop(); } catch (e){} const src = actx.createBufferSource(); src.buffer = makeEngineCycle(cyl, style, k === 'on'); src.loop = true; src.playbackRate.value = ES.rpm / 1000; src.connect(ES[k + 'G']); src.start(); ES[k] = src; }
+  const P = engineProfile(id), t = actx.currentTime;
+  for (const k of ['on', 'off']){ if (ES[k]) try { ES[k].stop(); } catch (e){} const src = actx.createBufferSource(); src.buffer = makeEngineCycle(P.cyl, P.style, k === 'on'); src.loop = true; src.playbackRate.value = ES.rpm / 1000; src.connect(ES[k + 'G']); src.start(); ES[k] = src; }
+  // tune this car's exhaust pipe
+  P.f.forEach(([hz, q, g], i) => { const F = ES.pipe[i]; F.frequency.setValueAtTime(hz, t); F.Q.setValueAtTime(q, t); F.gain.setValueAtTime(g, t); });
+  ES.echo1.delayTime.setValueAtTime(P.echo / 1000, t); ES.echo2.delayTime.setValueAtTime(P.echo / 500, t);
+  ES.rpm = Math.max(ES.rpm, P.idle);
 }
 const ES = { rpm: 900, gear: 0, shiftT: 0, popT: 0, popAcc: 0, wasGas: false, bovT: 0 };
 let engNoise = null;
@@ -3974,18 +3997,24 @@ function buildEngineSound(){
   ES.lp = A.createBiquadFilter(); ES.lp.type = 'lowpass'; ES.lp.Q.value = 1.4; ES.lp.frequency.value = 600;
   ES.am = gain(0.75);
   mix.connect(shaper); shaper.connect(body); body.connect(ES.lp); ES.lp.connect(ES.am); ES.am.connect(engGain);
-  // piston-pulse engine: two looping cycles (on load / coasting) crossfaded, through an exhaust resonance and a tone filter
+  // the engine: the bangs (two looping cycles, pulling and coasting, crossfaded) -> the exhaust pipe's three resonances ->
+  // the echo inside the pipe -> the silencer (opens up with throttle) -> a touch of warmth -> out
   ES.cyc = gain(1); ES.onG = gain(0); ES.offG = gain(1); ES.onG.connect(ES.cyc); ES.offG.connect(ES.cyc);
-  const pipe1 = A.createBiquadFilter(); pipe1.type = 'peaking'; pipe1.frequency.value = 95; pipe1.Q.value = 1.1; pipe1.gain.value = 9;
-  const pipe2 = A.createBiquadFilter(); pipe2.type = 'peaking'; pipe2.frequency.value = 420; pipe2.Q.value = 1.6; pipe2.gain.value = 4;
-  ES.cycLP = A.createBiquadFilter(); ES.cycLP.type = 'lowpass'; ES.cycLP.Q.value = 0.9; ES.cycLP.frequency.value = 1400;
-  const comp = A.createDynamicsCompressor(); comp.threshold.value = -9; comp.ratio.value = 3;
-  ES.cycOut = gain(0); ES.cyc.connect(pipe1); pipe1.connect(pipe2); pipe2.connect(ES.cycLP);
-  // growl: the exhaust pulses are driven into soft clipping, harder the more gas you give (that's the raspy roar)
-  const growl = A.createWaveShaper(), gc = new Float32Array(2048); for (let i = 0; i < 2048; i++){ const x = i / 1024 - 1; gc[i] = Math.tanh(x * 2.2) * 0.9 + Math.sin(x * 3.1) * 0.08; } growl.curve = gc; growl.oversample = '2x';
-  ES.drive = gain(1); ES.post = gain(0.7); ES.cycLP.connect(ES.drive); ES.drive.connect(growl); growl.connect(ES.post); ES.post.connect(comp);
-  // howl: a resonance that sweeps up with the revs (the "scream" of a high-revving engine), fed from the same pulses
-  ES.howl = A.createBiquadFilter(); ES.howl.type = 'bandpass'; ES.howl.Q.value = 3.2; ES.howl.frequency.value = 600; ES.howlG = gain(0); pipe2.connect(ES.howl); ES.howl.connect(ES.howlG); ES.howlG.connect(comp);
+  ES.pipe = [0, 1, 2].map(() => { const F = A.createBiquadFilter(); F.type = 'peaking'; return F; });
+  ES.cyc.connect(ES.pipe[0]); ES.pipe[0].connect(ES.pipe[1]); ES.pipe[1].connect(ES.pipe[2]);
+  const pipeSum = gain(1); ES.pipe[2].connect(pipeSum);
+  ES.echo1 = A.createDelay(0.05); ES.echo2 = A.createDelay(0.05); const e1 = gain(0.55), e2 = gain(0.3);
+  ES.pipe[2].connect(ES.echo1); ES.echo1.connect(e1); e1.connect(pipeSum); ES.pipe[2].connect(ES.echo2); ES.echo2.connect(e2); e2.connect(pipeSum);
+  ES.cycLP = A.createBiquadFilter(); ES.cycLP.type = 'lowpass'; ES.cycLP.Q.value = 0.6; ES.cycLP.frequency.value = 1400;
+  const lp2 = A.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = 0.5; lp2.frequency.value = 9000;
+  const hp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 28; hp.Q.value = 0.7;
+  pipeSum.connect(ES.cycLP); ES.cycLP.connect(lp2); lp2.connect(hp); ES.lp2 = lp2;
+  const warm = A.createWaveShaper(), wc = new Float32Array(2048); for (let i = 0; i < 2048; i++){ const x = i / 1024 - 1; wc[i] = Math.tanh(x * 1.4) / Math.tanh(1.4); } warm.curve = wc;
+  ES.drive = gain(1); ES.post = gain(0.8); hp.connect(ES.drive); ES.drive.connect(warm); warm.connect(ES.post);
+  const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.003; comp.release.value = 0.12;
+  ES.cycOut = gain(0); ES.post.connect(comp);
+  // howl: a resonance that sweeps up with the revs (the scream of a high-revving engine)
+  ES.howl = A.createBiquadFilter(); ES.howl.type = 'bandpass'; ES.howl.Q.value = 4; ES.howl.frequency.value = 600; ES.howlG = gain(0); pipeSum.connect(ES.howl); ES.howl.connect(ES.howlG); ES.howlG.connect(comp);
   comp.connect(ES.cycOut); ES.cycOut.connect(engGain);
   // deep rumble under it all: a sine an octave below the firing note (big engines shake the floor)
   ES.sub = osc('sine'); ES.subLP = A.createBiquadFilter(); ES.subLP.type = 'lowpass'; ES.subLP.frequency.value = 160; ES.subG = gain(0); ES.sub.connect(ES.subLP); ES.subLP.connect(ES.subG); ES.subG.connect(engGain);
@@ -3996,7 +4025,7 @@ function buildEngineSound(){
   ES.tw2 = osc('sine'); ES.tw2G = gain(0); ES.tw2.connect(ES.tw2G); ES.tw2G.connect(engGain);
   ES.tAirF = A.createBiquadFilter(); ES.tAirF.type = 'highpass'; ES.tAirF.frequency.value = 2600; ES.tAirG = gain(0); noiseSrc().connect(ES.tAirF); ES.tAirF.connect(ES.tAirG); ES.tAirG.connect(engGain);
   // one nearby traffic car you can hear going past (pitch shifts as it passes: the Doppler effect)
-  ES.trSrc = null; ES.trLP = A.createBiquadFilter(); ES.trLP.type = 'lowpass'; ES.trLP.frequency.value = 900; ES.trG = gain(0);
+  ES.trSrc = null; ES.trLP = A.createBiquadFilter(); ES.trLP.type = 'lowpass'; ES.trLP.frequency.value = 700; ES.trG = gain(0); ES.trPipe = A.createBiquadFilter(); ES.trPipe.type = 'peaking'; ES.trPipe.frequency.value = 140; ES.trPipe.Q.value = 1.2; ES.trPipe.gain.value = 9; ES.trPipe.connect(ES.trLP);
   ES.trPan = A.createStereoPanner ? A.createStereoPanner() : null; ES.trLP.connect(ES.trG); if (ES.trPan){ ES.trG.connect(ES.trPan); toBus(ES.trPan, 0.12); } else toBus(ES.trG, 0.12);
   // burble: a slow wobble on the volume, stronger at idle and when you lift off
   ES.lfo = osc('sine'); ES.lfoG = gain(0.2); ES.lfo.connect(ES.lfoG); ES.lfoG.connect(ES.am.gain);
@@ -4063,48 +4092,48 @@ function updateEngineSound(dt, speed){
   let master = 0, nG = 0, nF = 600, twG = 0, twF = 1000, scG = 0, tone = 0, cycVol = 0, rum = 0, rumF = 120, roar = 0, roarF = 600, abv = 0, wG = 0, wind = 0, windF = 900;
   const JS = ES.jet;
   if (kind === 'car' && player){
-    const id = player.spec.id, [cyl, turbo] = ENGINE_VOICE[id] || [4, 0], P = statsFor(player), gas = !!(keys.gas || nosOn) && mode !== null;
+    const id = player.spec.id, [, turbo] = ENGINE_VOICE[id] || [4, 0], P = statsFor(player), gas = !!(keys.gas || nosOn) && mode !== null, EP = engineProfile(id), cyl = EP.cyl;
     setEngineVoice(id);
     const frac = clamp(speed / Math.max(10, P.max * 1.05), 0, 1), gears = [0, 0.14, 0.28, 0.44, 0.6, 0.78, 1.01];
     let gear = 0; while (gear < 5 && frac > gears[gear + 1]) gear++;
     const isTurbo = !!(turbo || save.up.turbo), sporty = cyl >= 6 || isTurbo;
     if (gear > ES.gear && gas && speed > 3){ ES.shiftT = 0.16; gearClunk(sporty); }
     // changing down while braking: a quick blip of revs and a pop
-    if (gear < ES.gear && !gas && speed > 8){ ES.rpm += 1400; if (sporty && Math.random() < 0.7) setTimeout(() => exhaustPop(cyl >= 8), 60); }
+    if (gear < ES.gear && !gas && speed > 8){ ES.rpm += EP.red * 0.2; if (sporty && Math.random() < 0.7) setTimeout(() => exhaustPop(cyl >= 8), 60); }
     ES.gear = gear;
     const inGear = (frac - gears[gear]) / (gears[gear + 1] - gears[gear]);
-    let target = speed < 1 ? (gas ? 2600 : 850) : 1300 + inGear * 5600 + (gas ? 300 : 0);
-    if (keys.brake && speed < 1) target = 2000;
-    if (gas && target > 7050) target = (time * 14) % 1 < 0.5 ? 7300 : 6500;   // rev limiter bounce
+    // revs: from this engine's idle up to its redline in each gear (a racing engine revs much higher than a muscle car)
+    let target = speed < 1 ? (gas ? EP.red * 0.4 : EP.idle) : EP.red * (0.2 + inGear * 0.76) + (gas ? EP.red * 0.04 : 0);
+    if (keys.brake && speed < 1) target = EP.idle * 2.2;
+    if (gas && target > EP.red * 0.97) target = (time * 14) % 1 < 0.5 ? EP.red : EP.red * 0.91;   // rev limiter bounce
     ES.rpm += (target - ES.rpm) * Math.min(1, dt * (ES.shiftT > 0 ? 18 : 8));
     if (ES.shiftT > 0) ES.shiftT -= dt;
-    const rpm = ES.rpm, f = rpm / 60 * cyl / 2, r = rpm / 7000;
-    set(ES.o1.frequency, f); set(ES.o2.frequency, f / 2); set(ES.o3.frequency, f * 2);
-    set(ES.lfo.frequency, Math.max(4, f / cyl)); set(ES.lfoG.gain, gas ? 0.08 : 0.28);
-    set(ES.lp.frequency, gas ? 380 + rpm * 0.45 + (nosOn ? 900 : 0) : 260 + rpm * 0.16);
-    // much louder than before: the engine is the star
-    tone = 0.12; master = (0.05 + (gas ? 0.05 : 0.015) + r * 0.035) * (ES.shiftT > 0 ? 0.5 : 1) * 2.3 * (camMode === 3 ? 0.8 : 1);
-    // each kind of engine has its own character: 4-cylinders rasp, V8s rumble and burble, V12s scream
-    const howlMul = cyl >= 12 ? 4.2 : cyl >= 8 ? 2.6 : cyl >= 6 ? 3.4 : 3.0, howlV = cyl >= 12 ? 1.5 : cyl >= 8 ? 0.7 : cyl >= 6 ? 1.0 : 1.1;
-    set(ES.howl.frequency, Math.min(5200, f * howlMul + (nosOn ? 300 : 0)), 0.05); set(ES.howlG.gain, (gas ? 0.35 + r * 0.9 : 0.1 + r * 0.2) * howlV * (nosOn ? 1.4 : 1), 0.06);
-    set(ES.drive.gain, gas ? 1.6 + r * 2.2 + (nosOn ? 1.5 : 0) : 0.9, 0.05); set(ES.post.gain, gas ? 0.55 : 0.75, 0.05);
-    set(ES.sub.frequency, f / 2, 0.05); set(ES.subG.gain, (cyl >= 8 ? 0.16 : cyl >= 6 ? 0.08 : 0.04) * (gas ? 1 : 0.6) * (1 - r * 0.5), 0.08);
+    const rpm = ES.rpm, f = rpm / 60 * cyl / 2, r = clamp(rpm / EP.red, 0, 1.05);
+    // the old buzzy tone generators stay silent for cars now: the sound is all bangs through the pipe
+    tone = 0; set(ES.lfoG.gain, 0);
+    master = (0.11 + (gas ? 0.07 : 0.02) + r * 0.07) * EP.vol * (ES.shiftT > 0 ? 0.55 : 1) * (camMode === 3 ? 0.85 : 1);
+    // the silencer opens up with throttle and revs; nitro opens it right up
+    const mufK = gas ? 0.3 + r * 0.7 : 0.08 + r * 0.25;
+    set(ES.cycLP.frequency, (EP.muf[0] + (EP.muf[1] - EP.muf[0]) * mufK) * (nosOn ? 1.25 : 1), 0.05);
+    set(ES.drive.gain, gas ? 1.1 + r * 0.9 + (nosOn ? 0.5 : 0) : 0.8, 0.05); set(ES.post.gain, gas ? 0.75 : 0.9, 0.05);
     set(ES.on.playbackRate, rpm / 1000, 0.03); set(ES.off.playbackRate, rpm / 1000, 0.03);
-    set(ES.onG.gain, gas ? 1.7 : 0.12, 0.06); set(ES.offG.gain, gas ? 0.25 : speed < 1 ? 0.55 : 0.85, 0.06);
-    set(ES.cycLP.frequency, gas ? 900 + rpm * 0.8 + (nosOn ? 1500 : 0) : 500 + rpm * 0.35); cycVol = 1.6;
-    // intake: air sucked in through the filter, a howl that follows the revs
-    nG = gas ? 0.02 + r * 0.05 : 0.006; nF = Math.min(6000, f * 4.5); set(ES.nbp.Q, 2.2, 0.1);
+    set(ES.onG.gain, gas ? 1.0 : 0.08, 0.05); set(ES.offG.gain, gas ? 0.15 : speed < 1 ? 0.7 : 0.9, 0.05); cycVol = 1.4;
+    // the rev howl (big for supercars and racers, small for muscle cars) and the deep rumble (big for V8s)
+    set(ES.howl.frequency, Math.min(6000, f * EP.howl[0]), 0.05); set(ES.howlG.gain, (gas ? 0.12 + r * 0.8 : 0.04 + r * 0.12) * EP.howl[1] * (nosOn ? 1.3 : 1), 0.06);
+    set(ES.sub.frequency, Math.max(20, f / 2), 0.05); set(ES.subG.gain, EP.sub * (gas ? 1 : 0.6) * (1 - r * 0.5), 0.08);
+    // intake: a soft breath of air that rises with the revs (kept quiet so it doesn't hiss)
+    nG = gas ? 0.004 + r * 0.012 : 0.002; nF = Math.min(5000, f * 4); set(ES.nbp.Q, 1.6, 0.1);
     // turbo: boost builds up a moment after you press the gas (turbo lag) and makes a rising whistle
     ES.boost = (ES.boost || 0) + ((isTurbo && gas ? r : 0) - (ES.boost || 0)) * Math.min(1, dt * (gas ? 1.6 : 5));
-    const bst = ES.boost; twG = bst * 0.045 + (nosOn ? 0.02 : 0); twF = 2400 + bst * 4200;
-    set(ES.tw2.frequency, twF * 1.51, 0.08); set(ES.tw2G.gain, bst * 0.015, 0.08); set(ES.tAirG.gain, bst * 0.02 + (nosOn ? 0.03 : 0), 0.1);
+    const bst = ES.boost; twG = bst * 0.028 + (nosOn ? 0.01 : 0); twF = 2400 + bst * 4200;
+    set(ES.tw2.frequency, twF * 1.51, 0.08); set(ES.tw2G.gain, bst * 0.008, 0.08); set(ES.tAirG.gain, bst * 0.006 + (nosOn ? 0.012 : 0), 0.1);
     // nitro: a deep rushing roar on top of the engine
-    if (nosOn){ rum = 0.14; rumF = 150; roar = 0.07; roarF = 900 + r * 900; }
+    if (nosOn){ rum = 0.12; rumF = 150; roar = 0.04; roarF = 700 + r * 700; }
     // lift off at high revs: exhaust pops and crackles, plus a turbo blow-off
     if (ES.wasGas && !gas && rpm > 3500){ ES.popT = sporty ? 1.1 : 0.6; if (isTurbo && ES.boost > 0.3) blowOff(); }
-    if (ES.popT > 0){ ES.popT -= dt; ES.popAcc += dt; if (ES.popAcc > 0.06 && Math.random() < (sporty ? 0.5 : 0.3)){ ES.popAcc = 0; exhaustPop(cyl >= 8 && Math.random() < 0.4); } }
-    // hitting the rev limiter: the engine cuts in and out with little crackles
-    if (gas && rpm > 6900 && Math.random() < dt * 8) exhaustPop(false);
+    if (ES.popT > 0){ ES.popT -= dt; ES.popAcc += dt; if (ES.popAcc > 0.09 && Math.random() < (sporty ? 0.35 : 0.18)){ ES.popAcc = 0; exhaustPop(cyl >= 8 && Math.random() < 0.4); } }
+    // hitting the rev limiter: the engine cuts in and out with the odd crackle
+    if (gas && rpm > EP.red * 0.96 && Math.random() < dt * 4) exhaustPop(false);
     // nitro kicking in: a rushing whoosh and a thump
     if (nosOn && !ES.wasNos && !muted){ const t0 = actx.currentTime + 0.003, out = actx.createGain(); toBus(out, 0.3); sfxOsc('sine', 85, t0, 0.35, 0.25, out, 0.003, 40);
       const f = sfxNoise('bandpass', 400, 1.2, t0, 0.7, 0.12, out, 0.05); f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(3200, t0 + 0.6); }
@@ -4168,7 +4197,7 @@ function sfxNoise(ftype, f, q, t, dur, peak, out, att){ const s = actx.createBuf
 const _trV = new THREE.Vector3();
 function trafficVoice(dt, off){
   if (!ES.trLP) return;
-  if (!ES.trSrc){ const s = actx.createBufferSource(); s.buffer = makeEngineCycle(4, 'even', false); s.loop = true; s.connect(ES.trLP); s.start(); ES.trSrc = s; }
+  if (!ES.trSrc){ const s = actx.createBufferSource(); s.buffer = makeEngineCycle(4, 'even', false); s.loop = true; s.connect(ES.trPipe); s.start(); ES.trSrc = s; }
   const t = actx.currentTime; let best = null, bd = 60;
   if (!off && typeof traffic !== 'undefined') for (const c of traffic){ const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); if (d < bd && c.mesh.visible !== false){ bd = d; best = c; } }
   if (!best){ ES.trG.gain.setTargetAtTime(0, t, 0.2); return; }
