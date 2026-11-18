@@ -4411,13 +4411,16 @@ function povRig(mesh){
   // glovebox seam on the passenger side
   add(new THREE.BoxGeometry(0.34, 0.004, 0.004), pianoMat, -dx, B - 0.33, zf - 0.37);
   // hood over the dials
-  add(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 28, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1.25, 0.62, 1), dashMatD, dx, B - 0.02, zf - 0.24);
-  add(new THREE.TorusGeometry(0.17, 0.012, 6, 28, Math.PI).scale(1.25, 0.62, 1), dashMat, dx, B - 0.02, zf - 0.32);
-  add(new THREE.PlaneGeometry(0.42, 0.11), pianoMat, dx, B + 0.03, zf - 0.17).rotation.y = Math.PI;
+  // (the dials stand on a raised base so the top of the dashboard doesn't hide their lower half,
+  // and the hood sits just behind them so its rim never crosses the dials)
+  add(new THREE.BoxGeometry(0.43, 0.04, 0.13), dashMatD, dx, B - 0.008, zf - 0.215);
+  add(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 28, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1.25, 0.78, 1), dashMatD, dx, B + 0.012, zf - 0.13);
+  add(new THREE.TorusGeometry(0.17, 0.012, 6, 28, Math.PI).scale(1.25, 0.78, 1), dashMat, dx, B + 0.012, zf - 0.21);
+  add(new THREE.PlaneGeometry(0.42, 0.15), pianoMat, dx, B + 0.08, zf - 0.12).rotation.y = Math.PI;
   // round dials (drawn on a canvas)
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
-  const scr = add(new THREE.PlaneGeometry(0.38, 0.1425), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), dx, B + 0.03, zf - 0.235);
+  const scr = add(new THREE.PlaneGeometry(0.38, 0.1425), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), dx, B + 0.08, zf - 0.235);
   scr.rotation.set(0.3, Math.PI, 0); P.screen = { cv, ctx: cv.getContext('2d'), tex, t: 0 };
   // centre touch screen with a map, standing on the dash
   const nv = document.createElement('canvas'); nv.width = 256; nv.height = 160;
@@ -4552,7 +4555,7 @@ function drawDash(S, speed){
   const gear = speed < 1 ? 0 : Math.min(6, Math.floor(f * 5.2) + 1), rpm = speed < 1 ? 0.9 : 1.8 + 5.6 * ((f * 5.2) % 1);
   const smax = Math.max(160, Math.ceil(top * 3.6 * 1.15 / 40) * 40);
   dial(g, 104, 100, 88, rpm, 8, 1, 'RPM x1000', 6.5);
-  dial(g, 408, 100, 88, kmh, smax, smax > 240 ? 40 : 20, 'KM/H');
+  dial(g, 408, 100, 88, kmh, smax, smax > 320 ? 80 : smax > 240 ? 40 : 20, 'KM/H');
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillStyle = '#f2f2f7'; g.font = '600 46px Teko, Chakra Petch, sans-serif'; g.fillText(kmh, 256, 84);
   g.font = '600 12px Chakra Petch, sans-serif'; g.fillStyle = '#8a8a99'; g.fillText('KM/H', 256, 100);
