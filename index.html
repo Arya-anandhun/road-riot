@@ -1612,7 +1612,7 @@ function updateStreetLife(dt){
   lampHeadMat.color.setRGB(1, 0.86, 0.66).multiplyScalar(lerp(0.35, HDR * 1.1, night));
   lampPoolMat.opacity = night * 0.42;
   for (const m of neonMats) m.color.setScalar(lerp(0.85, HDR, night));
-  const LH = lighthouse; LH.beam.rotation.y += dt * 0.9; LH.beamMat.opacity = night * 0.22; LH.beam.visible = night > 0.05; LH.lamp.material.color.setRGB(1, 0.94, 0.7).multiplyScalar(lerp(0.9, HDR * 1.6, night));
+  const LH = lighthouse; LH.beam.rotation.y += dt * 0.9; LH.beamMat.uniforms.uOp.value = night * 0.5; LH.beam.visible = night > 0.05; LH.lamp.material.color.setRGB(1, 0.94, 0.7).multiplyScalar(lerp(0.9, HDR * 1.6, night));
   const F = ferris; F.group.rotation.x += dt * 0.08;
   F.cabins.forEach((m, k) => { const a = F.group.rotation.x + k / 16 * Math.PI * 2; m.position.set(F.cx, F.cy + Math.cos(a) * F.R - 1.4, F.cz + Math.sin(a) * F.R); });
   if (typeof updatePeds === 'function') updatePeds(dt);
@@ -1628,8 +1628,11 @@ const lighthouse = { x: 548, z: 170 };
   const m = new THREE.Mesh(mergeColored(parts), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = GFX_HIGH; m.position.set(L.x, 0, L.z); scene.add(m);
   L.lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3.1, 16), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); L.lamp.position.set(L.x, 42, L.z); scene.add(L.lamp);
   L.beam = new THREE.Group(); L.beam.position.set(L.x, 42, L.z); scene.add(L.beam);
-  L.beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  for (const d of [1, -1]){ const c = new THREE.Mesh(new THREE.ConeGeometry(9, 160, 20, 1, true), L.beamMat); c.rotation.z = d * Math.PI / 2; c.position.x = -d * 80; L.beam.add(c); }
+  // the beam: narrow at the lamp and widening out, brightest in the middle with soft edges, fading away into the night
+  L.beamMat = new THREE.ShaderMaterial({ uniforms: { uOp: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying float vT, vF; void main(){ vT = (80.0 - position.y) / 160.0; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uOp; varying float vT, vF; void main(){ float a = uOp * pow(vF, 1.6) * pow(1.0 - clamp(vT, 0.0, 1.0), 1.4) * smoothstep(0.0, 0.04, vT); gl_FragColor = vec4(vec3(1.0, 0.95, 0.78) * a, 1.0); }' });
+  for (const d of [1, -1]){ const c = new THREE.Mesh(new THREE.ConeGeometry(14, 160, 24, 1, true), L.beamMat); c.rotation.z = -d * Math.PI / 2; c.position.x = -d * 80; L.beam.add(c); }
   statics.push({ x: L.x, z: L.z, r: 3.6, perm: true });
 }
 
@@ -4473,8 +4476,8 @@ function povRig(mesh){
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pp.getX(i) + mw) / (2 * mw), (pp.getY(i) + mh) / (2 * mh));
   mp.position.z = -0.007; mp.rotation.y = Math.PI; mirror.add(mp);
   // steering wheel on a column, tilted toward you, sitting low enough to see the dials over it
-  const col = add(new THREE.CylinderGeometry(0.04, 0.055, 0.32, 14), dashMatD, dx, B - 0.2, zf - 0.47); col.rotation.x = Math.PI / 2 + 0.38;
-  const wp = new THREE.Group(); wp.position.set(dx, B - 0.15, ez + 0.43); wp.rotation.x = 0.3; G.add(wp);
+  const col = add(new THREE.CylinderGeometry(0.04, 0.055, 0.32, 14), dashMatD, dx, B - 0.25, zf - 0.47); col.rotation.x = Math.PI / 2 + 0.38;
+  const wp = new THREE.Group(); wp.position.set(dx, B - 0.21, ez + 0.43); wp.rotation.x = 0.36; G.add(wp);
   const wh = new THREE.Group(); wp.add(wh); P.wheel = wh;
   add(new THREE.TorusGeometry(0.182, 0.024, 14, 56), wheelMat, 0, 0, 0, wh);
   for (const a of [0, Math.PI]) add(new THREE.TorusGeometry(0.182, 0.03, 12, 16, 0.7), wheelMat, 0, 0, 0, wh).rotation.z = a - 0.35;
@@ -4506,6 +4509,10 @@ function povRig(mesh){
 function povClip(c, on){
   const ud = c.mesh.userData, P = ud.pov, M = ud.bodyMat; if (!P || !P.clip || !M) return;
   renderer.localClippingEnabled = true;
+  // from the driver's seat the shiny paint on the bonnet catches the whole bright sky and turns into a glaring strip,
+  // so while you sit inside it reflects much less (outside it looks as shiny as ever)
+  if (on && !M.userData.povSave){ M.userData.povSave = [M.envMapIntensity, M.clearcoat || 0]; M.envMapIntensity = 0.22; if (M.clearcoat !== undefined) M.clearcoat = 0.25; }
+  if (!on && M.userData.povSave){ [M.envMapIntensity, M.clearcoat] = M.userData.povSave; if (M.clearcoat === undefined) delete M.clearcoat; M.userData.povSave = null; }
   if (!on){ M.clippingPlanes = null; M.clipIntersection = false; M.needsUpdate = true; return; }
   c.mesh.updateMatrixWorld(true);
   for (let i = 0; i < P.clip.length; i++) P.clipW[i].copy(P.clip[i]).applyMatrix4(ud.bodyG.matrixWorld);
