@@ -153,6 +153,19 @@ kbd{font-family:var(--ui);border:1px solid var(--line);border-radius:4px;padding
 #tut{position:fixed;z-index:6;left:50%;bottom:calc(170px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:grid;justify-items:center;gap:4px;background:rgba(10,8,24,.78);border:1px solid var(--cyan);border-radius:10px;padding:10px 16px;text-align:center;max-width:min(520px,90vw)}
 body.touch #tut{bottom:calc(220px + env(safe-area-inset-bottom,0px))}
 #tut small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}#tut b{font-size:16px}#tut .btn{padding:4px 10px;font-size:10px}
+/*@@CSS_A@@*/
+/* --- */
+/*@@CSS_B@@*/
+/* --- */
+/*@@CSS_C@@*/
+/* --- */
+/*@@CSS_D@@*/
+/* --- */
+/*@@CSS_E@@*/
+/* --- */
+/*@@CSS_F@@*/
+/* --- */
+/*@@CSS_G@@*/
 #slots{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 #slots[hidden]{display:none}
 .slotsHead{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
@@ -305,7 +318,21 @@ body.touch #bl{display:none}
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="dailyBtn">Daily</button><button class="btn" id="statsBtn">Stats &amp; badges</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="slotsBtn">Save / Load</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="dailyBtn">Daily</button><button class="btn" id="statsBtn">Stats &amp; badges</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="slotsBtn">Save / Load</button>
+<!--@@MENU_A@@-->
+<!-- --- -->
+<!--@@MENU_B@@-->
+<!-- --- -->
+<!--@@MENU_C@@-->
+<!-- --- -->
+<!--@@MENU_D@@-->
+<!-- --- -->
+<!--@@MENU_E@@-->
+<!-- --- -->
+<!--@@MENU_F@@-->
+<!-- --- -->
+<!--@@MENU_G@@-->
+<button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div id="dailySec" class="msec" hidden><div class="slotsHead">Daily challenges<small>Three new challenges every day. Finish all three for a ₹25,000 bonus.</small></div><div id="dailyList"></div></div>
     <div id="statsSec" class="msec" hidden><div class="slotsHead">Your stats</div><div id="statList"></div><div class="slotsHead">Badges <small id="badgeCount"></small></div><div id="badgeList"></div></div>
     <div id="ctrlSec" class="msec" hidden><div class="slotsHead">Controls<small>Click a key, then press the new key you want. Esc cancels.</small></div><div id="keyList"></div>
@@ -357,6 +384,19 @@ body.touch #bl{display:none}
 </div>
 <div id="raceInvite" hidden><span id="invText"></span><button class="btn primary" id="invJoin">Join</button></div>
 <div id="tut" hidden><small id="tutStep"></small><b id="tutText"></b><button class="btn" id="tutSkip">Skip tips</button></div>
+<!--@@HTML_A@@-->
+<!-- --- -->
+<!--@@HTML_B@@-->
+<!-- --- -->
+<!--@@HTML_C@@-->
+<!-- --- -->
+<!--@@HTML_D@@-->
+<!-- --- -->
+<!--@@HTML_E@@-->
+<!-- --- -->
+<!--@@HTML_F@@-->
+<!-- --- -->
+<!--@@HTML_G@@-->
 <div class="overlay" id="result" hidden>
   <div class="card">
     <div id="resPlace">1st</div>
@@ -3261,7 +3301,7 @@ function wreckCop(c, byPlayer){
   emitSparks(c.x, 0.7, c.z, 20); emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
   blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); shake = Math.max(shake, 0.6);
   if (!byPlayer || mode !== 'free') return;
-  chase.takedowns++; ST.cops++; const r = (c.swat ? 3000 : 1500) * Math.max(1, heat); chase.bounty += r;
+  chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, heat); chase.bounty += r;
   addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
   banner('TAKEDOWN!', `+${fmtR(r)} bounty`, 'var(--gold)');
   dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
@@ -3383,6 +3423,7 @@ function endMission(ok, msg){
   if (!mission) return;
   const story = mission.type === 'story' ? mission : null;
   if (story){ storyCleanup(story); if (cine.active) endCine(); }
+  gameEvent('mission', { ok, name: mission.g && mission.g.name, story: mission.type === 'story' ? mission.ch : -1 });
   if (ok){ ST.missions++; addCash(mission.reward); banner('MISSION PASSED', `+${fmtR(mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
   else { banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); blip(180, .4, 'sawtooth'); }
   mission.g.cd = 8; mission = null; objMarker.visible = false; actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
@@ -4790,6 +4831,7 @@ function startMode(m){ sprint = null;
   for (const g of GIVERS) g.beacon.visible = mode === 'free';
   garageSpot.beacon.visible = mode === 'free'; garageSpot.lock = true;
   resume();
+  runHooks('start', m);
 }
 function openMenu(){ setPrompt(''); state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !mode; $('touch').hidden = true; addCash(0); }
 function resume(){ initAudio(); state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
@@ -5208,7 +5250,7 @@ function finishRace(){
   race.order.push({ name: 'You', t: race.t });
   const place = race.order.length + (race.online ? [...netRemotes.values()].filter(R => R.race && R.race.id === race.online && R.race.fin && R.race.fin < race.t).length : 0);
   const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (race.online ? 1 : DIFFS[raceCfg.diff].pay) * (race.laps > 1 ? 1.5 : 1));
-  addCash(prize); statRace(place);
+  addCash(prize); statRace(place); gameEvent('race', { place, t: race.t, track: raceCfg.track, online: !!race.online });
   if (raceNet) raceNet.fin = Math.round(race.t * 100) / 100;
   const bestKey = raceCfg.track === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + raceCfg.track;
   const prev = +(store.get(bestKey) || 0), best = prev ? Math.min(prev, race.t) : race.t; store.set(bestKey, best);
@@ -5682,6 +5724,7 @@ function updateHeat(dt, speed){
   if (bustT > bustNeed){
     const lost = infMoney ? 0 : Math.min(cash, 500 * heat), had = chasePay(); addCash(-lost); setHeat(0); bustT = 0; if (mission) endMission(false, 'Busted');
     dispatchMsg('Suspect in custody. Good work, team');
+    gameEvent('busted', { stars: heat });
     banner('BUSTED', (lost ? `Fine paid: ${fmtR(lost)}` : 'Let off with a warning') + ` · ${fmtR(had)} bounty lost`, 'var(--pink)'); blip(200, .5, 'sawtooth');
     return;
   }
@@ -8561,7 +8604,7 @@ const combo = { pts: 0, mult: 1, t: 0, feed: [] };
 function addStyle(label, pts){
   if (mode !== 'free' || inPlane) return;
   const gained = Math.round(pts * combo.mult);
-  ST.style += gained; combo.pts += gained; combo.mult = Math.min(10, combo.mult + 0.5); combo.t = 3.5;
+  gameEvent('trick', { label, pts: gained }); ST.style += gained; combo.pts += gained; combo.mult = Math.min(10, combo.mult + 0.5); combo.t = 3.5;
   combo.feed.unshift({ label, pts: gained, t: 2.4 }); if (combo.feed.length > 4) combo.feed.length = 4;
   renderCombo(); blip(620 + combo.mult * 70, .06, 'triangle');
 }
@@ -8897,7 +8940,7 @@ const ST = new Proxy({}, {
   get: (_, k) => +((save.stats || (save.stats = {}))[k]) || 0,
   set: (_, k, v) => { (save.stats || (save.stats = {}))[k] = v; return true; }
 });
-function statEscape(stars, t){ ST.escapes++; ST.bestChase = Math.max(ST.bestChase, t); ST.maxStars = Math.max(ST.maxStars, stars); if (hidNow) ST.hidden = 1; dailyBest('stars', stars); }
+function statEscape(stars, t){ gameEvent('escape', { stars, t, hidden: hidNow }); ST.escapes++; ST.bestChase = Math.max(ST.bestChase, t); ST.maxStars = Math.max(ST.maxStars, stars); if (hidNow) ST.hidden = 1; dailyBest('stars', stars); }
 function statJump(a){ ST.jump = Math.max(ST.jump, a); dailyBest('jump', a); }
 function statRace(place){ ST.races++; if (place === 1) ST.wins++; }
 
@@ -9267,6 +9310,36 @@ function updateMore(dt, speed){
   updateInvite();
 }
 
+/* ================= plug-in points: feature groups hook in here instead of editing the main loop ================= */
+// onHook('frame', (realDt, dt) => …)   every simulation step, any state
+// onHook('play',  (dt, speed) => …)    every step while you are playing
+// onHook('start', m => …)              a mode just started ('free', 'race', 'park', 'fly', 'space')
+// onHook('event', (type, data) => …)   something happened: trick, escape, busted, takedown, race, mission, levelup, crash
+const HOOKS = { frame: [], play: [], start: [], event: [] };
+const onHook = (k, f) => HOOKS[k].push(f);
+function runHooks(k, ...a){ for (const f of HOOKS[k]){ try { f(...a); } catch(e){ console.error('[hook ' + k + ']', e); } } }
+function gameEvent(type, data){ runHooks('event', type, data || {}); }
+// experience points and levels (shared by the festival, wheelspins and the phone)
+const playerLevel = () => Math.floor(Math.sqrt(ST.xp / 400)) + 1;
+const levelXP = lv => (lv - 1) * (lv - 1) * 400;
+function addXP(n, why){
+  if (!(n > 0)) return; const before = playerLevel(); ST.xp += Math.round(n); const after = playerLevel();
+  if (after > before){ banner('LEVEL ' + after + '!', why ? 'Level up · ' + why : 'Level up', 'var(--gold)'); blip(1320, .25, 'triangle'); gameEvent('levelup', { level: after }); }
+}
+/*@@JS_A@@*/
+// ---
+/*@@JS_B@@*/
+// ---
+/*@@JS_C@@*/
+// ---
+/*@@JS_D@@*/
+// ---
+/*@@JS_E@@*/
+// ---
+/*@@JS_F@@*/
+// ---
+/*@@JS_G@@*/
+
 let curSpeed = 0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -9298,6 +9371,7 @@ function simFrame(realDt, draw){
   garageSpot.beacon.userData.ring.rotation.z += dt;
   updateRocketSmoke(dt);
   updateBlaster(dt); updateNet(dt); updateMore(realDt, curSpeed);
+  runHooks('frame', realDt, dt); if (state === 'play') runHooks('play', dt, curSpeed);
 
   if (playing && player){
     let speed = 0; nearMark = null; curSpeed = 0;
