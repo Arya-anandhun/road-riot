@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
-<title>Monsoon Rush</title>
+<title>Road Riot</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,6 +140,14 @@ kbd{font-family:var(--ui);border:1px solid var(--line);border-radius:4px;padding
 #cOpts{display:grid;gap:14px}
 #mChar h3,#mChar .go{color:var(--lime,#9dff3a)}
 #acct{font-size:12px;letter-spacing:.06em;color:var(--mute)}
+#slots{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#slots[hidden]{display:none}
+.slotsHead{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.slotsHead small{display:block;margin-top:3px;font-size:11px;letter-spacing:.04em;text-transform:none;color:var(--mute)}
+.slot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.slot b{min-width:64px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.slot span{flex:1;min-width:160px;font-size:12px;color:var(--mute)}
+.slot .btn{padding:7px 14px;font-size:11px}
 #acct.cloud{color:var(--cyan)}
 @media (max-width:640px){.stage{height:24vh}}
 #admin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(600px,calc(100vw - 32px));z-index:12;background:rgba(10,6,18,.94);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;display:grid;gap:6px}
@@ -273,7 +281,7 @@ body.touch #bl{display:none}
 <div class="overlay" id="menu">
   <div class="card">
     <div class="kicker">சென்னை · Chennai</div>
-    <h1 class="title">Monsoon Rush</h1>
+    <h1 class="title">Road Riot</h1>
     <p class="tag">Drive through Chennai, from temple towers to Marina Beach. Do missions, steal cars, race rivals, fly through the stunt park and outrun the police. Earn cash and spend it in the garage.</p>
     <div class="modes">
       <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases, and a story at the purple marker. Race up Sea View Hill, south of the beach. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
@@ -284,7 +292,8 @@ body.touch #bl{display:none}
       <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
       <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
     </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="slotsBtn">Save / Load</button><button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+    <div id="slots" hidden><div class="slotsHead">Save slots<small>Save your game now and load it back any time. The game also saves by itself as you play.</small></div><div id="slotList"></div></div>
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster. Phones and tablets get on-screen buttons.</div>
@@ -1841,7 +1850,7 @@ const policeHoodMat = (() => { const c = document.createElement('canvas'); c.wid
   return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), transparent: true, roughness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); })();
 const plateMat = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = '#16121c'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#8a8496'; g.lineWidth = 4; g.strokeRect(3, 3, 250, 58);
-  g.fillStyle = '#fff3f8'; g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSOON RUSH', 128, 36, 240);
+  g.fillStyle = '#fff3f8'; g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROAD RIOT', 128, 36, 240);
   g.font = '600 11px sans-serif'; g.fillStyle = '#b8a8c8'; g.fillText('SUNSET COAST', 128, 11);
   return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.4, metalness: 0.2 }); })();
 // side decals: original flame swoosh painted on a transparent canvas
@@ -5020,6 +5029,67 @@ const intro = (() => {
   return { play, close, get on(){ return on; } };
 })();
 $('introBtn').onclick = () => intro.play(true);
+/* ================= save slots ================= */
+// three save slots: save your game now and load it back later. They live in this browser and,
+// when you're signed in, in your claude.ai account too (so they follow you to other devices).
+const SLOTS = { list: [null, null, null], doc: null, sure: -1, msg: ['', '', ''] };
+try { const l = JSON.parse(store.get('roadRiot.slots') || 'null'); if (Array.isArray(l)) SLOTS.list = [0, 1, 2].map(i => l[i] || null); } catch(e){}
+function slotsKeep(){
+  store.set('roadRiot.slots', JSON.stringify(SLOTS.list));
+  if (SLOTS.doc) SLOTS.doc.set({ v: 1, list: SLOTS.list }).catch(() => {});
+}
+function slotText(d){
+  if (!d) return 'Empty';
+  const when = new Date(d.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const car = CARS.find(c => c.id === d.save.current);
+  return when + ' · ' + fmtR(d.cash) + ' · ' + d.save.owned.length + (d.save.owned.length === 1 ? ' car' : ' cars') + (car ? ' · ' + car.name : '');
+}
+function renderSlots(){
+  const el = $('slotList'); el.textContent = '';
+  SLOTS.list.forEach((d, i) => {
+    const row = document.createElement('div'); row.className = 'slot';
+    const name = document.createElement('b'); name.textContent = 'Slot ' + (i + 1);
+    const info = document.createElement('span'); info.textContent = SLOTS.msg[i] || slotText(d);
+    const sv = document.createElement('button'); sv.className = 'btn'; sv.textContent = 'Save';
+    const ld = document.createElement('button'); ld.className = 'btn' + (SLOTS.sure === i ? ' primary' : ''); ld.textContent = SLOTS.sure === i ? 'Sure? Tap again' : 'Load'; ld.disabled = !d;
+    sv.onclick = () => saveSlot(i); ld.onclick = () => loadSlot(i);
+    row.append(name, info, sv, ld); el.append(row);
+  });
+}
+function flashSlot(i, m){ SLOTS.msg[i] = m; renderSlots(); setTimeout(() => { SLOTS.msg[i] = ''; renderSlots(); }, 1800); }
+function saveSlot(i){
+  SLOTS.sure = -1;
+  SLOTS.list[i] = { at: Date.now(), cash: Math.min(cash, 1e300), save: JSON.parse(JSON.stringify(save)) };
+  slotsKeep(); flashSlot(i, '✓ Saved!');
+}
+function loadSlot(i){
+  const d = SLOTS.list[i]; if (!d) return;
+  // ask once before loading, because it swaps your game for the saved one
+  if (SLOTS.sure !== i){ SLOTS.sure = i; renderSlots(); return; }
+  SLOTS.sure = -1;
+  const oldCur = save.current;
+  save = JSON.parse(JSON.stringify(d.save)); cash = +d.cash || 0;
+  if (!save.up) save.up = { engine: 0, turbo: 0, tyres: 0, nitro: 0 };
+  persist();
+  // write the account save straight away, so the next visit doesn't mix the old game back in
+  if (acct.mode === 'cloud' && acct.doc){ clearTimeout(acct.timer); acct.timer = 0; const body = cloudBody(); acct.doc.set(body).then(() => { acct.last = JSON.stringify(body); }, () => {}); }
+  addCash(0); applyLook(); updateBlossomHud();
+  if (player && player.owned && !onFoot && save.current !== oldCur) equipCurrent();
+  flashSlot(i, '✓ Loaded!');
+}
+async function slotsCloud(){
+  // runs once the account check has finished; the newest copy of each slot wins
+  try {
+    if (acct.mode !== 'cloud') return;
+    const db = await window.claude.use('db'), user = await window.claude.use('user'), id = user && await user.id();
+    if (!db || !id) return;
+    SLOTS.doc = db.doc('data/users/' + id + '/slots');
+    const snap = await SLOTS.doc.get(), c = snap.exists ? snap.data() : null;
+    if (c && Array.isArray(c.list)) SLOTS.list = SLOTS.list.map((d, i) => { const e = c.list[i]; return e && e.save && (!d || e.at > d.at) ? e : d; });
+    slotsKeep(); if (!$('slots').hidden) renderSlots();
+  } catch(e){}
+}
+$('slotsBtn').onclick = () => { const el = $('slots'); el.hidden = !el.hidden; SLOTS.sure = -1; if (!el.hidden) renderSlots(); };
 if (!store.get('roadRiot.introSeen')) intro.play();
 setMuted(muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
@@ -5312,7 +5382,7 @@ let netName = (store.get('roadRiot.name') || '').slice(0, 14) || 'Racer ' + (10 
 $('nameIn').value = netName;
 $('nameIn').addEventListener('input', () => { netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', netName); netSend(true); cloudSave(); });
 $('nameIn').addEventListener('keydown', e => e.stopPropagation());
-bootDone = true; acctUI(); acctInit();
+bootDone = true; acctUI(); acctInit().then(slotsCloud);
 function netStatus(t){ $('netStatus').textContent = t; }
 (async () => {
   if (!window.claude || !window.claude.use){ netStatus('Offline · play together on the claude.ai page'); return; }
@@ -6683,7 +6753,7 @@ function makeRocket(target){
     x.fillStyle = '#f4f2f6'; x.fillRect(0, 0, 256, 512);
     x.fillStyle = '#16121c'; x.fillRect(0, 60, 256, 26); x.fillRect(0, 300, 256, 14); for (let k = 0; k < 4; k++) x.fillRect(k * 64, 420, 32, 40);
     x.fillStyle = '#ff4fa3'; x.fillRect(0, 96, 256, 6); x.fillStyle = '#5ef2ff'; x.fillRect(0, 106, 256, 3);
-    x.save(); x.translate(64, 200); x.rotate(Math.PI / 2); x.fillStyle = '#16121c'; x.font = '700 40px Teko, "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.fillText('MONSOON RUSH', 0, 14, 230); x.restore();
+    x.save(); x.translate(64, 200); x.rotate(Math.PI / 2); x.fillStyle = '#16121c'; x.font = '700 40px Teko, "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.fillText('ROAD RIOT', 0, 14, 230); x.restore();
     return new THREE.MeshPhysicalMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMap }); })();
   const prof = [[0.0, 3.2], [2.0, 4.2], [2.2, 5], [2.2, 23], [2.0, 25.5], [1.5, 28], [0.8, 30.5], [0.2, 32], [0.0, 32.3]].map(([r, y]) => V2(r, y));
   const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), skin); body.castShadow = true; g.add(body);
@@ -8223,14 +8293,14 @@ function buildSurface(key){
   const place = (m, x, z, dy) => { m.position.set(x, heightAt(x, z) + (dy || 0), z); m.castShadow = true; feats.add(m); return m; };
   if (P.feature === 'flag'){
     const pole = place(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 8), chromeMat), 60, 40, 2);
-    const fc = document.createElement('canvas'); fc.width = 128; fc.height = 80; const fx = fc.getContext('2d'); fx.fillStyle = '#1a0f2e'; fx.fillRect(0, 0, 128, 80); fx.fillStyle = '#ff4fa3'; fx.font = '700 30px Teko, sans-serif'; fx.textAlign = 'center'; fx.fillText('MONSOON RUSH', 64, 50, 120);
+    const fc = document.createElement('canvas'); fc.width = 128; fc.height = 80; const fx = fc.getContext('2d'); fx.fillStyle = '#1a0f2e'; fx.fillRect(0, 0, 128, 80); fx.fillStyle = '#ff4fa3'; fx.font = '700 30px Teko, sans-serif'; fx.textAlign = 'center'; fx.fillText('ROAD RIOT', 64, 50, 120);
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide })); flag.position.set(60.9, pole.position.y + 1.4, 40); feats.add(flag);
     const lander = place(new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.35, envMap })), 75, 52, 2.2);
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), chromeMat); leg.position.set(75 + a * 1.9, lander.position.y - 1.2, 52 + b * 1.9); leg.rotation.set(b * 0.4, 0, -a * 0.4); feats.add(leg); }
     solids.push({ x: 75, z: 52, r: 3 });
   } else if (P.feature === 'base'){
     for (const [x, z, r] of [[130, -90, 14], [158, -70, 8], [112, -58, 7]]){ const d = place(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8f4ff, metalness: 0.4, roughness: 0.15, transparent: true, opacity: 0.75, envMap })), x, z, -0.5); const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 8, 48), neonEdge2); ring.rotation.x = Math.PI / 2; ring.position.set(x, d.position.y + 0.3, z); feats.add(ring); solids.push({ x, z, r }); }
-    const lab = makeLabel('MONSOON RUSH MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
+    const lab = makeLabel('ROAD RIOT MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
     surfDevils = []; for (let k = 0; k < 5; k++){ const dv = new THREE.Mesh(new THREE.ConeGeometry(6, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8a070, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); dv.rotation.x = Math.PI; dv.userData = { a: Math.random() * 6, r: 200 + k * 140 }; feats.add(dv); surfDevils.push(dv); }
   } else if (P.feature === 'lava'){
     const lavaM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff5a1a).multiplyScalar(HDR) });
