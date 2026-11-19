@@ -10137,7 +10137,7 @@ if (save.spinLv === undefined) save.spinLv = playerLevel();
 updateSpinBtn();
 
 // ---------- photo mode: pause, free camera, depth of field, filters, frames, gallery ----------
-const PH = { on: false, yaw: 0, pitch: 0.25, dist: 7, zoom: 0, blur: 0.5, focus: 0, expo: 0, filter: 0, frame: 'none', snap: false, rt: null, dRT: null, keys: {}, drag: null, saved: null };
+const PHO = { on: false, yaw: 0, pitch: 0.25, dist: 7, zoom: 0, blur: 0.5, focus: 0, expo: 0, filter: 0, frame: 'none', snap: false, rt: null, dRT: null, keys: {}, drag: null, saved: null };
 const PH_FILTERS = ['Normal', 'Warm', 'Black & white', 'Vivid', 'Retro'];
 const PH_FRAMES = [['none', 'None'], ['white', 'White'], ['neon', 'Neon'], ['film', 'Film'], ['gold', 'Gold']];
 const dofMat = new THREE.ShaderMaterial({
@@ -10167,27 +10167,27 @@ const phQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dofMat); phQuad.fru
 const phScene = new THREE.Scene(); phScene.add(phQuad); const phCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 function phTargets(){
   const sz = renderer.getDrawingBufferSize(new THREE.Vector2()), W = Math.max(1, sz.x), H = Math.max(1, sz.y);
-  if (!PH.rt){ PH.rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-    PH.dRT = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); PH.dRT.depthTexture = new THREE.DepthTexture(W >> 1, H >> 1); PH.dRT.depthTexture.type = THREE.UnsignedIntType; }
-  if (PH.rt.width !== W || PH.rt.height !== H){ PH.rt.setSize(W, H); PH.dRT.setSize(W >> 1, H >> 1); }
+  if (!PHO.rt){ PHO.rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+    PHO.dRT = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); PHO.dRT.depthTexture = new THREE.DepthTexture(W >> 1, H >> 1); PHO.dRT.depthTexture.type = THREE.UnsignedIntType; }
+  if (PHO.rt.width !== W || PHO.rt.height !== H){ PHO.rt.setSize(W, H); PHO.dRT.setSize(W >> 1, H >> 1); }
   return [W, H];
 }
 // while photo mode is on, the normal picture is drawn into a texture, then blurred by depth and coloured on the way to the screen
 {
   const _render = post.render;
   post.render = function(sc, cam, thr){
-    if (!PH.on || sc !== scene) return _render.call(this, sc, cam, thr);
+    if (!PHO.on || sc !== scene) return _render.call(this, sc, cam, thr);
     const [W, H] = phTargets(), srt = renderer.setRenderTarget;
-    renderer.setRenderTarget = function(t, a, b){ return srt.call(this, t === null ? PH.rt : t, a, b); };
+    renderer.setRenderTarget = function(t, a, b){ return srt.call(this, t === null ? PHO.rt : t, a, b); };
     try { _render.call(this, sc, cam, thr); } finally { renderer.setRenderTarget = srt; }
     // the depth only changes when the camera moves (the world is paused), so it is redrawn only then
     // (a plain second render: three r128 can't draw instanced meshes with an override material)
     const key = cam.matrixWorld.elements.join() + cam.fov + W;
-    if (key !== PH.dKey){ PH.dKey = key; renderer.setRenderTarget(PH.dRT); renderer.render(sc, cam); }
-    const U = dofMat.uniforms; U.tCol.value = PH.rt.texture; U.tDep.value = PH.dRT.depthTexture; U.uTexel.value.set(1 / W, 1 / H); U.uNear.value = cam.near; U.uFar.value = cam.far;
-    U.uFocus.value = PH.dist * Math.pow(2, PH.focus * 2.5); U.uBlur.value = PH.blur; U.uMaxR.value = H / 70; U.uExpo.value = Math.pow(2, PH.expo); U.uFilter.value = PH.filter;
+    if (key !== PHO.dKey){ PHO.dKey = key; renderer.setRenderTarget(PHO.dRT); renderer.render(sc, cam); }
+    const U = dofMat.uniforms; U.tCol.value = PHO.rt.texture; U.tDep.value = PHO.dRT.depthTexture; U.uTexel.value.set(1 / W, 1 / H); U.uNear.value = cam.near; U.uFar.value = cam.far;
+    U.uFocus.value = PHO.dist * Math.pow(2, PHO.focus * 2.5); U.uBlur.value = PHO.blur; U.uMaxR.value = H / 70; U.uExpo.value = Math.pow(2, PHO.expo); U.uFilter.value = PHO.filter;
     renderer.setRenderTarget(null); renderer.render(phScene, phCam);
-    if (PH.snap){ PH.snap = false; snapPhoto(); }
+    if (PHO.snap){ PHO.snap = false; snapPhoto(); }
   };
 }
 function drawFrame(g, W, H, kind){
@@ -10200,10 +10200,10 @@ function drawFrame(g, W, H, kind){
   else if (kind === 'gold'){ g.strokeStyle = '#ffd166'; g.lineWidth = m * 0.012; g.strokeRect(m * 0.03, m * 0.03, W - m * 0.06, H - m * 0.06); g.lineWidth = m * 0.004; g.strokeRect(m * 0.05, m * 0.05, W - m * 0.1, H - m * 0.1);
     g.fillStyle = '#ffd166'; for (const [x, y] of [[0.03, 0.03], [1, 0.03], [0.03, 1], [1, 1]]){ const px = x === 1 ? W - m * 0.03 : m * 0.03, py = y === 1 ? H - m * 0.03 : m * 0.03; g.beginPath(); g.arc(px, py, m * 0.022, 0, 7); g.fill(); } }
 }
-function drawFrameOverlay(){ const c = $('ePhFrame'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawFrame(g, c.width, c.height, PH.frame); }
+function drawFrameOverlay(){ const c = $('ePhFrame'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawFrame(g, c.width, c.height, PHO.frame); }
 function snapPhoto(){
   const src = renderer.domElement, W = 480, H = Math.round(W * src.height / src.width), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'); g.drawImage(src, 0, 0, W, H); drawFrame(g, W, H, PH.frame);
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, W, H); drawFrame(g, W, H, PHO.frame);
   const dataURL = c.toDataURL('image/jpeg', 0.72);
   if (!save.photos) save.photos = []; save.photos.unshift({ d: dataURL, t: Date.now() }); save.photos.length = Math.min(save.photos.length, 8); persist();
   ST.photos = (ST.photos || 0) + 1;
@@ -10215,38 +10215,38 @@ const canPhoto = () => state === 'play' && mode === 'free' && !inSpace && !inSur
 function enterPhoto(){
   if (!canPhoto()) return;
   const f = focus(), tx = f.x, ty = (f.y || 0) + 1, tz = f.z, dx = camera.position.x - tx, dy = camera.position.y - ty, dz = camera.position.z - tz, d = Math.hypot(dx, dy, dz) || 7;
-  Object.assign(PH, { on: true, dKey: null, yaw: Math.atan2(dx, dz), pitch: clamp(Math.asin(clamp(dy / d, -1, 1)), 0.02, 1.3), dist: clamp(d, 2.5, 30), tx, ty, tz, keys: {}, saved: { fov: camera.fov, near: camera.near } });
+  Object.assign(PHO, { on: true, dKey: null, yaw: Math.atan2(dx, dz), pitch: clamp(Math.asin(clamp(dy / d, -1, 1)), 0.02, 1.3), dist: clamp(d, 2.5, 30), tx, ty, tz, keys: {}, saved: { fov: camera.fov, near: camera.near } });
   state = 'photo'; timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
   $('ePhMsg').textContent = ''; phSync(); drawFrameOverlay();
 }
 function exitPhoto(stay){
-  if (!PH.on) return; PH.on = false; $('ePhoto').hidden = true; $('eGal').hidden = true; document.body.classList.remove('ePhoto');
-  camera.fov = PH.saved.fov; camera.near = PH.saved.near; camera.updateProjectionMatrix(); if (!stay) resume();
+  if (!PHO.on) return; PHO.on = false; $('ePhoto').hidden = true; $('eGal').hidden = true; document.body.classList.remove('ePhoto');
+  camera.fov = PHO.saved.fov; camera.near = PHO.saved.near; camera.updateProjectionMatrix(); if (!stay) resume();
 }
-function phSync(){ for (const el of $('ePhoto').querySelectorAll('[data-ph]')) el.value = PH[el.dataset.ph];
-  $('ePhoto').querySelectorAll('[data-phf]').forEach(b => b.classList.toggle('on', +b.dataset.phf === PH.filter)); $('ePhoto').querySelectorAll('[data-phb]').forEach(b => b.classList.toggle('on', b.dataset.phb === PH.frame)); }
+function phSync(){ for (const el of $('ePhoto').querySelectorAll('[data-ph]')) el.value = PHO[el.dataset.ph];
+  $('ePhoto').querySelectorAll('[data-phf]').forEach(b => b.classList.toggle('on', +b.dataset.phf === PHO.filter)); $('ePhoto').querySelectorAll('[data-phb]').forEach(b => b.classList.toggle('on', b.dataset.phb === PHO.frame)); }
 {
   const box = $('ePhoto');
   box.querySelector('#ePhFilters').innerHTML = PH_FILTERS.map((n, i) => `<button class="eChip" data-phf="${i}">${n}</button>`).join('');
   box.querySelector('#ePhFrames').innerHTML = PH_FRAMES.map(([k, n]) => `<button class="eChip" data-phb="${k}">${n}</button>`).join('');
-  box.addEventListener('input', e => { const k = e.target.dataset.ph; if (k) PH[k] = +e.target.value; });
+  box.addEventListener('input', e => { const k = e.target.dataset.ph; if (k) PHO[k] = +e.target.value; });
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.phf) PH.filter = +b.dataset.phf; if (b.dataset.phb){ PH.frame = b.dataset.phb; drawFrameOverlay(); }
-    if (b.id === 'ePhSnap') PH.snap = true; if (b.id === 'ePhExit') exitPhoto(); if (b.id === 'ePhGalB') openGallery(); if (b.id === 'ePhReset'){ Object.assign(PH, { blur: 0.5, focus: 0, expo: 0, filter: 0, frame: 'none' }); drawFrameOverlay(); }
+    if (b.dataset.phf) PHO.filter = +b.dataset.phf; if (b.dataset.phb){ PHO.frame = b.dataset.phb; drawFrameOverlay(); }
+    if (b.id === 'ePhSnap') PHO.snap = true; if (b.id === 'ePhExit') exitPhoto(); if (b.id === 'ePhGalB') openGallery(); if (b.id === 'ePhReset'){ Object.assign(PHO, { blur: 0.5, focus: 0, expo: 0, filter: 0, frame: 'none' }); drawFrameOverlay(); }
     phSync(); });
   // drag anywhere on the picture to swing the camera round; the wheel zooms
   const view = $('ePhView');
-  view.addEventListener('pointerdown', e => { PH.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; view.setPointerCapture(e.pointerId); });
-  view.addEventListener('pointermove', e => { const D = PH.drag; if (!D || D.id !== e.pointerId) return; PH.yaw -= (e.clientX - D.x) * 0.006; PH.pitch = clamp(PH.pitch + (e.clientY - D.y) * 0.005, -0.15, 1.45); D.x = e.clientX; D.y = e.clientY; });
-  view.addEventListener('pointerup', () => { PH.drag = null; }); view.addEventListener('pointercancel', () => { PH.drag = null; });
-  view.addEventListener('wheel', e => { e.preventDefault(); PH.dist = clamp(PH.dist * Math.exp(e.deltaY * 0.0012), 2, 30); $('ePhoto').querySelector('[data-ph="dist"]').value = PH.dist; }, { passive: false });
+  view.addEventListener('pointerdown', e => { PHO.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; view.setPointerCapture(e.pointerId); });
+  view.addEventListener('pointermove', e => { const D = PHO.drag; if (!D || D.id !== e.pointerId) return; PHO.yaw -= (e.clientX - D.x) * 0.006; PHO.pitch = clamp(PHO.pitch + (e.clientY - D.y) * 0.005, -0.15, 1.45); D.x = e.clientX; D.y = e.clientY; });
+  view.addEventListener('pointerup', () => { PHO.drag = null; }); view.addEventListener('pointercancel', () => { PHO.drag = null; });
+  view.addEventListener('wheel', e => { e.preventDefault(); PHO.dist = clamp(PHO.dist * Math.exp(e.deltaY * 0.0012), 2, 30); $('ePhoto').querySelector('[data-ph="dist"]').value = PHO.dist; }, { passive: false });
 }
 function openGallery(){
   const list = save.photos || [], g = $('eGalGrid');
   g.innerHTML = list.length ? list.map((p, i) => `<figure><img src="${p.d}" alt="Photo ${i + 1}" data-gi="${i}"><button class="btn" data-gdel="${i}">Delete</button></figure>`).join('') : '<p class="eNote">No photos yet. In Free Roam press O (or PHOTO) and take one!</p>';
-  $('eGalBig').hidden = true; $('eGal').hidden = false; if (!PH.on) $('menu').hidden = true;
+  $('eGalBig').hidden = true; $('eGal').hidden = false; if (!PHO.on) $('menu').hidden = true;
 }
-function closeGallery(){ $('eGal').hidden = true; if (!PH.on) openMenu(); }
+function closeGallery(){ $('eGal').hidden = true; if (!PHO.on) openMenu(); }
 $('eGal').addEventListener('click', e => {
   const del = e.target.closest('[data-gdel]'), img = e.target.closest('[data-gi]');
   if (del){ save.photos.splice(+del.dataset.gdel, 1); persist(); openGallery(); return; }
@@ -10263,28 +10263,28 @@ addEventListener('keydown', e => {
   if (typing(e)) return;
   if (!$('eSpin').hidden && e.code === 'Escape'){ e.stopImmediatePropagation(); closeSpin(); return; }
   if (!$('eGal').hidden && e.code === 'Escape'){ e.stopImmediatePropagation(); if (!$('eGalBig').hidden) $('eGalBig').hidden = true; else closeGallery(); return; }
-  if (PH.on){
+  if (PHO.on){
     if (e.code === 'Escape' || (e.code === 'KeyO' && !e.repeat)){ e.stopImmediatePropagation(); exitPhoto(); return; }
-    if (/^Arrow|^Equal$|^Minus$|^NumpadAdd$|^NumpadSubtract$/.test(e.code)){ PH.keys[e.code] = true; e.preventDefault(); }
-    if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); if (!e.repeat) PH.snap = true; }
+    if (/^Arrow|^Equal$|^Minus$|^NumpadAdd$|^NumpadSubtract$/.test(e.code)){ PHO.keys[e.code] = true; e.preventDefault(); }
+    if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); if (!e.repeat) PHO.snap = true; }
     e.stopImmediatePropagation(); return;
   }
   if (e.code === 'KeyO' && !e.repeat && canPhoto()){ e.preventDefault(); enterPhoto(); }
 }, true);
-addEventListener('keyup', e => { PH.keys[e.code] = false; });
+addEventListener('keyup', e => { PHO.keys[e.code] = false; });
 onHook('frame', realDt => {
   if (isTouch) phBtn.hidden = !(state === 'play' && mode === 'free' && !inSpace);
   if (state === 'menu') updateSpinBtn();
-  if (!PH.on) return;
+  if (!PHO.on) return;
   if (state !== 'photo'){ exitPhoto(true); return; }
-  const K = PH.keys, r = realDt;
-  if (K.ArrowLeft) PH.yaw += r * 1.6; if (K.ArrowRight) PH.yaw -= r * 1.6; if (K.ArrowUp) PH.pitch = Math.min(1.45, PH.pitch + r * 1.1); if (K.ArrowDown) PH.pitch = Math.max(-0.15, PH.pitch - r * 1.1);
-  if (K.Equal || K.NumpadAdd) PH.dist = Math.max(2, PH.dist * Math.exp(-r * 1.5)); if (K.Minus || K.NumpadSubtract) PH.dist = Math.min(30, PH.dist * Math.exp(r * 1.5));
-  const cp = Math.cos(PH.pitch), x = PH.tx + Math.sin(PH.yaw) * cp * PH.dist, z = PH.tz + Math.cos(PH.yaw) * cp * PH.dist;
-  let y = PH.ty + Math.sin(PH.pitch) * PH.dist; const gy = inHillBox(x, z) ? hillH(x, z) + 0.3 : 0.3; if (y < gy) y = gy;
-  camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(PH.tx, PH.ty, PH.tz); camera.fov = 50; camera.near = 0.2; camera.updateProjectionMatrix();
+  const K = PHO.keys, r = realDt;
+  if (K.ArrowLeft) PHO.yaw += r * 1.6; if (K.ArrowRight) PHO.yaw -= r * 1.6; if (K.ArrowUp) PHO.pitch = Math.min(1.45, PHO.pitch + r * 1.1); if (K.ArrowDown) PHO.pitch = Math.max(-0.15, PHO.pitch - r * 1.1);
+  if (K.Equal || K.NumpadAdd) PHO.dist = Math.max(2, PHO.dist * Math.exp(-r * 1.5)); if (K.Minus || K.NumpadSubtract) PHO.dist = Math.min(30, PHO.dist * Math.exp(r * 1.5));
+  const cp = Math.cos(PHO.pitch), x = PHO.tx + Math.sin(PHO.yaw) * cp * PHO.dist, z = PHO.tz + Math.cos(PHO.yaw) * cp * PHO.dist;
+  let y = PHO.ty + Math.sin(PHO.pitch) * PHO.dist; const gy = inHillBox(x, z) ? hillH(x, z) + 0.3 : 0.3; if (y < gy) y = gy;
+  camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(PHO.tx, PHO.ty, PHO.tz); camera.fov = 50; camera.near = 0.2; camera.updateProjectionMatrix();
 });
-addEventListener('resize', () => { if (PH.on) drawFrameOverlay(); });
+addEventListener('resize', () => { if (PHO.on) drawFrameOverlay(); });
 // ---
 /*@@JS_F@@*/
 // ---
