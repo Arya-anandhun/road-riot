@@ -11045,7 +11045,7 @@ function renderAbuse(){
 
 /* ================= the speedometer: a rev dial with the gear in the middle and a big 3-digit speed ================= */
 const GAUGE = { cv: null, g: null, rpm: 0, w: 0 };
-function drawGauge(speed, unit){
+function drawSpeedo(speed, unit){
   if (!GAUGE.cv){ GAUGE.cv = $('gauge'); if (!GAUGE.cv) return; GAUGE.g = GAUGE.cv.getContext('2d'); }
   const cv = GAUGE.cv, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 230, H = cv.clientHeight || 200;
   if (cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -11198,7 +11198,7 @@ function simFrame(realDt, draw){
     post.u.uSpeed.value = inSpace ? (warpOn ? (camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (camMode === 3 ? 0.3 : 1)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
     $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
-    const su = inSurface ? `KM/H · GRAVITY ${Math.round(surf.P.g * 100)}% OF EARTH` : inSpace ? 'KM/S' + (warpOn ? ' · WARP' : '') : inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : inPlane ? `KM/H · ALT ${Math.round(inPlane.y)} M · THROTTLE ${Math.round(inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawGauge(+$('speed').textContent || 0, parts[0]); }
+    const su = inSurface ? `KM/H · GRAVITY ${Math.round(surf.P.g * 100)}% OF EARTH` : inSpace ? 'KM/S' + (warpOn ? ' · WARP' : '') : inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : inPlane ? `KM/H · ALT ${Math.round(inPlane.y)} M · THROTTLE ${Math.round(inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }
     $('nosFill').style.width = (nos / nosCap() * 100) + '%';
     updateEngineSound(dt, speed);
     if (draw) drawMinimap();
