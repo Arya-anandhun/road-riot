@@ -717,6 +717,15 @@ const fmtR = n => { n = Math.round(n); if (n < 1e9) return '₹' + n.toLocaleStr
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let seed = 20261024;
 const rand = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/* world extension points: new areas plug their land, ground height, surfaces, buildings, collisions and map drawing in here */
+const LAND_TESTS = [];     // (x, z) => true if this is land
+const GROUND_FNS = [];     // (x, z, y) => ground height there, or undefined
+const SURF_FNS = [];       // (x, z) => a SURF entry, or undefined
+const BUILD_TESTS = [];    // (x, z, y) => true if inside a building
+const COLLIDE_FNS = [];    // (car, r) => wall-hit strength (call collideBox(c, B, r) on your own nearby boxes)
+const MAP_DRAWERS = [];    // { world(g, wmX, wmZ, k, label), mini(mm, s, f) }
+const EXTRA_SPOTS = [];    // places on roads in new areas, for missions and events: { x, z, h, area }
+const AREAS = [];          // named areas: { name, x, z, r }
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
 const nearestRoad = v => ROADS.reduce((p, r) => Math.abs(r - v) < Math.abs(p - v) ? r : p);
 
@@ -1755,15 +1764,6 @@ function hillH(x, z){
   return lerp(lerp(hillHs[j * N + i], hillHs[j * N + i + 1], u), lerp(hillHs[(j + 1) * N + i], hillHs[(j + 1) * N + i + 1], u), v);
 }
 // ground height under a car (or person) anywhere in the world: 0 on the flat, the road or the grass on the hill
-/* world extension points: new areas plug their land, ground height, surfaces, buildings, collisions and map drawing in here */
-const LAND_TESTS = [];     // (x, z) => true if this is land
-const GROUND_FNS = [];     // (x, z, y) => ground height there, or undefined
-const SURF_FNS = [];       // (x, z) => a SURF entry, or undefined
-const BUILD_TESTS = [];    // (x, z, y) => true if inside a building
-const COLLIDE_FNS = [];    // (car, r) => wall-hit strength (call collideBox(c, B, r) on your own nearby boxes)
-const MAP_DRAWERS = [];    // { world(g, wmX, wmZ, k, label), mini(mm, s, f) }
-const EXTRA_SPOTS = [];    // places on roads in new areas, for missions and events: { x, z, h, area }
-const AREAS = [];          // named areas: { name, x, z, r }
 function groundAt(x, z, y){
   for (const fn of GROUND_FNS){ const v = fn(x, z, y); if (v !== undefined) return v; }
   if (!inHillBox(x, z)) return 0;
