@@ -377,6 +377,16 @@ body.ePhoto .hud,body.ePhoto #touch,body.ePhoto #tbar,body.ePhoto #prompt,body.e
 .fevRow.locked{opacity:.5}
 .fevRow .btn{min-width:64px}
 /* --- */
+/*@@CSS_H@@*/
+/* --- */
+/*@@CSS_I@@*/
+/* --- */
+/*@@CSS_J@@*/
+/* --- */
+/*@@CSS_K@@*/
+/* --- */
+/*@@CSS_L@@*/
+/* --- */
 /*@@CSS_G@@*/
 #gauge{width:230px;height:196px;display:block}
 #speedUnit:empty{display:none}
@@ -556,6 +566,16 @@ body.touch #bl{display:none}
 <!--@@MENU_F@@-->
 <button class="btn" id="monsoonBtn" title="Monsoon Season: heavy rain and flooded low roads. Weekends means Friday to Sunday, Chennai time.">Monsoon: Weekends</button>
 <!-- --- -->
+<!--@@MENU_H@@-->
+<!-- --- -->
+<!--@@MENU_I@@-->
+<!-- --- -->
+<!--@@MENU_J@@-->
+<!-- --- -->
+<!--@@MENU_K@@-->
+<!-- --- -->
+<!--@@MENU_L@@-->
+<!-- --- -->
 <!--@@MENU_G@@-->
 <button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
     <div id="dailySec" class="msec" hidden><div class="slotsHead">Daily challenges<small>Three new challenges every day. Finish all three for a ₹25,000 bonus.</small></div><div id="dailyList"></div></div>
@@ -663,6 +683,16 @@ body.touch #bl{display:none}
 <!-- --- -->
 <!--@@HTML_F@@-->
 <div class="overlay" id="festBoard" hidden><div class="card"><div class="kicker">Marina Beach · Festival</div><h2 class="fbTitle">Marina Rush Fest</h2><div id="fbLv" class="fbSub"></div><div id="fbList"></div><div id="fbRec" class="fbSub"></div><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="fbClose">Back to driving</button></div></div></div>
+<!-- --- -->
+<!--@@HTML_H@@-->
+<!-- --- -->
+<!--@@HTML_I@@-->
+<!-- --- -->
+<!--@@HTML_J@@-->
+<!-- --- -->
+<!--@@HTML_K@@-->
+<!-- --- -->
+<!--@@HTML_L@@-->
 <!-- --- -->
 <!--@@HTML_G@@-->
 <div class="overlay" id="result" hidden>
@@ -1725,7 +1755,17 @@ function hillH(x, z){
   return lerp(lerp(hillHs[j * N + i], hillHs[j * N + i + 1], u), lerp(hillHs[(j + 1) * N + i], hillHs[(j + 1) * N + i + 1], u), v);
 }
 // ground height under a car (or person) anywhere in the world: 0 on the flat, the road or the grass on the hill
+/* world extension points: new areas plug their land, ground height, surfaces, buildings, collisions and map drawing in here */
+const LAND_TESTS = [];     // (x, z) => true if this is land
+const GROUND_FNS = [];     // (x, z, y) => ground height there, or undefined
+const SURF_FNS = [];       // (x, z) => a SURF entry, or undefined
+const BUILD_TESTS = [];    // (x, z, y) => true if inside a building
+const COLLIDE_FNS = [];    // (car, r) => wall-hit strength (call collideBox(c, B, r) on your own nearby boxes)
+const MAP_DRAWERS = [];    // { world(g, wmX, wmZ, k, label), mini(mm, s, f) }
+const EXTRA_SPOTS = [];    // places on roads in new areas, for missions and events: { x, z, h, area }
+const AREAS = [];          // named areas: { name, x, z, r }
 function groundAt(x, z, y){
+  for (const fn of GROUND_FNS){ const v = fn(x, z, y); if (v !== undefined) return v; }
   if (!inHillBox(x, z)) return 0;
   const R = roadNear(x, z, y);
   if (R && Math.abs(R.lat) < HILL_HALF + 1.2 && (y === undefined || Math.abs(R.y - y) < 4)) return Math.max(R.y, 0);
@@ -3021,6 +3061,7 @@ function massKg(c){
 const SURF = { road: { mu: 1, roll: 0.15, name: 'road' }, grass: { mu: 0.72, roll: 0.9, name: 'grass' }, sand: { mu: 0.58, roll: 2.2, name: 'sand' },
   dirt: { mu: 0.78, roll: 0.7, name: 'dirt' }, snow: { mu: 0.45, roll: 1.0, name: 'snow' }, ice: { mu: 0.2, roll: 0.1, name: 'ice' }, water: { mu: 0.3, roll: 1.6, name: 'water' } };
 function surfaceAt(x, z){
+  for (const fn of SURF_FNS){ const v = fn(x, z); if (v) return v; }
   if (onBridge(x, z)) return SURF.road;
   if (x >= -497 && x <= 568 && z >= -497 && z <= 497){
     if (x > 500) return SURF.sand;
@@ -3149,6 +3190,7 @@ function collideWorld(c, r){
     for (const B of grid[a][b]) hit = Math.max(hit, collideBox(c, B, r));
   }
   for (const B of extraBoxes) hit = Math.max(hit, collideBox(c, B, r));
+  for (const fn of COLLIDE_FNS) hit = Math.max(hit, fn(c, r) || 0);
   for (const s of statics){
     if (c.y > 3) continue;
     const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz), m = r + s.r;
@@ -4762,6 +4804,7 @@ function drawMinimap(){
   mm.translate(R, R); mm.rotate(f.h - Math.PI); mm.scale(s, s); mm.translate(-f.x, -f.z);
   mm.fillStyle = '#2f78a6'; mm.fillRect(f.x - range * 1.5, f.z - range * 1.5, range * 3, range * 3);
   mm.fillStyle = '#5c6e4c'; mm.fillRect(-6000, -3000, 6575, 6000);
+  for (const d of MAP_DRAWERS) if (d.mini) d.mini(mm, s, f);
   for (const I of ISLANDS){ mm.fillStyle = '#e8c49a'; mm.beginPath(); mm.arc(I.x, I.z, I.r + 40, 0, Math.PI * 2); mm.fill(); mm.fillStyle = I.hex; mm.beginPath(); mm.arc(I.x, I.z, I.r, 0, Math.PI * 2); mm.fill(); }
   for (const I of ISLANDS) if (I.lagoon){ mm.fillStyle = '#2fc8c0'; mm.beginPath(); mm.arc(I.x + I.lagoon.dx, I.z + I.lagoon.dz, I.lagoon.r, 0, Math.PI * 2); mm.fill(); }
   mm.strokeStyle = '#e6d6f0'; mm.lineWidth = 18; for (const B of BRIDGES){ mm.beginPath(); mm.moveTo(B.x0, B.z0); mm.lineTo(B.x1, B.z1); mm.stroke(); }
@@ -4811,6 +4854,7 @@ const wobble = t => Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin
 let state = 'menu', mode = null, camMode = clamp(+store.get('marinaHeat.cam') || 0, 0, 3) | 0, airT = 0, shake = 0, time = 0, loopRun = null, garageFrom = 'menu';
 const camPos = new THREE.Vector3(0, 120, 300), camLook = new THREE.Vector3(), _camAim = new THREE.Vector3();
 function inBuilding(x, z, y){
+  for (const t of BUILD_TESTS) if (t(x, z, y)) return true;
   const i = Math.floor((x + 480) / 80), j = Math.floor((z + 480) / 80);
   if (i >= 0 && j >= 0 && i < 12 && j < 12) for (const B of grid[i][j]) if (y < B.h && x > B.x0 - 0.4 && x < B.x1 + 0.4 && z > B.z0 - 0.4 && z < B.z1 + 0.4) return true;
   return false;
@@ -6112,6 +6156,7 @@ for (const I of ISLANDS) I.hex = '#' + new THREE.Color(I.ground).getHexString();
 const islandBoxes = [], skyCones = [{ x: -1900, z: -260, R: 520, H: 350 }];
 const AIRPORTS = [{ name: 'Chennai Intl', rx: 690, rz0: -460, rz1: 460 }];
 function onLand(x, z){
+  for (const t of LAND_TESTS) if (t(x, z)) return true;
   if (x >= -497 && x <= 568 && z >= -497 && z <= 497) return true;
   if (x >= -262 && x <= 262 && z >= -760 && z <= -495) return true;
   if (x >= 560 && x <= 630 && Math.abs(z) <= 11) return true;
@@ -7259,6 +7304,7 @@ function drawWorldMap(){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, size, col) => { g.font = `700 ${size}px Teko, "Arial Narrow", sans-serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
   label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(rocket.padX), wmZ(rocket.padZ + 120), 20, '#ffd166');
+  for (const d of MAP_DRAWERS) if (d.world) d.world(g, wmX, wmZ, k, label);
   ACTS.forEach((A, i) => { const I = ISLANDS[i]; label('★ ' + A.name, wmX(I.x), wmZ(I.z - I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString()); });
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
   if (waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(waypoint.x), wmZ(waypoint.z), 18 + Math.sin(time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
@@ -12450,6 +12496,16 @@ onHook('play', (dt, speed) => {
   if (mode === 'free' && inCar() && !loopRun) detectTricks(dt, speed);
 });
 updLevelHud();
+// ---
+/*@@JS_H@@*/
+// ---
+/*@@JS_I@@*/
+// ---
+/*@@JS_J@@*/
+// ---
+/*@@JS_K@@*/
+// ---
+/*@@JS_L@@*/
 // ---
 /*@@JS_G@@*/
 /* ================= admin abuse: wild events for everyone online, world chaos, and powers just for the admin =================
