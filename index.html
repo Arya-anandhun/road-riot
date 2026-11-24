@@ -18713,8 +18713,24 @@ function qTumbleStep(dt){
     // on the ground: scrape along, and gravity tips it onto its wheels or its roof (it won't stay on its side or nose)
     const f = Math.exp(-(upright && Math.abs(dr) < 0.3 && Math.abs(dp) < 0.3 ? 1.2 : 3.2) * dt); c.vx *= f; c.vz *= f;
     QT.wr += -Math.sin(2 * dr) * 14 * dt; QT.wp += -Math.sin(2 * dp) * 14 * dt; QT.wr *= Math.exp(-2.6 * dt); QT.wp *= Math.exp(-3.2 * dt);
+    // balanced on its nose, tail or side (gravity can't decide which way): tip it back onto its wheels
+    const rr = wrapA(QT.roll), pp = wrapA(QT.pitch);
+    if (Math.abs(Math.abs(pp) - Math.PI / 2) < 0.3) QT.wp += -Math.sign(pp) * 9 * dt;
+    if (Math.abs(Math.abs(rr) - Math.PI / 2) < 0.3) QT.wr += -Math.sign(rr) * 9 * dt;
     if (!upright && sp > 3){ QT.slideA += dt * sp; if (QT.slideA > 3){ QT.slideA = 0; emitSparks(c.x, g + 0.2, c.z, 2); if (Math.random() < 0.5) blip(300 + Math.random() * 200, .05, 'sawtooth'); } }
   }
+  // flipping back over (R, or by itself): once the hop is done, put it on its wheels for sure (it used to keep spinning)
+  if (QT.righting){
+    QT.rt = (QT.rt || 0) + dt;
+    if ((touch && QT.rt > 0.7) || QT.rt > 1.6){
+      let kr2 = Math.round(QT.roll / Math.PI); const kp2 = Math.round(QT.pitch / Math.PI); if ((kr2 + kp2) & 1) kr2++;
+      if (kp2 & 1) c.h += Math.PI;
+      QT.roll = QT.pitch = QT.wr = QT.wp = 0; c.y = g; qEndTumble(true); blip(660, .12, 'triangle');
+      syncMesh(c, 0); return Math.abs(vFr(c));
+    }
+  }
+  // stuck for far too long whatever happened: just put it back on its wheels
+  if (QT.t > 14){ QT.roll = QT.pitch = QT.wr = QT.wp = 0; c.y = g; qEndTumble(true); syncMesh(c, 0); return Math.abs(vFr(c)); }
   // back on its wheels: drive on straight away
   if (touch && upright && Math.abs(dr) < 0.28 && Math.abs(dp) < 0.28 && Math.abs(QT.wr) < 3 && Math.abs(QT.wp) < 3 && c.vy < 1.5 && QT.t > 0.25){
     if (kp & 1) c.h += Math.PI;
@@ -18725,9 +18741,9 @@ function qTumbleStep(dt){
   if (touch && !upright && sp < 2.5 && Math.abs(QT.wr) < 1 && Math.abs(QT.wp) < 1){
     QT.rest += dt;
     if (!QT.said && QT.rest > 0.4){ QT.said = true; banner('', isTouch ? 'Flipping back over…' : keyName('reset') + ' · flip back over (or wait)', 'var(--peach)'); }
-    if (QT.rest > 1.8) qRight();
+    if (QT.rest > 1.2) qRight();
   } else QT.rest = 0;
-  if (QT.t > 9) qRight();
+  if (QT.t > 5.5) qRight();
   c.roll = QT.roll; c.slip = 0;
   syncMesh(c, QT.pitch);
   qPose(c, QT.roll, QT.pitch, QT.hc);
@@ -18739,7 +18755,7 @@ function qTumbleStep(dt){
 function qRight(){
   if (!QT.on || QT.righting) return;
   const c = QT.car, kr = Math.round(QT.roll / Math.PI), kp = Math.round(QT.pitch / Math.PI);
-  QT.roll = kr * Math.PI; QT.pitch = kp * Math.PI; QT.righting = true; QT.rest = 0;
+  QT.roll = kr * Math.PI; QT.pitch = kp * Math.PI; QT.righting = true; QT.rest = 0; QT.rt = 0;
   const air = 0.85; c.vy = GRAV * air / 2; c.y += 0.05;
   if ((kr + kp) & 1){ if (kr & 1) QT.wr = (Math.random() < 0.5 ? -1 : 1) * Math.PI / air; else QT.wp = Math.PI / air; } else { QT.wr = QT.wp = 0; }
   blip(300, .15, 'triangle');
