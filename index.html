@@ -531,6 +531,120 @@ body.touch #dragTree{top:calc(8px + env(safe-area-inset-top,0px));left:50%;trans
 @media (max-width:640px){.srRow{flex-wrap:wrap}.srRow>div:nth-child(2){flex-basis:calc(100% - 52px)}.srMed{margin-left:52px;text-align:left}.srRow .btn{margin-left:auto}.srStars{font-size:36px}}
 /* --- */
 /*@@CSS_T@@*/
+/* ===== group T: the main menu in groups (Play, Places, My stuff, Options) and matching panels ===== */
+[data-ic]::before{content:"";flex:none;display:block;width:22px;height:22px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#menu{background:radial-gradient(120% 90% at 50% 0,rgba(26,15,46,.1),rgba(26,15,46,.78) 60%,rgba(18,9,32,.94))}
+#menu .mmCard{width:min(1060px,100%);gap:16px}
+.mmHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+#menu .title{font-size:clamp(64px,11vw,128px)}
+#menu .tag{font-size:15px;opacity:.9}
+.mmTop{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.mmCashBox{display:grid;justify-items:end;line-height:1}
+.mmCashBox small{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+#menu #menuCash{font-size:34px;line-height:.9}
+#resumeBtn{display:flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;font-size:15px;box-shadow:0 6px 22px -8px var(--pink)}
+#resumeBtn::before{width:16px;height:16px}
+.mgrp{display:grid;gap:10px;align-content:start}
+.mHead{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:24px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;line-height:1;color:var(--c,var(--sakura))}
+.mHead::before{width:18px;height:18px}
+.mHead::after{content:"";flex:1;height:1px;margin-left:6px;background:linear-gradient(90deg,var(--c,var(--line)),transparent);opacity:.55}
+.mPlaces{--c:var(--gold)}.mStuff{--c:var(--cyan)}.mOpts{--c:var(--sakura)}
+/* Play: Free Roam is the big one, the other five sit in a row under it */
+#menu .mmModes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#menu .mode{position:relative;overflow:hidden;align-content:start;gap:5px;padding:14px 14px 12px;min-height:118px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 62%),rgba(26,15,46,.86);transition:transform .15s,border-color .15s,box-shadow .15s,background-color .15s;-webkit-tap-highlight-color:transparent}
+#menu .mode::before{width:30px;height:30px;color:var(--c);margin-bottom:4px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 60%,transparent))}
+#menu .mode h3{font-size:30px;color:var(--ink)}
+#menu .mode p{font-size:12px;line-height:1.4}
+#menu .mode .go{display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:auto;padding-top:4px;font-size:11px;letter-spacing:.2em;color:var(--c)}
+#menu .mode .go::after{content:"";width:0;height:0;border:5px solid transparent;border-left:7px solid currentColor;border-right:0}
+#menu .mode:hover,#menu .mode:focus-visible{transform:translateY(-3px);border-color:var(--c);box-shadow:0 10px 26px -12px var(--c)}
+#menu .mode:active{transform:translateY(0) scale(.97);transition-duration:.05s}
+#menu .mode:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+#mFree{--c:var(--pink)}#mRace{--c:var(--cyan)}#mDrag{--c:var(--gold)}#mPark{--c:var(--peach)}#mFly{--c:#7fd0ff}#mSpace{--c:#b89aff}
+#menu #mFree{grid-column:1/-1;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:18px;row-gap:2px;min-height:0;padding:18px 22px;
+  background:linear-gradient(100deg,rgba(255,79,163,.42),rgba(255,176,138,.16) 55%,rgba(94,242,255,.08)),rgba(26,15,46,.86);border-color:rgba(255,79,163,.55)}
+#menu #mFree::before{grid-row:1/3;width:54px;height:54px;margin:0}
+#menu #mFree h3{font-size:46px;line-height:.85}
+#menu #mFree p{grid-column:2;font-size:13px;color:var(--ink);opacity:.85}
+#menu #mFree .go{grid-column:3;grid-row:1/3;margin:0;padding:12px 22px;border-radius:999px;background:var(--pink);color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 20px -6px var(--pink)}
+#menu #mFree h3,#menu #mFree .go{color:#fff}
+/* the three groups below */
+.mgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1.6fr);gap:18px;align-items:start}
+.mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mPlaces .mtiles{grid-template-columns:1fr}
+#menu .mt,#menu .mtiles>.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(26,15,46,.8);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;color:var(--ink);transition:transform .12s,border-color .12s,background-color .12s;-webkit-tap-highlight-color:transparent}
+#menu .mt::before{width:20px;height:20px;color:var(--c,var(--peach))}
+#menu .mt:hover,#menu .mt:focus-visible,#menu .mtiles>.btn:hover{border-color:var(--c,var(--peach));background:rgba(255,255,255,.07)}
+#menu .mt:active,#menu .mtiles>.btn:active{transform:scale(.96);transition-duration:.05s}
+#menu .mt:focus-visible{outline:2px solid var(--c,var(--peach));outline-offset:2px}
+#menu .mt[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,rgba(26,15,46,.85))}
+.mPlaces .mt{min-height:50px;font-size:13px;background:linear-gradient(90deg,rgba(255,209,102,.14),transparent 70%),rgba(26,15,46,.8)}
+.mOpts .mtiles{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+/* the panels that open under the menu (Settings, Controls, Daily, Stats, Save slots, Property) */
+#menu .msec,#menu #slots{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(22,12,40,.92);gap:10px;scroll-margin:16px}
+#menu .slotsHead{font-family:var(--display);font-size:26px;font-weight:600;letter-spacing:.06em;line-height:1;color:var(--gold)}
+#menu .slotsHead small{font-family:var(--ui);font-size:12px;letter-spacing:.03em;margin-top:5px}
+#menu .krow{padding:6px 0;border-bottom:1px solid rgba(255,190,220,.08)}
+#menu .krow input[type=range]{accent-color:var(--pink);width:min(240px,45%)}
+#menu .msec .btn,#menu #slots .btn{border-radius:8px}
+.mmFoot{display:grid;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(16,8,30,.6)}
+.mmFoot .keys{line-height:1.8}
+/* other panels: same rounded cards, headings and buttons */
+.pick,#result .card,#qualRes .card,#dragRes .card,#srPanel .card,#jobsBoard .card,#festBoard .card,#mfxPanel .card{border-radius:16px!important;box-shadow:0 24px 70px -24px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06)}
+.pick h2{font-family:var(--display);font-size:52px;font-weight:600;line-height:.85;color:var(--cyan)}
+.dpCard h2{color:var(--gold)}
+.pick .rpLab{min-width:64px}
+.pick .btn,#result .btn,#dragRes .btn,#qualRes .btn{border-radius:10px;min-height:20px}
+.pick .btn.primary,#result .btn.primary,#dragRes .btn.primary,#qualRes .btn.primary{padding:12px 24px;box-shadow:0 6px 20px -8px var(--pink)}
+#rpTracks .mode{border-radius:12px}
+#result .card,#dragRes .card,#qualRes .card{background:linear-gradient(180deg,rgba(255,79,163,.16),transparent 45%),rgba(22,12,40,.95)}
+@media (max-width:900px){.mgrid{grid-template-columns:1fr 1fr}.mOpts{grid-column:1/-1}}
+@media (max-width:720px){#menu .mmModes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.mgrid{grid-template-columns:1fr}#menu .mmModes{grid-template-columns:repeat(2,minmax(0,1fr))}#menu #mFree{grid-template-columns:auto 1fr}#menu #mFree .go{grid-column:1/-1;grid-row:auto;justify-self:stretch;justify-content:center;margin-top:8px}#menu #mFree p{grid-column:1/-1}}
+/* phones on their side: short screens, so smaller title, no descriptions, still big buttons to tap */
+@media (max-height:480px){#menu .mmCard{gap:10px}#menu .title{font-size:56px}#menu .tag{display:none}.mmTop{margin:0}
+  #menu .mmModes{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#menu .mode{min-height:0;padding:10px 10px 9px;gap:3px;border-radius:12px}#menu .mode::before{width:24px;height:24px;margin:0}#menu .mode h3{font-size:22px}#menu .mode p{display:none}#menu .mode .go{display:none}
+  #menu #mFree{padding:10px 14px}#menu #mFree::before{width:34px;height:34px}#menu #mFree h3{font-size:32px}#menu #mFree p{display:block;font-size:12px}#menu #mFree .go{display:inline-flex;padding:9px 18px}
+  .mHead{font-size:20px}.mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:12px}.mOpts{grid-column:1/-1}#menu .mt,#menu .mtiles>.btn{min-height:40px;font-size:11px;padding:6px 10px}.mtiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.mPlaces .mt{min-height:44px}}
+@media (max-width:480px){#menu .mmModes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#menu .mode{min-height:0;padding:10px;gap:3px;border-radius:12px}#menu .mode::before{width:24px;height:24px;margin:0}#menu .mode h3{font-size:21px}#menu .mode .go{display:none}
+  #menu #mFree{padding:14px}#menu #mFree::before{width:40px;height:40px}#menu #mFree h3{font-size:36px}#menu #mFree .go{display:inline-flex}}
+@media (pointer:coarse){#menu .mt,#menu .mtiles>.btn{min-height:44px}#menu .mode:hover{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){#menu .mode,#menu .mt{transition:none}}
+[data-ic=car]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16v-4l2.4-5h13.2L21 12v4zM3 12h18M6.5 16v2.5M17.5 16v2.5M6.5 13.5h.01M17.5 13.5h.01'/%3E%3C/svg%3E")}
+[data-ic=flag]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V3.5M5 4h14l-2.5 4.5L19 13H5M9 4v9M13 4v9M5 8.5h12'/%3E%3C/svg%3E")}
+[data-ic=bolt]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 2 5 13.5h6.5L10 22l9-12.5h-6.5z'/%3E%3C/svg%3E")}
+[data-ic=ramp]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 19h20M2 19 14 9h3v10M17 6a2 2 0 1 0 .01 0'/%3E%3C/svg%3E")}
+[data-ic=plane]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12.5 21 4l-5 16-4.5-6.5zM11.5 13.5 16 9'/%3E%3C/svg%3E")}
+[data-ic=rocket]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.5c3.5 2.5 4.8 7 4 12.5H8c-.8-5.5.5-10 4-12.5zM8 15l-3 4.5h4.2M16 15l3 4.5h-4.2M12 8.5a1.6 1.6 0 1 0 .01 0M10.5 19.5 12 22l1.5-2.5'/%3E%3C/svg%3E")}
+[data-ic=loop]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20.5h20M12 20.5a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15M12 9.5v.01'/%3E%3C/svg%3E")}
+[data-ic=spot]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6-5.1-2.8-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z'/%3E%3C/svg%3E")}
+[data-ic=case]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h18v12H3zM8.5 8V5h7v3M3 13h18M11 13v2h2v-2'/%3E%3C/svg%3E")}
+[data-ic=garage]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 4l9 6.5V21H3zM6.5 21v-7h11v7M6.5 17h11'/%3E%3C/svg%3E")}
+[data-ic=person]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6zM4.5 21c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2'/%3E%3C/svg%3E")}
+[data-ic=save]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h11.5L20 6.5V21H5zM8 3v6h8V3M8 21v-7h8v7'/%3E%3C/svg%3E")}
+[data-ic=house]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 11 12 3l9.5 8M5 9.5V21h14V9.5M10 21v-6h4v6'/%3E%3C/svg%3E")}
+[data-ic=wheel]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4'/%3E%3C/svg%3E")}
+[data-ic=camera]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5h4L9 4.5h6l2 3h4V20H3zM12 17a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z'/%3E%3C/svg%3E")}
+[data-ic=cal]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5.5h16V21H4zM4 10h16M8 3v4.5M16 3v4.5M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01'/%3E%3C/svg%3E")}
+[data-ic=trophy]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.5h10v5.5a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.5 1.5 5 3.7 5M17 5.5h3.5c0 3.5-1.5 5-3.7 5M12 14v4M8 21h8M9.5 18h5v3'/%3E%3C/svg%3E")}
+[data-ic=sliders]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'/%3E%3C/svg%3E")}
+[data-ic=pad]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8h10a4.5 4.5 0 0 1 4.5 4.5v1A3 3 0 0 1 16.4 16L15 14.5H9L7.6 16A3 3 0 0 1 2.5 13.5v-1A4.5 4.5 0 0 1 7 8zM7.5 10v4M5.5 12h4M15.5 11.5h.01M17.5 13h.01'/%3E%3C/svg%3E")}
+[data-ic=sound]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12'/%3E%3C/svg%3E")}
+[data-ic=screen]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v12H3zM8 20h8M12 16v4M7 12l3-3 2.5 2.5L17 7'/%3E%3C/svg%3E")}
+[data-ic=steer]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0M12 10.5a1.5 1.5 0 1 0 .01 0M3.3 10.5c3 .3 5.4 1 7.2 1M20.7 10.5c-3 .3-5.4 1-7.2 1M12 13.5V21'/%3E%3C/svg%3E")}
+[data-ic=sky]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 18.5h9.5a3.8 3.8 0 0 0 0-7.6A5.7 5.7 0 0 0 6.6 12 3.3 3.3 0 0 0 8 18.5zM15 3v1.5M20.5 5l-1 1M22 9.5h-1.5'/%3E%3C/svg%3E")}
+[data-ic=light]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 2.5h7v19h-7zM12 6.5h.01M12 12h.01M12 17.5h.01'/%3E%3C/svg%3E")}
+[data-ic=fuel]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V4h9v17M2.5 21h12M13 9h2.5L18 11.5V17a1.5 1.5 0 0 0 3 0V8l-3-3M6.5 7.5h4'/%3E%3C/svg%3E")}
+[data-ic=rain]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 14.5h10a3.8 3.8 0 0 0 0-7.6A5.7 5.7 0 0 0 5.6 8a3.3 3.3 0 0 0 1.4 6.5zM8 17.5l-1.2 3M12 17.5l-1.2 3M16 17.5l-1.2 3'/%3E%3C/svg%3E")}
+[data-ic=rupee]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4h12M6 8.5h12M6 4h3.5a4.5 4.5 0 0 1 0 9H6l8.5 7.5'/%3E%3C/svg%3E")}
+[data-ic=film]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM10 9l5 3-5 3z'/%3E%3C/svg%3E")}
+[data-ic=term]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM7 10l3 2.2L7 14.4M12.5 15h4.5'/%3E%3C/svg%3E")}
+[data-ic=play]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5 19.5 12 7 19.5z'/%3E%3C/svg%3E")}
+[data-ic=pin]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'/%3E%3C/svg%3E")}
+[data-ic=bag]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E")}
+[data-ic=gear]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1'/%3E%3C/svg%3E")}
 /* --- */
 /*@@CSS_G@@*/
 #gauge{width:230px;height:196px;display:block}
@@ -682,49 +796,73 @@ body.touch #bl{display:none}
 <div id="rotate">Turn your phone sideways to play</div>
 
 <div class="overlay" id="menu">
-  <div class="card">
-    <div class="kicker">சென்னை · Chennai</div>
-    <h1 class="title">Road Riot</h1>
-    <p class="tag">Drive through Chennai, from temple towers to Marina Beach. Do missions, steal cars, race rivals, fly through the stunt park and outrun the police. Earn cash and spend it in the garage.</p>
-    <div class="modes">
-      <button class="mode" id="mFree"><h3>Free Roam</h3><p>The whole city. Missions, cash pickups, police chases, and a story at the purple marker. Race up Sea View Hill, south of the beach. Press F to get out and take any car.</p><span class="go">Drive →</span></button>
-      <button class="mode" id="mRace"><h3>Street Race</h3><p>Four tracks: the coast, a city circuit, a hill climb and an island rally. Pick Easy, Normal or Hard, race your ghost, or race friends online.</p><span class="go">Race →</span></button>
-      <button class="mode" id="mPark"><h3>Stunt Park</h3><p>Start at the park: a loop, a mega ramp, kickers and air rings.</p><span class="go">Jump →</span></button>
-      <button class="mode" id="mFly"><h3>Fly</h3><p>Take off from Chennai Intl and fly to eight islands, each with its own activity: rally, ice drift, lava escape, car football, a boat race and more. Press V for the world map.</p><span class="go">Take off →</span></button>
-      <button class="mode" id="mSpace"><h3>Space</h3><p>Launch a rocket, land on Mars and the Moon in a rover, see TON 618, then hyperdrive out of the Milky Way to other galaxies and the far-away Phoenix Cluster. Press P and a hungry black hole eats whatever is nearest: planets, the Sun, stars, whole galaxies, even other black holes (the heavier one wins).</p><span class="go">Launch →</span></button>
-      <button class="mode" id="mGarage"><h3>Garage</h3><p>Buy faster cars, upgrades and paint.</p><span class="go">Shop →</span></button>
-      <button class="mode" id="mChar"><h3>Character</h3><p>Make your own driver: skin, hair, hats, glasses and clothes.</p><span class="go">Style →</span></button>
-    </div>
-    <div class="row"><div id="menuCash">₹0</div><div class="row"><button class="btn" id="soundBtn">Sound: Off</button><button class="btn" id="introBtn">Watch intro</button><button class="btn" id="driveBtn" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button><button class="btn" id="skyBtn" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button><button class="btn" id="gfxBtn" title="Low is smoother on older computers. The game restarts to switch.">Graphics: High</button><button class="btn" id="moneyBtn">Infinite money: Off</button><button class="btn" id="dailyBtn">Daily</button><button class="btn" id="statsBtn">Stats &amp; badges</button><button class="btn" id="setBtn">Settings</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="slotsBtn">Save / Load</button>
+  <div class="card mmCard">
+    <header class="mmHead">
+      <div><div class="kicker">சென்னை · Chennai</div><h1 class="title">Road Riot</h1></div>
+      <div class="mmTop"><div class="mmCashBox"><small>Cash</small><div id="menuCash">₹0</div></div><button class="btn primary" id="resumeBtn" data-ic="play" hidden>Resume</button></div>
+    </header>
+    <p class="tag">Drive, race, fly and explore Chennai. Win cash, buy cars and outrun the police!</p>
+    <section class="mgrp mPlay"><h2 class="mHead" data-ic="play">Play</h2>
+    <div class="modes mmModes">
+      <button class="mode" id="mFree" data-ic="car"><h3>Free Roam</h3><p>The whole city: missions, cash, police chases and a story. Press F to take any car.</p><span class="go">Drive</span></button>
+      <button class="mode" id="mRace" data-ic="flag"><h3>Street Race</h3><p>Four tracks. Beat the rivals or your ghost.</p><span class="go">Race</span></button>
+      <button class="mode" id="mDrag" data-ic="bolt" title="Straight-line races on the South Expressway: launch on green and change gear yourself"><h3>Drag Race</h3><p>Go on green and change gear yourself.</p><span class="go">Launch</span></button>
+      <button class="mode" id="mPark" data-ic="ramp"><h3>Stunt Park</h3><p>A loop, a mega ramp and air rings.</p><span class="go">Jump</span></button>
+      <button class="mode" id="mFly" data-ic="plane"><h3>Fly</h3><p>Planes to eight islands, each with a game.</p><span class="go">Take off</span></button>
+      <button class="mode" id="mSpace" data-ic="rocket"><h3>Space</h3><p>Rocket to the Moon, Mars and far galaxies.</p><span class="go">Launch</span></button>
+    </div></section>
+    <div class="mgrid">
+      <section class="mgrp mPlaces"><h2 class="mHead" data-ic="pin">Places</h2><div class="mtiles">
+        <button class="mt" id="srMenuPark" data-ic="loop" title="Pattaasu Stunt Park: loops, a mega jump, a half-pipe and a wall ride">Pattaasu Park</button>
+        <button class="mt" id="srMenuMeet" data-ic="spot" title="The Alai Night Meet on the beach: show your car and race the drivers there">Car Meet</button>
+        <button class="mt" id="jobsBtn" data-ic="case">Jobs board</button>
+      </div></section>
+      <section class="mgrp mStuff"><h2 class="mHead" data-ic="bag">My stuff</h2><div class="mtiles">
+        <button class="mt" id="mGarage" data-ic="garage" title="Buy faster cars, upgrades and paint">Garage</button>
+        <button class="mt" id="mChar" data-ic="person" title="Make your own driver">Character</button>
+        <button class="mt" id="slotsBtn" data-ic="save">Save / Load</button>
+        <button class="mt" id="propBtn" data-ic="house">Property</button>
+        <button class="mt" id="eSpinBtn" data-ic="wheel">Wheelspin (0)</button>
+        <button class="mt" id="ePhotosBtn" data-ic="camera">Photos</button>
+        <button class="mt" id="dailyBtn" data-ic="cal">Daily</button>
+        <button class="mt" id="statsBtn" data-ic="trophy">Stats &amp; badges</button>
+      </div></section>
+      <section class="mgrp mOpts"><h2 class="mHead" data-ic="gear">Options</h2><div class="mtiles">
+        <button class="mt" id="setBtn" data-ic="sliders">Settings</button>
+        <button class="mt" id="ctrlBtn" data-ic="pad">Controls</button>
+        <button class="mt" id="soundBtn" data-ic="sound">Sound: Off</button>
+        <button class="mt" id="gfxBtn" data-ic="screen" title="Low is smoother on phones and older computers. The game restarts to switch.">Graphics: High</button>
+        <button class="mt" id="driveBtn" data-ic="steer" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button>
+        <button class="mt" id="skyBtn" data-ic="sky" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button>
+        <button class="mt" id="trafficBtn" data-ic="light" title="How many cars drive around the city. Crazy is a giant traffic jam!">Traffic: Busy</button>
+        <button class="mt" id="fuelBtn" data-ic="fuel" title="When on, cars use petrol (or charge). Fill up at Chennai Fuels bunks.">Fuel: Off</button>
+        <button class="mt" id="monsoonBtn" data-ic="rain" title="Monsoon Season: heavy rain and flooded low roads. Weekends means Friday to Sunday, Chennai time.">Monsoon: Weekends</button>
+        <button class="mt" id="moneyBtn" data-ic="rupee">Infinite money: Off</button>
+        <button class="mt" id="introBtn" data-ic="film">Watch intro</button>
+        <button class="mt" id="adminBtn" data-ic="term">Admin console</button>
 <!--@@MENU_A@@-->
 <!-- --- -->
 <!--@@MENU_B@@-->
 <!-- --- -->
 <!--@@MENU_C@@-->
-<button class="btn" id="propBtn">Property</button>
 <!-- --- -->
 <!--@@MENU_D@@-->
 <!-- --- -->
 <!--@@MENU_E@@-->
-<button class="btn" id="eSpinBtn">Wheelspin (0)</button><button class="btn" id="ePhotosBtn">Photos</button>
 <!-- --- -->
 <!--@@MENU_F@@-->
-<button class="btn" id="monsoonBtn" title="Monsoon Season: heavy rain and flooded low roads. Weekends means Friday to Sunday, Chennai time.">Monsoon: Weekends</button>
 <!-- --- -->
 <!--@@MENU_H@@-->
 <!-- --- -->
 <!--@@MENU_I@@-->
-<button class="btn" id="trafficBtn" title="How many cars drive around the city. Crazy is a giant traffic jam!">Traffic: Busy</button>
 <!-- --- -->
 <!--@@MENU_J@@-->
 <!-- --- -->
 <!--@@MENU_K@@-->
-<button class="btn" id="jobsBtn">Jobs board</button>
 <!-- --- -->
 <!--@@MENU_L@@-->
 <!-- --- -->
 <!--@@MENU_M@@-->
-<button class="btn" id="fuelBtn" title="When on, cars use petrol (or charge). Fill up at Chennai Fuels bunks.">Fuel: Off</button>
 <!-- --- -->
 <!--@@MENU_N@@-->
 <!-- --- -->
@@ -735,15 +873,14 @@ body.touch #bl{display:none}
 <!--@@MENU_Q@@-->
 <!-- --- -->
 <!--@@MENU_R@@-->
-<button class="btn" id="mDrag" title="Straight-line races on the South Expressway: launch on green and change gear yourself">Drag race</button>
 <!-- --- -->
 <!--@@MENU_S@@-->
-<button class="btn" id="srMenuPark" title="Pattaasu Stunt Park: loops, a mega jump, a half-pipe and a wall ride">Pattaasu Park</button><button class="btn" id="srMenuMeet" title="The Alai Night Meet on the beach: show your car and race the drivers there">Car Meet</button>
 <!-- --- -->
 <!--@@MENU_T@@-->
 <!-- --- -->
 <!--@@MENU_G@@-->
-<button class="btn" id="adminBtn">Admin console</button><button class="btn primary" id="resumeBtn" hidden>Resume</button></div></div>
+      </div></section>
+    </div>
     <div id="dailySec" class="msec" hidden><div class="slotsHead">Daily challenges<small>Three new challenges every day. Finish all three for a ₹25,000 bonus.</small></div><div id="dailyList"></div></div>
     <div id="statsSec" class="msec" hidden><div class="slotsHead">Your stats</div><div id="statList"></div><div class="slotsHead">Badges <small id="badgeCount"></small></div><div id="badgeList"></div></div>
     <div id="setSec" class="msec" hidden><div class="slotsHead">Settings</div>
@@ -755,9 +892,11 @@ body.touch #bl{display:none}
       <div class="krow"><span>Mouse look (hold the right mouse button) <b id="sensVal"></b></span><input id="sensIn" type="range" min="0.3" max="2.5" step="0.1"></div>
       <div id="padStatus"></div><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="keysReset">Reset keys</button><button class="btn" id="tutAgain">Play the tutorial again</button></div></div>
     <div id="slots" hidden><div class="slotsHead">Save slots<small>Save your game now and load it back any time. The game also saves by itself as you play.</small></div><div id="slotList"></div></div>
+    <div class="mmFoot">
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
     <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster · <b>Right mouse</b> look around. In races <kbd>R</kbd> takes you back to your last checkpoint. Change any key in Controls. Game controllers work too. Phones and tablets get on-screen buttons.</div>
+    </div>
   </div>
 </div>
 
@@ -981,9 +1120,54 @@ const skyG = skyC.getContext('2d'); const skyTex = new THREE.CanvasTexture(skyC)
 const camera = new THREE.PerspectiveCamera(65, 1, 0.5, 4000);
 const hemi = new THREE.HemisphereLight(0xffe0ec, 0x3a2050, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb48a, 0.85); scene.add(sun, sun.target);
-const SHR = GFX_HIGH ? 80 : 45;
+const SHR = GFX_HIGH ? 68 : 45;   // group T: a bit smaller, and pushed ahead of the camera (see simFrame) so it still covers what you see
 sun.castShadow = true; sun.shadow.mapSize.set(GFX_HIGH ? 4096 : 2048, GFX_HIGH ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -SHR, right: SHR, top: SHR, bottom: -SHR, near: 1, far: 500 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
 const sunDir = new THREE.Vector3(-1, 0.6, 0.3).normalize();
+/* ===== group T: speed-ups for phones and slower laptops =====
+   1. CULL: while the city is drawn, things fully hidden in the fog and tiny far-away bits (a few pixels big) are skipped.
+      Only lit materials (no glow) are dropped for being small, so lamps and neon still sparkle from far away.
+   2. Matrices of things that didn't move aren't worked out again every frame (most of the 8,000 objects stand still). */
+const CULL = { d: 0, k: 0, im: 0, p: new THREE.Vector3(), f: new THREE.Vector3() };
+{
+  const _s = new THREE.Sphere();
+  const fogged = m => Array.isArray(m) ? m.every(fogged) : !!m && m.fog === true;
+  const dull = m => Array.isArray(m) ? m.every(dull) : !!m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial) && !m.transparent && (!m.emissive || m.emissiveIntensity === 0 || (m.emissive.r + m.emissive.g + m.emissive.b) < 0.05);
+  THREE.Frustum.prototype.intersectsObject = function(o){
+    const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere();
+    _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+    if (CULL.d > 0){
+      const c = _s.center, p = CULL.p, f = CULL.f, dep = (c.x - p.x) * f.x + (c.y - p.y) * f.y + (c.z - p.z) * f.z;
+      if (dep - _s.radius > CULL.d && fogged(o.material)) return false;              // deeper than the fog: only fog colour would show
+      if (CULL.k > 0 && dep > 30 && !o.isInstancedMesh && !o.userData.noCull && _s.radius < dep * CULL.k * (this === sun.shadow._frustum ? 4 : 1) && dull(o.material)) return false;   // smaller than a few pixels (small shadows sooner)
+      if (CULL.im > 0 && o.isInstancedMesh && dep > CULL.im && !o.userData.crowd && dull(o.material)) return false;   // reflection: far trees and wall details
+    }
+    return this.intersectsSphere(_s);
+  };
+  // the fog depth limit and the smallest size worth drawing (in pixels) for a camera
+  CULL.from = (cam, far, px, hPx) => { cam.updateMatrixWorld(); CULL.p.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(CULL.f); CULL.d = far; CULL.k = px > 0 ? px * Math.tan(cam.fov * Math.PI / 360) / Math.max(120, hPx) : 0; };
+  CULL.off = () => { CULL.d = 0; CULL.k = 0; CULL.im = 0; };
+  const O3 = THREE.Object3D.prototype;
+  O3.updateMatrixWorld = function(force){
+    if (this.matrixAutoUpdate){
+      const p = this.position, q = this.quaternion, s = this.scale; let c = this._mk;
+      if (c === undefined) c = this._mk = [NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      if (c[0] !== p.x || c[1] !== p.y || c[2] !== p.z || c[3] !== q.x || c[4] !== q.y || c[5] !== q.z || c[6] !== q.w || c[7] !== s.x || c[8] !== s.y || c[9] !== s.z){
+        this.matrix.compose(p, q, s); this.matrixWorldNeedsUpdate = true;
+        c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q.x; c[4] = q.y; c[5] = q.z; c[6] = q.w; c[7] = s.x; c[8] = s.y; c[9] = s.z;
+      }
+    }
+    if (this.matrixWorldNeedsUpdate || force){
+      if (this.parent === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+      this.matrixWorldNeedsUpdate = false; force = true;
+    }
+    const ch = this.children;
+    // the once-a-frame update before drawing skips hidden things (nothing under them is drawn); they catch up when shown
+    if (CULL.skipHidden) for (let i = 0, l = ch.length; i < l; i++){ const c = ch[i]; if (!c.visible){ c._mws = true; continue; } if (c._mws){ c._mws = false; c.updateMatrixWorld(true); } else c.updateMatrixWorld(force); }
+    else for (let i = 0, l = ch.length; i < l; i++) ch[i].updateMatrixWorld(force);
+  };
+  // something moved to a new parent must work out its world matrix again even if it didn't move itself
+  const add0 = O3.add; O3.add = function(...objs){ for (const o of objs) if (o && o.isObject3D) o.matrixWorldNeedsUpdate = true; return add0.apply(this, objs); };
+}
 
 /* ================= post-processing: MSAA, bloom glow, film colour grade, speed blur ================= */
 const post = (() => {
@@ -1138,13 +1322,16 @@ function adaptResolution(realDt){
   const avg = dyn.acc / dyn.n; dyn.acc = 0; dyn.n = 0;
   if (dyn.cool > 0 || document.hidden) return;
   let pr = dyn.pr;
-  // slow: first draw small details (grass, kerbs, shells...) closer in, then switch off wet-road reflections, then halve the
-  // shadow map, and only then lower the resolution (never below 0.85). When it's fast again everything comes back.
-  if (avg > 1 / 42 && dyn.detail > 0.6){ dyn.detail = Math.max(0.6, dyn.detail - 0.2); dyn.cool = 2; return; }
-  if (avg > 1 / 42 && pr <= 1 && !dyn.noRefl){ dyn.noRefl = true; dyn.cool = 3; return; }
-  if (avg > 1 / 42 && pr <= 1 && !dyn.lowShadow){ dyn.lowShadow = true; dyn.cool = 3; sun.shadow.mapSize.set(sun.shadow.mapSize.x >> 1, sun.shadow.mapSize.y >> 1); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } return; }
-  if (avg > 1 / 42 && pr <= 1 && pr > 0.85){ pr = Math.max(0.85, pr - 0.15); }
-  else if (avg > 1 / 50 && pr > 1){ pr = Math.max(1, pr - 0.25); }
+  // slow (under ~48 fps), one step at a time (group T): sharp screens first drop to normal resolution, then small details
+  // are drawn closer in, wet-road reflections switch off, the shadow map halves, the resolution goes a bit lower and,
+  // as the very last step, shadows switch off. When it's fast again resolution and details come back.
+  const slow = avg > 1 / 48, minPr = GFX_HIGH ? 0.85 : 0.75;
+  if (slow && pr > 1){ pr = Math.max(1, pr - 0.25); }
+  else if (slow && dyn.detail > 0.6){ dyn.detail = Math.max(0.6, dyn.detail - 0.2); dyn.cool = 2; return; }
+  else if (slow && refl.on && !dyn.noRefl){ dyn.noRefl = true; dyn.cool = 3; return; }
+  else if (slow && !dyn.lowShadow){ dyn.lowShadow = true; dyn.cool = 3; sun.shadow.mapSize.set(sun.shadow.mapSize.x >> 1, sun.shadow.mapSize.y >> 1); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } return; }
+  else if (slow && pr > minPr){ pr = Math.max(minPr, pr - 0.1); }
+  else if (slow && !dyn.noShadow){ dyn.noShadow = true; sun.castShadow = false; dyn.cool = 4; return; }
   else if (avg < 1 / 62){ dyn.good += 1.5; if (dyn.good > 6){ dyn.good = 0; if (pr < dyn.ceil) pr = Math.min(dyn.ceil, pr + 0.15); else if (dyn.detail < 1) dyn.detail = Math.min(1, dyn.detail + 0.2); } }
   if (avg > 1 / 58) dyn.good = 0;
   if (pr !== dyn.pr){ dyn.pr = pr; renderer.setPixelRatio(pr); resize(); dyn.cool = 3; }
@@ -1290,11 +1477,13 @@ const refl = (() => {
     groundUni.uTexMat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     const bg = scene.background; scene.background = fog.color;
     for (const o of hide) o.userData.wasVis = o.visible, o.visible = false;
-    renderer.setRenderTarget(rt); renderer.render(scene, cam);
+    // group T: the reflection is soft and half-size, so far things and small bits are left out of it
+    CULL.from(cam, Math.min(fog.far, 420), 6, h); CULL.im = 110;
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); CULL.off();
     for (const o of hide) o.visible = o.userData.wasVis;
     scene.background = bg;
   }
-  return { update, hide };
+  return { update, hide, on: !!rt };
 })();
 // the land around the city sits just under the city ground; polygon offset pushes it back in the depth test so it can never show through the streets
 const base = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: 0x6f7a48, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }));
@@ -2124,7 +2313,7 @@ function groundAt(x, z, y){
 
 // small details are only drawn near the camera: past their distance they're too small to see anyway
 const fadeParts = [];
-function updateFade(){ const p = camera.position, k = dyn.detail * dyn.detail; for (const f of fadeParts){ const d2 = (f.o.position.x - p.x) ** 2 + (f.o.position.z - p.z) ** 2; f.o.visible = d2 < f.maxD * f.maxD * k; } }
+function updateFade(){ const p = camera.position, k = dyn.detail * dyn.detail, air = inPlane || inRocket ? 9 : 1; for (const f of fadeParts){ const d2 = (f.o.position.x - p.x) ** 2 + (f.o.position.z - p.z) ** 2; f.o.visible = d2 < f.maxD * f.maxD * k * (f.air ? air : 1); } }
 /* ================= street detail (High graphics): real Chennai streets up close ================= */
 if (GFX_HIGH){
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
@@ -3816,6 +4005,9 @@ function updatePeds(dt){
       p.m.rotation.y = p.axis === 'z' ? (p.dir > 0 ? 0 : Math.PI) : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
       p.phase += dt * p.speed * 4.2;
     }
+    // group T: people far away are only a dot, so they aren't drawn or animated (they keep walking)
+    const pdx = p.x - camera.position.x, pdz = p.z - camera.position.z, pD = (GFX_HIGH ? 130 : 85) * dyn.detail;
+    if (pdx * pdx + pdz * pdz > pD * pD){ p.m.visible = false; continue; }
     animPerson(p.m, p.phase, p.dodge > 0 ? 0.3 : p.stay > 0 ? 0.04 : 0.75, false);
     p.m.position.set(p.x, p.y, p.z); p.m.visible = true;
   }
@@ -4599,6 +4791,7 @@ function updateEnv(dt){
   if (fl > 0){ skyU.uTop.value.copy(env.top); skyU.uMid.value.copy(env.mid); skyU.uBot.value.copy(env.bot); }
   fog.color.copy(env.fog); const alt = inPlane ? Math.max(0, inPlane.y) : 0, hz = WX.live ? 1 - clamp(WX.haze, 0, 1) * 0.45 : 1;
   fog.near = lerp(lerp(240, 140, darkness), 50, rainI) * hz + (inPlane ? 150 + alt * 2 : 0); fog.far = lerp(lerp(2900, 800, darkness), 300, rainI) * hz + (inPlane ? 700 + Math.min(2200, alt * 8) : 0);
+  if (!GFX_HIGH && !inPlane && !inRocket){ fog.far = Math.min(fog.far, 700); fog.near = Math.min(fog.near, fog.far * 0.3); }   // group T: Low graphics see less far (everything past the fog is skipped)
   hemi.intensity = s.hemi; sun.intensity = s.sun; sun.color.copy(env.sunCol);
   // daylight: a clear blue sky above and warm light bounced off the ground; at night it turns back to the neon purple
   hemi.color.setRGB(0.8, 0.88, 1).lerp(cNightSky, darkness); hemi.groundColor.setRGB(0.42, 0.4, 0.3).lerp(cNightGround, darkness);
@@ -5467,13 +5660,15 @@ function resetCar(){
   if (inPlane){ if (inPlane.crash <= 0) respawnPlane(inPlane, nearestAirport(inPlane.x, inPlane.z)); return; }
   if (onFoot){ ped.x = nearestRoad(ped.x) + 11; return; }
   loopRun = null; if (player.dmg && mode !== 'free') repairCar(player); else if (player.dmg > 0.3) banner('', 'R does not fix your car · find a mechanic 🔧 on the map', 'var(--gold)');   // repairs cost money in Free Roam (group M)
-  if (player.z < -500){ placePlayer(clamp(player.x, -240, 240), clamp(player.z, -740, -520), player.h); return; }
+  if (player.z < -500 && player.z > -770 && Math.abs(player.x) < 260){ placePlayer(clamp(player.x, -240, 240), clamp(player.z, -740, -520), player.h); return; }   // the old stunt park (only when you are in it: group T)
   if (inHillBox(player.x, player.z) && player.z > 500){
     // back onto the hill road, at the nearest point, facing uphill
     let bi = 0, bd = 1e9; for (let i = 0; i < hillRoad.n; i++){ const d = Math.hypot(hillRoad.x[i] - player.x, hillRoad.z[i] - player.z) + Math.abs(hillRoad.y[i] - player.y) * 2; if (d < bd){ bd = d; bi = i; } }
     bi = clamp(bi, 2, hillRoad.n - 3); placePlayer(hillRoad.x[bi] - hillRoad.tz[bi] * 2.5, hillRoad.z[bi] + hillRoad.tx[bi] * 2.5, Math.atan2(hillRoad.tx[bi], hillRoad.tz[bi])); return;
   }
   for (const fn of RESET_FNS) if (fn()) return;
+  // group T: outside the city grid (beach meet, harbour, north...), go to the nearest road spot there
+  if (Math.abs(player.x) > 500 || Math.abs(player.z) > 500){ let b = null, bd = 450 * 450; for (const q of EXTRA_SPOTS){ const d = (q.x - player.x) ** 2 + (q.z - player.z) ** 2; if (d < bd){ bd = d; b = q; } } if (b){ placePlayer(b.x, b.z, b.h); return; } }
   const nx = nearestRoad(player.x), nz = nearestRoad(player.z);
   if (Math.abs(nx - player.x) < Math.abs(nz - player.z)) placePlayer(nx + 4.5, player.z, 0); else placePlayer(player.x, nz - 4.5, Math.PI / 2);
 }
@@ -13127,7 +13322,7 @@ const CROWD = (() => {
   const LOWQ = !GFX_HIGH || isTouch;
   const LEVELS = { normal: LOWQ ? 50 : 90, busy: LOWQ ? 100 : 220, crazy: LOWQ ? 150 : 400 }, ORDER = ['normal', 'busy', 'crazy'], NAMES = { normal: 'Normal', busy: 'Busy', crazy: 'Crazy' };
   const N_FULL = isTouch ? 22 : GFX_HIGH ? 36 : 28;            // full cars (with physics) nearest to you
-  const NEAR_CAP = GFX_HIGH ? 8 : 5, NEAR_D = GFX_HIGH ? 70 : 55; // only the closest few show their detailed model
+  const NEAR_CAP = GFX_HIGH ? 8 : isTouch ? 3 : 4, NEAR_D = GFX_HIGH ? 70 : 45; // only the closest few show their detailed model (group T: fewer on Low)
   const MID_D = GFX_HIGH ? 125 : 0, MID_CAP = 40;                  // then the merged far model (same shape), instanced
   const FAR_D = 300, KEEP = 280;                                   // low-poly shapes out to here; cars further away come back near you
   let level = LEVELS[store.get('roadRiot.traffic')] ? store.get('roadRiot.traffic') : 'busy';
@@ -19713,6 +19908,13 @@ $('srMenuPark').onclick = () => { startMode('free'); placePlayer(-795, 690, 0); 
 $('srMenuMeet').onclick = () => { startMode('free'); placePlayer(522, -690, Math.PI / 2); banner('ALAI NIGHT MEET', 'Park on the pink stage and press F', '#ff9ad0'); };
 // ---
 /*@@JS_T@@*/
+/* ===== group T: menu helpers. The button of the open panel lights up and the panel slides into view ===== */
+{
+  const SEC = { dailyBtn: 'dailySec', statsBtn: 'statsSec', setBtn: 'setSec', ctrlBtn: 'ctrlSec', slotsBtn: 'slots', propBtn: 'propSec' };
+  const mark = () => { for (const b in SEC){ const el = $(b), sec = $(SEC[b]); if (el && sec) el.setAttribute('aria-pressed', sec.hidden ? 'false' : 'true'); } };
+  for (const b in SEC) if ($(b)) $(b).addEventListener('click', () => setTimeout(() => { mark(); const sec = $(SEC[b]); if (sec && !sec.hidden) sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 0));
+  mark();
+}
 // ---
 /*@@JS_G@@*/
 
@@ -19996,6 +20198,7 @@ let curSpeed = 0;
 function frame(now){
   requestAnimationFrame(frame);
   const d = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  dyn.fd = dyn.fd ? dyn.fd * 0.92 + d * 0.08 : d;   // group T: smoothed real frame time
   pollPad(d);
   simAcc += d;
   if (simAcc < STEP * 0.75) return;
@@ -20003,9 +20206,17 @@ function frame(now){
   adaptResolution(n * STEP);
   for (let i = 0; i < n; i++) simFrame(STEP, i === n - 1);
 }
+// group T: a parked car that has come to rest (no speed, on the ground, springs settled) is not worked out again every frame
+function parkedAsleep(p){
+  const S = p.sus, still = Math.abs(p.vx) + Math.abs(p.vz) < 0.01 && !(p.vy > 0) && p.y <= (p.gy || 0) + 1e-4 && (!S || Math.abs(S.rv) + Math.abs(S.pv) + Math.abs(S.hv) + Math.abs(S.roll) + Math.abs(S.pitch) + Math.abs(S.heave) < 2e-4);
+  if (!still || p.x !== p._zx || p.z !== p._zz || p.h !== p._zh){ p._zx = p.x; p._zz = p.z; p._zh = p.h; p._zn = 0; return false; }
+  return ++p._zn > 20;
+}
+let tEngDt = 0, tEngR = 0, miniTick = 0; const _shF = new THREE.Vector3();
 function simFrame(realDt, draw){
   if (state !== 'play') tdCam = getaway = null;
-  if (warmQ !== false && state === 'play' && !inSpace && draw) prewarmPlanets(inRocket ? 8 : 2);
+  // planets are painted bit by bit before you reach space; on slow devices only when there is time to spare (group T)
+  if (warmQ !== false && state === 'play' && !inSpace && draw && (inRocket || dyn.fd < 1 / 52)) prewarmPlanets(inRocket ? 8 : GFX_HIGH && !isTouch ? 2 : 1);
   const cine2 = !!(tdCam || getaway);
   document.body.classList.toggle('cinematic', cine2);
   if (state === 'play' && mode === 'free'){ playT += realDt; if (playT > 25) document.body.classList.add('quiet'); }
@@ -20019,7 +20230,7 @@ function simFrame(realDt, draw){
   updateFun(dt, realDt);
   coinIM.visible = mode === 'free';
   if (coinIM.visible){ for (const c of coins){ _cm.compose(_cv.set(c.x, 1.6 + Math.sin(time * 3 + c.x) * 0.25, c.z), _cq.setFromAxisAngle(UP, time * 2.5 + c.i * 0.7), _cs); coinIM.setMatrixAt(c.i, _cm); } coinIM.instanceMatrix.needsUpdate = true; }
-  for (const p of parked){ p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; collideWorld(p); const g = p.gy || 0; if (p.y > g || p.vy > 0){ p.vy -= GRAV * dt; p.y = Math.max(g, p.y + p.vy * dt); } if (p.y < g) p.y = g; syncMesh(p, p.slopeP || 0); }
+  for (const p of parked){ if (parkedAsleep(p)) continue; p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; collideWorld(p); const g = p.gy || 0; if (p.y > g || p.vy > 0){ p.vy -= GRAV * dt; p.y = Math.max(g, p.y + p.vy * dt); } if (p.y < g) p.y = g; syncMesh(p, p.slopeP || 0); }
   garageSpot.beacon.userData.ring.rotation.z += dt;
   updateRocketSmoke(dt);
   updateBlaster(dt); updateNet(dt); updateMore(realDt, curSpeed);
@@ -20035,7 +20246,7 @@ function simFrame(realDt, draw){
     else {
       speed = updatePlayerCar(dt);
       nearMark = mode === 'free' ? findMark(speed) : null; ST.dist += speed * dt; curSpeed = speed;
-      setPrompt(nearMark ? keyName('use') + ' · ' + nearMark.label : mode === 'free' && speed < 8 && !loopRun ? keyName('use') + ' · Get out' : '');
+      setPrompt(RX.drag ? '' : nearMark ? keyName('use') + ' · ' + nearMark.label : mode === 'free' && speed < 8 && !loopRun ? keyName('use') + ' · Get out' : '');   // no prompt on the drag strip (group T)
     }
     const f = focus();
     // coins
@@ -20082,6 +20293,8 @@ function simFrame(realDt, draw){
     camY += (fy + cfg[1] - camY) * ky; camLookY += ((f.y || 0) + 1.4 - camLookY) * Math.min(1, ky * 1.6);
     if (Math.hypot(camPos.x - (f.x - ch * camDist), camPos.z - (f.z - cc * camDist)) > 40){ camY = fy + cfg[1]; camLookY = (f.y || 0) + 1.4; }
     camPos.set(f.x - ch * camDist, camY, f.z - cc * camDist);
+    // corkscrew: the camera rides along the middle of the tube, so it never ends up outside it looking through the track (group T)
+    if (loopRun && loopRun.sr && loopRun.sr.P.id === 'cork'){ camPos.x = SR_CORK.bx; camPos.y = camY = SR_CORK.R + 0.8; }
     if (hasGround(camPos.x, camPos.z)){ const gh = (inHillBox(camPos.x, camPos.z) ? hillH(camPos.x, camPos.z) : groundAt(camPos.x, camPos.z, camPos.y)) + 1.3; if (camPos.y < gh){ camPos.y = gh; camY = Math.max(camY, gh); } }
     camLook.set(f.x + Math.sin(f.h + lookYaw) * cfg[2], camLookY, f.z + Math.cos(f.h + lookYaw) * cfg[2]);
     camera.position.copy(camPos);
@@ -20104,8 +20317,9 @@ function simFrame(realDt, draw){
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
     const su = inSurface ? `KM/H · GRAVITY ${Math.round(surf.P.g * 100)}% OF EARTH` : inSpace ? 'KM/S' + (warpOn ? ' · WARP' : '') : inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : inPlane ? `KM/H · ALT ${Math.round(inPlane.y)} M · THROTTLE ${Math.round(inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }
     $('nosFill').style.width = (nos / nosCap() * 100) + '%';
-    updateEngineSound(dt, speed);
-    if (draw) drawMinimap();
+    // group T: engine sound settings change smoothly anyway, so they are updated 30 times a second; the minimap too on Low
+    tEngDt += dt; tEngR += realDt; if (tEngR >= 0.03){ updateEngineSound(tEngDt, speed); tEngDt = tEngR = 0; }
+    if (draw && (GFX_HIGH && !isTouch || (++miniTick & 1))) drawMinimap();
   } else {
     post.u.uSpeed.value = 0;
     if (actx){ engGain.gain.setTargetAtTime(0, actx.currentTime, .1); if (ES.scG) ES.scG.gain.setTargetAtTime(0, actx.currentTime, .1); sirenGain.gain.setTargetAtTime(0, actx.currentTime, .1); }
@@ -20121,7 +20335,9 @@ function simFrame(realDt, draw){
   if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
   if (!draw) return;
   const sf = focus() || { x: -300, z: -100 };
-  sun.position.set(sf.x + sunDir.x * 150, Math.max(0.35, sunDir.y) * 150, sf.z + sunDir.z * 150); sun.target.position.set(sf.x, 0, sf.z);
+  // group T: the shadow area sits a little ahead of the camera: nothing behind it is seen, so fewer things need a shadow
+  camera.getWorldDirection(_shF); const shK = state === 'play' && !inPlane ? (GFX_HIGH ? 20 : 12) : 0, shx = sf.x + _shF.x * shK, shz = sf.z + _shF.z * shK;
+  sun.position.set(shx + sunDir.x * 150, Math.max(0.35, sunDir.y) * 150, shz + sunDir.z * 150); sun.target.position.set(shx, 0, shz);
   if (state === 'garage' || state === 'character'){
     const a = time * 0.3, W = innerWidth, Hh = innerHeight, ch = state === 'character';
     if (ch && showPerson){ animPerson(showPerson, time * 2, 0.15, (time % 6) < 1.4); showPerson.rotation.y = Math.sin(time * 0.5) * 0.6; }
@@ -20136,7 +20352,16 @@ function simFrame(realDt, draw){
     if (!inSpace || inSurface || state !== 'play') $('lock').hidden = true;
     if (inSurface){ post.u.uLift.value.set(0.01, 0, 0.02); post.u.uBloom.value = floatRT ? 0.9 : 0.5; post.render(surf.scene, spaceCam, 1.3); }
     else if (inSpace){ post.u.uLift.value.set(0, 0, 0.01); post.u.uBloom.value = floatRT ? 1.1 : 0.6; post.render(currentSpaceScene(), spaceCam, 1.0); }
-    else { updateLOD(); updateFade(); refl.update(camera, wetness); applyHeatHaze(camera); post.render(scene, camera, lerp(1.7, 1.0, darkness)); }
+    else {
+      updateLOD(); updateFade();
+      // group T: work out every matrix once for both the road reflection and the main picture, and skip what the fog hides
+      CULL.skipHidden = true; scene.updateMatrixWorld(); CULL.skipHidden = false; scene.autoUpdate = false;
+      try {
+        refl.update(camera, wetness); applyHeatHaze(camera);
+        CULL.from(camera, fog.far, (GFX_HIGH ? 2.5 : 4) / Math.max(0.5, dyn.detail), renderer.domElement.height);
+        post.render(scene, camera, lerp(1.7, 1.0, darkness));
+      } finally { CULL.off(); scene.autoUpdate = true; }
+    }
   }
 }
 // Big instanced sets (palms, trees, building details) are one object each, so three.js could only draw all of them or none:
@@ -20164,7 +20389,9 @@ function simFrame(realDt, draw){
       idx.forEach((i, k) => { im.getMatrixAt(i, M); part.setMatrixAt(k, M.premultiply(T)); });
       if (im.instanceColor){ const a = im.instanceColor.array, col = new THREE.Color(); idx.forEach((i, k) => part.setColorAt(k, col.setRGB(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]))); }
       part.castShadow = im.castShadow; part.receiveShadow = im.receiveShadow; part.renderOrder = im.renderOrder; part.frustumCulled = true;
-      scene.add(part); if (im.userData.maxD) fadeParts.push({ o: part, maxD: im.userData.maxD + r });
+      // group T: on Low graphics and phones, big sets without their own distance (trees, palms...) stop at 400-520 m
+      const lowD = !GFX_HIGH || isTouch ? (im.geometry.attributes.position.count > 600 ? 400 : 520) : 0;
+      scene.add(part); if (im.userData.maxD) fadeParts.push({ o: part, maxD: im.userData.maxD + r }); else if (lowD) fadeParts.push({ o: part, maxD: lowD + r, air: true });
     }
     scene.remove(im);
   }
