@@ -956,6 +956,18 @@ body.chase #crewHud,body.ePhoto #crewHud,body.ePhoto #frInvite{display:none!impo
 /* --- */
 /*@@CSS_ZZ@@*/
 /* --- */
+/*@@CSS_AA@@*/
+/* --- */
+/*@@CSS_AB@@*/
+/* --- */
+/*@@CSS_AC@@*/
+/* --- */
+/*@@CSS_AD@@*/
+/* --- */
+/*@@CSS_AE@@*/
+/* --- */
+/*@@CSS_AF@@*/
+/* --- */
 /*@@CSS_G@@*/
 #gauge{width:230px;height:196px;display:block}
 #speedUnit:empty{display:none}
@@ -1204,6 +1216,18 @@ body.touch #bl{display:none}
 <!-- --- -->
 <!--@@MENU_ZZ@@-->
 <!-- --- -->
+<!--@@MENU_AA@@-->
+<!-- --- -->
+<!--@@MENU_AB@@-->
+<!-- --- -->
+<!--@@MENU_AC@@-->
+<!-- --- -->
+<!--@@MENU_AD@@-->
+<!-- --- -->
+<!--@@MENU_AE@@-->
+<!-- --- -->
+<!--@@MENU_AF@@-->
+<!-- --- -->
 <!--@@MENU_G@@-->
       </div></section>
     </div>
@@ -1446,6 +1470,18 @@ body.touch #bl{display:none}
 <!--@@HTML_Z@@-->
 <!-- --- -->
 <!--@@HTML_ZZ@@-->
+<!-- --- -->
+<!--@@HTML_AA@@-->
+<!-- --- -->
+<!--@@HTML_AB@@-->
+<!-- --- -->
+<!--@@HTML_AC@@-->
+<!-- --- -->
+<!--@@HTML_AD@@-->
+<!-- --- -->
+<!--@@HTML_AE@@-->
+<!-- --- -->
+<!--@@HTML_AF@@-->
 <!-- --- -->
 <!--@@HTML_G@@-->
 <div class="overlay" id="result" hidden>
@@ -24055,6 +24091,18 @@ onHook('frame', (realDt, dt) => {
   if (typeof netRemotes !== 'undefined') for (const R of netRemotes.values()){ const m = R.mesh || R.car; if (!m || !m.position || m.position.y > 0.2) continue; const p = m.position;
     if (!onLand(p.x, p.z) && Math.random() < dt * 8){ const v = R.lp ? Math.hypot(p.x - R.lp.x, p.z - R.lp.z) / dt : 0; if (v > 2) wtWake.emit(p.x, -0.12, p.z, 0, 0, 1.5, 5, 2.5, 0.3); } if (R.lp) R.lp.copy(p); else R.lp = p.clone(); }
 });
+/*@@JS_AA@@*/
+// ---
+/*@@JS_AB@@*/
+// ---
+/*@@JS_AC@@*/
+// ---
+/*@@JS_AD@@*/
+// ---
+/*@@JS_AE@@*/
+// ---
+/*@@JS_AF@@*/
+// ---
 /*@@JS_G@@*/
 
 /* ================= settings: field of view, km/h or mph, volumes, colour-blind mode, pausing on phones ================= */
