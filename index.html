@@ -1191,6 +1191,10 @@ body.touch #tbar button{height:40px;min-width:42px;font-size:12px}
 }
 #afEd[hidden]{display:none}
 /* --- */
+/*@@CSS_AG@@*/
+/* --- */
+/*@@CSS_AH@@*/
+/* --- */
 /*@@CSS_G@@*/
 #gauge{width:230px;height:196px;display:block}
 #speedUnit:empty{display:none}
@@ -1455,6 +1459,10 @@ body.touch #bl{display:none}
         <button class="mt" id="aeJobsBtn" data-ic="truck" title="Drive a decorated lorry with a trailer: containers, fuel, sugarcane and cement to the villages">Lorry Jobs</button>
 <!-- --- -->
 <!--@@MENU_AF@@-->
+<!-- --- -->
+<!--@@MENU_AG@@-->
+<!-- --- -->
+<!--@@MENU_AH@@-->
 <!-- --- -->
 <!--@@MENU_G@@-->
       </div></section>
@@ -1766,6 +1774,10 @@ body.touch #bl{display:none}
 <!-- --- -->
 <!--@@HTML_AF@@-->
 <div id="afEd" hidden><b>Move your buttons</b><span>Drag any button to where your thumbs like it. Tap one, then make it smaller or bigger.</span><span id="afEdWho">Tap a button</span><div class="row"><button class="btn" id="afEdMinus" aria-label="Smaller">−</button><button class="btn" id="afEdPlus" aria-label="Bigger">+</button><button class="btn" id="afEdReset">Reset</button><button class="btn primary" id="afEdDone">Done</button></div></div>
+<!-- --- -->
+<!--@@HTML_AG@@-->
+<!-- --- -->
+<!--@@HTML_AH@@-->
 <!-- --- -->
 <!--@@HTML_G@@-->
 <div class="overlay" id="result" hidden>
@@ -30206,6 +30218,10 @@ function afcRender(){
 { const _rs = renderSettings; renderSettings = function(){ _rs.apply(this, arguments); afcRender(); }; }
 setInterval(() => { if (!$('setSec').hidden && AFC.steer === 'tilt') afcRender(); }, 400);
 afcApply();
+// ---
+/*@@JS_AG@@*/
+// ---
+/*@@JS_AH@@*/
 // ---
 /*@@JS_G@@*/
 
