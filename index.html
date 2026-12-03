@@ -1502,7 +1502,7 @@ body.touch #bl{display:none}
         <button class="mt" id="setBtn" data-ic="sliders">Settings</button>
         <button class="mt" id="ctrlBtn" data-ic="pad">Controls</button>
         <button class="mt" id="soundBtn" data-ic="sound">Sound: Off</button>
-        <button class="mt" id="gfxBtn" data-ic="screen" title="Low is smoother on phones and older computers. The game restarts to switch.">Graphics: High</button>
+        <button class="mt" id="gfxBtn" data-ic="screen" title="Low is smoother on phones and older computers. Ultra adds soft shadows, sun rays and film colour for fast computers. The game restarts to switch.">Graphics: High</button>
         <button class="mt" id="driveBtn" data-ic="steer" title="Arcade is fast and easy to drift. Real uses real-world grip, braking and weight.">Driving: Arcade</button>
         <button class="mt" id="skyBtn" data-ic="sky" title="Live Chennai copies the real time and weather in Chennai. Game runs its own faster day and random rain.">Sky: Live Chennai</button>
         <button class="mt" id="trafficBtn" data-ic="light" title="How many cars drive around the city. Crazy is a giant traffic jam!">Traffic: Busy</button>
@@ -2005,6 +2005,44 @@ const GFX_HIGH = (store.get('roadRiot.gfx') || (matchMedia('(pointer: coarse)').
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+// group AO: Graphics "Ultra" (above High): soft shadows, ambient occlusion, sun rays, film colour, wet shine. Needs WebGL2.
+const GFX_ULTRA = GFX_HIGH && store.get('roadRiot.gfx') === 'ultra' && renderer.capabilities.isWebGL2;
+if (GFX_ULTRA){
+  const C = THREE.ShaderChunk;
+  // softer sun shadows: 16 taps on a spiral (turned a little per pixel) instead of the 3x3 bilinear grid; same number of reads
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+      float aoA = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+      shadow = 0.0;
+      for ( int i = 0; i < 16; i ++ ) {
+        float rr = sqrt( ( float( i ) + 0.5 ) / 16.0 ), a = float( i ) * 2.3999632 + aoA;
+        shadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * rr * texelSize * 2.4, shadowCoord.z );
+      }
+      shadow *= 1.0 / 16.0;
+    $1`);
+  // wet surfaces in the rain: the wetness rides in the (otherwise unused) last light-probe number, so every lit material
+  // gets it without its own uniform. Darker colour (more on things facing up), glossier Phong/Standard surfaces.
+  C.lights_pars_begin += `\n#define AO_WET_LIT 1\nfloat aoWet(){ return clamp( lightProbe[ 8 ].x * 1000.0, 0.0, 1.0 ); }\n`;
+  C.color_fragment += `
+    #ifdef AO_WET_LIT
+      float aoWk = aoWet();
+      #if ( defined( PHONG ) || defined( STANDARD ) ) && ! defined( FLAT_SHADED )
+        aoWk *= 0.25 + 0.75 * clamp( dot( normalize( vNormal ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) * 1.5, 0.0, 1.0 );
+        diffuseColor.rgb *= 1.0 - aoWk * 0.3;
+      #else
+        diffuseColor.rgb *= 1.0 - aoWk * 0.2;
+      #endif
+    #endif`;
+  C.roughnessmap_fragment += `
+    #ifdef AO_WET_LIT
+      roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.22 + 0.06, aoWk );
+    #endif`;
+  C.lights_phong_fragment += `
+    #ifdef AO_WET_LIT
+      material.specularShininess = mix( material.specularShininess, max( material.specularShininess, 90.0 ), aoWk );
+      material.specularColor = mix( material.specularColor, max( material.specularColor, vec3( 0.32 ) ), aoWk );
+    #endif`;
+}
 // half-float render targets let neon, lamps and lit windows go "brighter than white" so the bloom pass can make them glow
 const floatRT = !!(renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float'));
 const HDR = floatRT ? 2.4 : 1;
@@ -2071,6 +2109,7 @@ const post = (() => {
   const msaa = GFX_HIGH && renderer.capabilities.isWebGL2;
   const main = msaa ? new THREE.WebGLMultisampleRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true })) : new THREE.WebGLRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true }));
   if (msaa) main.samples = 4;
+  if (GFX_ULTRA){ main.depthTexture = new THREE.DepthTexture(1, 1); main.depthTexture.type = THREE.UnsignedIntType; }   // group AO: the depth feeds ambient occlusion and sun rays
   const LV = GFX_HIGH ? 5 : 3, ITER = GFX_HIGH ? 6 : 2;
   const bright = new THREE.WebGLRenderTarget(1, 1, opt), blurA = [], blurB = [];
   for (let i = 0; i < LV; i++){ blurA.push(new THREE.WebGLRenderTarget(1, 1, opt)); blurB.push(new THREE.WebGLRenderTarget(1, 1, opt)); }
@@ -2194,6 +2233,7 @@ const post = (() => {
   function render(sc, cam, thr){
     renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(main); renderer.render(sc, cam);
+    if (api.mid) api.mid(sc, cam, main);   // group AO: Ultra passes (ambient occlusion, sun rays) read the picture and its depth here
     brightMat.uniforms.tSrc.value = main.texture; brightMat.uniforms.uThr.value = floatRT ? (thr || 1) : 0.85; draw(brightMat, bright);
     let src = bright.texture;
     for (let i = 0; i < LV; i++){
@@ -2206,7 +2246,8 @@ const post = (() => {
     cu.tScene.value = main.texture; cu.uTime.value = performance.now() / 1000;
     draw(compMat, null);
   }
-  return { setSize, render, u: cu };
+  const api = { setSize, render, u: cu, comp: compMat, main, mid: null };
+  return api;
 })();
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.setSize(); }
 addEventListener('resize', resize); resize();
@@ -2222,7 +2263,8 @@ function adaptResolution(realDt){
   // are drawn closer in, wet-road reflections switch off, the shadow map halves, the resolution goes a bit lower and,
   // as the very last step, shadows switch off. When it's fast again resolution and details come back.
   const slow = avg > 1 / 48, minPr = GFX_HIGH ? 0.85 : 0.75;
-  if (slow && pr > 1){ pr = Math.max(1, pr - 0.25); }
+  if (slow && GFX_ULTRA && !dyn.ultraLow){ dyn.ultraLow = true; dyn.cool = 3; return; }   // group AO: Ultra's extra passes go first (it then looks like High)
+  else if (slow && pr > 1){ pr = Math.max(1, pr - 0.25); }
   else if (slow && dyn.detail > 0.6){ dyn.detail = Math.max(0.6, dyn.detail - 0.2); dyn.cool = 2; return; }
   else if (slow && refl.on && !dyn.noRefl){ dyn.noRefl = true; dyn.cool = 3; return; }
   else if (slow && !dyn.lowShadow){ dyn.lowShadow = true; dyn.cool = 3; sun.shadow.mapSize.set(sun.shadow.mapSize.x >> 1, sun.shadow.mapSize.y >> 1); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } return; }
@@ -7606,14 +7648,14 @@ async function slotsCloud(){
 $('slotsBtn').onclick = () => { const el = $('slots'); el.hidden = !el.hidden; SLOTS.sure = -1; if (!el.hidden) renderSlots(); };
 if (!store.get('roadRiot.introSeen')) intro.play();
 setMuted(muted);
-$('gfxBtn').textContent = 'Graphics: ' + (GFX_HIGH ? 'High' : 'Low');
+$('gfxBtn').textContent = 'Graphics: ' + (GFX_ULTRA ? 'Ultra' : GFX_HIGH ? 'High' : 'Low');
 const driveLabel = () => { $('driveBtn').textContent = 'Driving: ' + (driveArcade ? 'Arcade' : 'Real'); };
 $('driveBtn').onclick = () => { driveArcade = !driveArcade; store.set('rush.drive', driveArcade ? 'arcade' : 'real'); driveLabel(); };
 driveLabel();
 const skyLabel = () => { $('skyBtn').textContent = 'Sky: ' + (WX.live ? 'Live Chennai' : 'Game'); };
 $('skyBtn').onclick = () => { WX.live = !WX.live; store.set('roadRiot.liveSky', WX.live ? '1' : '0'); WX.clock = true; WX.manual = false; WX.nextT = 0; skyTimer = 0; if (!WX.live){ WX.cloud = 0.3; WX.haze = 0.35; WX.storm = 0; } skyLabel(); };
 skyLabel();
-$('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_HIGH ? 'low' : 'high'); location.reload(); };
+$('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_ULTRA ? 'low' : GFX_HIGH ? (renderer.capabilities.isWebGL2 ? 'ultra' : 'low') : 'high'); location.reload(); };   // Low, High, Ultra (group AO)
 $('adminClose').onclick = () => toggleAdmin(false);
 
 function finishRace(){
@@ -32580,6 +32622,181 @@ const AKX = (() => {
 /*@@JS_AN@@*/
 // ---
 /*@@JS_AO@@*/
+/* ===== group AO: the Ultra shaders pack (Graphics: Ultra in Options). On top of High:
+   1. ambient occlusion: dark contact shading in corners, under cars and round buildings, worked out from the depth of the picture
+   2. sun rays through trees and buildings, lens flare ghosts and glare when you look toward the sun; a soft glow round the moon
+   3. film colour: a filmic curve, teal shadows and warm highlights, golden sunsets, deep nights, fine grain and a little colour fringing at the edges
+   4. wet shine in the rain (darker, glossier surfaces; see GFX_ULTRA at the top), sky light on shiny materials, a sheen on the roads.
+   window.AO_WET (0..1) is how wet things are right now, for other materials (group AP's bumpy textures) to use. ===== */
+const AOX = (() => {
+  const wetNow = () => state === 'play' && !inSpace ? clamp(Math.max(rainI, roadWet * 0.85), 0, 1) : 0;
+  window.AO_WET = 0;
+  if (!GFX_ULTRA){ onHook('frame', () => { window.AO_WET = wetNow(); }); return { on: false }; }
+  const probe = new THREE.LightProbe(); scene.add(probe);   // the wetness rides in its last number to every lit material
+  scene.environment = envMap;
+  const U = post.u, HF = floatRT ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const rtOpt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: HF, depthBuffer: false };
+  const aoA = new THREE.WebGLRenderTarget(1, 1, rtOpt), aoB = new THREE.WebGLRenderTarget(1, 1, rtOpt);
+  const rayA = new THREE.WebGLRenderTarget(1, 1, rtOpt), rayB = new THREE.WebGLRenderTarget(1, 1, rtOpt), visRT = new THREE.WebGLRenderTarget(1, 1, rtOpt);
+  const qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qScene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qScene.add(quad);
+  const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const pass = (uniforms, fs) => new THREE.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
+  const DEPTH = `uniform sampler2D tDepth; uniform float uNear, uFar; uniform vec2 uTan;
+    float vz(vec2 uv){ float z = texture2D(tDepth, uv).r * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+    vec3 vp(vec2 uv, float z){ return vec3((uv * 2.0 - 1.0) * uTan * z, -z); }`;
+  const camU = () => ({ tDepth: { value: null }, uNear: { value: 0.5 }, uFar: { value: 4000 }, uTan: { value: new THREE.Vector2(1, 1) } });
+  // 1. ambient occlusion (half size): 12 samples on a spiral round each pixel; things that stick up over its surface darken it
+  const aoMat = pass(Object.assign(camU(), { uTexel: { value: new THREE.Vector2() }, uRad: { value: 1.5 }, uK: { value: 1.3 } }), `${DEPTH}
+    uniform vec2 uTexel; uniform float uRad, uK; varying vec2 vUv;
+    void main(){
+      if (texture2D(tDepth, vUv).r >= 0.99999){ gl_FragColor = vec4(1.0, 999.0, 0.0, 1.0); return; }
+      float z = vz(vUv);
+      if (z > 170.0){ gl_FragColor = vec4(1.0, z, 0.0, 1.0); return; }
+      vec3 P = vp(vUv, z);
+      vec2 dx = vec2(uTexel.x * 2.0, 0.0), dy = vec2(0.0, uTexel.y * 2.0);
+      vec3 Pr = vp(vUv + dx, vz(vUv + dx)), Pl = vp(vUv - dx, vz(vUv - dx)), Pu = vp(vUv + dy, vz(vUv + dy)), Pd = vp(vUv - dy, vz(vUv - dy));
+      vec3 ex = abs(Pr.z - P.z) < abs(Pl.z - P.z) ? Pr - P : P - Pl, ey = abs(Pu.z - P.z) < abs(Pd.z - P.z) ? Pu - P : P - Pd;
+      vec3 N = normalize(cross(ex, ey));
+      float rUV = min(uRad / (z * 2.0 * uTan.y), 0.12), asp = uTan.y / uTan.x;
+      float a0 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853, occ = 0.0;
+      for (int i = 0; i < 12; i++){
+        float t = (float(i) + 0.5) / 12.0, a = a0 + float(i) * 2.3999632;
+        vec2 s = vUv + vec2(cos(a) * asp, sin(a)) * rUV * t;
+        vec3 v = vp(s, vz(s)) - P; float vv = dot(v, v);
+        occ += max(0.0, dot(v, N) * inversesqrt(vv + 1e-4) - 0.12) * max(0.0, 1.0 - vv / (uRad * uRad * 2.2));
+      }
+      float ao = clamp(1.0 - occ / 12.0 * uK * 1.6, 0.0, 1.0);
+      ao = mix(ao, 1.0, smoothstep(90.0, 170.0, z));
+      gl_FragColor = vec4(ao, z, 0.0, 1.0);
+    }`);
+  // ...blurred, but not across edges (it compares depths)
+  const aoBlur = pass({ tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
+    void main(){ vec2 c = texture2D(tSrc, vUv).rg; float s = c.r, w = 1.0, tol = 0.04 * c.g + 0.15;
+      for (int i = -3; i <= 3; i++){ if (i == 0) continue; vec2 o = texture2D(tSrc, vUv + uDir * float(i)).rg; float k = (1.0 - smoothstep(tol * 0.5, tol, abs(o.g - c.g))) * (1.0 - abs(float(i)) * 0.12); s += o.r * k; w += k; }
+      gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`);
+  // 2. sun rays (quarter size): bright open sky round the sun, then smeared toward the sun in two passes (16 x 16 steps)
+  const rayMask = pass(Object.assign(camU(), { tScene: { value: null }, uSun: { value: new THREE.Vector2() }, uAsp: { value: 1 }, uTexel: { value: new THREE.Vector2() } }), `${DEPTH}
+    uniform sampler2D tScene; uniform vec2 uSun, uTexel; uniform float uAsp; varying vec2 vUv;
+    void main(){
+      float sky = 0.0; vec3 c = vec3(0.0);
+      for (int i = 0; i < 4; i++){ vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i >= 2 ? 1.0 : -1.0) * uTexel * 1.5; sky += step(0.99999, texture2D(tDepth, vUv + o).r); }
+      c = min(texture2D(tScene, vUv).rgb, vec3(2.0));
+      float d = length((vUv - uSun) * vec2(uAsp, 1.0)), fall = pow(max(0.0, 1.0 - d / 0.85), 2.2);
+      gl_FragColor = vec4(c * (sky * 0.25) * fall * (0.6 + 2.0 * exp(-d * 14.0)), 1.0);
+    }`);
+  const rayBlur = pass({ tSrc: { value: null }, uSun: { value: new THREE.Vector2() }, uLen: { value: 0.6 }, uDecay: { value: 0.96 } }, `uniform sampler2D tSrc; uniform vec2 uSun; uniform float uLen, uDecay; varying vec2 vUv;
+    void main(){ vec2 dv = (uSun - vUv) * uLen / 16.0, p = vUv; vec3 s = vec3(0.0); float w = 1.0, tw = 0.0;
+      for (int i = 0; i < 16; i++){ s += texture2D(tSrc, p).rgb * w; tw += w; w *= uDecay; p += dv; }
+      gl_FragColor = vec4(s / tw, 1.0); }`);
+  // how much of the sun disc is open sky (1 x 1): drives the flare and the glare
+  const visMat = pass({ tDepth: { value: null }, uSun: { value: new THREE.Vector2() }, uR: { value: new THREE.Vector2() } }, `uniform sampler2D tDepth; uniform vec2 uSun, uR; varying vec2 vUv;
+    void main(){ float v = 0.0;
+      for (int i = 0; i < 16; i++){ float t = sqrt((float(i) + 0.5) / 16.0), a = float(i) * 2.3999632; vec2 p = uSun + vec2(cos(a), sin(a)) * uR * t;
+        v += step(0.99999, texture2D(tDepth, p).r) * step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0); }
+      gl_FragColor = vec4(v / 16.0, 0.0, 0.0, 1.0); }`);
+  function draw(mat, target){ quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
+
+  // 3. the final picture: the composite pass (MSAA, bloom, grade, speed blur, raindrops) gets the extras spliced in
+  Object.assign(U, { tAO: { value: aoB.texture }, tRay: { value: rayB.texture }, tVis: { value: visRT.texture }, uAOK: { value: 0 }, uRayCol: { value: new THREE.Vector3() },
+    uSunUV: { value: new THREE.Vector2(-9, -9) }, uSunTint: { value: new THREE.Vector3() }, uFlare: { value: 0 }, uGlare: { value: 0 }, uGrain: { value: 0.022 }, uCA: { value: 0.0022 },
+    uWarm: { value: 0 }, uNightK: { value: 0 }, uTeal: { value: 1 }, uFilm: { value: 0.55 } });
+  {
+    const cm = post.comp; let fs = cm.fragmentShader;
+    const rep = (a, b) => { if (!fs.includes(a)) throw new Error('AO: composite changed: ' + a); fs = fs.replace(a, b); };
+    rep('void main(){\n      vec2 uv = vUv;', `uniform sampler2D tAO, tRay, tVis; uniform float uAOK, uFlare, uGlare, uGrain, uCA, uWarm, uNightK, uTeal, uFilm; uniform vec2 uSunUV; uniform vec3 uRayCol, uSunTint;
+    vec3 aoFilmic(vec3 x){ x *= 0.92; return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+    float aoGhost(vec2 uv, float asp, float k, float rad){ vec2 g = uSunUV + (vec2(0.5) - uSunUV) * k; float d = length((uv - g) * vec2(asp, 1.0)); return smoothstep(rad, rad * 0.7, d) * (0.6 + 0.4 * smoothstep(rad * 0.4, rad, d)); }
+    vec3 aoFlare(vec2 uv, float asp){
+      float vis = texture2D(tVis, vec2(0.5)).r; if (vis < 0.01) return vec3(0.0);
+      vec2 d = (uv - uSunUV) * vec2(asp, 1.0); float r = length(d);
+      vec3 f = uSunTint * (exp(-r * 8.0) * 0.2 + exp(-r * 34.0) * 0.4 + exp(-abs(d.y) * 240.0) * exp(-abs(d.x) * 2.2) * 0.16) * uGlare;
+      if (uFlare > 0.001){
+        f += (vec3(0.35, 0.6, 1.0) * aoGhost(uv, asp, 0.55, 0.035) + vec3(1.0, 0.55, 0.25) * aoGhost(uv, asp, 0.95, 0.06) + vec3(0.4, 1.0, 0.6) * aoGhost(uv, asp, 1.3, 0.025)
+            + vec3(0.8, 0.4, 1.0) * aoGhost(uv, asp, 1.6, 0.09) * 0.6 + vec3(1.0, 0.85, 0.5) * aoGhost(uv, asp, 2.05, 0.045)) * 0.05 * uFlare;
+        float hr = length((uv - (vec2(1.0) - uSunUV)) * vec2(asp, 1.0));   // a faint rainbow ring opposite the sun
+        f += vec3(smoothstep(0.03, 0.0, abs(hr - 0.34)), smoothstep(0.03, 0.0, abs(hr - 0.32)), smoothstep(0.03, 0.0, abs(hr - 0.3))) * 0.025 * uFlare;
+      }
+      return f * vis;
+    }
+    void main(){
+      vec2 uv = vUv;`);
+    rep('ca = 0.00025 + sb * 0.003', 'ca = 0.00025 + sb * 0.003 + uCA * r * r');
+    rep('col = max(col + (col - nb * 0.25) * uSharp * (1.0 - sb), vec3(0.0));', `col = max(col + (col - nb * 0.25) * uSharp * (1.0 - sb), vec3(0.0));
+      if (uAOK > 0.001){ float ao = texture2D(tAO, uv).r, lum0 = dot(col, vec3(0.3333)); col *= mix(1.0, ao, uAOK * (1.0 - smoothstep(0.9, 2.2, lum0))); }
+      if (uRayCol.x + uRayCol.y + uRayCol.z > 0.001) col += texture2D(tRay, uv).rgb * uRayCol;
+      if (uGlare > 0.001) col += aoFlare(uv, uTexel.y / uTexel.x);`);
+    rep('col = (col + bl * uBloom) * uExpo;', 'col = (col + bl * uBloom) * uExpo; vec3 aoPre = col;');
+    rep('col = mix(col, hi, step(0.75, col));', 'col = mix(col, hi, step(0.75, col)); col = mix(col, aoFilmic(aoPre), uFilm);');
+    rep('      if (uLines > 0.001)', `      {
+        float lg = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col += uTeal * (vec3(-0.014, 0.004, 0.024) * (1.0 - smoothstep(0.04, 0.5, lg)) + vec3(0.026, 0.008, -0.024) * smoothstep(0.5, 1.0, lg));
+        col *= mix(vec3(1.0), vec3(1.07, 0.99, 0.87), uWarm);
+        col = mix(col, pow(max(col, 0.0), vec3(1.15)) + vec3(0.0, 0.002, 0.008), uNightK);
+        float gn = fract(sin(dot(vUv * 1.37 + fract(uTime * 7.31), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        col = clamp(col + gn * uGrain * (0.45 + 0.55 * (1.0 - lg)), 0.0, 1.0);
+      }
+      if (uLines > 0.001)`);
+    cm.fragmentShader = fs; cm.needsUpdate = true;
+  }
+
+  const sp = new THREE.Vector3(), fw = new THREE.Vector3(), ts = new THREE.Vector3(), tint = new THREE.Color(), MOON = new THREE.Color(0.7, 0.8, 1);
+  const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envT: 0 };
+  const off = () => { U.uAOK.value = 0; U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; };
+  post.mid = (sc, cam, main) => {
+    if (sc !== scene || inSpace || dyn.ultraLow || !main.depthTexture){ off(); return; }
+    const W = main.width, H = main.height, hw = Math.max(1, W >> 1), hh = Math.max(1, H >> 1), qw = Math.max(1, W >> 2), qh = Math.max(1, H >> 2);
+    if (aoA.width !== hw || aoA.height !== hh){ aoA.setSize(hw, hh); aoB.setSize(hw, hh); }
+    if (rayA.width !== qw || rayA.height !== qh){ rayA.setSize(qw, qh); rayB.setSize(qw, qh); }
+    const ty = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1), tx = ty * cam.aspect, dep = main.depthTexture;
+    // ambient occlusion
+    const au = aoMat.uniforms; au.tDepth.value = dep; au.uNear.value = cam.near; au.uFar.value = cam.far; au.uTan.value.set(tx, ty); au.uTexel.value.set(1 / W, 1 / H);
+    draw(aoMat, aoA);
+    aoBlur.uniforms.tSrc.value = aoA.texture; aoBlur.uniforms.uDir.value.set(1 / hw, 0); draw(aoBlur, aoB);
+    aoBlur.uniforms.tSrc.value = aoB.texture; aoBlur.uniforms.uDir.value.set(0, 1 / hh); draw(aoBlur, aoA);
+    U.tAO.value = aoA.texture; U.uAOK.value = (state === 'play' || PHO.on ? 0.9 : 0.75) * lerp(1, 0.75, darkness);
+    // sun (by day) or moon (at night): where it is on screen, and how strong rays, flare and glare are
+    const el = Math.sin((dayT - 0.25) * Math.PI * 2), night = el <= -0.05;
+    cam.getWorldDirection(fw); ts.copy(sunSprite.position).sub(cam.position).normalize();
+    const face = clamp((fw.dot(ts) - 0.1) / 0.5, 0, 1);
+    sp.copy(sunSprite.position).project(cam);
+    const sx = sp.x * 0.5 + 0.5, sy = sp.y * 0.5 + 0.5;
+    const weather = Math.pow(1 - clamp(rainI * 1.3, 0, 1), 2) * clamp((fog.far - 250) / 500, 0, 1) * (WX.live ? 1 - clamp((WX.cloud - 0.6) / 0.4, 0, 0.7) : 1);
+    const low = 1 - clamp((el - 0.05) / 0.5, 0, 1);   // low sun: sunrise and sunset
+    let rays, flare, glare;
+    if (night){ tint.copy(MOON); rays = 0.25 * face; flare = 0; glare = 0.35 * face; }
+    else { tint.copy(env.sunCol).lerp(sunSprite.material.color, 0.3); rays = (0.55 + 0.75 * low) * face; flare = 0.9 * face; glare = (0.7 + 0.5 * low) * face; }
+    const sunK = weather * (state === 'play' || PHO.on ? 1 : 0.6) * (inPlane && inPlane.y > 900 ? 0.5 : 1);
+    A.k.rays = rays *= sunK; A.k.flare = flare *= sunK; A.k.glare = glare *= sunK;
+    if (rays > 0.01 || glare > 0.01){
+      U.uSunUV.value.set(sx, sy);
+      const rm = rayMask.uniforms; rm.tDepth.value = dep; rm.tScene.value = main.texture; rm.uSun.value.set(sx, sy); rm.uAsp.value = W / H; rm.uTexel.value.set(1 / W, 1 / H);
+      draw(rayMask, rayA);
+      const rb = rayBlur.uniforms; rb.uSun.value.set(sx, sy);
+      rb.tSrc.value = rayA.texture; rb.uLen.value = 0.65; rb.uDecay.value = 0.965; draw(rayBlur, rayB);
+      rb.tSrc.value = rayB.texture; rb.uLen.value = 0.65 / 16; rb.uDecay.value = 0.995; draw(rayBlur, rayA);
+      U.tRay.value = rayA.texture; U.uRayCol.value.set(tint.r, tint.g, tint.b).multiplyScalar(rays * 1.6);
+      const vu = visMat.uniforms; vu.tDepth.value = dep; vu.uSun.value.set(sx, sy); vu.uR.value.set(0.012 * H / W, 0.012); draw(visMat, visRT);
+      U.uSunTint.value.set(tint.r, tint.g, tint.b); U.uGlare.value = glare; U.uFlare.value = flare;
+    } else { U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; }
+  };
+  // film look: golden-hour warmth and deep nights follow the clock; everything is set just before each picture
+  { const _r = post.render; post.render = function(sc, cam, thr){
+      if (sc === scene){
+        const el = Math.sin((dayT - 0.25) * Math.PI * 2);
+        U.uWarm.value = (1 - clamp(Math.abs(el - 0.12) / 0.25, 0, 1)) * (1 - darkness) * (1 - rainI * 0.7);
+        U.uNightK.value = clamp((darkness - 0.4) / 0.5, 0, 1) * 0.6; U.uTeal.value = lerp(1, 0.7, darkness); U.uFilm.value = 0.55;
+        U.uVig.value = lerp(0.28, 0.4, darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;
+        const w = wetNow(); window.AO_WET = w; probe.sh.coefficients[8].set(A.noWet ? 0 : w * 0.001, 0, 0);
+        const ev = A.noEnv ? null : envMap; if (scene.environment !== ev) scene.environment = ev;
+        // the sky light is gentle on things that had no reflection map before (so walls don't wash out); checked every few seconds for new things
+        const now = performance.now(); if (now > A.envT){ A.envT = now + 4000; scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined){ m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; } }); }
+        if (A.noGrade){ U.uFilm.value = 0; U.uTeal.value = 0; U.uWarm.value = 0; U.uNightK.value = 0; }
+        groundMat.specular.setScalar(Math.max(groundMat.specular.r, 0.16)); groundMat.shininess = Math.max(groundMat.shininess, 42);
+      } else { U.uWarm.value = 0; U.uNightK.value = 0; U.uTeal.value = 0.5; U.uGrain.value = 0.012; U.uCA.value = 0.001; U.uFilm.value = 0.3; }
+      return _r.call(this, sc, cam, thr);
+    }; }
+  return A;
+})();
 // ---
 /*@@JS_AP@@*/
 // ---
