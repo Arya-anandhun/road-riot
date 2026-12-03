@@ -1,0 +1,7 @@
+{
+  "note": "sha256 of the last one-file game (git 572a9f4:index.html), of its game IIFE body and of its inline three.js; the artifact build must equal it byte for byte",
+  "commit": "572a9f47d414b45fa7865075e77398e219e65900",
+  "indexHtml": "986f392b6b30a95b000a5e84e133c88c0ff590e749bebe03dabb58d9b8167190",
+  "legacyBody": "d3f03ec0cd82a0bd281e0267825a634e74457bae4a7ac8c53ca4616c3e366cea",
+  "threeInline": "5d13d34c570321ee14914ab029aaee7f1730d796c6251c2573a02e2ea4bc0733"
+}

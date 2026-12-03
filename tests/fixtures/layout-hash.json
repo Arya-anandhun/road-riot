@@ -1,0 +1,25 @@
+{
+  "source": "http://127.0.0.1:8892/dbg.html",
+  "recorded": "2026-12-03",
+  "hash": "a08af2d2f53910ab2c104b80813ce8f16a27ac6aa849ae9d93cd3dfbe07c89cd",
+  "each": {
+    "roads": "2e502cd91d356062",
+    "buildings": "f8d244ae2382544b",
+    "parks": "d0dadebaa0905af3",
+    "extraBoxes": "5d0595f9d3d9adc1",
+    "groundBoxes": "1aca2b7a52b3d80d",
+    "extraSpots": "a28cb875846067f4",
+    "areas": "8b063a7e77e812ae",
+    "ground": "b1738c7b7c02e6ad"
+  },
+  "counts": {
+    "roads": 13,
+    "buildings": 336,
+    "parks": 14,
+    "extraBoxes": 20,
+    "groundBoxes": 16,
+    "extraSpots": 1445,
+    "areas": 47,
+    "ground": 3721
+  }
+}

@@ -1,0 +1,170 @@
+// The smoke test steps (ported from .claude/devtools/smoke.js, same order and same code).
+// Each step runs in the page (tests/smoke.spec.ts calls page.evaluate on it) and returns a JSON value that is printed and
+// saved to test-results/smoke-results.json. Helpers in the page (test builds only): __rr(), __ev(code), __pump(n), __resume().
+// To add a step: add an async function before the last one (the last one reports the errors the page saw).
+/* eslint-disable */
+export default [
+  async () => {
+    localStorage.setItem('roadRiot.introSeen', '1'); document.getElementById('intro').hidden = true; window.__errs = []; addEventListener('error', e => __errs.push(String(e.message))); return 'ready';
+  },
+  async () => {
+    const out = {}; const run = (id, n) => { __rr().openMenu(); document.getElementById(id).click(); };
+    run('mFree'); return 'free';
+  },
+  async () => {
+    const R = __rr(); for (let i = 0; i < 240; i++){ R.keys.gas = i % 100 < 70; __pump(1); } R.keys.gas = false; return ['free', R.state, document.getElementById('speed').textContent];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mRace').click(); document.getElementById('rpGo').click(); __pump(200); __rr().keys.gas = true; __pump(2); __rr().keys.gas = false; __pump(300); return ['race', __rr().race.state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mPark').click(); return 'park';
+  },
+  async () => {
+    __pump(120); return ['park', __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFly').click(); return 'fly';
+  },
+  async () => {
+    __pump(200); return ['fly', __rr().state, !!__rr().planes.length];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mSpace').click(); return 'space';
+  },
+  async () => {
+    __pump(300); return ['space', __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mGarage').click(); __pump(30); const ok = __rr().state; document.getElementById('gClose').click(); return ['garage', ok];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mChar').click(); __pump(30); const ok = __rr().state; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); return ['character', ok];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mDrag').click(); __pump(5); document.getElementById('dpGo').click(); __pump(400); return ['drag', __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('srMenuPark').click(); __pump(200); return ['stuntpark', __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('srMenuMeet').click(); __pump(200); return ['carmeet', __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('frBtn').click(); __pump(5); await new Promise(r => setTimeout(r, 50)); const open = !document.getElementById('frPanel').hidden, t = document.getElementById('frBody').textContent; document.getElementById('frClose').click(); return ['friends', open, t.slice(0, 50), !document.getElementById('menu').hidden, typeof window.openFriends];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mGarage').click(); __pump(10); document.querySelector('[data-etab="kit"]').click(); __pump(2); const n = document.querySelectorAll('[data-wk]').length; document.querySelector('[data-wk="spoiler"][data-wv="gt"]').click(); __pump(5); const tryOn = !!document.querySelector('[data-wkbuy]'); document.querySelector('[data-wkback]').click(); document.querySelector('[data-etab="wheels"]').click(); __pump(2); document.querySelector('[data-wk="rim"][data-wv="mesh"]').click(); __pump(5); document.querySelector('[data-wk="rc"][data-wv="cyan"]').click(); __pump(5); document.getElementById('gClose').click(); __pump(5); return ['garagekit', n, tryOn, __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); __pump(90); const S = __rr().rrui.S; const news = document.querySelectorAll('#uNewsRow .uNew').length; window.uiMenuPage('opts'); const ok1 = getComputedStyle(document.querySelector('.mOpts')).display !== 'none'; window.uiMenuPage('main'); return ['menu look', S.on, !!S.car, news, ok1, getComputedStyle(document.documentElement).getPropertyValue('--uA').trim()];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mRally').click(); __pump(5); document.getElementById('rlGo').click(); __pump(400); return ['rally', __rr().state, !document.getElementById('rlHud').hidden, document.getElementById('rlTime').textContent];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('cyMenuBtn').click(); __pump(3); const n = document.querySelectorAll('#cyList .cyCrew').length; document.querySelector('#cyList [data-cy="kolam:0"]').click(); __pump(30); for (let k = 0; k < 5 && !document.getElementById('cine').hidden; k++) document.getElementById('cine').dispatchEvent(new PointerEvent('pointerdown')); __pump(300); const m = __rr().mission; return ['crews', n, __rr().state, m && m.title];
+  },
+  async () => {
+    const ev = window.__ev, bad = []; let n = 0; for (const c of ev('CARS')){ if (c.bike || c.auto) continue; try { const P = ev('zbPlan')(c, false, 'l'); n++; if (!P.headAt || !P.tailAt || !P.glassGeo) bad.push(c.id); } catch (e) { bad.push(c.id + ' ' + String(e).slice(0, 60)); } } return ['bodies', n, bad.slice(0, 5)];
+  },
+  async () => {
+    __pump(30); const ud = __rr().player.mesh.userData; return ['zz looks', !!ud.zzInt, ud.zzW && ud.zzW.length, !!(ud.bodyMat && ud.bodyMat.zzU), __ev('traffic.filter(t => t.mesh.userData.zzDims).length + "/" + traffic.length')];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); return 'af free';
+  },
+  async () => {
+    const R = __rr(); R.initAudio(); R.placePlayer(-1225, 2202, 0.5); for (let k = 0; k < 90; k++) __pump(1); const shore = [__ev('!!AFW.mask'), __ev('AFW.near'), +__ev('AFW.planeY').toFixed(2)]; R.placePlayer(950, 200, 0); R.keys.gas = true; __pump(150); R.keys.gas = false; const fl = __rr().player.onWater, lp = __ev('!!(AFS.lp && AFS.sG && AFS.fx)'); __ev('afEdOpen()'); __pump(2); const ed = __rr().state; __ev('afEdClose()'); __ev("AFC.steer = 'wheel'"); __pump(3); __ev("AFC.steer = 'buttons'"); return ['AF water+phone', shore, fl, lp, ed, __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); return 'free again (AA)';
+  },
+  async () => {
+    __pump(60); const R = __rr(); for (let i = 0; i < 200; i++){ R.keys.gas = i < 150; __pump(1); } R.keys.gas = false; for (let i = 0; i < 400 && !__ev('rpCan()'); i++) __pump(1); __ev("damageCar(player, 0.3, Math.sin(player.h), Math.cos(player.h)); gameEvent('crash', { amt: 0.3, dmg: 0.3 })"); __pump(20); const dent = !!__ev('player.mesh.userData.aaD'), crack = !!__ev('player.mesh.userData.aaG'), tip = !document.getElementById('aaRpTip').hidden; __ev('rpGo()'); __pump(60); const on = __ev('RP.on'), n = __ev('RP.clip ? RP.clip.ot.length : -1'); __ev('rpStop()'); __pump(5); __ev('repairCar(player)'); __pump(5); return ['replay+dents', dent, crack, tip, on, n, __ev('state'), !__ev('player.mesh.userData.aaG')];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('aeJobsBtn').click(); await new Promise(r => setTimeout(r, 200)); __pump(5); const st = __rr().state, n = document.querySelectorAll('#aeList .aeOff').length; document.querySelector('#aeList .aeOff').click(); __pump(120); const m = __rr().mission; const hitched = !!__ev('player.aeTr'); __ev("endMission(false, '')"); __rr().openMenu(); document.getElementById('aePortBtn').click(); __pump(60); return ['port + lorry jobs', st, n, m && m.type, hitched, __ev('AEX.nCont'), __ev('AEX.trailers.length'), __rr().state];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); __rr().openMenu(); document.getElementById('acMenuAirport').click(); __pump(20); __ev("acTicketOpen(AC.desks[0])"); const tk = !document.getElementById('acTicket').hidden; document.getElementById('acTkGo').click(); __pump(200); const pax = __ev("AC.pax && AC.pax.ph"); __ev("acPaxSkip()"); __pump(80); const arr = __ev("!AC.pax && onFoot"); __rr().openMenu(); document.getElementById('acMenuHeli').click(); __pump(5); const R = __rr(); R.keys.hand = true; __pump(200); R.keys.hand = false; const heli = __ev("JSON.stringify([inPlane && inPlane.acKind, Math.round(AC.heli.y)])"); __rr().openMenu(); document.getElementById('acMenuRace').click(); __pump(3); document.querySelector('[data-acrace="700,0,1"]').click(); __pump(200); const race = __ev("!!(RX.drag && RX.drag.acJet && AC.rr.swapped)"); __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); return ['airport (AC)', tk, pax, arr, heli, race, __ev("AC.ai.map(P => P.ph).join('/')")];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('adToy').click(); __pump(30); const KD = c => dispatchEvent(new KeyboardEvent('keydown', { code: c })); KD('KeyF'); __pump(3); const st = __ev("state"); if (!document.getElementById('adStnWait').hidden) document.getElementById('adStnWait').click(); __pump(2); document.getElementById('adStnBoard').click(); __pump(120); const riding = __ev("!!MKX.riding"); KD('Space'); __pump(5); KD('Space'); __pump(60); KD('KeyF'); __pump(10); return ['mukil hills + toy train', st, riding, __ev("MKX.train.at"), __ev("!!MKX.riding"), __ev("MKX.roads.length + ' roads, ' + MKX.tst.length + ' stations, ' + MKX.vp.length + ' viewpoints'")];
+  },
+  async () => {
+    const ev = window.__ev; ev("ABX.setFestival('diwali')"); __rr().openMenu(); __pump(30); const news = !!document.getElementById('abNews'); document.getElementById('mFree').click(); __pump(5); __rr().placePlayer(508, -66, Math.PI); __rr().setDay(0.93); __pump(90); __rr().player.vx = __rr().player.vz = 0; __pump(5); const lab = __rr().nearMark && __rr().nearMark.label; ev("ABX.FW.launch(520, 0, 90)"); __pump(150); const out = ['festival + traffic', ev('ABX.active'), lab, news, ev('ABX.buses.filter(b => b.on).length'), ev('ABX.STOPS.length') + ' stops', ev('ABX.CROSS.length') + ' crossings', ev('ABX.FW.mesh.visible')]; ev("ABX.setFestival('auto')"); return out;
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(20); document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, bubbles: true })); __pump(5); const noZap = __ev('zapCD') <= 0; __ev("banner('TAKEDOWN!', 'a', 'var(--gold)', 1); banner('TAKEDOWN!', 'b', 'var(--gold)', 1); banner('NICE CHAIN!', 'c', null, 1)"); __pump(2); const one = document.getElementById('bannerMain').textContent, q = __ev('BQ.q.length'); const money = [__ev('fmtR(5350)'), __ev('fmtR(123456)'), __ev('fmtR(34e6)'), __ev('fmtR(125e8)'), __ev('fmtR(9e26)')]; const admin = /admin/.test(document.getElementById('bl').textContent); __rr().openMenu(); __pump(3); return ['tidy hud', noZap, one, q, money, admin, document.getElementById('banner').classList.contains('show')];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); const R = __rr(); R.placePlayer(4.5, 40, 0); __ev('MFX.fuelOn = true; mfxSetFuel(player, 0.1)'); for (let i = 0; i < 150; i++){ R.keys.gas = true; R.keys.left = i > 100; __pump(1); } R.keys.gas = R.keys.left = false; return ['driving feel', __ev('[AIG.ok, AIG.label, +AIG.r.toFixed(2), +(player.sus.pitch * 57.3).toFixed(2), +(player.sus.roll * 57.3).toFixed(2), typeof AI_SURF_BUMP, mfxFuelActive()]'), !document.getElementById('aiFuelChip').hidden, document.getElementById('aiFuelChip').textContent];
+  },
+  async () => {
+    __ev("raceCfg.diff = 'normal'"); __rr().openMenu(); document.getElementById('mRace').click(); __pump(3); const pick = document.querySelectorAll('#rpTracks .mode.on').length; document.getElementById('rpGo').click(); __pump(200); const R = __rr(), P = R.player; let mn = 1e9; for (const r of R.rivals) mn = Math.min(mn, Math.hypot(r.x - P.x, r.z - P.z)); const wait = [R.race.state, __ev('race.hold'), R.traffic.length, __ev('CROWD.cars.length')]; R.keys.gas = true; __pump(2); R.keys.gas = false; __pump(260); const run = R.race.state; __ev("startMode('free')"); __pump(5); R.placePlayer(4.5, 40, 0); R.setHeat(2); __pump(30); __ev('ahBusted()'); __pump(2); const bust = [__ev('state'), !document.getElementById('ahBust').hidden]; document.getElementById('ahBustPay').click(); __pump(2); return ['AH race start + police', pick, +mn.toFixed(1), wait, run, bust, __ev('heat'), __ev('state'), __rr().traffic.length > 0];
+  },
+  async () => {
+    // AJ: street life in traffic: rush hour vs night, bikes at a red light, a hailed auto, a rude bus, honks and a bike bump
+    const R = __rr(); __ev("WX.live = false; WX.clock = false; WX.manual = true; rainI = 0; rainTarget = 0; dayT = 0.375; skyTimer = 0"); R.placePlayer(-30, -50, 0); __pump(30);
+    __ev("(()=>{ const S = SIG.at(0,0); S.ph = 0; S.t = 40; })()"); for (let i = 0; i < 12; i++){ __pump(100); __ev("dayT = 0.375"); }
+    const rush = __ev("AJ.stats()"), atLine = __ev("AJ.AG.filter(a=>a.on&&a.kind==='bike'&&a.axis==='z'&&a.c===0&&a.dir===1&&a.s>-16&&a.s<-10&&a.speed<0.5).length");
+    let hailed = __ev("(()=>{ for (const t of traffic){ if(!(t.spec&&t.spec.auto&&t.axis&&!t.turn&&!t.abSA&&Math.abs(t.s)<380&&t.speed>3)) continue; for (const d of [26,32,38,44]) if (AJ.hail(t, d)) return true; } return false; })()");
+    const bus = __ev("(()=>{ const B = ABX.buses[0]; const S = ABX.STOPS[0]; Object.assign(B,{axis:S.ax,c:S.c,dir:S.dir,lane:laneOf(S.ax,S.c,S.dir),s:S.bs,off:S.side*2.9,offGoal:S.side*2.9,st:'stop',stopT:3,stop:S,on:true,speed:0,turn:null}); syncTraffic(B); AJ.rudeOut(B); return B.st; })()");
+    __ev("(()=>{ const S = SIG.at(0,0); S.ph = 3; S.t = 20; player.x = 4.5; player.z = -30; player.h = 0; player.vx = player.vz = 0; })()"); __pump(300); __ev("AJ.playerHonked()"); __pump(60);
+    __ev("(()=>{ const a = AJ.AG.find(a=>a.on&&a.kind==='bike'&&a.st==='ride'); player.x = a.x - Math.sin(a.h)*3; player.z = a.z - Math.cos(a.h)*3; player.h = a.h; player.vx = Math.sin(a.h)*12; player.vz = Math.cos(a.h)*12; })()"); __pump(20);
+    const fallen = __ev("AJ.stats().fallen"); __pump(300);
+    __ev("dayT = 0.083; skyTimer = 0"); for (let i = 0; i < 8; i++){ __pump(100); __ev("dayT = 0.083"); }
+    const night = __ev("AJ.stats()"), log = __ev("AJ.HK.log.map(h=>h.kind+':'+h.why).slice(-10).join(' ')");
+    __ev("dayT = 0.5"); __pump(30);
+    return ['AJ', 'rush', rush.crowd + rush.full, 'bikes', rush.bikes, 'atLine', atLine, 'hailed', hailed, 'bus', bus, 'fallen', fallen, 'night', night.crowd + night.full, 'bikes', night.bikes, 'trucks', night.trucks, 'honks', night.honks, log];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(60); const A = __ev('AKX'); const R = __rr(); R.placePlayer(403, -850, 0); __pump(5); const deck = +A.kGround(400, -690).toFixed(1), loop = +A.kGround(431, -637).toFixed(1); const free = A.hazVisible; __rr().openMenu(); document.getElementById('mRace').click(); document.getElementById('rpGo').click(); __pump(60); const inRace = A.hazVisible; return ['roadHazards+landmarks', A.HOLES.length, A.BRK.length, A.COWS.length, deck, loop, free, inRace, __ev('AREAS.some(a => a.name === "T. Nagar") && !!TP.kathipara')];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); const R = __rr(); R.placePlayer(-160, 150, Math.PI / 2); R.setDay(0.6); __pump(60); const hz = __ev('[THREE.ShaderChunk.fog_fragment.includes("apHz"), +AP_HZP.x.toFixed(2), scene.children.filter(o => o.name === "apKit").length]'); R.setDay(0.95); R.setRain(1); __pump(60); const wet = __ev('+AP_HZP.x.toFixed(2)'); R.setRain(0); R.setDay(0.5); __pump(10); return ['AP surfaces+haze', hz, 'wetHaze', wet];
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(30); const skip = () => { for (let k = 0; k < 6 && !document.getElementById('cine').hidden; k++) document.getElementById('cine').dispatchEvent(new PointerEvent('pointerdown')); }; const sky0 = __ev('[WX.clock, WX.manual, WX.wind].join()'), out = []; for (const id of ['train', 'bridge', 'flood', 'cyclone']){ const ok = window.anStart(id); __pump(10); skip(); __pump(120); const E = __ev('AN.cur'); out.push(id + ':' + ok + ':' + (E && E.phase)); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX', key: 'x' })); __pump(5); } const tile = !!document.querySelector('#menu .mPlaces #anMenuBtn'); return ['AN big moments', out.join(' '), 'tile', tile, 'cleared', !__ev('AN.cur'), 'sky back', __ev('[WX.clock, WX.manual, WX.wind].join()') === sky0, 'train back', __ev('LX.TRAIN.wait') < 1e8];
+  },
+  async () => {
+    // AR: city ambience: layers by place/time/weather, offline renders of a few synths are not silent
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(20); const R = __rr(); R.setMuted(false); R.initAudio(); __ev("WX.live = false; WX.clock = false; WX.manual = true; rainI = 0; rainTarget = 0; roadWet = 0");
+    const at = (x, z, d, ex) => { R.placePlayer(x, z, 0); for (let i = 0; i < 8; i++){ __ev('dayT = ' + d + '; skyTimer = 0'); if (ex) __ev(ex); __pump(20); } const s = __ev('ARS.stat()'); return Object.keys(s.layers).filter(k => s.layers[k] > 0.0004).join('+'); };
+    const tn = at(80, 240, 0.5), beach = at(545, 60, 0.27), night = at(0, 40, 0.95, 'rainI = 0.9; rainTarget = 0.9; camMode = 3');
+    __ev('rainI = 0; rainTarget = 0; camMode = 0; dayT = 0.5'); __pump(5);
+    const off = []; for (const n of ['cooker', 'tbell', 'horn', 'insects']) off.push((await __ev('ARS.offline("' + n + '", 2)')).slice(0, 2).join(':'));
+    const ok = /hum/.test(tn) && /crowd/.test(tn) && /waves/.test(beach) && /roof/.test(night) && /insects|roar/.test(night) && !!document.getElementById('arAmb');
+    R.setMuted(true);
+    return ['AR', ok, 'tnagar', tn, 'beach', beach, 'nightRainCockpit', night, 'offline dB', off.join(' ')];
+  },
+  async () => {
+    __ev("WX.clock = false"); __rr().setDay(8 / 24); __rr().placePlayer(-155.5, -235, 0); __pump(300); const L = AQ_LIFE(); __rr().setDay(13 / 24); __pump(60); const L2 = AQ_LIFE(); return ['aq people+life', L.people.near + L.people.far > 5, L.schools.length, L.walkers > 0, L2.dogs.length > 0, L2.birds.length > 0, L2.tea.length + L2.carts.length > 0];
+  },
+  async () => {
+    const old = localStorage.getItem('roadRiot.gfx'); localStorage.setItem('roadRiot.gfx', 'ultra'); const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:800px;border:0;z-index:99999'; f.src = location.href; document.body.appendChild(f);
+    await new Promise(r => f.onload = r); const w = f.contentWindow; w.addEventListener('error', e => __errs.push('ultra: ' + e.message)); for (let k = 0; k < 100 && !w.__rr; k++) await new Promise(r => setTimeout(r, 100)); if (old === null) localStorage.removeItem('roadRiot.gfx'); else localStorage.setItem('roadRiot.gfx', old);
+    w.document.getElementById('intro').hidden = true; w.__ev('WX.live = false'); w.__rr().openMenu(); w.document.getElementById('mFree').click(); w.__pump(30); const R = w.__rr(); R.placePlayer(160, 60, -Math.PI / 2); const out = ['ultra', w.document.getElementById('gfxBtn').textContent, w.__ev('GFX_ULTRA && AOX.on')];
+    for (const [t, rain] of [[0.5, 0], [0.735, 0], [0.95, 0], [0.45, 1]]){ R.setDay(t); R.setRain(rain); w.__pump(40); out.push([t, +w.AO_WET.toFixed(2), +w.__ev('AOX.k.rays').toFixed(2), w.__ev('post.u.uAOK.value') > 0]); }
+    w.__ev('dyn.ultraLow = true'); w.__pump(10); out.push(w.__ev('post.u.uAOK.value') === 0); f.remove(); return out;
+  },
+  async () => {
+    // AM: career + mission board: open the board from the menu, start an offer, then a forced job with rush + rival + risky route (police), finish it, and a forced rank-up
+    __ev("save.am = { v: 1, placed: 1, rank: 1, newbie: 2 }"); __rr().openMenu(); document.getElementById('mFree').click(); __pump(30); __rr().openMenu(); document.getElementById('amBoardBtn').click(); __pump(3);
+    const cards = document.querySelectorAll('#amPanel .amC').length; document.querySelector('#amPanel [data-amgo]').click(); __pump(60);
+    const first = __ev("!!(mission && mission.am) + ':' + (mission && mission.job.tk) + ':' + document.getElementById('amMods').hidden"); __ev("mission && endMission(false, '')"); __pump(5);
+    const jid = __ev("jobsAll().find(J => J.tk === 'deliver' && J.area.city && J.lv === 1).id");
+    __ev("AMX.api.amS().board.push({ id: 'csmoke', job: " + jid + ", tk: 'deliver', mods: ['rush', 'rival'], route: true, pay: 6000, rank: 1 })"); __ev("AMX.api.amGoNow(AMX.api.amS().board.find(c => c.id === 'csmoke'), true)"); __pump(420);
+    const run = __ev("[!!mission, mission && mission.cars.length, heat, mission && mission.am.chased].join(':')"); __ev("placePlayer(mission.goal.x, mission.goal.z, 0)"); __pump(20);
+    const done = __ev("[!mission, AMX.api.amS().done, AMX.api.amS().cs.csmoke || 0].join(':')"); __ev("setHeat(0)");
+    __ev("ST.xp = 2e5; save.am.ct.ride = 9; save.am.done = 9; save.am.earned = 1e6; ST.wins = 5"); __pump(60); const cine1 = __ev("cine.active"); for (let i = 0; i < 6; i++){ __ev("cine.active && nextCine()"); __pump(3); }
+    const out = ['career + board (AM)', cards, first, run, done, cine1, __ev("save.am.rank"), __ev("AMX.g && AMX.g.G.name"), document.getElementById('amGoal').textContent.slice(0, 40)]; __ev("save.am.rank = 0; save.am.done = 0"); return out;
+  },
+  async () => {
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(30); const R = __rr(); const go = k => { __ev('ALX.cancel()'); __pump(2); R.placePlayer(4.5, -300, 0); __pump(2); for (let i = 0; i < 20; i++){ R.keys.gas = true; __pump(1); } R.keys.gas = false; return __ev(`ALX.force('${k}')`); }; const made = []; for (const k of ['robbery', 'crash', 'racer', 'lorry', 'kid', 'wedding', 'taxi', 'flood', 'cows', 'vip', 'dare', 'food']){ if (go(k)){ __pump(40); __ev('ALX.accept()'); __pump(30); made.push(k + (__ev('mission && mission.type') === 'alEv' ? '+' : '-')); } else made.push(k + '?'); } __ev('ALX.cancel()'); __pump(3); __ev('ALX.rivalText()'); const txt = __ev("phData().msgs.slice(-1)[0].from"); go('robbery'); __ev('ALX.cancel()'); __ev("ALX.tryRival('jump')"); __pump(40); __ev('ALX.accept()'); __pump(30); const rv = [__ev('mission && mission.title'), __ev('ramps.length')]; __ev('ALX.cancel()'); __pump(3); __ev("ALX.force('dare')"); __rr().openMenu(); document.getElementById('mRace').click(); document.getElementById('rpGo').click(); __pump(30); const hid = !__ev('ALX.ev'); __ev("startMode('free')"); __pump(3); __ev('ALX.logOpen()'); const log = !document.getElementById('alLog').hidden; document.getElementById('alLogClose').click(); return ['AL street surprises + Velu', made.join(' '), txt, rv, hid, log];
+  },
+  async () => {
+    return ['errors', window.__errs.slice(0, 10)];
+  },
+];
