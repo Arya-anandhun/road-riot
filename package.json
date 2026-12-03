@@ -1,0 +1,33 @@
+{
+  "name": "road-riot",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Road Riot: an open-world driving game set in Chennai (three.js r128).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:pages": "vite build --mode pages",
+    "build:artifact": "vite build --mode artifact",
+    "build:test": "vite build --mode test",
+    "preview:test": "vite preview --mode test --port 8891 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:smoke": "npm run build:test && playwright test",
+    "test:all": "npm run typecheck && npm run test && npm run build:pages && npm run build:artifact && npm run test:smoke",
+    "split": "node tools/split-legacy.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

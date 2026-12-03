@@ -3,3 +3,9 @@
 media/
 *.mp4
 dbg*.html
+node_modules/
+dist/
+dist-artifact/
+dist-test/
+test-results/
+playwright-report/
