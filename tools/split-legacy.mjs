@@ -196,7 +196,7 @@ const shell = [
 write('index.html', shell);
 
 // ---- self-check: the artifact build of these pieces is the input, byte for byte ------------------------------------
-const back = assemble({ mode: 'artifact', shell });
+const back = assemble({ mode: 'artifact', shell, core: '' });
 if (back !== SRC){
   let i = 0; while (i < back.length && back[i] === SRC[i]) i++;
   throw new Error('split-legacy: rebuilt page differs at byte ' + i + ': ' + JSON.stringify(SRC.slice(i, i + 80)) + ' vs ' + JSON.stringify(back.slice(i, i + 80)));

@@ -1,5 +1,5 @@
-// Pure helpers, copied as-is from src/legacy/000-helpers-rng-store.js (the game still uses the legacy copies).
-// tests/unit/format.test.ts checks they behave exactly like the legacy code. Step 3 of the refactor switches the game over.
+// Small pure helpers (they were at the top of src/legacy/000-helpers-rng-store.js; the game now uses these).
+// tests/unit/format.test.ts pins their output (fmtR is on every money label).
 
 export const clamp = (v: number, a: number, b: number): number => v < a ? a : v > b ? b : v;
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

@@ -10,7 +10,8 @@
 //   <!--@rr:hf-data-->          window.HF_DATA: inline data URIs (artifact) or a loader that fetches public/assets/hf
 //   <!--@rr:three-->            three.js r128 from npm (three/build/three.min.js), as the global THREE
 //   <!--@rr:debug-pump-->       dev/test only: the manual frame pump (__pump / __resume)
-//   <!--@rr:game-->             the game: src/legacy/*.js concatenated, in file-name order, inside ONE IIFE
+//   <!--@rr:game-->             the game: the typed core (src/core, bundled by tools/core-bundle.mjs as `var RR_CORE`)
+//                               then src/legacy/*.js concatenated, in file-name order, inside ONE IIFE
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,10 +81,11 @@ function hfLoader(M){
 }
 
 /**
- * mode: 'artifact' (one self-contained file, identical to the old one-file index.html),
- *       'pages' (assets as files), 'test' and 'dev' (assets as files + debug hooks)
+ * mode: 'artifact' (one self-contained file), 'pages' (assets as files), 'test' and 'dev' (assets as files + debug hooks)
+ * core: the bundled core (await buildCore() from tools/core-bundle.mjs); '' only for the historical split check
  */
-export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell } = {}){
+export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, core } = {}){
+  if (typeof core !== 'string') throw new Error('assemble: pass core (await buildCore(root) from tools/core-bundle.mjs)');
   const inline = mode === 'artifact', debug = mode === 'test' || mode === 'dev';
   shell = shell ?? read(root, 'index.html');
   const lines = shell.split('\n'), out = [];
@@ -108,7 +110,7 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell } =
       else if (k === 'debug-pump'){ if (debug) out.push('<script>' + read(root, 'src/debug/frame-pump.js').replace(/\n$/, '') + '</script>\n'); }
       else if (k === 'game'){
         const body = legacyBody(root, { debug });
-        out.push((inline ? '<script>\n' : '<script type="text/x-road-riot" id="rr-game">\n') + '(() => {\n' + body + '})();\n</script>\n');
+        out.push((inline ? '<script>\n' : '<script type="text/x-road-riot" id="rr-game">\n') + '(() => {\n' + core + body + '})();\n</script>\n');
       }
       else throw new Error('unknown directive ' + line);
       continue;
@@ -120,5 +122,11 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell } =
 
 /** every file the page is built from (for the dev server's reload and Vite's watcher) */
 export function watchedDirs(root = ROOT){
-  return ['index.html', 'src/legacy', 'src/styles', 'src/ui/templates', 'src/debug', HF_MANIFEST].map(p => path.join(root, p));
+  return ['index.html', 'src/core', 'src/legacy', 'src/styles', 'src/ui/templates', 'src/debug', HF_MANIFEST].map(p => path.join(root, p));
+}
+
+/** assemble() with the core bundled first (what the Vite plugin and the tests use) */
+export async function assembleWithCore(opts = {}){
+  const { buildCore } = await import('./core-bundle.mjs');
+  return assemble({ ...opts, core: await buildCore(opts.root || ROOT) });
 }

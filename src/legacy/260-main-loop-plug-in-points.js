@@ -135,8 +135,7 @@ function findMark(speed){
   for (const fm of MARK_FINDERS){ const r = fm(speed, f); if (r) return r; }   // feature groups add their own F spots
   return null;
 }
-// MARK_FINDERS.push((speed, f) => near something ? { label: 'Buy the tea shop', go: () => … } : null)
-const MARK_FINDERS = [];
+// MARK_FINDERS.push((speed, f) => near something ? { label: 'Buy the tea shop', go: () => … } : null)   (src/core/registry.ts)
 function respray(cost){
   if (heat > 0 && police.some(p => Math.hypot(p.x - player.x, p.z - player.z) < 45)){ banner('', 'Too late, they can see you! Get further away first', 'var(--pink)'); return; }
   if (!infMoney && cash < cost){ banner('', `A respray costs ${fmtR(cost)}`); return; }
@@ -405,10 +404,7 @@ function updateMore(dt, speed){
 // onHook('play',  (dt, speed) => …)    every step while you are playing
 // onHook('start', m => …)              a mode just started ('free', 'race', 'park', 'fly', 'space')
 // onHook('event', (type, data) => …)   something happened: trick, escape, busted, takedown, race, mission, levelup, crash
-const HOOKS = { frame: [], play: [], start: [], event: [] };
-const onHook = (k, f) => HOOKS[k].push(f);
-function runHooks(k, ...a){ for (const f of HOOKS[k]){ try { f(...a); } catch(e){ console.error('[hook ' + k + ']', e); } } }
-function gameEvent(type, data){ runHooks('event', type, data || {}); }
+// HOOKS / onHook / runHooks / gameEvent live in src/core/events.ts (typed, with an optional { order })
 // experience points and levels (shared by the festival, wheelspins and the phone)
 const playerLevel = () => Math.floor(Math.sqrt(ST.xp / 400)) + 1;
 const levelXP = lv => (lv - 1) * (lv - 1) * 400;

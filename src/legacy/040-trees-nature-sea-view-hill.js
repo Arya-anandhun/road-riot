@@ -226,7 +226,7 @@ function hillH(x, z){
   return lerp(lerp(hillHs[j * N + i], hillHs[j * N + i + 1], u), lerp(hillHs[(j + 1) * N + i], hillHs[(j + 1) * N + i + 1], u), v);
 }
 // places off the hill where the ground is raised (flyovers, piers): cars there ask groundAt for the height too
-const RAISED_TESTS = [];   // (x, z) => true if the ground there is not flat
+// RAISED_TESTS: (x, z) => true if the ground there is not flat (src/core/registry.ts)
 const raisedAt = (x, z) => { for (const t of RAISED_TESTS) if (t(x, z)) return true; return false; };
 // ground height under a car (or person) anywhere in the world: 0 on the flat, the road or the grass on the hill
 function groundAt(x, z, y){
