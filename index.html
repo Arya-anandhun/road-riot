@@ -19817,6 +19817,8 @@ RESET_FNS.unshift(() => { if (!QT.on || QT.car !== player) return false; if (QT.
 // ---------- 4. stunts: flips and rolls in the air off ramps and jumps ----------
 const QA = { air: false, ok: false, p: 0, r: 0, wp: 0, wr: 0, yaw: 0, ph: 0, t: 0, x0: 0, z0: 0, held: {}, vy: 0, landP: 0, landR: 0, tips: +(store.get('roadRiot.qTips') || 0) };
 function qAirStep(dt){
+  // the admin flying-car power: Space lifts and the arrows steer, so no flips or spins (they made the car spin while flying)
+  if (typeof ABUSE !== 'undefined' && ABUSE.fly){ QA.air = false; QA.p = QA.r = QA.wp = QA.wr = QA.landP = QA.landR = 0; return; }
   const c = player, gy = c.gy || 0, air = c.y - gy > 0.02 && !c.onRamp;
   const st = qSteerIn();
   if (air && !QA.air){
