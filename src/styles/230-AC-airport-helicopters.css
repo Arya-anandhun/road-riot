@@ -1,0 +1,39 @@
+/* --- */
+/*@@CSS_AC@@*/
+/* group AC: airport ticket desk, passenger flight view, runway race picker, helicopter and rescue HUDs */
+[data-ic=heli]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18M12 5v3M6.5 11.5a5.5 3.5 0 0 1 5.5-3.5h1.5a4 4 0 0 1 0 8H10a3.5 3.5 0 0 1-3.5-4.5zM17 12h4.5l1-2.5M9 19h8M11 16v3M15 16v3'/%3E%3C/svg%3E")}
+.acCard{width:min(640px,100%);gap:14px}
+.acCard h2{margin:0;font-family:var(--display);font-size:54px;line-height:.85;color:var(--cyan)}
+.acList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:44vh;overflow:auto;padding:2px}
+.acDest{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;text-align:left!important;padding:9px 12px!important;text-transform:none!important;letter-spacing:.04em!important}
+.acDest i{grid-row:span 2;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
+.acDest b{font-family:var(--display);font-size:22px;font-weight:600;line-height:1;letter-spacing:.02em}
+.acDest span{font-size:11px;color:var(--mute);letter-spacing:.1em}
+.acDest.primary span{color:rgba(30,15,40,.85)}
+.acDest.on{border-color:var(--cyan)!important;background:rgba(94,242,255,.16)!important;box-shadow:0 0 0 2px rgba(94,242,255,.45) inset}
+.acRowL{justify-content:flex-start!important;gap:8px!important}
+.acNote{margin:0;font-size:13px;color:var(--ink);letter-spacing:.06em}
+#acRacePick .acDest b{font-size:24px}
+#acFade{position:fixed;inset:0;z-index:9;background:#05030a;opacity:0;pointer-events:none}
+#acWin{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(28vmin 38vmin at 50% 46%,transparent 0,transparent 88%,rgba(20,18,16,.85) 93%,#4a453e 96%,#d8d1c2 100%,#c9c1b0 160%)}
+#acWin::after{content:'';position:absolute;left:50%;top:46%;width:56vmin;height:76vmin;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 6vmin rgba(255,255,255,.18),inset 0 -2vmin 4vmin rgba(0,0,0,.25)}
+#acWin::before{content:'';position:absolute;left:50%;top:calc(46% - 38vmin);width:50vmin;height:11vmin;transform:translateX(-50%);border-radius:50% 50% 6px 6px;background:linear-gradient(180deg,#cfc8b8,#b8b0a0);box-shadow:0 3px 6px rgba(0,0,0,.25)}
+body.acPax .hud,body.acPax #touch,body.acPax #prompt{opacity:0!important;transition:opacity .2s}
+body.acPax #lbox i{height:6vh}
+#acPaxHud{position:fixed;z-index:6;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,92vw);display:grid;gap:6px;padding:10px 14px;background:rgba(20,10,34,.72);border:1px solid var(--line);border-radius:8px;text-align:center}
+#acPaxRoute{font-family:var(--display);font-size:24px;line-height:1;color:var(--cyan);letter-spacing:.03em}
+#acPaxSt{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+#acPaxTrack{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#acPaxBar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold))}
+#acPaxBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#acPaxBtns .btn{padding:6px 12px;font-size:11px}
+#acHeliHud{position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:min(560px,60vw);font-size:12px;color:var(--mute);line-height:1.9;pointer-events:none}
+#acHeliHud b{display:block;font-family:var(--display);font-size:22px;color:var(--cyan);letter-spacing:.03em;line-height:1}
+body.acHeli #bl{visibility:hidden!important}
+body.touch #acHeliHud{display:none}
+#acResHud{position:fixed;z-index:6;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 10px 8px 16px;background:rgba(40,8,30,.78);border:1px solid var(--pink);border-radius:20px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;max-width:94vw}
+#acResHud.low{border-color:var(--gold);color:var(--gold)}
+#acResHud .btn{padding:4px 10px;font-size:10px}
+#acResTxt{overflow:hidden;text-overflow:ellipsis}
+#acFlash{position:fixed;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
+#acFlash.go{animation:acFlash .5s ease-out}
+@keyframes acFlash{0%{opacity:.9}100%{opacity:0}}
+@media (max-width:640px),(max-height:480px){.acCard h2{font-size:40px}.acList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:36vh}.acDest b{font-size:18px}#acPaxRoute{font-size:18px}#acResHud{font-size:10px;top:calc(54px + env(safe-area-inset-top,0px))}}

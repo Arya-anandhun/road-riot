@@ -1,0 +1,32 @@
+/* --- */
+/*@@CSS_F@@*/
+#lvBox{display:flex;align-items:center;gap:8px}
+#lvN{font-family:var(--display);font-size:22px;line-height:.9;color:var(--cyan);font-weight:600;letter-spacing:.04em;min-width:42px}
+.lvBar{width:120px;height:5px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}
+.lvBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .3s}
+#chainRow{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--peach)}
+.chBar{width:110px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+.chBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--peach),var(--pink));transition:width .25s}
+#chainRow.cl2,#chainRow.cl3{color:var(--gold)} #chainRow.cl4,#chainRow.cl5,#chainRow.cl6{color:var(--pink)}
+#chainRow.cl4 .chBar i,#chainRow.cl5 .chBar i,#chainRow.cl6 .chBar i{background:linear-gradient(90deg,var(--gold),var(--pink),var(--cyan))}
+#banner.chainBig #bannerMain{font-size:clamp(64px,12vw,150px);animation:chainPop .5s ease-out;text-shadow:0 0 30px rgba(255,209,102,.7),0 5px 0 rgba(30,10,40,.5)}
+@keyframes chainPop{0%{transform:scale(.4)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#banner.chainBig #bannerMain{animation:none}}
+#festBox{background:var(--panel);border:1px solid var(--pink);border-radius:6px;padding:8px 14px;display:grid;gap:2px;min-width:220px}
+#festBox[hidden]{display:none}
+#fbT{font-family:var(--display);font-size:28px;line-height:.9;color:var(--pink)}
+#fbO{font-size:13px;color:var(--ink)}
+#fbTime{font-family:var(--display);font-size:26px;line-height:.9;font-variant-numeric:tabular-nums}
+#fbTime.low{color:var(--pink)}
+#monsoonTag{font-size:11px;letter-spacing:.14em;color:var(--cyan);font-weight:700}
+#festBoard .card{width:min(640px,100%);padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:8px;gap:10px}
+.fbTitle{margin:0;font-family:var(--display);font-size:56px;line-height:.8;color:var(--pink)}
+.fbSub{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.fevRow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.fevRow>div{flex:1;display:grid;gap:2px}
+.fevRow b{font-family:var(--display);font-size:26px;line-height:.9;color:var(--gold);font-weight:600;letter-spacing:.02em}
+.fevRow span{font-size:13px}
+.fevRow small{font-size:11px;color:var(--mute);letter-spacing:.06em}
+.fevRow em{font-style:normal;color:var(--gold);font-size:18px;letter-spacing:.1em;white-space:nowrap}
+.fevRow.locked{opacity:.5}
+.fevRow .btn{min-width:64px}

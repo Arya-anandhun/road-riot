@@ -1,0 +1,20 @@
+/* --- */
+/*@@CSS_L@@*/
+/* --- */
+/*@@CSS_M@@*/
+#mfxHud{display:grid;gap:3px;justify-items:end;margin-bottom:2px}
+.mfxRow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.mfxRow svg{width:22px;height:14px;display:block}
+.mfxRow .mb{width:96px;height:7px;background:rgba(255,255,255,.16);border-radius:4px;overflow:hidden}
+.mfxRow .mb i{display:block;height:100%;width:100%;border-radius:4px;transition:width .3s}
+.mfxRow b{min-width:36px;text-align:right}
+.mfxRow.low b,.mfxRow.low svg{animation:mfxBlink .8s steps(2) infinite}
+@keyframes mfxBlink{50%{opacity:.25}}
+#mfxPanel .card{width:min(380px,100%);padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:8px;gap:10px;text-align:center}
+#mfxPTitle{font-family:var(--display);font-size:42px;line-height:.9;margin:0;color:#7ef29a}
+#mfxPSub{font-size:12px;letter-spacing:.06em;color:var(--mute)}
+#mfxOpts{display:grid;gap:8px}
+#mfxBusy{bottom:calc(160px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 16px;text-align:center;font-size:13px;letter-spacing:.06em}
+#mfxBusy .bar{width:240px;margin:6px auto 0}
+#mfxBusyFill{background:linear-gradient(90deg,var(--gold),#7ef29a)}
+body.touch #mfxBusy{bottom:calc(200px + env(safe-area-inset-bottom,0px))}

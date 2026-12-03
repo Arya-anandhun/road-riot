@@ -1,0 +1,24 @@
+/* --- */
+/*@@CSS_S@@*/
+/* ===== group S: stunt park challenges and car meet panel ===== */
+#srPanel{z-index:12;background:rgba(16,9,30,.72)}
+#srPanel .card{width:min(720px,100%);padding:22px;background:#21143a;border:1px solid var(--line);border-radius:8px;gap:10px}
+.srTitle{margin:0;font-family:var(--display);font-size:52px;line-height:.85;color:var(--gold)}
+#srBody{display:grid;gap:4px;max-height:min(62vh,600px);overflow-y:auto;padding-right:4px}
+.srRow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.srRow>i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:21px;background:rgba(255,255,255,.07)}
+.srRow>div:nth-child(2){flex:1;display:grid;gap:2px;min-width:0}
+.srRow b{font-family:var(--display);font-size:24px;line-height:.95;color:var(--ink);font-weight:600;letter-spacing:.02em}
+.srRow span{font-size:12.5px;color:var(--ink);opacity:.9}.srRow small{font-size:11px;color:var(--mute);letter-spacing:.04em}
+.srMed{flex:none;font-family:var(--display);font-size:20px;color:var(--mute);min-width:84px;text-align:right}.srMed.got{color:var(--gold)}
+.srRow .btn{flex:none;padding:8px 14px}
+.srTip{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.srRate{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.srStars{font-size:44px;line-height:1;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 14px rgba(255,209,102,.5);animation:srPop .5s ease-out}
+@keyframes srPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.srSaid{display:grid;gap:6px;margin:4px 0}
+.srSaid div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px 12px 12px 2px;padding:7px 11px;font-size:13.5px;color:var(--ink)}
+.srSaid b{color:var(--peach);font-weight:700;margin-right:4px}
+.srRep{font-size:13px;color:var(--ink)}.srRep b{color:var(--gold);font-size:16px}.srRep em{font-style:normal;color:var(--cyan)}
+.srSec{font-family:var(--display);font-size:28px;line-height:1;color:var(--cyan);padding-top:8px}
+@media (max-width:640px){.srRow{flex-wrap:wrap}.srRow>div:nth-child(2){flex-basis:calc(100% - 52px)}.srMed{margin-left:52px;text-align:left}.srRow .btn{margin-left:auto}.srStars{font-size:36px}}

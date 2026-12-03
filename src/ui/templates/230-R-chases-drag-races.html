@@ -1,0 +1,31 @@
+<!-- --- -->
+<!--@@HTML_R@@-->
+<div class="overlay" id="dragPick" hidden>
+  <div class="card pick dpCard">
+    <div><div class="kicker">South Expressway · the long straight</div><h2>Drag Race</h2></div>
+    <p class="dpNote" id="dpKeys"></p>
+    <div class="row" id="dpDist" style="justify-content:flex-start;gap:8px"><span class="rpLab">Distance</span><button class="btn" data-dd="400">400 m</button><button class="btn" data-dd="800">800 m</button></div>
+    <div class="row" id="dpRiv" style="justify-content:flex-start;gap:8px"><span class="rpLab">Rivals</span><button class="btn" data-dr="1">1</button><button class="btn" data-dr="2">2</button><button class="btn" data-dr="3">3</button></div>
+    <div class="dpNote" id="dpBest"></div>
+    <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn primary" id="dpGo">Line up!</button><button class="btn" id="dpBack">Back</button></div>
+  </div>
+</div>
+<div class="overlay" id="dragRes" hidden>
+  <div class="card">
+    <div class="kicker" id="drKick">Drag race</div>
+    <div id="drPlace">1st</div>
+    <div id="drTime">0.000 s</div>
+    <div id="drRows"></div>
+    <div id="drList"></div>
+    <div id="drCash"></div>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="drAgain">Race again</button><button class="btn" id="drOn">Drive on</button></div>
+  </div>
+</div>
+<div class="hud" id="dragHud" hidden>
+  <div id="dragTree"><i class="st"></i><i class="st"></i><i class="am"></i><i class="am"></i><i class="am"></i><i class="gr"></i><i class="rd"></i><span id="dhTreeTxt"></span></div>
+  <div id="dhDash"><div id="dhTop"><span id="dhDist"></span><b id="dhPlace"></b><span id="dhTime"></span></div>
+    <div id="dhRow"><div id="dhGearBox"><small>GEAR</small><b id="dhGear">1</b></div><div id="dhBar"><i id="dhRpm"></i><em></em></div><div id="dhLight"></div></div>
+    <div id="dhBot"><span id="dhLeft"></span><b id="dhHint"></b></div></div>
+  <div id="dhRate"></div>
+</div>
+<button id="dragShift" hidden>SHIFT</button>

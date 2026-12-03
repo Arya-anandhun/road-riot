@@ -1,0 +1,44 @@
+
+<canvas id="game"></canvas>
+
+<div class="hud" id="tl" hidden>
+  <div id="modeLabel">Free Roam</div>
+  <div id="cash">₹0</div>
+  <div id="stars"><span></span><span></span><span></span><span></span><span></span></div>
+  <div id="clock">18:00 · Clear</div>
+  <div id="blossoms">✿ Jasmine 0 / 30</div>
+  <button id="radio" class="radioBtn">♪ Sunset FM · Q</button>
+  <div id="netInfo" hidden></div>
+</div>
+<div class="hud" id="combo" hidden><div class="cTop"><span id="comboMult"></span><span id="comboPts"></span></div><div class="cbar"><i id="comboBar"></i></div><div id="comboFeed"></div></div>
+<div id="intro" hidden><canvas id="introCv"></canvas><div id="introText"><p id="introL1">For everyone who loved to drive</p><h3 id="introBig">It was never goodbye</h3><b id="introL2">He was my legend</b><div id="introMem">In memory of Paul Walker<span>1973 – 2013</span></div><h2 id="introTitle">Monsoon Rush</h2></div><span id="introSkip">Press any key or tap to skip</span></div>
+<div id="flash"></div><div id="vignette"></div><div id="lbox"><i></i><i></i></div>
+<div id="cine" hidden><div class="lbox top"></div><div class="lbox bot"></div><div id="cineBox"><b id="cineWho"></b><p id="cineText"></p><span id="cineHint">SPACE OR TAP TO CONTINUE</span></div></div>
+<div class="hud" id="tr" hidden><canvas id="minimap" width="340" height="340"></canvas></div>
+<div class="hud" id="tc" hidden>
+  <div id="raceBox" hidden><div id="raceTime">0:00.0</div><div id="raceInfo">Checkpoint 0 / 12</div><div id="racePos">1st / 6</div></div>
+  <div id="missionBox" hidden><div id="mTitle">Mission</div><div id="mObj">Objective</div><div id="mTime">0:00</div><div id="mHint">X to quit mission</div></div>
+  <div id="evade" hidden><div class="evTop"><b>EVADING POLICE</b><span id="evBounty"></span></div><div id="evadeTrack"><div id="evadeFill"></div></div></div>
+  <div id="dispatch" hidden></div>
+</div>
+<div class="hud" id="br" hidden>
+  <canvas id="gauge"></canvas><div id="speed" hidden>0</div><div id="speedUnit">KM/H</div>
+  <div class="bar" id="speedBar" hidden><i id="speedFill"></i></div>
+  <div class="bar"><i id="nosFill"></i></div><div id="nosLabel">NITRO</div>
+</div>
+<div class="hud" id="prompt" hidden></div>
+<div id="lock" hidden><b></b></div>
+<div class="hud" id="bl" hidden><span id="blKeys"></span></div>
+<div id="banner"><div id="bannerMain"></div><div id="bannerSub"></div></div>
+<div id="admin" hidden><div id="abusePanel" hidden></div><div id="adminLog"></div><form id="adminForm"><span>›</span><input id="adminIn" autocomplete="off" spellcheck="false" placeholder="type a command, e.g. help"><button class="pill" type="button" id="adminClose">Close</button></form></div>
+
+<div id="touch" hidden>
+  <div class="grp"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button><button data-k="down" class="plane-only" aria-label="Dive">▼</button></div>
+  <div class="pad">
+    <button data-a="lock" class="space-only">LOCK</button><button data-a="hyper" class="space-only nos">HYPER</button><button data-a="use" class="ground-only">F</button><button data-k="nos" class="nos">NOS</button><button data-k="up" class="plane-only" aria-label="Climb">▲</button>
+    <button data-k="hand" class="ground-only">DRIFT</button><button data-a="zap" class="ground-only zap">ZAP</button><button data-k="brake">BRAKE</button><button data-k="gas" class="gas">GAS</button>
+  </div>
+</div>
+<div id="tbar" hidden><button data-a="menu" aria-label="Menu">☰</button><button data-a="cam">CAM</button><button data-a="map" class="ground-only">MAP</button><button data-a="reset" class="ground-only">RESET</button><button data-a="phone">PHONE</button></div>
+<div id="rotate">Turn your phone sideways to play</div>
+

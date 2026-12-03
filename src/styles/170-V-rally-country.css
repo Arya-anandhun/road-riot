@@ -1,0 +1,37 @@
+/* --- */
+/*@@CSS_V@@*/
+[data-ic=rally]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20l6-8 4 5 3-4 7 7z'/%3E%3Cpath d='M15 3v7'/%3E%3Cpath d='M15 3h5l-1.5 2 1.5 2h-5'/%3E%3C/svg%3E")}
+.rlNote{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+#rlStages{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rlStages .mode.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.rlResCard{width:min(480px,100%);text-align:center;justify-items:center;padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:8px;gap:10px}
+.rlResCard h2{font-family:var(--display);font-size:56px;line-height:.85;margin:0;color:var(--gold)}
+#rlResTime{font-family:var(--display);font-size:32px;color:var(--cyan);line-height:1}
+#rlResList{font-size:13px;color:var(--mute);display:grid;gap:2px}#rlResList .me{color:var(--ink);font-weight:700}
+#rlResChamp{font-size:14px;color:var(--peach)}#rlResCash{font-family:var(--display);font-size:28px;color:var(--gold)}
+#rlHud{inset:0}
+#rlTop{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(380px,64vw);display:grid;justify-items:center;gap:3px;background:rgba(14,7,24,.72);border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px}
+#rlTop small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--peach)}
+#rlTime{font-family:var(--display);font-size:40px;line-height:.9;color:var(--ink);font-variant-numeric:tabular-nums}
+#rlBar{position:relative;width:100%;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#rlBar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--peach),var(--gold));border-radius:4px}
+#rlTicks em{position:absolute;top:0;bottom:0;width:2px;background:var(--cyan)}
+#rlInfo{font-size:11px;color:var(--mute)}
+#rlCall{position:fixed;top:calc(118px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(14,7,24,.8);border:2px solid var(--gold);border-radius:14px;padding:8px 18px 8px 10px;color:var(--gold)}
+#rlCall svg{width:64px;height:64px;flex:none}
+#rlCall b{display:block;font-family:var(--display);font-size:42px;line-height:.9;color:var(--ink);white-space:nowrap}
+#rlCall span{display:block;font-size:12px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;min-height:14px}
+#rlCall[data-k=jump],#rlCall[data-k=water]{border-color:var(--cyan);color:var(--cyan)}
+#rlCall.pop{animation:rlPop .35s ease-out}
+#rlSplit{position:fixed;top:calc(118px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));display:grid;gap:4px;min-width:220px;background:rgba(14,7,24,.82);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+#rlSplit b{font-family:var(--display);font-size:24px;line-height:1;color:var(--cyan)}
+#rlSplit div{display:flex;justify-content:space-between;gap:16px;font-size:14px}
+#rlSplit i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+#rlSplit .ahead i{color:var(--cyan)}#rlSplit .behind i{color:var(--pink)}
+#rlSplit.pop{animation:rlPop .35s ease-out}
+#rlCount{position:fixed;left:0;right:0;top:38%;text-align:center;font-family:var(--display);font-size:clamp(80px,18vw,170px);line-height:1;color:var(--ink)}
+#rlCount.pop{animation:rlPop .4s ease-out}
+#rlWarn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:rgba(14,7,24,.85);border:1px solid var(--pink);color:var(--pink);border-radius:10px;padding:8px 16px;font-size:15px;font-weight:700}
+@keyframes rlPop{0%{transform:translateX(var(--rlx,0)) scale(1.25);opacity:.3}100%{transform:translateX(var(--rlx,0)) scale(1);opacity:1}}
+#rlCall{--rlx:-50%}
+@media (max-width:760px),(max-height:480px){#rlCall{top:calc(96px + env(safe-area-inset-top,0px));padding:4px 12px 4px 6px}#rlCall svg{width:44px;height:44px}#rlCall b{font-size:30px}#rlSplit{top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px));min-width:180px;padding:6px 10px}#rlSplit b{font-size:18px}#rlSplit div{font-size:12px}#rlTime{font-size:30px}#rlStages{grid-template-columns:1fr}}

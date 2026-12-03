@@ -1,0 +1,23 @@
+/* the tribute intro: a white car driving down the beach road into the sunset */
+#intro{position:fixed;inset:0;z-index:50;background:#000;opacity:1;transition:opacity .8s ease;cursor:pointer;overflow:hidden}
+#intro.out{opacity:0;pointer-events:none}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#introText{position:absolute;left:16px;right:16px;top:14%;text-align:center;pointer-events:none;color:var(--ink);display:grid;justify-items:center}
+#introText>*{grid-area:1/1}
+#introText p{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(30px,5.4vw,60px);letter-spacing:.04em;line-height:1.05;opacity:0;transition:opacity 1.6s ease;text-shadow:0 2px 24px rgba(40,10,40,.7)}
+#introText h3{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(46px,9vw,112px);letter-spacing:.03em;line-height:.95;color:#fff6ee;opacity:0;transition:opacity 1.8s ease;text-shadow:0 0 36px rgba(255,150,110,.6),0 3px 20px rgba(40,10,40,.7)}
+#introText b{margin-top:clamp(58px,10.4vw,128px);font-family:var(--display);font-weight:500;font-size:clamp(24px,3.6vw,42px);letter-spacing:.08em;color:var(--sakura);opacity:0;transition:opacity 1.8s ease;text-shadow:0 2px 18px rgba(40,10,40,.7)}
+#introText h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(56px,11vw,128px);letter-spacing:.06em;line-height:.9;color:var(--gold);opacity:0;transition:opacity 1.4s ease;text-shadow:0 0 40px rgba(255,140,90,.55)}
+#introMem{font-family:var(--display);font-weight:500;font-size:clamp(32px,5.6vw,64px);letter-spacing:.05em;line-height:1;color:var(--ink);opacity:0;transition:opacity 1.8s ease;text-shadow:0 2px 24px rgba(40,10,40,.7)}
+#introMem span{display:block;margin-top:12px;font-family:var(--ui);font-size:clamp(13px,1.7vw,18px);letter-spacing:.34em;color:var(--sakura)}
+#introText .on{opacity:1}
+#introSkip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));font-family:var(--ui);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,243,248,.55);pointer-events:none}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(40,0,40,.55) 100%)}
+body.slowmo #vignette{opacity:1}
+body.inGarage .hud{display:none!important}
+body.touch #combo{top:30%}
+#result .card{width:min(460px,100%);text-align:center;justify-items:center;padding:28px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#resPlace{font-family:var(--display);font-size:64px;line-height:.85}
+#resTime{font-family:var(--display);font-size:44px;line-height:.8;font-variant-numeric:tabular-nums}
+#resList{font-size:13px;color:var(--mute);line-height:1.7;font-variant-numeric:tabular-nums}
+#resCash{color:var(--gold);font-size:15px;letter-spacing:.08em}

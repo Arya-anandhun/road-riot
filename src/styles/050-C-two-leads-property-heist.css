@@ -1,0 +1,29 @@
+/* --- */
+/*@@CSS_C@@*/
+#leadTag{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+body.leadSwap .hud,body.leadSwap #touch{opacity:0;transition:opacity .2s}
+body.grabbing #prompt{display:none}
+#heistBoard{background:linear-gradient(180deg,rgba(26,15,46,.35),rgba(18,10,28,.92))}
+.hb h2{margin:0;font-family:var(--display);font-size:52px;line-height:.85;color:var(--gold)}
+#hbSteps{display:grid;gap:10px}
+.hbStep{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.hbStep h3{margin:0;font-family:var(--display);font-size:28px;line-height:.9;font-weight:600}
+.hbStep.done{border-color:rgba(255,209,102,.55)}.hbStep.done h3{color:var(--gold)}
+.hbStep p{margin:0;font-size:13px;color:var(--mute)}
+.hbCars{display:flex;flex-wrap:wrap;gap:6px}
+.crewRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.crew{all:unset;cursor:pointer;display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);font-size:12px}
+.crew b{font-size:14px;letter-spacing:.02em}.crew span{color:var(--mute)}.crew .stars{color:var(--gold);letter-spacing:.1em}
+.crew[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;background:rgba(255,209,102,.1)}
+.crew:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+#hbSum{font-size:13px;color:var(--mute);line-height:1.5}#hbSum b{color:var(--gold);font-size:15px}
+#grabBox{bottom:calc(178px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;background:rgba(10,8,24,.78);border:1px solid var(--gold);border-radius:10px;padding:8px 16px 10px}
+#grabBox b{font-size:12px;letter-spacing:.18em;color:var(--gold)}
+#grabBox .bar{width:min(280px,60vw);height:10px;margin:0}
+#grabFill{background:linear-gradient(90deg,var(--gold),var(--pink))}
+#propSec{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#propList{display:grid;gap:6px}
+.prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.prow b{min-width:130px;letter-spacing:.04em}.prow span{flex:1;min-width:180px;font-size:12px;color:var(--mute)}
+.prow .btn{padding:5px 12px;font-size:11px}
+@media (max-width:640px){.crewRow{grid-template-columns:1fr}}

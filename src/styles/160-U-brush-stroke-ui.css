@@ -1,0 +1,185 @@
+/* --- */
+/*@@CSS_U@@*/
+/* ===== group U: the new look. Brush strokes, metal badges, a diagonal colour panel with tyre tracks. Colours come from
+   the --u* variables, which the game blends from amber (day) to pink neon (night); the brush shapes are painted once
+   in JS (--uBrushM, --uBtnM, --uTitleM, --uTornM, --uSplitV, --uSplitH, --uTread) ===== */
+:root{--uA:#ffc414;--uA2:#ff8a00;--uK:#111013;--uK2:#2e2b33;--uHi:#ffc414;--uOnA:#1a1206;--uOnK:#fff;--uCard:rgba(19,18,21,.94);--uGlow:rgba(255,79,163,0);--uGlowC:rgba(94,242,255,0);--uVeil:rgba(14,12,16,.58);--uN:0;
+  --uColW:clamp(340px,40vw,580px);
+  --uMetal:conic-gradient(from 25deg,#fbfcfd,#9aa1ab 14%,#eef0f3 30%,#5c636d 46%,#f6f7f9 62%,#8d949e 80%,#fbfcfd)}
+/* --- brush items with a round metal badge: menu strips, tiles, tabs, back, corner tags --- */
+#menu .mmModes>*,#menu .mtiles>*,#uTabs .uTab,#menu #uBack,#menu .uTagB{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;gap:10px;--bd:42px;--sk:var(--uK);
+  min-height:calc(var(--bd) + 4px);padding:2px 24px 0 calc(var(--bd) + 12px);color:var(--uOnK);font-family:var(--ui);font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;line-height:1.1;
+  background:var(--ic,none) calc(var(--bd) * .25) 50%/calc(var(--bd) * .5) no-repeat,radial-gradient(circle closest-side,#0000 74%,rgba(0,0,0,.6) 77% 83%,rgba(255,255,255,.6) 86%,#0000 90%) 0 50%/var(--bd) var(--bd) no-repeat,
+    radial-gradient(circle closest-side,#0000 96%,var(--sk) 99%) 0 50%/var(--bd) var(--bd) no-repeat,var(--uMetal) 0 50%/var(--bd) var(--bd) no-repeat,var(--sk);
+  -webkit-mask:radial-gradient(circle calc(var(--bd) / 2) at calc(var(--bd) / 2) 50%,#000 calc(100% - 1px),#0000 100%),var(--uBrushM) calc(var(--bd) * .45) 50%/calc(100% - var(--bd) * .45) 86% no-repeat;
+  mask:radial-gradient(circle calc(var(--bd) / 2) at calc(var(--bd) / 2) 50%,#000 calc(100% - 1px),#0000 100%),var(--uBrushM) calc(var(--bd) * .45) 50%/calc(100% - var(--bd) * .45) 86% no-repeat;
+  text-shadow:0 0 12px var(--uGlow);transition:transform .14s,color .14s;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#menu .mmModes>*::before,#menu .mtiles>*::before,#uTabs .uTab::before,#menu #uBack::before,#menu .uTagB::before{display:none}
+#menu .mmModes>*:hover,#menu .mmModes>*:focus-visible,#menu .mtiles>*:hover,#menu .mtiles>*:focus-visible,#uTabs .uTab:hover,#uTabs .uTab:focus-visible,#menu #uBack:hover,#menu #uBack:focus-visible,#menu .uTagB:hover,#menu .uTagB:focus-visible{--sk:var(--uK2);color:var(--uHi);outline:none}
+#menu .mtiles>*:active,#uTabs .uTab:active,#menu .uTagB:active{transform:scale(.96)}
+#menu .mtiles>[aria-pressed=true]{--sk:var(--uA);color:var(--uOnA);text-shadow:none}
+#menu .mtiles>[disabled]{opacity:.45;cursor:default}
+/* the big strips: the main modes in a slanted list that steps out to the right like the edge of the panel */
+#menu .mmModes{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:2px 0 0;grid-template-columns:none}
+#menu .mmModes>*{--bd:46px;width:min(100%,390px);min-height:50px;margin-left:var(--st,0px);transform:rotate(-2deg);font-family:var(--display);font-size:30px;font-weight:600;font-style:italic;letter-spacing:.04em;line-height:1;padding:5px 30px 0 calc(var(--bd) + 14px)}
+#menu .mmModes>*:hover,#menu .mmModes>*:focus-visible{transform:rotate(-2deg) translateX(10px)}
+#menu .mmModes>*:active{transform:rotate(-2deg) translateX(10px) scale(.97)}
+#menu .mmModes>:nth-child(2){--st:7px}#menu .mmModes>:nth-child(3){--st:14px}#menu .mmModes>:nth-child(4){--st:21px}#menu .mmModes>:nth-child(5){--st:28px}#menu .mmModes>:nth-child(6){--st:35px}#menu .mmModes>:nth-child(7){--st:42px}#menu .mmModes>:nth-child(8){--st:49px}#menu .mmModes>:nth-child(n+9){--st:56px}
+#menu .mmModes>* h3{font:inherit;color:inherit;margin:0;white-space:nowrap}
+/* a pointer at the end of the strip you are on (mouse, keys or pad) */
+#menu .mmModes>*::after,#menu .mtiles>*::after,#uTabs .uTab::after,#menu .uTagB::after{content:"";position:absolute;right:16px;top:50%;width:0;height:0;margin-top:-6px;border:6px solid transparent;border-right:0;border-left:9px solid currentColor;opacity:0;transition:opacity .14s}
+#menu .mmModes>*:is(:hover,:focus-visible)::after,#menu .mtiles>*:is(:hover,:focus-visible)::after,#uTabs .uTab:is(:hover,:focus-visible)::after,#menu .uTagB:is(:hover,:focus-visible)::after{opacity:1}
+#menu .mtiles>*::after,#uTabs .uTab::after{right:9px;border-width:5px;border-left-width:7px;margin-top:-5px}
+#menu .mmModes>* p,#menu .mmModes>* .go{display:none}
+#menu #mFree,#menu #resumeBtn{grid-column:auto;min-height:50px;padding:5px 30px 0 calc(var(--bd) + 14px);border:0;border-radius:0;box-shadow:none;font-size:30px;letter-spacing:.04em;background:var(--ic,none) calc(var(--bd) * .25) 50%/calc(var(--bd) * .5) no-repeat,radial-gradient(circle closest-side,#0000 74%,rgba(0,0,0,.6) 77% 83%,rgba(255,255,255,.6) 86%,#0000 90%) 0 50%/var(--bd) var(--bd) no-repeat,radial-gradient(circle closest-side,#0000 96%,var(--sk) 99%) 0 50%/var(--bd) var(--bd) no-repeat,var(--uMetal) 0 50%/var(--bd) var(--bd) no-repeat,var(--sk)}
+#menu #mFree::before,#menu #resumeBtn::before{display:none}
+#menu #mFree h3{font-size:inherit;line-height:1;color:inherit}
+#menu #mFree p,#menu #mFree .go{display:none}
+#menu #resumeBtn{--sk:#fff;color:var(--uK);text-shadow:none;font-weight:700}
+#menu #resumeBtn:hover,#menu #resumeBtn:focus-visible{--sk:#fff;color:var(--uK);filter:brightness(.94)}
+.uHint{min-height:1.35em;margin:6px 0 0 10px;font-size:13px;font-weight:600;color:var(--uOnA);max-width:44ch;line-height:1.35}
+#uTabs{display:flex;flex-wrap:wrap;gap:6px 4px;margin:4px 0 0}
+#uTabs .uTab{--bd:38px;min-height:40px;font-family:var(--display);font-size:22px;font-weight:600;font-style:italic;letter-spacing:.05em;padding:4px 20px 0 calc(var(--bd) + 10px);transform:rotate(-2deg)}
+#menu #uBack{--bd:36px;align-self:flex-start;min-height:38px;font-family:var(--display);font-size:22px;font-weight:600;font-style:italic;padding:4px 22px 0 calc(var(--bd) + 10px);transform:rotate(-2deg)}
+/* --- the menu screen: a colour panel on the left, the car scene on the right --- */
+html #menu{display:block;padding:0;overflow:hidden;background:linear-gradient(0deg,rgba(0,0,0,.3),rgba(0,0,0,0) 26%)}
+#menu::before{content:"";position:fixed;left:0;top:0;bottom:0;width:calc(var(--uColW) + 30vh);z-index:0;pointer-events:none;
+  background:var(--uTread) 0 0/768px 768px,radial-gradient(120% 80% at 0 0,rgba(255,255,255,.22),transparent 60%),linear-gradient(168deg,var(--uA) 28%,var(--uA2));
+  -webkit-mask:var(--uSplitV) 0 0/100% 100% no-repeat;mask:var(--uSplitV) 0 0/100% 100% no-repeat}
+html #menu .mmCard{position:relative;z-index:1;width:var(--uColW);max-width:100%;height:100%;margin:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;
+  padding:calc(18px + env(safe-area-inset-top,0px)) 26px calc(16px + env(safe-area-inset-bottom,0px)) max(30px,env(safe-area-inset-left,0px));scrollbar-width:none;overscroll-behavior:contain}
+#menu .mmCard::-webkit-scrollbar{display:none}
+#menu .mmCard>*{flex:none}
+html #menu .mmHead{display:block;margin:0 0 2px}
+#menu .mmHead .kicker{margin:0 0 6px 4px}
+html #menu .title{display:inline-block;position:relative;isolation:isolate;z-index:0;margin:0 0 0 -4px;padding:.16em .5em .04em .34em;font-size:clamp(56px,6.4vw,96px);line-height:.8;font-style:italic;letter-spacing:.01em;
+  background:none;-webkit-text-fill-color:currentColor;color:#fff;filter:none;text-shadow:0 3px 0 rgba(0,0,0,.4),0 0 22px var(--uGlow);transform:rotate(-3deg);transform-origin:0 60%}
+#menu .title::before{content:"";position:absolute;inset:-6% -5% -14% -3%;z-index:-1;background:var(--uK);-webkit-mask:var(--uTitleM) 0 0/100% 100% no-repeat;mask:var(--uTitleM) 0 0/100% 100% no-repeat}
+#menu .title em{font-style:inherit;color:var(--uHi);-webkit-text-fill-color:currentColor;text-shadow:0 3px 0 rgba(0,0,0,.4),0 0 22px var(--uGlowC)}
+html #menu .tag{margin:2px 0 0 6px;font-size:13px;font-weight:600;line-height:1.35;color:var(--uOnA);opacity:.9;max-width:42ch}
+html #menu .mmTop{position:fixed;z-index:2;top:calc(16px + env(safe-area-inset-top,0px));right:max(20px,env(safe-area-inset-right,0px));margin:0}
+html .mmCashBox{display:flex;align-items:baseline;gap:8px;padding:6px 22px 4px 20px;background:var(--uK);-webkit-mask-box-image:var(--uBtnM) 0 64/0 16px stretch;transform:rotate(-2deg)}
+html .mmCashBox small{color:#fff;opacity:.75}
+html #menu #menuCash{font-size:32px;line-height:.9;color:var(--uHi);font-style:italic;text-shadow:0 0 14px var(--uGlow)}
+/* the main page needs no Play heading: the strips say it */
+#menu[data-upage=main] .mPlay>.mHead{display:none}
+@media (max-height:820px){html #menu .tag{display:none}}
+@media (max-height:760px){.uHint{display:none}.uNew span{display:none}html #menu .title{font-size:clamp(54px,6vw,84px)}}
+/* sub-pages: Places, My stuff, Options, Friends */
+#menu[data-upage=main] .mgrid,#menu[data-upage=main] .msec,#menu[data-upage=main] #slots,#menu[data-upage=main] .mmFoot,#menu[data-upage=main] #uBack,#menu[data-upage=main] .uOnline{display:none!important}
+#menu:not([data-upage=main]) .mPlay,#menu:not([data-upage=main]) #uTabs,#menu:not([data-upage=main]) #uNews,#menu:not([data-upage=main]) .tag{display:none!important}
+#menu[data-upage=places] .mgrid>:not(.mPlaces),#menu[data-upage=stuff] .mgrid>:not(.mStuff),#menu[data-upage=opts] .mgrid>:is(.mPlaces,.mStuff),#menu[data-upage=online] .mgrid,#menu:not([data-upage=online]) .uOnline{display:none!important}
+#menu[data-upage=places] .mmFoot,#menu[data-upage=stuff] .mmFoot,#menu .msec.uOff,#menu #slots.uOff{display:none!important}
+html #menu .mgrid{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+html #menu .mgrp{display:grid;gap:8px}
+html #menu .mgrp>.mHead{font-size:44px;font-style:italic;font-weight:700;letter-spacing:.03em;color:var(--uOnA);gap:10px;margin:2px 0 0}
+html #menu .mgrp>.mHead::before{width:30px;height:30px;color:var(--uOnA)}
+html #menu .mgrp>.mHead::after{background:linear-gradient(90deg,var(--uOnA),transparent);opacity:.35;height:3px}
+html #menu .mtiles,html #menu .mPlaces .mtiles,html #menu .mOpts .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:4px 6px}
+#menu .mtiles>*{--bd:36px;min-height:42px;font-size:12px;letter-spacing:.08em;padding:2px 16px 0 calc(var(--bd) + 9px);transform:rotate(-1deg)}
+#menu .mtiles>*:hover,#menu .mtiles>*:focus-visible{transform:rotate(-1deg) translateX(4px)}
+#menu .mPlaces .mtiles>*{min-height:52px;--bd:44px;font-size:14px}
+/* the panels that open in a page, and the name / account box: dark torn cards */
+html #menu .msec,html #menu #slots,html #menu .mmFoot,html #menu .uOnline{border:0;border-radius:0;padding:18px 20px 16px;gap:10px;background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 5px no-repeat,var(--uCard);
+  -webkit-mask-box-image:var(--uTornM) 24/12px stretch;box-shadow:none}
+html #menu .uOnline{display:grid}
+html #menu .uOnline .mHead{color:#fff;font-size:38px}
+html #menu .uOnline .mHead::before{color:var(--uHi)}
+.uNote{margin:0;font-size:13px;line-height:1.45;color:var(--mute)}
+html #menu .slotsHead{font-style:italic;color:var(--uHi)}
+html #menu .krow{border-bottom-color:rgba(255,255,255,.08)}
+html #menu .krow input[type=range]{accent-color:var(--uA)}
+/* news feed */
+html #uNews{margin-top:auto;padding-top:10px;display:grid;gap:4px}
+.uNewsHead{display:inline-flex;align-items:center;gap:7px;justify-self:start;padding:4px 16px 3px 12px;background:var(--uK);color:#fff;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;-webkit-mask-box-image:var(--uBtnM) 0 64/0 12px stretch;transform:rotate(-2deg)}
+.uNewsHead::before{width:15px;height:15px;color:var(--uHi)}
+.uNewsRow{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:8px 6px 6px 2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.uNewsRow::-webkit-scrollbar{display:none}
+.uNew{all:unset;flex:none;box-sizing:border-box;width:148px;cursor:pointer;display:grid;justify-items:start;gap:2px;scroll-snap-align:start;transform:rotate(-1.5deg);transition:transform .14s;-webkit-tap-highlight-color:transparent}
+.uNew:nth-child(even){transform:rotate(1deg)}
+.uNew:hover,.uNew:focus-visible{transform:translateY(-4px) rotate(0);outline:none}
+.uNew canvas{display:block;width:148px;height:86px;box-sizing:border-box;border:3px solid #fff;background:#2a2230;box-shadow:0 8px 16px -6px rgba(0,0,0,.55)}
+.uNew:focus-visible canvas{border-color:var(--uK)}
+.uNew small{margin:-12px 0 0 6px;padding:3px 10px 2px;background:var(--uK);color:var(--uHi);font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;-webkit-mask-box-image:var(--uBtnM) 0 64/0 8px stretch;position:relative}
+.uNew b{font-family:var(--display);font-size:19px;font-weight:600;font-style:italic;line-height:.95;color:var(--uOnA);margin:2px 0 0 4px}
+.uNew span{font-size:10.5px;font-weight:600;color:var(--uOnA);opacity:.8;margin-left:4px;line-height:1.2}
+/* corner tags */
+html #uTags{position:fixed;z-index:2;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center}
+#menu .uTagB{--bd:40px;min-height:44px;font-family:var(--display);font-size:24px;font-weight:600;font-style:italic;letter-spacing:.05em;padding:5px 24px 0 calc(var(--bd) + 10px);transform:rotate(-2deg)}
+/* --- the shared building blocks every panel uses --- */
+html .overlay{background:var(--uVeil)}
+html .overlay::before{content:"";position:fixed;left:0;top:0;bottom:0;width:min(30vw,380px);z-index:-1;pointer-events:none;opacity:.94;
+  background:var(--uTread) 0 0/768px 768px,linear-gradient(168deg,var(--uA) 28%,var(--uA2));-webkit-mask:var(--uSplitV) 0 0/100% 100% no-repeat;mask:var(--uSplitV) 0 0/100% 100% no-repeat}
+html :is(#garage,#charEd,#worldmap)::before{display:none}
+html #garage,html #charEd{background:linear-gradient(180deg,rgba(14,10,18,0) 0,rgba(14,10,18,0) 36vh,var(--uVeil) 52vh,var(--uVeil))}
+html .overlay:where(:not(#garage,#charEd,#menu))>.card{padding:22px 24px}
+html :is(.pick,#result .card,#qualRes .card,#dragRes .card,#srPanel .card,#jobsBoard .card,#festBoard .card,#mfxPanel .card,#heistBoard .card,.eGalCard,.eSpinCard,.wm),html .overlay:where(:not(#garage,#charEd,#menu))>.card{
+  background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 6px no-repeat,var(--uCard)!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-mask-box-image:var(--uTornM) 24/13px stretch}
+html .wm{padding:18px 20px}
+html .overlay h2:not(.mHead){width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:.16em .55em .03em .4em;font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:.9;
+  color:var(--uOnA)!important;background:var(--uA);-webkit-mask-box-image:var(--uBtnM) 0 64/0 .45em stretch;transform:rotate(-1.5deg);transform-origin:0 50%;text-shadow:none}
+html .kicker{display:block;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 14px 3px;background:var(--uK);color:var(--uHi);font-size:11px;font-weight:700;letter-spacing:.24em;-webkit-mask-box-image:var(--uBtnM) 0 64/0 10px stretch;transform:rotate(-1.5deg)}
+html .btn{--sk:var(--uK2);border:0;border-radius:0;background:var(--sk);color:var(--uOnK);font-weight:700;letter-spacing:.12em;padding:10px 20px 9px;-webkit-mask-box-image:var(--uBtnM) 0 64/0 14px stretch;transition:transform .12s,color .12s,filter .12s;box-shadow:none;outline-offset:3px}
+html .btn:hover:not([disabled]),html .btn:focus-visible{color:var(--uHi);filter:brightness(1.25);transform:translateY(-1px)}
+html .btn:active:not([disabled]){transform:scale(.96)}
+html .btn.primary{--sk:var(--uA);background:var(--sk);color:var(--uOnA);box-shadow:none}
+html .btn.primary:hover:not([disabled]),html .btn.primary:focus-visible{color:var(--uOnA);filter:brightness(1.1)}
+body.uNight .btn.primary{color:#fff}
+html .row{gap:12px}
+html :is(.pill,.cpill){border:0;border-radius:0;background:var(--uK2);padding:7px 14px 6px;-webkit-mask-box-image:var(--uBtnM) 0 64/0 10px stretch}
+html :is(.pill,.cpill)[aria-pressed=true]{background:var(--uA);color:var(--uOnA)}
+/* garage and character */
+html .carCard,html .up{border:0;border-radius:0;background:var(--uCard);-webkit-mask-box-image:var(--uTornM) 24/10px stretch}
+html .carCard.cur{background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 6px no-repeat,var(--uCard);box-shadow:none}
+html .carCard b{font-style:italic}
+html .stat .track i{background:linear-gradient(90deg,var(--uA2),var(--uA))}
+html #gShowName,html #cName{font-style:italic;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+html #gCash{font-style:italic;color:var(--uHi)}
+/* race / drag / qualifying results */
+html :is(#resPlace,#drPlace,#qrPlace){font-style:italic;text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 24px var(--uGlow)}
+html :is(#resTime,#drTime,#qrTime){font-style:italic}
+html #rpTracks .mode{border:0;border-radius:0;background:var(--uK2);-webkit-mask-box-image:var(--uTornM) 24/9px stretch}
+html #rpTracks .mode.on{background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 5px no-repeat,var(--uK2);box-shadow:none}
+html #rpTracks .mode h3{font-style:italic}
+/* phone: the screen picks up the time-of-day colours */
+html #phScr{background:radial-gradient(circle at 20% 0%,color-mix(in srgb,var(--uA) 60%,transparent) 0,transparent 55%),radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--uA2) 55%,transparent) 0,transparent 55%),#170b2a}
+html .phHead{background:var(--uK)}
+html .phHead b,html .phClock{font-style:italic}
+/* banners, prompts and a few HUD touches that stay easy to read while driving */
+html #bannerMain{font-style:italic;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 26px var(--uGlow)}
+html #bannerSub:not(:empty){display:inline-block;margin-top:8px;padding:5px 20px 4px;background:var(--uK);color:#fff;-webkit-mask-box-image:var(--uBtnM) 0 64/0 14px stretch}
+html #prompt{border:0;border-radius:0;background:var(--uK);padding:8px 22px 7px;font-weight:700;-webkit-mask-box-image:var(--uBtnM) 0 64/0 14px stretch}
+html #modeLabel{width:fit-content;padding:3px 14px 2px 10px;background:var(--uK);color:var(--uHi);font-weight:700;-webkit-mask-box-image:var(--uBtnM) 0 64/0 10px stretch}
+html :is(#missionBox,#tut,#raceInvite){border:0;border-radius:0;background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 4px no-repeat,var(--uCard);-webkit-mask-box-image:var(--uTornM) 24/10px stretch}
+html #mTitle{font-style:italic;color:var(--uHi)}
+/* while the menu is open the driving HUD is hidden (the menu has its own picture behind it) */
+body.uMenu .hud,body.uMenu #lock{visibility:hidden}
+/* --- phones held upright: the car drives along the top, the panel fills the bottom --- */
+@media (max-aspect-ratio:1/1){
+  #menu::before{top:26vh;width:auto;right:0;-webkit-mask-image:var(--uSplitH);mask-image:var(--uSplitH)}
+  html #menu .mmCard{width:100%;padding:calc(21vh + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px)) 18px}
+  html #menu .title{font-size:clamp(50px,15vw,84px)}
+  #menu .mmModes>*{width:min(100%,360px);font-size:27px;min-height:48px;--bd:44px}
+  html #uTags{top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:auto;bottom:auto;gap:4px}
+  #menu .uTagB{--bd:40px;min-height:44px;font-size:0;padding:0 16px 0 calc(var(--bd) + 2px)}
+  html #menu .tag{display:none}
+  html #menu .mtiles,html #menu .mPlaces .mtiles,html #menu .mOpts .mtiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  html .overlay::before{width:22vw}
+}
+/* --- short screens (phones on their side): everything smaller, the column scrolls --- */
+@media (max-height:520px){
+  :root{--uColW:clamp(320px,50vw,520px)}
+  html #menu .mmCard{gap:5px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  html #menu .title{font-size:46px}
+  #menu .mmHead .kicker{margin-bottom:2px}
+  html #menu .tag{display:none}
+  #menu .mmModes>*,#menu #mFree,#menu #resumeBtn{--bd:38px;min-height:42px;font-size:24px;padding:4px 22px 0 calc(var(--bd) + 10px)}
+  #menu .mmModes{gap:1px}
+  .uHint{display:none}
+  #uTabs .uTab{--bd:32px;min-height:36px;font-size:19px}
+  .uNew{width:112px}.uNew canvas{width:112px;height:70px}.uNew b{font-size:16px}.uNew span{display:none}
+  #menu .uTagB{--bd:34px;min-height:38px;font-size:19px}
+  html #menu .mgrp>.mHead{font-size:34px}
+  html #menu #menuCash{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){#menu .mmModes>*,#menu .mtiles>*,.uNew,html .btn{transition:none}}

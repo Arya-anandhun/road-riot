@@ -1,0 +1,25 @@
+/* --- */
+/*@@CSS_X@@*/
+/* ===== group X: play with friends ===== */
+[data-ic=crew]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.4'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6'/%3E%3Cpath d='M16 4.8a3.2 3.2 0 0 1 0 6.3M18.2 14.6c1.8.7 3 2.6 3.3 5.4'/%3E%3C/svg%3E")}
+#frPanel{z-index:12}
+#frPanel .card{width:min(720px,100%);max-height:calc(100vh - 48px);overflow:auto;gap:10px}
+#frPanel .card>.row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#frBody{display:grid;gap:6px}
+.frSec{font-family:var(--display);font-size:26px;line-height:1;color:var(--cyan);padding-top:10px}
+.frNote{margin:0;font-size:13px;color:var(--mute)}
+.frRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.frRow>div{flex:1;min-width:0;display:grid;gap:1px}.frRow>div b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frRow>div span{font-size:12px;color:var(--mute)}
+.frRow .btn{padding:7px 12px;font-size:11px}
+.frJoin input{all:unset;width:7ch;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font-family:var(--display);font-size:24px;line-height:1;letter-spacing:.2em;text-align:center}
+.frJoin input:focus{border-color:var(--cyan)}
+.frCrew{border-top:0}.frCode{font-family:var(--display);font-size:52px!important;line-height:.9;letter-spacing:.14em;color:var(--gold)}
+.frBtns{display:flex;flex-wrap:wrap;gap:6px}.frBtns .btn{padding:7px 12px;font-size:11px}
+#frInvite{position:fixed;z-index:31;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--cyan);border-radius:8px;padding:8px 10px 8px 16px;font-size:14px;max-width:calc(100vw - 24px)}
+#frInvite[hidden],#crewHud[hidden],#crewTray[hidden]{display:none}
+#crewHud{pointer-events:auto;display:grid;gap:4px;margin-top:6px;max-width:260px}
+.frHudTop{display:flex;gap:6px}
+.frHudBtn{all:unset;cursor:pointer;font-size:12px;letter-spacing:.08em;color:var(--cyan);padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+#crewFeed{display:grid;gap:2px;font-size:13px}#crewFeed b{color:var(--gold);font-weight:600}
+#crewTray{display:flex;flex-wrap:wrap;gap:4px}
+body.chase #crewHud,body.ePhoto #crewHud,body.ePhoto #frInvite{display:none!important}

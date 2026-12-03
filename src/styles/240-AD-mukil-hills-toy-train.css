@@ -1,0 +1,44 @@
+/* --- */
+/*@@CSS_AD@@*/
+/* group AD: Mukil Malai hills, the toy train, riding trains */
+[data-ic=hills]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 19l6.5-10 4 6 2.5-3.5L22 19zM17 5.5a1.6 1.6 0 1 0 .01 0'/%3E%3C/svg%3E")}
+#adTT{position:fixed;top:200px;right:14px;z-index:6;min-width:200px;padding:6px 16px 8px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-family:"Chakra Petch",sans-serif;pointer-events:none}
+#adTT[hidden],#adRide[hidden],#adWin[hidden],#adDoor[hidden]{display:none}
+#adTTt{font-family:Teko,sans-serif;font-size:18px;letter-spacing:.08em;color:var(--gold)}
+#adTTb{font-family:Teko,sans-serif;font-size:40px;line-height:.95;color:var(--ink)}
+#adTTs{font-size:14px;color:var(--cyan)}#adTTx{font-size:11px;color:var(--mute)}
+#adRide{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;display:grid;gap:5px;justify-items:center;width:min(600px,94vw);padding:9px 14px 11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-family:"Chakra Petch",sans-serif;text-align:center}
+.adRideTop{display:flex;gap:12px;align-items:baseline;justify-content:center;flex-wrap:wrap}
+#adRideLine{font-family:Teko,sans-serif;font-size:26px;letter-spacing:.05em;color:var(--cyan);font-weight:700}
+#adRideSpd{font-family:Teko,sans-serif;font-size:22px;color:var(--gold)}
+#adRideTo{font-size:14px}#adRideMsg{font-size:12px;color:var(--mute);min-height:14px}
+.adRideBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:3px}
+.adRideBtns .btn{min-height:38px;padding:6px 14px;font-size:13px}
+#adRide .btn.dim{opacity:.45}
+body.adRiding #touch,body.adRiding #prompt{display:none!important}
+body.adRiding #br{opacity:.0;pointer-events:none}
+/* the window seat: a cream coach wall around a window, with curtains */
+#adWin{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#adWin .pane{position:absolute;left:9vw;right:9vw;top:8vh;bottom:25vh;border-radius:30px;border:14px solid #1d3f86;box-shadow:0 0 0 12px #f7eed6,0 0 0 200vmax #efe3c2,inset 0 0 60px rgba(0,20,40,.35)}
+#adWin .cl,#adWin .cr{position:absolute;top:-14px;bottom:-14px;width:11%;background:repeating-linear-gradient(90deg,#c8302a 0 14px,#a52420 14px 22px,#d8423a 22px 34px);box-shadow:0 0 18px rgba(0,0,0,.4)}
+#adWin .cl{left:-14px;border-radius:0 0 60% 0}#adWin .cr{right:-14px;border-radius:0 0 0 60%}
+#adWin .sill{position:absolute;left:0;right:0;bottom:0;height:22vh;background:linear-gradient(#2a55a8 0 10px,#1d3f86 10px 22px,#2a55a8 22px);box-shadow:0 -6px 16px rgba(0,0,0,.25)}
+#adWin[data-k=country] .pane{border-color:#2a7a5a;box-shadow:0 0 0 12px #e8dcb8,0 0 0 200vmax #e1d3ae,inset 0 0 60px rgba(0,20,40,.35)}
+#adWin[data-k=country] .sill{background:linear-gradient(#f2c14e 0 8px,#2a7a5a 8px)}
+#adWin[data-k=country] .cl,#adWin[data-k=country] .cr{background:repeating-linear-gradient(90deg,#2a6a9a 0 14px,#1f5a86 14px 22px,#3a7aaa 22px 34px)}
+/* standing at the open door: the door frame on one side and a brass handrail */
+#adDoor{position:fixed;inset:0;pointer-events:none;z-index:4}
+#adDoor .edge{position:absolute;top:0;bottom:0;width:13vw;background:linear-gradient(90deg,#1d3f86 0 70%,#efe3c2 70% 86%,#16306a 86%);box-shadow:0 0 30px rgba(0,0,0,.5)}
+#adDoor .rail{position:absolute;top:14vh;height:58vh;width:16px;border-radius:8px;background:linear-gradient(90deg,#9a7a30,#ffe28a,#9a7a30)}
+#adDoor[data-s=r] .edge{left:0}#adDoor[data-s=r] .rail{left:14vw}
+#adDoor[data-s=l] .edge{right:0;transform:scaleX(-1)}#adDoor[data-s=l] .rail{right:14vw}
+#adDoor[data-k=country] .edge{background:linear-gradient(90deg,#2a7a5a 0 70%,#e8dcb8 70% 86%,#1f5a46 86%)}
+/* the station panel */
+#adStn .card{width:min(520px,100%);gap:12px}
+#adStnList{display:grid;gap:8px}
+.adRow{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);text-align:left}
+.adRow b{font-family:Teko,sans-serif;font-size:24px;letter-spacing:.03em}.adRow span{font-size:13px;color:var(--mute)}
+.adRow i{grid-column:1/-1;font-style:normal;color:var(--gold);font-size:15px}
+.adRow.on{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}.adRow.on i{color:var(--cyan)}
+.adNote{font-size:13px;color:var(--mute)}.adNote.bad{color:var(--pink)}
+@media (max-width:560px){#adWin .pane{left:4vw;right:4vw;top:12vh;bottom:30vh;border-width:10px}#adWin .sill{height:29vh}#adRide{bottom:8px;padding:7px 10px}#adRideLine{font-size:21px}.adRideBtns .btn{min-height:40px;padding:6px 11px}#adTTb{font-size:32px}#adTT{top:auto;bottom:150px;right:8px;min-width:150px}}

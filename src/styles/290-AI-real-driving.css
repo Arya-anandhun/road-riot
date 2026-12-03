@@ -1,0 +1,8 @@
+/* --- */
+/*@@CSS_AI@@*/
+/* group AI: the "nearest bunk" button under the fuel gauge when the tank is low */
+#aiFuelChip{pointer-events:auto;cursor:pointer;font:700 12px "Chakra Petch",sans-serif;letter-spacing:.06em;color:#1a0f2e;background:#ffd23a;border:0;border-radius:999px;padding:4px 11px;margin-top:2px;box-shadow:0 2px 8px rgba(0,0,0,.35);animation:aiChip 1.3s ease-in-out infinite;text-shadow:none}
+#aiFuelChip.empty{background:var(--pink);color:#fff}
+#aiFuelChip[hidden]{display:none}
+@keyframes aiChip{50%{transform:scale(1.07)}}
+body.touch #aiFuelChip{font-size:14px;padding:8px 15px}

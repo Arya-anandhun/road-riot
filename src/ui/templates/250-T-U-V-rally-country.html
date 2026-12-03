@@ -1,0 +1,33 @@
+<!-- --- -->
+<!--@@HTML_T@@-->
+<!-- --- -->
+<!--@@HTML_U@@-->
+<!-- --- -->
+<!--@@HTML_V@@-->
+<div class="overlay" id="rlPick" hidden>
+  <div class="card pick rlCard">
+    <div><div class="kicker">Rally Country · gravel stages</div><h2>Rally</h2></div>
+    <p class="rlNote" id="rlPickNote"></p>
+    <div class="modes" id="rlStages"></div>
+    <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="rlVoice">Co-driver voice: On</button></div>
+    <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn primary" id="rlGo">Start stage</button><button class="btn" id="rlChamp">Championship · all 4</button><button class="btn" id="rlBack">Back</button></div>
+  </div>
+</div>
+<div class="overlay" id="rlRes" hidden>
+  <div class="card rlResCard">
+    <div class="kicker" id="rlResKick">Rally</div>
+    <h2 id="rlResTitle">1st</h2>
+    <div id="rlResTime"></div>
+    <div id="rlResList"></div>
+    <div id="rlResChamp" hidden></div>
+    <div id="rlResCash"></div>
+    <div class="row" style="justify-content:center;gap:8px"><button class="btn primary" id="rlResNext">Next stage</button><button class="btn" id="rlResAgain">Again</button><button class="btn" id="rlResOn">Drive on</button></div>
+  </div>
+</div>
+<div class="hud" id="rlHud" hidden>
+  <div id="rlTop"><small id="rlStage"></small><b id="rlTime">0:00.00</b><div id="rlBar"><i id="rlProg"></i><span id="rlTicks"></span></div><span id="rlInfo"></span></div>
+  <div id="rlCall" hidden><svg id="rlArrow" viewBox="-4 -4 72 72" aria-hidden="true"></svg><div><b id="rlCallT"></b><span id="rlCallN"></span></div></div>
+  <div id="rlSplit" hidden></div>
+  <div id="rlCount"></div>
+  <div id="rlWarn" hidden></div>
+</div>

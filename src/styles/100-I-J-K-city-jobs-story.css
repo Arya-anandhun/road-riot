@@ -1,0 +1,34 @@
+/* --- */
+/*@@CSS_I@@*/
+/* --- */
+/*@@CSS_J@@*/
+/* --- */
+/*@@CSS_K@@*/
+/* ===== group K: the Jobs board, job speech bubble ===== */
+#jobsBoard{z-index:12}
+#jobsBoard{background:rgba(16,9,30,.72)}
+#jobsBoard .card{width:min(820px,100%);padding:22px;background:#21143a;border:1px solid var(--line);border-radius:8px;gap:10px}
+.jbTitle{margin:0;font-family:var(--display);font-size:56px;line-height:.8;color:var(--gold)}
+.jbFilt{display:flex;flex-wrap:wrap;gap:8px}
+.jbFilt select{flex:1;min-width:140px;background:rgba(10,8,24,.6);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:13px}
+#jbList{max-height:min(58vh,560px);overflow-y:auto;padding-right:4px}
+.jbSec{font-family:var(--display);font-size:30px;line-height:1;color:var(--cyan);padding:12px 0 4px;display:flex;align-items:baseline;gap:10px;position:sticky;top:0;background:#21143a;z-index:1}
+.jbSec small{font-family:inherit;font-size:16px;color:var(--mute)}
+.jbRow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.jbRow>i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:19px}
+.jbRow>div:nth-child(2){flex:1;display:grid;gap:2px;min-width:0}
+.jbRow b{font-family:var(--display);font-size:24px;line-height:.95;color:var(--ink);font-weight:600;letter-spacing:.02em}
+.jbRow span{font-size:12.5px;color:var(--ink);opacity:.9}
+.jbRow span em{font-style:normal;font-weight:700}
+.jbRow small{font-size:11px;color:var(--mute);letter-spacing:.05em}
+.jbPay{display:grid;justify-items:end;gap:2px;flex:none}
+.jbPay strong{font-family:var(--display);font-size:22px;line-height:.9;color:var(--gold);font-weight:600}
+.jbPay span{color:var(--mute);letter-spacing:.1em;font-size:15px}.jbPay span.got{color:var(--gold)}
+.jbBtns{display:flex;gap:6px;flex:none}.jbBtns .btn{padding:8px 11px;font-size:11px}
+.jbBtns .btn[disabled]{opacity:.35;cursor:not-allowed}
+.jbRow.done b{color:var(--gold)}.jbRow.locked{opacity:.5}
+.jbEmpty{padding:30px 0;text-align:center;color:var(--mute)}
+#jbSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:5;pointer-events:none;max-width:min(560px,86vw);background:rgba(10,8,24,.8);border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:14px;line-height:1.35;display:grid;gap:2px;text-align:center}
+#jbSay[hidden]{display:none}
+#jbSay b{font-family:var(--display);font-size:20px;line-height:.9;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:640px){.jbRow{flex-wrap:wrap}.jbRow>div:nth-child(2){flex-basis:calc(100% - 50px)}.jbPay{margin-left:50px}.jbBtns{margin-left:auto}}

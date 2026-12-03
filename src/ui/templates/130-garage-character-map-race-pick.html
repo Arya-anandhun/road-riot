@@ -1,0 +1,39 @@
+<div class="overlay" id="garage" hidden>
+  <div class="card garage">
+    <div class="row"><h2>Garage</h2><div id="gCash">₹0</div><button class="btn primary" id="gClose">Done</button></div>
+    <div class="stage"><div id="gShowName">Street Hatch</div><div class="hint">Tap a car card to see it in the showroom</div></div>
+    <div class="cars" id="gCars"></div>
+    <div class="swatches" id="swatches"><span>Paint</span></div>
+    <div class="row" style="justify-content:flex-start;gap:28px"><div class="swatches" id="rims"><span>Rims</span></div><div class="swatches" id="glows"><span>Underglow</span></div></div>
+    <h3>Upgrades<small>work on every car you own</small></h3>
+    <div class="ups" id="gUps"></div>
+  </div>
+</div>
+
+<div class="overlay" id="charEd" hidden>
+  <div class="card garage">
+    <div class="row"><h2>Character</h2><div class="row"><button class="btn" id="cRandom">Random</button><button class="btn primary" id="cClose">Done</button></div></div>
+    <div class="stage"><div id="cName">Racer</div><div class="hint">Your driver when you walk around, ride the bike and play online</div></div>
+    <div id="cOpts"></div>
+  </div>
+</div>
+
+<div class="overlay" id="worldmap" hidden>
+  <div class="card wm">
+    <div class="row"><h2>World Map</h2><div class="row"><button class="btn" id="wmClear">Clear waypoint</button><button class="btn primary" id="wmClose">Close</button></div></div>
+    <canvas id="wmCanvas" width="1194" height="1000"></canvas>
+    <div class="keys">Tap an island to set a waypoint. Drive across the sea bridges to Sakura Isle and Dune Isle. Planes wait at every airport (✈): walk up and press <kbd>F</kbd>. In the air: <kbd>W</kbd>/<kbd>S</kbd> throttle · <kbd>↑</kbd> climb · <kbd>↓</kbd> dive · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Shift</kbd> boost · <kbd>Space</kbd> brake on the ground.</div>
+  </div>
+</div>
+<div class="overlay" id="racePick" hidden>
+  <div class="card pick">
+    <h2>Street Race</h2>
+    <div class="modes" id="rpTracks"></div>
+    <div class="row" id="rpDiff" style="justify-content:flex-start;gap:8px"><span class="rpLab">Rivals</span><button class="btn" data-d="easy">Easy</button><button class="btn" data-d="normal">Normal</button><button class="btn" data-d="hard">Hard</button></div>
+    <label class="rpLab"><input type="checkbox" id="rpGhost"> Race against a ghost car of my best time</label>
+    <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn primary" id="rpGo">Race!</button><button class="btn" id="rpOnline">Race online friends</button><button class="btn" id="rpBack">Back</button></div>
+    <div id="rpNote"></div>
+  </div>
+</div>
+<div id="raceInvite" hidden><span id="invText"></span><button class="btn primary" id="invJoin">Join</button></div>
+<div id="tut" hidden><small id="tutStep"></small><b id="tutText"></b><button class="btn" id="tutSkip">Skip tips</button></div>

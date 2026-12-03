@@ -1,0 +1,86 @@
+{
+  "loading": {
+    "file": "assets/hf/loading.jpg",
+    "mime": "image/jpeg"
+  },
+  "img": {
+    "rally": {
+      "file": "assets/hf/img/rally.jpg",
+      "mime": "image/jpeg"
+    },
+    "stunt": {
+      "file": "assets/hf/img/stunt.jpg",
+      "mime": "image/jpeg"
+    },
+    "meet": {
+      "file": "assets/hf/img/meet.jpg",
+      "mime": "image/jpeg"
+    },
+    "garage": {
+      "file": "assets/hf/img/garage.jpg",
+      "mime": "image/jpeg"
+    },
+    "crews": {
+      "file": "assets/hf/img/crews.jpg",
+      "mime": "image/jpeg"
+    }
+  },
+  "snd": {
+    "song_sunset": {
+      "file": "assets/hf/snd/song_sunset.m4a",
+      "mime": "audio/mp4"
+    },
+    "song_lofi": {
+      "file": "assets/hf/snd/song_lofi.m4a",
+      "mime": "audio/mp4"
+    },
+    "song_turbo": {
+      "file": "assets/hf/snd/song_turbo.m4a",
+      "mime": "audio/mp4"
+    },
+    "song_chennai": {
+      "file": "assets/hf/snd/song_chennai.m4a",
+      "mime": "audio/mp4"
+    },
+    "crash_big": {
+      "file": "assets/hf/snd/crash_big.mp3",
+      "mime": "audio/mpeg"
+    },
+    "crash_small": {
+      "file": "assets/hf/snd/crash_small.mp3",
+      "mime": "audio/mpeg"
+    },
+    "glass": {
+      "file": "assets/hf/snd/glass.mp3",
+      "mime": "audio/mpeg"
+    },
+    "screech": {
+      "file": "assets/hf/snd/screech.mp3",
+      "mime": "audio/mpeg"
+    },
+    "cheer": {
+      "file": "assets/hf/snd/cheer.mp3",
+      "mime": "audio/mpeg"
+    },
+    "thunder": {
+      "file": "assets/hf/snd/thunder.mp3",
+      "mime": "audio/mpeg"
+    },
+    "cash": {
+      "file": "assets/hf/snd/cash.mp3",
+      "mime": "audio/mpeg"
+    },
+    "levelup": {
+      "file": "assets/hf/snd/levelup.mp3",
+      "mime": "audio/mpeg"
+    },
+    "nitro": {
+      "file": "assets/hf/snd/nitro.mp3",
+      "mime": "audio/mpeg"
+    },
+    "siren": {
+      "file": "assets/hf/snd/siren.mp3",
+      "mime": "audio/mpeg"
+    }
+  }
+}

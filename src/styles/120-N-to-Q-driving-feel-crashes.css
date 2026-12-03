@@ -1,0 +1,22 @@
+/* --- */
+/*@@CSS_N@@*/
+/* --- */
+/*@@CSS_O@@*/
+/* --- */
+/*@@CSS_P@@*/
+/* --- */
+/*@@CSS_Q@@*/
+#qDrift{left:50%;top:46%;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;min-width:180px}
+#qDrift .qdTop{display:flex;align-items:baseline;gap:8px;font-family:var(--display);line-height:.85}
+#qDrift .qdTop b{font-size:22px;letter-spacing:.12em;color:var(--cyan);font-weight:600}
+#qdPts{font-size:40px;color:var(--gold);font-variant-numeric:tabular-nums}
+#qdX{font-style:normal;font-size:26px;color:var(--pink)}
+#qDrift .qdAng{width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+#qDrift .qdAng i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold),var(--pink))}
+#qDrift.lost .qdTop b,#qDrift.lost #qdPts{color:var(--pink)}
+body.touch #qDrift{top:24%}
+#qTrick{left:0;right:0;top:35%;text-align:center;display:grid;justify-items:center;gap:2px}
+#qTrick div{font-family:var(--display);font-size:38px;line-height:.95;letter-spacing:.06em;color:var(--peach);animation:qPop .45s cubic-bezier(.2,1.6,.4,1)}
+#qTrick div b{color:var(--gold);font-weight:500;font-size:28px;margin-left:8px}
+#qTrick div.bad{color:var(--pink)}
+@keyframes qPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}

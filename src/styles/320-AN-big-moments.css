@@ -1,0 +1,24 @@
+/* --- */
+/*@@CSS_AN@@*/
+/* group AN: Big moments (set-piece HUD and page) */
+#anHud{background:var(--panel);border:1px solid var(--gold);border-radius:6px;padding:7px 14px 8px;display:grid;grid-template-columns:1fr auto;column-gap:14px;row-gap:2px;min-width:240px;max-width:min(440px,92vw);margin-top:6px;pointer-events:auto}
+#anHud[hidden]{display:none}
+#anT{font-family:var(--display);font-size:26px;line-height:.9;color:var(--gold);font-weight:600}
+#anTime{font-family:var(--display);font-size:24px;line-height:.9;font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+#anTime.low{color:var(--pink)}
+#anObj{grid-column:1/-1;font-size:13px;color:var(--ink)}
+#anBar{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#anBar[hidden]{display:none}
+#anBarIn{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--pink))}
+#anQuit{grid-column:1/-1;justify-self:start;font-size:11px;padding:2px 10px;min-height:0;opacity:.8}
+body:not(.touch) #anQuit{display:none}
+#anPanel{z-index:60}
+#anPanel .anList{display:grid;gap:6px;max-height:min(60vh,520px);overflow:auto}
+#anPanel .anItem{display:grid;text-align:left;gap:2px;padding:8px 12px;width:100%}
+#anPanel .anItem b{font-family:var(--display);font-size:22px;line-height:1;color:var(--gold)}
+#anPanel .anItem span{font-size:12px;color:var(--ink);text-transform:none;letter-spacing:0}
+#anPanel .anItem i{font-size:11px;color:var(--mute);font-style:normal;text-transform:none;letter-spacing:0}
+#anPanel .anItem.done b::after{content:' \2713';color:var(--cyan)}
+#anPanel .anItem.locked{opacity:.5}
+#anPanel .anItem.locked b{color:var(--mute)}
+#anPanel .anNote{font-size:12px;color:var(--mute);margin:6px 0 0}

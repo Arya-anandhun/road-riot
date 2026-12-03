@@ -1,0 +1,20 @@
+<!-- --- -->
+<!--@@HTML_E@@-->
+<div id="ePhoto" hidden>
+  <div id="ePhView"></div>
+  <canvas id="ePhFrame"></canvas>
+  <div id="ePhPanel">
+    <div class="eHead">Photo mode<button class="btn" id="ePhExit">Exit · Esc</button></div>
+    <label class="ePs">Zoom<input type="range" data-ph="dist" min="2" max="30" step="0.1"></label>
+    <label class="ePs">Blur<input type="range" data-ph="blur" min="0" max="1" step="0.02"></label>
+    <label class="ePs">Focus<input type="range" data-ph="focus" min="-1" max="1" step="0.02" title="Left: near · middle: your car · right: far"></label>
+    <label class="ePs">Light<input type="range" data-ph="expo" min="-1.5" max="1.5" step="0.05"></label>
+    <div class="eLab">Filter</div><div id="ePhFilters" class="eChips"></div>
+    <div class="eLab">Frame</div><div id="ePhFrames" class="eChips"></div>
+    <div class="eBtns"><button class="btn primary" id="ePhSnap">Take photo</button><button class="btn" id="ePhGalB">Gallery</button><button class="btn" id="ePhReset">Reset</button></div>
+    <div id="ePhMsg"></div>
+    <small class="eNote">Drag to look around · arrows turn · wheel or +/- zoom · Space takes a photo</small>
+  </div>
+</div>
+<div class="overlay" id="eGal" hidden><div class="card eGalCard"><div class="row"><h2>Photos</h2><button class="btn primary" id="eGalClose">Close</button></div><div id="eGalGrid"></div><img id="eGalBig" hidden alt="Photo"></div></div>
+<div class="overlay" id="eSpin" hidden><div class="card eSpinCard"><div class="row"><h2>Wheelspin</h2><button class="btn primary" id="eSpinClose">Done</button></div><div class="eWheelBox"><canvas id="eWheel" width="460" height="460"></canvas><i class="ePointer"></i></div><div id="eSpinMsg"></div><div class="row" style="justify-content:center"><button class="btn primary" id="eSpinGo">Spin!</button></div></div></div>

@@ -1,0 +1,57 @@
+/* --- */
+/*@@CSS_E@@*/
+/* group E: class badges, tuning, paint & stickers, photo mode, gallery, wheelspin */
+.eCls{display:inline-flex;align-items:center;gap:5px;padding:1px 7px 1px 1px;border-radius:4px;border:1px solid var(--c);font:600 12px var(--ui);letter-spacing:.06em;color:var(--c);background:rgba(20,8,30,.6);vertical-align:middle;width:max-content;line-height:1}
+.eCls b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:3px;background:var(--c);color:#1a1024;font-family:var(--display);font-size:18px;line-height:1;padding-top:2px;box-sizing:border-box}
+.eCls.big{font-size:15px}.eCls.big b{min-width:24px;height:24px;font-size:23px}
+#gShowName .eCls{margin-left:6px}
+#eGar{display:grid;gap:10px}
+.eTabs{display:flex;gap:8px;flex-wrap:wrap}
+#eTabBox{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#eTabBox[hidden]{display:none}
+.eHead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--display);font-size:28px;line-height:1}
+.eHead .btn{padding:6px 12px;font-size:11px;font-family:var(--ui)}
+.eNote{margin:0;font-size:12px;color:var(--mute)}
+.eLab{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.ePrev{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}.ePrev>div:first-child{display:grid;gap:4px;justify-items:start}.ePrev>div>small{font-size:11px;color:var(--mute)}
+.eBars{display:grid;gap:4px}.eBars .stat{grid-template-columns:86px 1fr 84px}.eBars .stat .track{position:relative}.eBars .stat u{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.75}
+.eBars small{margin-left:4px;font-size:11px}.eBars small.up{color:#9dff3a}.eBars small.dn{color:var(--pink)}
+.eSl{display:grid;grid-template-columns:86px 1fr minmax(110px,1.3fr) 1fr;gap:10px;align-items:center;font-size:12px}
+.eSl b{font-family:var(--display);font-size:22px;font-weight:600}.eSl span{color:var(--mute)}.eSl span:first-of-type{text-align:right}
+#eGar input[type=range],#ePhoto input[type=range]{accent-color:var(--pink);width:100%;min-width:0}
+#eGar input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer}
+.eRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.eChip{all:unset;cursor:pointer;padding:5px 11px;border-radius:14px;border:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:var(--panel)}
+.eChip.on{border-color:var(--gold);background:rgba(255,209,102,.18)}.eChip:focus-visible{outline:2px solid var(--peach)}
+.eStkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+.eStkB{all:unset;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:6px 4px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.25);font-size:10px;letter-spacing:.05em;text-transform:uppercase;text-align:center}
+.eStkB img{width:72px;height:48px}.eStkB.lock{opacity:.4;cursor:default}.eStkB:hover:not(.lock){border-color:var(--peach)}
+.eStkList{display:grid;gap:6px}
+.eStkRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;padding:6px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.2)}
+.eStkRow img{width:54px;height:36px}
+.eStkRow select,.eStkRow input[type=number]{background:#24163a;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px;font:inherit}
+.eStkRow input[type=number]{width:52px}
+.eStkRow label{display:flex;gap:4px;align-items:center;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+#eGar .eStkRow input[type=range]{width:86px}
+.eStkRow .btn{padding:4px 10px}
+#eRpCls{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}#eRpCls b{color:var(--ink)}
+body.ePhoto .hud,body.ePhoto #touch,body.ePhoto #tbar,body.ePhoto #prompt,body.ePhoto #banner,body.ePhoto #tut,body.ePhoto #lbox,body.ePhoto #raceInvite,body.ePhoto #lock,body.ePhoto #vignette{display:none!important}
+#ePhoto{position:fixed;inset:0;z-index:7}#ePhoto[hidden]{display:none}
+#ePhView{position:absolute;inset:0;cursor:grab;touch-action:none}#ePhView:active{cursor:grabbing}
+#ePhFrame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ePhPanel{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:14px;width:min(270px,44vw);max-height:calc(100% - 28px);overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:12px;background:rgba(20,10,32,.8);border:1px solid var(--line);border-radius:8px}
+.ePs{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.eChips{display:flex;flex-wrap:wrap;gap:5px}
+.eBtns{display:flex;flex-wrap:wrap;gap:6px}.eBtns .btn{padding:8px 12px;font-size:12px}
+#ePhMsg{font-size:12px;color:var(--cyan);min-height:1em}
+.eGalCard,.eSpinCard{width:min(760px,100%);gap:14px;padding:22px;box-sizing:border-box;background:rgba(20,12,34,.97);border:1px solid var(--line);border-radius:10px}
+.eGalCard h2,.eSpinCard h2{margin:0;font-family:var(--display);font-size:48px;line-height:.8;color:var(--gold)}
+#eGalGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+#eGalGrid figure{margin:0;display:grid;gap:4px}#eGalGrid img{width:100%;border-radius:4px;cursor:zoom-in;border:1px solid var(--line)}#eGalGrid .btn{padding:4px;font-size:10px}
+#eGalBig{position:fixed;inset:0;margin:auto;max-width:94vw;max-height:90vh;z-index:11;border:3px solid var(--ink);border-radius:6px;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(10,4,18,.85)}#eGalBig[hidden]{display:none}
+.eWheelBox{position:relative;width:min(420px,78vw,52vh);aspect-ratio:1;margin:0 auto}
+#eWheel{width:100%;height:100%;display:block}
+.ePointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--gold);filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#eSpinMsg{text-align:center;font-family:var(--display);font-size:28px;line-height:1;min-height:1.2em}
+#ePhotoBtn{color:var(--gold)}
+@media (max-width:700px){.eSl{grid-template-columns:70px 1fr;}.eSl input{grid-column:1/-1;order:3}}

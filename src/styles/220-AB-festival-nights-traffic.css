@@ -1,0 +1,14 @@
+/* --- */
+/*@@CSS_AB@@*/
+#abBox{background:var(--panel);border:1px solid var(--gold);border-radius:6px;padding:8px 14px;display:grid;gap:3px;min-width:220px}
+#abBox[hidden],#abbBar[hidden],#abFestTag[hidden]{display:none}
+#abbT{font-family:var(--display);font-size:28px;line-height:.9;color:var(--gold)}
+#abbO{font-size:13px;color:var(--ink)}
+#abbTime{font-family:var(--display);font-size:26px;line-height:.9;font-variant-numeric:tabular-nums}
+#abbTime.low{color:var(--pink)}
+#abbBar{height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}
+#abbBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#abFestTag{font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+#abFestBoard .card{width:min(640px,100%);padding:24px;gap:10px}
+#abfTitle{margin:0;font-family:var(--display);font-size:clamp(38px,8vw,56px);line-height:.85;color:var(--gold)}
+[data-ic=fest]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15h18c-1 3.5-4.5 5.5-9 5.5S4 18.5 3 15zM12 4c2 2.4 2 4.6 0 6.5-2-1.9-2-4.1 0-6.5zM5 6l1.5 1.5M19 6l-1.5 1.5M12 1v.5'/%3E%3C/svg%3E")}

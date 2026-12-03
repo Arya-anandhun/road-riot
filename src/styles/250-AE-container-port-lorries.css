@@ -1,0 +1,19 @@
+/* --- */
+/*@@CSS_AE@@*/
+[data-ic=ship]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 15h20l-3 5H5zM5 15V10h5v5M10 12h5v3M15 15v-6h4v6M7 10V6'/%3E%3C/svg%3E")}
+[data-ic=truck]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h11v10H2zM13 9h4l4 4v3h-8M6.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'/%3E%3C/svg%3E")}
+#aePanel .card{width:min(620px,100%);max-height:92vh;display:flex;flex-direction:column;gap:10px}
+#aeList{display:grid;gap:8px;overflow:auto;min-height:0}
+.aeOff{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;font:inherit}
+.aeOff:hover,.aeOff:focus-visible{border-color:var(--peach);background:rgba(255,176,138,.12);outline:none}
+.aeOff i{font-style:normal;font-size:30px;text-align:center;line-height:1}
+.aeOff b{display:block;font-family:Teko,sans-serif;font-size:23px;font-weight:600;line-height:1.05}
+.aeOff small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.aeOff em{font-style:normal;font-family:Teko,sans-serif;font-size:26px;color:var(--gold);white-space:nowrap}
+.aeSum,.aeTip{color:var(--mute);font-size:13px;line-height:1.35}
+#aeCargoRow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em;color:var(--mute)}
+#aeCargoRow[hidden]{display:none}
+#aeCargoRow i{display:block;height:7px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}
+#aeCargoRow b{display:block;height:100%;width:100%;background:#5ef28a;transition:width .2s}
+#aeCargoRow em{font-style:normal;color:var(--ink)}
+@media (max-width:520px){.aeOff{grid-template-columns:34px 1fr}.aeOff em{grid-column:2;font-size:22px}.aeOff i{font-size:24px}.aeOff b{font-size:20px}}

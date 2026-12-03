@@ -1,0 +1,15 @@
+/* --- */
+/*@@CSS_H@@*/
+#hgBar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;scroll-margin-top:8px}
+#hgBar input,#hgBar select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:20px}
+#hgBar input{flex:1 1 180px;min-width:140px}
+#hgBar input:focus-visible,#hgBar select:focus-visible{outline:2px solid var(--peach);outline-offset:1px}
+#hgBar select option{background:#1a1226;color:var(--ink)}
+.hgCls{display:flex;flex-wrap:wrap;gap:4px}
+.hgCls .pill{padding:6px 11px}
+#hgCount{font-size:12px;color:var(--mute);letter-spacing:.06em;margin-left:auto}
+#hgPager{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;min-width:0}
+#hgBar>*{min-width:0;max-width:100%}
+#hgPager span{font-size:13px;color:var(--mute);letter-spacing:.08em;text-align:center}
+.carCard .hgTag{font-size:11px;letter-spacing:.06em;color:var(--peach);margin-top:-4px}
+@media (pointer:coarse){#hgBar input,#hgBar select{font-size:16px;padding:10px 12px}.hgCls .pill{padding:9px 13px}#hgPager .btn{min-width:96px}}

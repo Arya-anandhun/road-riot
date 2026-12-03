@@ -1,0 +1,12 @@
+/* --- */
+/*@@CSS_W@@*/
+/* group W: body kit and wheels tabs in the garage */
+.wkRow{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center}
+.wkRow .eChip small{margin-left:5px;color:var(--mute);letter-spacing:0;text-transform:none}
+.eChip.wkTry{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.wkDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.wkDot.rb{background:conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red)}
+.wkBuy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--cyan);border-radius:6px}
+.wkBuy b{margin-right:auto;font-family:var(--display);font-size:22px;font-weight:600}
+@media (max-width:640px){.wkRow{grid-template-columns:1fr}}
+.eBars small.up{display:inline;padding:0;border:0;background:none}   /* the +/- numbers in the stat bars, not the upgrade card style */

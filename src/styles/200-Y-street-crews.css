@@ -1,0 +1,47 @@
+/* --- */
+/*@@CSS_Y@@*/
+/* ===== group Y: street crews panel, boss name card, turf-won card ===== */
+#cyPanel,#cyWin{z-index:12;background:rgba(16,9,30,.9)}
+#cyPanel>.card{width:min(1100px,100%)}
+#cyWrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+#cyMap{width:100%;height:auto;aspect-ratio:400/347;border-radius:8px;border:1px solid var(--line);cursor:pointer;display:block}
+#cyMapNote{font-size:11px;color:var(--mute);margin-top:6px;letter-spacing:.04em}
+#cyList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;max-height:min(66vh,640px);overflow-y:auto;padding-right:4px}
+.cyCrew{border:1px solid var(--line);border-left:4px solid var(--cc);border-radius:8px;padding:10px 12px;background:var(--panel);display:grid;gap:2px}
+.cyCrew.foc{box-shadow:0 0 0 2px var(--cc)}
+.cyCrew.fin{grid-column:1/-1}
+.cyCrew header{display:flex;align-items:center;gap:10px;padding-bottom:4px}
+.cyCrew header img{width:46px;height:46px;flex:none}
+.cyCrew header div{flex:1;display:grid;min-width:0}
+.cyCrew header b{font-family:var(--display);font-size:26px;line-height:.9;color:var(--cc);font-weight:600}
+.cyCrew header small{font-size:11px;color:var(--mute);letter-spacing:.06em}
+.cyCrew header em{font-style:normal;font-family:var(--display);font-size:19px;color:var(--mute);white-space:nowrap}
+.cyCrew.own header em{color:var(--gold)}
+.cyRow{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line)}
+.cyRow>i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:rgba(255,255,255,.07)}
+.cyRow>div{flex:1;display:grid;gap:1px;min-width:0}
+.cyRow b{font-family:var(--display);font-size:20px;line-height:.95;font-weight:600;color:var(--ink)}
+.cyRow span{font-size:11.5px;color:var(--ink);opacity:.85}
+.cyRow small{font-size:10.5px;color:var(--mute);letter-spacing:.04em}
+.cyRow.won b::after{content:' ✓';color:var(--cc)}
+.cyRow.boss>i{background:var(--cc);color:#1a0f2e}
+.cyRow.locked{opacity:.6}
+.cyRow .btn{flex:none;padding:7px 11px;font-size:11.5px}
+#cyName{position:fixed;z-index:10;left:max(4vw,16px);top:calc(11vh + 14px);display:flex;align-items:center;gap:14px;padding:12px 18px 12px 12px;border-radius:10px;background:rgba(14,7,24,.82);border:1px solid var(--line);pointer-events:none;animation:cyIn .45s ease-out}
+#cyName img{width:76px;height:76px}
+#cyName div{display:grid;gap:2px}
+#cyNKick{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+#cyNName{font-family:var(--display);font-size:clamp(38px,6vw,64px);line-height:.85}
+#cyNCar,#cyNRule{font-size:13px;color:var(--ink)}#cyNRule{color:var(--gold)}
+@keyframes cyIn{0%{opacity:0;transform:translateX(-40px)}100%{opacity:1;transform:none}}
+#cyWin>.card{width:min(560px,100%);text-align:center;justify-items:center}
+#cyWin h2{margin:0}
+.cyWRow{justify-content:center;gap:18px}
+#cyWLogo{width:96px;height:96px;animation:cyPop .6s ease-out}
+#cyWPic{width:240px;height:96px}
+.cyWCar{display:grid;gap:4px;justify-items:center}
+#cyWCar{font-family:var(--display);font-size:34px;line-height:.9;color:var(--gold)}
+#cyWCash{font-size:13px;color:var(--ink)}#cyWSay{margin:0;font-size:14px;color:var(--ink)}
+@keyframes cyPop{0%{transform:scale(.3) rotate(-30deg);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+.cyPhN{background:var(--cyan)!important;color:#1a0f2e}
+@media (max-width:820px){#cyWrap{grid-template-columns:1fr}#cyMap{max-width:420px;margin:auto}#cyList{max-height:none;overflow:visible}#cyPanel{align-items:flex-start;overflow-y:auto}}

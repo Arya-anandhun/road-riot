@@ -1,0 +1,65 @@
+/* --- */
+/*@@CSS_AF@@*/
+/* group AF: phone controls (big see-through buttons you can move, thumb wheel, tilt meter, button editor) */
+body.afLay #touch .grp,body.afLay #touch .pad{pointer-events:none}
+body.afLay #touch button{position:fixed;margin:0;padding:0;border-radius:50%;pointer-events:auto;box-sizing:border-box;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.2),rgba(14,8,28,.46) 70%);border:2px solid rgba(255,255,255,.62);box-shadow:0 3px 12px rgba(0,0,0,.35),inset 0 -3px 8px rgba(0,0,0,.25);font-family:var(--display),'Chakra Petch',sans-serif;font-weight:600;letter-spacing:.05em;line-height:1;color:#fff;opacity:var(--afA,.8);transition:transform .07s,background .1s,opacity .1s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body.afLay #touch button.on{transform:scale(.92);opacity:1;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.4),rgba(255,79,163,.6) 75%)}
+body.afLay #touch [data-k=gas]{border-color:rgba(94,242,255,.95);background:radial-gradient(circle at 50% 30%,rgba(94,242,255,.35),rgba(10,60,80,.5) 72%)}
+body.afLay #touch [data-k=brake]{border-color:rgba(255,120,120,.9);background:radial-gradient(circle at 50% 30%,rgba(255,120,120,.28),rgba(70,12,20,.48) 72%)}
+body.afLay #touch [data-k=nos]{border-color:rgba(140,160,255,.95);background:radial-gradient(circle at 50% 30%,rgba(140,160,255,.32),rgba(20,24,80,.5) 72%)}
+body.afLay #touch [data-k=hand]{border-color:rgba(255,179,71,.95)}
+body.afLay #touch [data-a=use]{border-color:rgba(255,209,102,.95);color:var(--gold,#ffd166);font-size:1.35em}
+body.afLay #touch [data-a=zap]{border-color:rgba(255,79,163,.9);background:radial-gradient(circle at 50% 30%,rgba(255,79,163,.3),rgba(60,10,40,.45) 72%)}
+body.afLay #touch [data-k=left],body.afLay #touch [data-k=right]{font-size:30px!important}
+body.afLay #touch [data-af=horn]{border-color:rgba(200,200,255,.8)}
+body.afAuto #touch [data-k=gas]{opacity:calc(var(--afA,.8) * .55)}
+#touch .afHide{display:none!important}
+#afWheel{display:none;position:fixed;touch-action:none;pointer-events:auto;opacity:var(--afA,.8);-webkit-tap-highlight-color:transparent}
+#afWheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+body.afStW #afWheel{display:block}
+body.afStW #touch [data-k=left],body.afStW #touch [data-k=right],body.afStT #touch [data-k=left],body.afStT #touch [data-k=right]{display:none}
+#afTiltM{display:none;position:fixed;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:160px;height:30px;pointer-events:auto;border-radius:15px;background:rgba(14,8,28,.45);border:1px solid rgba(255,255,255,.4);opacity:var(--afA,.8)}
+#afTiltM i{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--cyan,#5ef2ff);box-shadow:0 0 8px var(--cyan,#5ef2ff);left:50%}
+#afTiltM::before{content:'';position:absolute;left:50%;top:4px;bottom:4px;width:2px;background:rgba(255,255,255,.5)}
+#afTiltM small{position:absolute;top:32px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.75);white-space:nowrap}
+body.afStT.playing #afTiltM{display:block}
+#afTiltAsk{position:fixed;z-index:12;left:50%;top:38%;transform:translateX(-50%)}
+/* the button editor */
+#afEd{position:fixed;z-index:40;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:10px 14px;background:rgba(20,8,34,.92);border:1px solid var(--line);border-radius:10px;text-align:center;display:grid;gap:6px}
+#afEd b{font-family:var(--display);font-size:26px;line-height:1;color:var(--cyan);letter-spacing:.04em}
+@media (max-height:520px){#afEd{gap:3px;padding:6px 10px}#afEd b{font-size:20px}#afEd span{font-size:11px}#afEd .btn{min-height:34px;padding:6px 12px}}
+#afEd span{font-size:12px;color:var(--mute);line-height:1.3}
+#afEd .row{justify-content:center;gap:6px;flex-wrap:wrap}
+#afEd .btn{min-width:44px;min-height:40px}
+#afEdWho{color:var(--gold)!important;font-weight:700;letter-spacing:.1em}
+body.afEditing #touch{display:block!important}
+body.afEditing #touch .afHide,body.afEditing #touch .plane-only{display:grid!important}body.afEditing.space #touch .space-only{display:grid!important}
+body.afEditing #touch .ground-only{display:grid}
+body.afEditing #touch button,body.afEditing #afWheel{outline:2px dashed rgba(255,255,255,.6);outline-offset:3px;opacity:1}
+body.afEditing #touch .afSel{outline:3px solid var(--gold,#ffd166)!important}
+body.afEditing #tl,body.afEditing #tr,body.afEditing #br,body.afEditing #tc,body.afEditing #prompt,body.afEditing #tut,body.afEditing #tbar{opacity:.25}
+/* settings */
+#afSet{margin-top:10px;display:grid;gap:8px}
+#afSet .afRow{display:grid;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+#afSet .afSeg{display:flex;gap:6px;flex-wrap:wrap}
+#afSet .afSeg .btn{padding:8px 12px;min-height:40px}
+#afSet .afBtns{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+#afSet .afBtns .btn{min-height:42px}
+#afSet small{color:var(--mute)}
+/* the HUD around the bigger buttons: speedo in the middle at the bottom (sideways) or above the buttons (upright), top buttons easy to hit */
+body.touch #tbar button{height:40px;min-width:42px;font-size:12px}
+@media (orientation:landscape){body.touch #tbar{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 380px);gap:5px}body.touch #tbar button{padding:0 9px}}
+@media (orientation:landscape) and (max-height:520px){
+  body.touch.afLay #br{right:auto;left:50%;bottom:calc(2px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) scale(.72);transform-origin:50% 100%;justify-items:center;text-align:center}
+  body.touch.afLay #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  body.touch.afLay #tut{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
+}
+@media (orientation:portrait){
+  body.touch.afLay #br{bottom:calc(340px + env(safe-area-inset-bottom,0px));transform:scale(.8);transform-origin:100% 100%}
+  body.touch.afLay #prompt{bottom:calc(500px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 150px)}
+  body.touch.afLay #tut{bottom:calc(540px + env(safe-area-inset-bottom,0px))}
+  body.touch #tbar,body.touch.space #tbar{top:calc(210px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));right:auto;flex-direction:column;align-items:flex-start;gap:6px}
+  body.touch #tbar button{min-width:52px}
+  body.afUp.playing #rotate,body.afUp #rotate{display:none!important}
+}
+#afEd[hidden]{display:none}

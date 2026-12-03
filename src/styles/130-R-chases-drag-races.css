@@ -1,0 +1,38 @@
+/* --- */
+/*@@CSS_R@@*/
+/* group R: drag race picker, results, dashboard, start lights, touch SHIFT button */
+.dpCard{width:min(560px,100%)}.dpNote{margin:0;color:var(--mute);font-size:13px;line-height:1.4}
+#dragRes .card{width:min(460px,100%);text-align:center;justify-items:center;padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:grid;gap:10px}
+#drPlace{font-family:var(--display);font-size:60px;line-height:.85}#drTime{font-family:var(--display);font-size:34px;color:var(--gold);line-height:1}
+#drRows{display:grid;gap:3px;width:100%;font-size:13px}#drRows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:3px 2px}#drRows span{color:var(--mute)}
+#drList{font-size:13px;color:var(--mute);display:grid;gap:2px}#drList .me{color:var(--ink);font-weight:700}#drCash{font-family:var(--display);font-size:28px;color:var(--cyan)}
+#dragHud{inset:0;pointer-events:none}
+#dragTree{position:fixed;top:22%;left:max(18px,env(safe-area-inset-left,0px));display:grid;justify-items:center;gap:7px;padding:12px 12px 10px;background:rgba(14,7,24,.86);border:1px solid var(--line);border-radius:14px;width:76px}
+#dragTree i{width:30px;height:30px;border-radius:50%;background:#2a1b2c;box-shadow:inset 0 0 8px #000;transition:background .06s}
+#dragTree i.st{width:20px;height:20px}
+#dragTree i.st.on{background:radial-gradient(circle at 40% 35%,#fff,#cfe6ff 60%,#6a8ab0);box-shadow:0 0 12px #cfe6ff}
+#dragTree i.am.on{background:radial-gradient(circle at 40% 35%,#fff0c0,#ffb020 55%,#8a5200);box-shadow:0 0 18px #ffb020}
+#dragTree i.gr.on{background:radial-gradient(circle at 40% 35%,#d8ffe4,#3dff7a 55%,#0d7a34);box-shadow:0 0 22px #3dff7a}
+#dragTree i.rd.on{background:radial-gradient(circle at 40% 35%,#ffb0b0,#ff1f3d 55%,#8a0016);box-shadow:0 0 22px #ff1f3d}
+#dragHud.cb #dragTree i.rd.on{background:radial-gradient(circle at 40% 35%,#ffe0b0,#ff8a00 55%,#7a3a00);box-shadow:0 0 22px #ff8a00}
+#dragHud.cb #dragTree i.rd.on::after{content:'✕';display:block;text-align:center;font:700 20px/30px var(--ui);color:#fff}
+#dhTreeTxt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);text-align:center;line-height:1.25}
+#dhDash{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));width:min(440px,78vw);display:grid;gap:5px;background:rgba(14,7,24,.78);border:1px solid var(--line);border-radius:12px;padding:8px 12px 9px}
+#dhTop,#dhBot{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.1em;color:var(--mute)}
+#dhPlace{font-family:var(--display);font-size:26px;line-height:.9;color:var(--ink)}#dhTime{font-variant-numeric:tabular-nums;color:var(--ink)}
+#dhRow{display:flex;align-items:center;gap:10px}
+#dhGearBox{display:grid;justify-items:center;line-height:.8}#dhGearBox small{font-size:9px;letter-spacing:.2em;color:var(--mute)}#dhGear{font-family:var(--display);font-size:44px;color:var(--gold)}
+#dhBar{position:relative;flex:1;height:20px;border-radius:5px;background:linear-gradient(90deg,#1f3a2a 0 70%,#4a4020 70% 86%,#5a1a2c 86%);overflow:hidden}
+#dhBar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3dff7a 0,#9dff3a 55%,#ffd166 75%,#ff4fa3 100%);background-size:min(440px,78vw) 100%;transition:width .05s linear}
+#dhBar em{position:absolute;top:-2px;bottom:-2px;left:86%;width:2px;background:#fff;opacity:.85}
+#dragHud.cb #dhBar{background:linear-gradient(90deg,#1f2f4a 0 70%,#4a4020 70% 86%,#5a3a10 86%)}#dragHud.cb #dhBar i{background:linear-gradient(90deg,#56b4e9 0,#7fc8f0 55%,#f0e442 75%,#ff8a00 100%);background-size:min(440px,78vw) 100%}
+#dhLight{width:34px;height:34px;border-radius:50%;background:#2a1b2c;box-shadow:inset 0 0 8px #000}
+#dhLight.on{background:radial-gradient(circle at 40% 35%,#fff,#5ef2ff 55%,#0b6c7a);box-shadow:0 0 24px #5ef2ff}#dhLight.lim{background:radial-gradient(circle at 40% 35%,#fff,#ff4fa3 55%,#7a0b40);box-shadow:0 0 24px #ff4fa3}
+#dhHint{font-family:var(--display);font-size:22px;line-height:.9;color:var(--cyan);letter-spacing:.06em}
+#dhRate{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-family:var(--display);font-size:56px;line-height:1;opacity:0;letter-spacing:.04em;white-space:nowrap}
+#dhRate.pop{animation:dhPop 1s ease-out}
+@keyframes dhPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}70%{opacity:1;transform:translate(-50%,-55%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#dragShift{position:fixed;z-index:8;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;border:2px solid var(--cyan);background:rgba(14,7,24,.75);color:var(--cyan);font:700 20px var(--ui);letter-spacing:.08em;touch-action:none}
+#dragShift:active{background:var(--cyan);color:var(--night)}
+body.touch #dragTree{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:auto;display:flex;align-items:center;gap:6px;padding:6px 10px}body.touch #dragTree i{width:24px;height:24px}body.touch #dragTree i.st{width:15px;height:15px}body.touch #dhTreeTxt{max-width:120px;text-align:left}
+@media (max-height:480px){#dragTree{top:12%;width:60px;gap:4px;padding:8px}#dragTree i{width:22px;height:22px}#dragTree i.st{width:14px;height:14px}#dhDash{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(360px,60vw)}#dragShift{width:76px;height:76px;bottom:calc(110px + env(safe-area-inset-bottom,0px))}}
