@@ -1,0 +1,5 @@
+.DS_Store
+.claude/
+media/
+*.mp4
+dbg*.html
