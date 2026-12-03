@@ -1192,6 +1192,85 @@ body.touch #tbar button{height:40px;min-width:42px;font-size:12px}
 #afEd[hidden]{display:none}
 /* --- */
 /*@@CSS_AG@@*/
+/* group AG: messages are small, one at a time, and sit at the top under the HUD (bqPlace moves them below the mission box) */
+html body #banner{top:calc(12px + env(safe-area-inset-top,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:max(240px,min(560px,calc(100vw - 470px)));padding:0;text-align:center;transition:opacity .18s;z-index:6}
+html body #bannerMain{font-size:clamp(22px,2.5vw,32px);line-height:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.45)}
+html body #banner[data-pri="3"] #bannerMain{font-size:clamp(26px,3vw,40px)}
+html body #bannerSub{font-size:11px;letter-spacing:.14em;line-height:1.25}
+html body #bannerSub:not(:empty){margin-top:3px;padding:3px 14px 2px;max-width:100%;box-sizing:border-box}
+html body #bannerMain:empty+#bannerSub{margin-top:0;font-size:12px}
+html body #banner.chainBig #bannerMain{font-size:clamp(22px,2.5vw,32px);animation:none}
+#banner.agPop{animation:agPop .22s ease-out}
+@keyframes agPop{from{transform:translate(-50%,-10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@media (prefers-reduced-motion:reduce){#banner.agPop{animation:none}}
+#qTrick{display:none!important}
+@media (max-height:480px),(max-width:640px){html body #bannerMain,html body #banner[data-pri="3"] #bannerMain{font-size:20px}html body #bannerSub{font-size:10px}html body #banner{max-width:max(220px,calc(100vw - 330px))}}
+/* fewer popups (Settings): no points list, no chain list */
+body.agFew #comboFeed,body.agFew #chainRow{display:none!important}
+/* the menu cash tag: room above the letters so the brush edge doesn't clip the "l" of lakh into an "i" */
+html #menu .mmCashBox{padding-top:10px;padding-bottom:7px;align-items:center}
+html #menu #menuCash{line-height:1.05;white-space:nowrap}
+html #menu #menuCash.agLong{font-size:26px}
+/* readable top-left text: a soft dark backing and bolder letters, so bright shop signs don't swallow it */
+html body #tl{justify-items:start}
+html body #tl :is(#clock,#radio,#monsoonTag,#abFestTag,#blossoms,#netInfo){width:fit-content;max-width:min(300px,42vw);box-sizing:border-box;padding:2px 8px 1px;border-radius:4px;background:rgba(10,6,22,.62);font-weight:600;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.7)}
+html body #tl #clock{color:#ece6f6}
+html body #tl #radio{padding:3px 8px 2px}
+html body #cash{white-space:nowrap;max-width:calc(50vw - 150px);overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 10px rgba(0,0,0,.5)}
+html body #cash.agLong{font-size:32px}
+/* the mission box: title and timer on one line, so the top middle stays short */
+html body #missionBox{grid-template-columns:1fr auto;column-gap:14px;align-items:baseline;padding:6px 14px 7px;text-align:left}
+html body #mTitle{grid-row:1;grid-column:1}html body #mTime{grid-row:1;grid-column:2}html body #mObj{grid-row:2;grid-column:1/-1}html body #mHint{grid-row:3;grid-column:1/-1;font-size:10px}
+html body #tc{width:min(420px,calc(100vw - 2 * min(300px,30vw)))}
+/* side toasts and other moving bits are put in a free spot by agLayout (group AG) */
+#dispatch{position:fixed;z-index:6;pointer-events:none;box-sizing:border-box;max-width:min(360px,calc(100vw - 32px))}
+#dispatch[hidden],body:not(.playing) #dispatch,body.aaRp #dispatch,body.ePhoto #dispatch,body.inGarage #dispatch,body.cinematic #dispatch{display:none!important}
+#slNote{max-width:min(360px,calc(100vw - 32px));box-sizing:border-box}
+#phNote{transform:translateY(-8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;width:min(320px,calc(100vw - 24px))}
+#phNote.show{transform:none;opacity:1;pointer-events:auto}
+body:not(.playing) #phNote:not(.show){visibility:hidden}
+#aaRpTip{top:38vh}
+html body #tut{padding:7px 14px;gap:2px;max-width:min(360px,calc(100vw - 32px))}
+html body #tut b{font-size:14px}
+/* phones: the REPLAY top button glows when there is something worth watching; no extra button on the screen */
+body.touch #aaRpTip{display:none!important}
+#aaRpBtn.agHot{color:#111!important;background:var(--gold)!important;box-shadow:0 0 14px var(--gold);animation:agHot 1s ease-in-out infinite alternate}
+@keyframes agHot{to{box-shadow:0 0 4px var(--gold)}}
+/* a message that has to squeeze in fades what is under it for a moment */
+body.agCrowd #tc,body.agCrowd #tut{opacity:.3;transition:opacity .2s}
+/* short screens: toasts and tips on one line */
+@media (max-height:520px){
+  #dispatch,#slNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(360px,46vw)}
+  html body #tut{display:flex;align-items:center;gap:8px;padding:5px 10px;max-width:min(420px,60vw)}
+  html body #tut small{font-size:9px;white-space:nowrap}html body #tut b{font-size:12px}
+  body.agBnr #tut{opacity:0;transition:opacity .15s}   /* small screens: the tip steps aside while a message shows */
+}
+/* the key bar: every item on one line, extras drop out on small screens */
+#bl .agK{white-space:nowrap}
+html body #bl{max-width:min(620px,calc(100vw - 300px))}
+@media (max-width:1100px),(max-height:600px){#bl .agX{display:none}}
+/* phones on their side: one compact row of top buttons, the mission box under it */
+@media (orientation:landscape) and (max-height:520px){
+  body.touch #tbar{max-width:calc(100vw - 400px);flex-wrap:nowrap;gap:4px}
+  body.touch #tbar button{height:34px;min-width:34px;padding:0 6px;font-size:10.5px;letter-spacing:.04em}
+  body.touch #tc{top:calc(54px + env(safe-area-inset-top,0px));width:min(380px,calc(100vw - 2 * min(250px,30vw)))}
+  body.touch #missionBox{padding:4px 12px 5px}body.touch #mTitle{font-size:22px}body.touch #mTime{font-size:20px}body.touch #mHint{display:none}
+  body.touch #combo{min-width:0}body.touch #comboMult{font-size:40px}
+  body.touch #comboFeed{display:none}
+}
+/* upright phones: toasts and the tip sit in the top-middle stack */
+#tc > :is(#tut,#dispatch,#slNote,#prompt){position:static;transform:none;margin:0;max-width:100%;box-sizing:border-box}
+#tc > #slNote{justify-self:center}
+/* phones held upright: top text short, the middle stack starts under it and right of the button column, speedo lower */
+@media (orientation:portrait) and (max-width:520px){
+  body.touch #tl :is(#monsoonTag,#blossoms,#netInfo){display:none}
+  body.touch #tc{top:calc(192px + env(safe-area-inset-top,0px));left:92px;right:10px;width:auto;transform:none}
+  body.touch #evade{width:100%;box-sizing:border-box}
+  body.touch #tbar button{height:36px}body.touch #tbar,body.touch.space #tbar{gap:4px}
+  body.touch.afLay #br{bottom:calc(250px + env(safe-area-inset-bottom,0px))}
+  body.touch #combo{min-width:0;max-width:170px}body.touch #comboMult{font-size:40px}body.touch #comboFeed,body.touch #chainRow{display:none}
+  html body #cash{max-width:calc(100vw - 170px)}
+}
 /* --- */
 /*@@CSS_AH@@*/
 /* --- */
@@ -1336,7 +1415,7 @@ body.touch #bl{display:none}
 </div>
 <div class="hud" id="prompt" hidden></div>
 <div id="lock" hidden><b></b></div>
-<div class="hud" id="bl" hidden><span id="blKeys"><kbd>WASD</kbd> drive · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>F</kbd> get in/out · <kbd>J</kbd>/click zap · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset</span> · <kbd>T</kbd> time · <kbd>Y</kbd> rain · <kbd>M</kbd> sound · <kbd>V</kbd> world map · <kbd>Q</kbd> radio · <kbd>Esc</kbd> menu · <kbd>`</kbd> admin</div>
+<div class="hud" id="bl" hidden><span id="blKeys"></span></div>
 <div id="banner"><div id="bannerMain"></div><div id="bannerSub"></div></div>
 <div id="admin" hidden><div id="abusePanel" hidden></div><div id="adminLog"></div><form id="adminForm"><span>›</span><input id="adminIn" autocomplete="off" spellcheck="false" placeholder="type a command, e.g. help"><button class="pill" type="button" id="adminClose">Close</button></form></div>
 
@@ -1485,7 +1564,7 @@ body.touch #bl{display:none}
       <div class="krow"><span>Field of view <b id="setFovV"></b></span><input id="setFov" type="range" min="-15" max="25" step="1"></div>
       <div class="krow"><span>Master volume <b id="setVolV"></b></span><input id="setVol" type="range" min="0" max="100" step="5"></div>
       <div class="krow"><span>Music volume <b id="setMusicV"></b></span><input id="setMusic" type="range" min="0" max="100" step="5"></div>
-      <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="setUnits">Speed in: km/h</button><button class="btn" id="setCB">Colour-blind mode: Off</button></div></div>
+      <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="setUnits">Speed in: km/h</button><button class="btn" id="setCB">Colour-blind mode: Off</button><button class="btn" id="setFew" title="Hides the points list, police radio chatter, phone posts while you drive and repeated trick names">Fewer popups: Off</button></div></div>
     <div id="ctrlSec" class="msec" hidden><div class="slotsHead">Controls<small>Click a key, then press the new key you want. Esc cancels.</small></div><div id="keyList"></div>
       <div class="krow"><span>Mouse look (hold the right mouse button) <b id="sensVal"></b></span><input id="sensIn" type="range" min="0.3" max="2.5" step="0.1"></div>
       <div id="padStatus"></div><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="keysReset">Reset keys</button><button class="btn" id="tutAgain">Play the tutorial again</button></div></div>
@@ -1493,7 +1572,7 @@ body.touch #bl{display:none}
     <div class="mmFoot">
     <div class="row netRow"><label for="nameIn">Player name</label><input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false"><span id="netStatus">Offline</span></div>
     <div class="row netRow"><span id="acct">Checking your account…</span></div>
-    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <b>Click</b> or <kbd>J</kbd> neon blaster · <b>Right mouse</b> look around. In races <kbd>R</kbd> takes you back to your last checkpoint. Change any key in Controls. Game controllers work too. Phones and tablets get on-screen buttons.</div>
+    <div class="keys"><kbd>W</kbd>/<kbd>↑</kbd> gas · <kbd>S</kbd>/<kbd>↓</kbd> brake &amp; reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (jump on foot) · <kbd>Shift</kbd> nitro (sprint on foot) · <kbd>F</kbd> get out / steal a car · <kbd>C</kbd> camera (4 views) · <kbd>R</kbd> reset car · <kbd>T</kbd> skip time · <kbd>Y</kbd> rain on/off · <kbd>P</kbd> black hole (in space) · <kbd>X</kbd> quit mission · <kbd>J</kbd> neon blaster · <b>Right mouse</b> look around. In races <kbd>R</kbd> takes you back to your last checkpoint. Change any key in Controls. Game controllers work too. Phones and tablets get on-screen buttons.</div>
     </div>
   </div>
 </div>
@@ -1821,7 +1900,10 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 // huge amounts (from the admin money command) are shown in crore / lakh crore so they fit on screen
-const fmtR = n => { n = Math.round(n); if (n < 1e9) return '₹' + n.toLocaleString('en-IN'); if (n < 1e12) return '₹' + (n / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' Cr'; return '₹' + (n / 1e12).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' lakh Cr'; };
+// Indian-style money: ₹5,350 · ₹1.25 lakh · ₹3.4 crore · ₹1,250 crore · ₹2.5 lakh crore, capped at ₹999+ lakh crore (group AG)
+const fmtR = n => { n = +n || 0; if (n < 0) return '-' + fmtR(-n); if (!isFinite(n)) return '₹∞'; n = Math.round(n); if (n < 1e5) return '₹' + n.toLocaleString('en-IN');
+  const u = (v, w) => { const d = v < 10 ? 2 : v < 100 ? 1 : 0, k = 10 ** d; return '₹' + (Math.floor(v * k + 1e-6) / k).toLocaleString('en-IN', { maximumFractionDigits: d }) + ' ' + w; };
+  return n < 1e7 ? u(n / 1e5, 'lakh') : n < 1e12 ? u(n / 1e7, 'crore') : n < 1e15 ? u(n / 1e12, 'lakh crore') : '₹999+ lakh crore'; };
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let seed = 20261024;
 const rand = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -5365,7 +5447,7 @@ function wreckCop(c, byPlayer){
   if (!byPlayer || mode !== 'free') return;
   chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, heat); chase.bounty += r;
   addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
-  banner('TAKEDOWN!', `+${fmtR(r)} bounty`, 'var(--gold)');
+  banner('TAKEDOWN!', `+${fmtR(r)} · bounty ${fmtR(chase.bounty)}`, 'var(--gold)', 1);
   dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
   // slow-motion replay of the crash (not every single time, or it gets in the way)
   const now = performance.now();
@@ -6508,12 +6590,56 @@ function afterburnerBang(){
 function afterburnerPop(){ if (!actx || muted) return; const t = actx.currentTime + 0.003, out = actx.createGain(); toBus(out, 0.3); sfxOsc('sine', 90, t, 0.25, 0.18, out, 0.003, 45); sfxNoise('lowpass', 380, 0.8, t, 0.3, 0.12, out); }
 
 /* ================= HUD helpers ================= */
-let bannerT = 0;
+let bannerT = 0;   // > 0 while a message shows or waits (older code checks bannerT <= 0 to stay quiet, and may set it to ask for a longer message)
+/* group AG: ONE message at a time. Messages wait in a short queue by importance (3 big: busted, mission, race · 2 normal · 1 hints · 0 trick names),
+   a repeat of the same message merges into "×2", low ones are dropped when the queue is long or old, and they sit small near the top, under the HUD. */
+const BQ = { q: [], cur: null, t: 0, shown: 0, set: 0, last: null, seen: {}, topT: 0 };
+const BQ_BIG = /BUSTED|GOT AWAY|ESCAPED|WASTED|MISSION|COMPLETE|FAILED|PASSED|FINISH|WINNER|YOU WIN|NEW RECORD|LEVEL|^GO!|READY TO ROLL|WANTED|ARRIVED|LANDED|ENTERING|UNLOCKED|LOST THEM|CHENNAI|STUNT PARK|RACE/;
+const agFew = () => { try { return !!SET.few; } catch (e){ return false; } };   // Settings › Fewer popups (SET is made further down)
+function bqDur(m){ const L = (m.sub || '').length + (m.main || '').length; return m.pri >= 3 ? clamp(2.2 + L * 0.02, 2.2, 3.6) : m.pri === 2 ? clamp(1.8 + L * 0.015, 1.8, 3) : m.pri === 1 ? clamp(1.5 + L * 0.012, 1.5, 2.6) : 1.2; }
+function bqText(m){ const x = m.n > 1 ? ' ×' + m.n : ''; $('bannerMain').textContent = m.main ? m.main + x : ''; $('bannerSub').textContent = m.main ? m.sub : m.sub + x; $('bannerMain').style.color = m.color || 'var(--ink)'; }
+function bqShow(m){ BQ.cur = m; BQ.t = m.dur; BQ.shown = 0; BQ.seen[m.key] = bqNow(); bqText(m); const b = $('banner'); b.dataset.pri = m.pri; b.classList.remove('show', 'agPop'); void b.offsetWidth; b.classList.add('show', 'agPop'); document.body.classList.add('agBnr'); bqPlace(); }
+// sit just under whatever is at the top middle (mission box, chase bar, festival box), never over the road
+function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth; let y = 0;
+  if (tc && !tc.hidden && document.body.classList.contains('playing')){ for (const c of tc.children) if (!c.hidden && c.offsetParent){ const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
+    for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.offsetParent){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < innerHeight * 0.45 && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
+  const cap = innerHeight * 0.4; b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
+function bqNow(){ return performance.now() / 1000; }
+const bqLeft = () => BQ.t + BQ.q.reduce((a, m) => a + m.dur, 0);
+function bqSync(m){ BQ.last = m; bannerT = BQ.set = BQ.cur || BQ.q.length ? Math.max(0.01, bqLeft()) : 0; }
+function bannerClear(){ BQ.q.length = 0; BQ.cur = null; BQ.t = 0; $('banner').classList.remove('show'); document.body.classList.remove('agCrowd', 'agBnr'); bqSync(null); }
+function bqTick(realDt){
+  if (bannerT !== BQ.set){   // a caller set bannerT: a longer (or shorter) wish for the message it just sent, or a pause with nothing showing
+    const m = BQ.last; if (m && (m === BQ.cur || BQ.q.includes(m))){ const want = clamp(bannerT, 0.6, 7); if (m === BQ.cur) BQ.t = want; else m.dur = want; } else BQ.set = bannerT; }
+  if (BQ.cur && !$('banner').classList.contains('show')){ BQ.q.length = 0; BQ.cur = null; BQ.t = 0; document.body.classList.remove('agCrowd', 'agBnr'); }   // somebody hid it (a mission starting, a panel opening)
+  if (BQ.cur){ BQ.t -= realDt; BQ.shown += realDt;
+    if (BQ.q.length && BQ.shown > (BQ.cur.pri >= 3 ? 1.5 : 0.9)) BQ.t = Math.min(BQ.t, 0.25);   // others are waiting: move along
+    if (BQ.t <= 0){ BQ.cur = null; $('banner').classList.remove('show'); document.body.classList.remove('agCrowd', 'agBnr'); }
+    else if ((BQ.topT -= realDt) <= 0){ BQ.topT = 0.3; bqPlace(); } }
+  if (!BQ.cur && BQ.q.length){ const now = bqNow(); BQ.q = BQ.q.filter(m => m.pri >= 2 || now - m.at < 4); const m = BQ.q.shift(); if (m) bqShow(m); }
+  if (BQ.cur || BQ.q.length){ const l = BQ.last; bannerT = BQ.set = Math.max(0.01, bqLeft()); BQ.last = l; }
+  else { bannerT = BQ.set = Math.max(0, bannerT - realDt); BQ.last = null; }
+}
 // on phones, hints name the on-screen buttons instead of keyboard keys
 const TOUCH_WORDS = [[/\bpress H to hyperjump\b/gi, 'tap HYPER to jump'], [/\bH to hyperjump\b/g, 'HYPER to jump'], [/\bH hyperjump\b/g, 'HYPER to jump'], [/\bH hyperdrive\b/g, 'HYPER'], [/\bG lock target\b/g, 'LOCK a target'], [/\bG to lock\b/g, 'LOCK'], [/\bPress G\b/g, 'Tap LOCK'], [/\bG next\b/g, 'LOCK for next'], [/ · Shift\+G back/g, ''], [/\bthen H\b/g, 'then HYPER'], [/\bhold W\b/g, 'hold GAS'], [/\bPress F\b/g, 'Tap F'], [/\bpress F\b/g, 'tap F'], [/\bPress Space\b/g, 'Tap DRIFT']];
 const touchText = t => !t || !document.body.classList.contains('touch') ? t : TOUCH_WORDS.reduce((x, [re, w]) => x.replace(re, w), t);
-function banner(main, sub, color){ $('bannerMain').textContent = main; sub = touchText(sub); $('bannerMain').style.color = color || 'var(--ink)'; $('bannerSub').textContent = sub || ''; $('banner').classList.add('show'); bannerT = 2.4; }
-function addCash(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); $('cash').textContent = fmtCash(); $('menuCash').textContent = fmtCash(); }
+function banner(main, sub, color, pri){
+  main = main || ''; sub = touchText(sub) || '';
+  if (!main && !sub) return;
+  if (pri == null) pri = !main ? 1 : BQ_BIG.test(main) ? 3 : 2;
+  const key = (main || sub).replace(/[\d,₹+.]+/g, '#'), now = bqNow();
+  if (pri === 0 && agFew() && now - (BQ.seen[key] || -99) < 30){ BQ.last = null; return; }   // fewer popups: a trick name you just saw is not shown again
+  const same = BQ.cur && BQ.cur.key === key ? BQ.cur : BQ.q.find(m => m.key === key);
+  if (same){ same.n++; same.main = main; same.sub = sub; same.color = color; same.at = now; if (same === BQ.cur){ BQ.t = Math.max(BQ.t, 1.2); bqText(same); BQ.seen[key] = now; } return bqSync(same); }
+  const m = { main, sub, color, pri, key, n: 1, at: now }; m.dur = bqDur(m);
+  if (!BQ.cur) bqShow(m);
+  else if (pri > BQ.cur.pri || pri >= 4){ const c = BQ.cur; if (c.pri >= 2 && BQ.t > 0.8){ c.dur = BQ.t; BQ.q.unshift(c); } bqShow(m); }
+  else if (pri === 0 && BQ.q.length){ BQ.last = null; return; }   // trick names never wait behind others
+  else { let k = BQ.q.findIndex(o => o.pri < pri); if (k < 0) k = BQ.q.length; BQ.q.splice(k, 0, m); }
+  while (BQ.q.length > 3){ let lo = BQ.q.length - 1; BQ.q.forEach((o, j) => { if (o.pri < BQ.q[lo].pri) lo = j; }); BQ.q.splice(lo, 1); }
+  bqSync(BQ.q.includes(m) || BQ.cur === m ? m : null);
+}
+function addCash(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
 const fmtCash = () => infMoney ? '₹∞' : fmtR(cash);
 addCash(0);
 let heat = 0, heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
@@ -6528,7 +6654,25 @@ function setHeat(h){
   if (heat > was && mode === 'free') dispatchMsg(heat === 1 && player && !onFoot && !inPlane ? `${RADIO[1]} in a ${player.spec.name || 'car'}` : RADIO[heat]);
 }
 let radioTO = 0;
-function dispatchMsg(msg){ const el = $('dispatch'); el.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'DISPATCH' }), document.createTextNode(msg)); el.hidden = false; clearTimeout(radioTO); radioTO = setTimeout(() => { el.hidden = true; }, 4000); }
+/* group AG: side toasts (police radio, witness warnings, phone pop-ups) take turns: one at a time, a short gap between them,
+   a more important one pushes a less important one away, and stale ones are dropped */
+const TQ = { cur: null, t: 0, shown: 0, gap: 0, pend: [] };
+function toast(kind, pri, dur, show, hide){
+  const c = TQ.cur, p = { kind, pri, dur, show, hide, at: bqNow() };
+  if (c && c.kind === kind && TQ.shown > 1.2 || !c && TQ.gap <= 0 || c && pri > c.pri){ if (c && c.kind !== kind) c.hide(); TQ.pend = TQ.pend.filter(o => o.kind !== kind); TQ.cur = p; TQ.t = dur; TQ.shown = 0; show(); try { agLayoutSoon(); } catch (e){} return; }
+  TQ.pend = TQ.pend.filter(o => o.kind !== kind); TQ.pend.push(p); TQ.pend.sort((a, b) => b.pri - a.pri); if (TQ.pend.length > 2) TQ.pend.length = 2;
+}
+function toastTick(realDt){
+  if (TQ.cur){ TQ.shown += realDt; if ((TQ.t -= realDt) <= 0){ TQ.cur.hide(); TQ.cur = null; TQ.gap = 0.6; } }
+  else if ((TQ.gap -= realDt) <= 0 && TQ.pend.length){ const now = bqNow(); TQ.pend = TQ.pend.filter(o => now - o.at < 6); const p = TQ.pend.shift(); if (p){ TQ.cur = p; TQ.t = p.dur; TQ.shown = 0; p.show(); try { agLayoutSoon(); } catch (e){} } }
+}
+// police radio: imp = a line that matters (busted, got away); with Fewer popups only those are shown
+function dispatchMsg(msg, imp){
+  if (!imp && agFew()) return;
+  const el = $('dispatch');
+  toast('radio', imp ? 3 : 2, 3.2, () => { el.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'DISPATCH' }), document.createTextNode(msg)); el.hidden = false; clearTimeout(radioTO); radioTO = setTimeout(() => { el.hidden = true; }, 4000); },
+    () => { el.hidden = true; clearTimeout(radioTO); });
+}
 const RADIO = ['', 'All units: suspect spotted', 'Suspect is not stopping. More patrol cars, join in!', 'Eagle-1, take off! Find that car from the sky', 'Block the road ahead! Spike strips out!', 'Send in the SWAT vans!'];
 const HEAT_TIER = [[], [], [], ['CHOPPER INBOUND', 'Hide under a bridge or outrun it'], ['ROADBLOCKS AHEAD', 'Watch out for spike strips!'], ['SWAT INCOMING', 'Big vans will try to ram you']];
 let promptTxt = '';
@@ -6615,7 +6759,7 @@ function inBuilding(x, z, y){
 /* driver view (camMode 3): sit behind the wheel. Chennai cars are right-hand drive, so the seat is on the right.
    The cockpit is built the first time you sit in a car and rides on the body, so it leans and bounces with it. */
 const CAM_NAMES = ['CHASE CAM', 'CLOSE CAM', 'FAR CAM', 'COCKPIT VIEW'];
-function cycleCam(){ camMode = (camMode + 1) % 4; store.set('marinaHeat.cam', camMode); banner('', CAM_NAMES[camMode]); }
+function cycleCam(){ camMode = (camMode + 1) % 4; store.set('marinaHeat.cam', camMode); banner('', CAM_NAMES[camMode], null, 4); bannerT = 1.2; }
 const dashMat = new THREE.MeshStandardMaterial({ color: 0x1e1d22, roughness: 0.75, metalness: 0.05, emissive: 0x070709 });
 const dashTrim = new THREE.MeshStandardMaterial({ color: 0x34333b, roughness: 0.35, metalness: 0.6, envMap });
 const headlinerMat = new THREE.MeshStandardMaterial({ color: 0x4c4b55, roughness: 0.95 });
@@ -6970,7 +7114,7 @@ function startMode(m){ sprint = null;
   resume();
   runHooks('start', m);
 }
-function openMenu(){ setPrompt(''); state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !mode; $('touch').hidden = true; addCash(0); }
+function openMenu(){ setPrompt(''); bannerClear(); state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !mode; $('touch').hidden = true; addCash(0); }
 function resume(){ initAudio(); state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
 function openGarage(from){ document.body.classList.add('inGarage'); garageFrom = from; showId = save.current; rebuildShowCar(); state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
 function closeGarage(){ document.body.classList.remove('inGarage'); $('garage').hidden = true; if (garageFrom === 'play'){ garageSpot.lock = true; resume(); } else openMenu(); }
@@ -7090,7 +7234,7 @@ function runAdmin(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   if (!adminOk){
     adminLog('› ' + '•'.repeat(Math.min(12, line.length)), 'dim');
-    if (adminHash(line.trim()) === ADMIN_KEY){ adminOk = true; setTimeout(renderAbuse, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
+    if (adminHash(line.trim()) === ADMIN_KEY){ adminOk = true; setTimeout(renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
     else adminLog('Wrong password.', 'bad');
     return;
   }
@@ -7678,7 +7822,7 @@ function updateBlaster(dt){
   }
 }
 addEventListener('keydown', e => { if (!rebinding && keyCode(e.code) === 'KeyJ' && !e.repeat && state === 'play' && !(e.target && e.target.id === 'adminIn')) fireBlaster(); });
-$('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && state === 'play') fireBlaster(); });
+// clicking the game only focuses it: the blaster is the J key (remappable) or the ZAP button on phones (group AG)
 
 /* ================= online play ================= */
 // on the claude.ai page, everyone who has the game open drives in the same city and sees each other live;
@@ -7866,7 +8010,7 @@ function updateHeat(dt, speed){
   if (admin.god) bustT = 0;
   if (bustT > bustNeed){
     const lost = infMoney ? 0 : Math.min(cash, 500 * heat), had = chasePay(); addCash(-lost); setHeat(0); bustT = 0; if (mission) endMission(false, 'Busted');
-    dispatchMsg('Suspect in custody. Good work, team');
+    dispatchMsg('Suspect in custody. Good work, team', true);
     gameEvent('busted', { stars: heat });
     banner('BUSTED', (lost ? `Fine paid: ${fmtR(lost)}` : 'Let off with a warning') + ` · ${fmtR(had)} bounty lost`, 'var(--pink)'); blip(200, .5, 'sawtooth');
     return;
@@ -7881,7 +8025,7 @@ function updateHeat(dt, speed){
   if (escaped){
     statEscape(heat, chase.t);
     const r = chasePay(), tk = chase.takedowns, secs = Math.round(chase.t);
-    setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down');
+    setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down', true);
     banner('GOT AWAY!', `+${fmtR(r)} · ${tk} takedown${tk === 1 ? '' : 's'} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} chase`, 'var(--cyan)');
     blip(660, .2, 'triangle'); setTimeout(() => blip(990, .3, 'triangle'), 120); setTimeout(() => blip(1320, .4, 'triangle'), 260);
     if (!onFoot && !inPlane) getaway = { t: 0, dur: 3 };
@@ -11346,10 +11490,13 @@ function buildTR(){
 buildTR();
 function keyCode(c){ return TR[c] === undefined ? c : TR[c]; }
 function hintKeys(){
+  // the key bar: short labels, each kept on one line; the extras drop out on small screens; the admin key only once the console is unlocked (group AG)
   const el = $('blKeys'); if (!el) return; el.textContent = '';
   const k = a => keyLabel(userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join('');
-  const parts = [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), '/click zap'], [k('cam'), 'camera (4 views)'], [k('reset'), 'reset']];
-  parts.forEach(([key, what], i) => { const b = document.createElement('kbd'); b.textContent = key; el.append(...(i ? [' · '] : []), b, ' ' + what); });
+  const parts = [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
+    [k('map'), 'map', 1], ['Q', 'radio', 1], ['T', 'time', 1], ['Y', 'rain', 1], ['M', 'sound', 1], ['Esc', 'menu']];
+  if (typeof adminOk !== 'undefined' && adminOk) parts.push(['`', 'admin', 1]);
+  parts.forEach(([key, what, extra], i) => { const s = document.createElement('span'); s.className = 'agK' + (extra ? ' agX' : ''); const b = document.createElement('kbd'); b.textContent = key; s.append(b, ' ' + what); el.append(...(i ? [' · '] : []), s); });
 }
 const keyLabel = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Right Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Tab: 'Tab' }[c] || c.replace(/^Key|^Digit|^Numpad/, ''));
 const PAD = { on: false, last: {}, btn: [], look: false };
@@ -11417,18 +11564,22 @@ function pollPad(dt){
 }
 
 // ---------- the first-drive tutorial ----------
-const TUT = { on: false, i: 0, t: 0, steer: 0, cam: 0 };
+// group AG: tips learn. Anything you have already done (even with quick taps) is ticked off and skipped, players who already
+// know the game (level 3+, 2 km driven, or the tips finished once) never see them, and Skip tips sticks for good.
+const TUT = { on: false, i: 0, t: 0, steer: 0, taps: 0, lr: false, cam: 0, map: false, did: {} };
 const TUT_STEPS = [
-  { say: () => `Hold ${keyName('gas')} to drive`, done: s => s.speed > 8 },
-  { say: () => keyName('left') === keyName('right') ? `Steer with ${keyName('left')}` : `Steer with ${keyName('left')} and ${keyName('right')}`, done: () => TUT.steer > 1 },
-  { say: () => `Hold ${keyName('hand')} going round a corner to drift`, done: s => keys.hand && s.speed > 8 },
-  { say: () => `Hold ${keyName('nos')} for a nitro boost`, done: () => nosOn },
-  { say: () => `Press ${keyName('cam')} to change the camera (there are 4 views)`, done: () => camMode !== TUT.cam },
-  { say: () => `Press ${keyName('map')} to open the world map, and again to close it`, done: () => TUT.map },
-  { say: () => `Stop, then press ${keyName('use')} to get out. Press it again next to a car to get in`, done: () => onFoot },
+  { say: () => `Hold ${keyName('gas')} to drive`, done: () => TUT.did.drive },
+  { say: () => keyName('left') === keyName('right') ? `Steer with ${keyName('left')}` : `Steer with ${keyName('left')} and ${keyName('right')}`, done: () => TUT.did.steer },
+  { say: () => `Hold ${keyName('hand')} going round a corner to drift`, done: () => TUT.did.drift },
+  { say: () => `Hold ${keyName('nos')} for a nitro boost`, done: () => TUT.did.nos },
+  { say: () => `Press ${keyName('cam')} to change the camera (there are 4 views)`, done: () => TUT.did.cam },
+  { say: () => `Press ${keyName('map')} to open the world map, and again to close it`, done: () => TUT.did.map },
+  { say: () => `Stop, then press ${keyName('use')} to get out. Press it again next to a car to get in`, done: () => TUT.did.foot },
   { say: () => `Missions wait at coloured markers on the pavement: stop next to one and press ${keyName('use')}. Have fun!`, done: () => TUT.t > 8 },
 ];
-function startTutorial(force){ if (!force && store.get('roadRiot.tutDone')) return; Object.assign(TUT, { on: true, i: 0, t: 0, steer: 0, cam: camMode, map: false }); $('tut').hidden = false; showTut(); }
+const tutKnown = () => !!store.get('roadRiot.tutDone') || playerLevel() >= 3 || (ST.dist || 0) > 2000;
+function startTutorial(force){ if (!force && tutKnown()){ if (!store.get('roadRiot.tutDone')) store.set('roadRiot.tutDone', '1'); return; }
+  Object.assign(TUT, { on: true, i: 0, t: 0, steer: 0, taps: 0, lr: false, cam: camMode, map: false, did: {} }); $('tut').hidden = false; showTut(); }
 function showTut(){ $('tutStep').textContent = `Tip ${TUT.i + 1} / ${TUT_STEPS.length}`; $('tutText').textContent = TUT_STEPS[TUT.i].say(); }
 function endTutorial(){ TUT.on = false; $('tut').hidden = true; store.set('roadRiot.tutDone', '1'); }
 $('tutSkip').onclick = endTutorial;
@@ -11437,8 +11588,12 @@ function updateTutorial(dt, speed){
   if (state === 'map') TUT.map = true;
   if (state !== 'play' || mode !== 'free'){ $('tut').hidden = true; return; }
   $('tut').hidden = false; TUT.t += dt;
-  if (keys.left || keys.right || Math.abs(padSteer) > 0.3) TUT.steer += dt;
-  if (TUT_STEPS[TUT.i].done({ speed })){ TUT.i++; TUT.t = 0; blip(880, .1, 'triangle'); if (TUT.i >= TUT_STEPS.length){ endTutorial(); banner('READY TO ROLL', 'Have fun in Chennai!', 'var(--cyan)'); return; } showTut(); }
+  // remember everything the player does, whichever tip is showing
+  const lr = !!(keys.left || keys.right || Math.abs(padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;
+  const D = TUT.did; if (speed > 8) D.drive = true; if (TUT.steer > 0.6 || TUT.taps >= 3) D.steer = true; if (keys.hand && speed > 8) D.drift = true;
+  if (nosOn) D.nos = true; if (camMode !== TUT.cam) D.cam = true; if (TUT.map) D.map = true; if (onFoot) D.foot = true;
+  let moved = false; while (TUT.i < TUT_STEPS.length && TUT_STEPS[TUT.i].done({ speed })){ TUT.i++; TUT.t = 0; moved = true; }
+  if (moved){ blip(880, .1, 'triangle'); if (TUT.i >= TUT_STEPS.length){ endTutorial(); banner('READY TO ROLL', 'Have fun in Chennai!', 'var(--cyan)'); return; } showTut(); }
 }
 $('tutAgain').onclick = () => { store.set('roadRiot.tutDone', ''); $('ctrlSec').hidden = true; startMode('free'); startTutorial(true); };
 
@@ -11531,9 +11686,11 @@ const PH_ICON = { trick: '🔥', escape: '💨', race: '🏆', raceLose: '🏁',
 // ---------- sounds and the little pop-up at the top of the screen ----------
 function phPing(){ blip(1568, .07, 'sine'); setTimeout(() => blip(2093, .1, 'sine'), 90); }
 function phNote(app, title, text, color, ini, go){
-  const el = $('phNote'), av = el.querySelector('.phAv'); av.textContent = ini; av.style.background = color;
-  el.querySelector('small').textContent = app; el.querySelector('b').textContent = title; el.querySelector('.tx span').textContent = text;
-  el.classList.add('show'); PH.noteT = 4; PH.noteGo = go;
+  if (agFew() && state === 'play' && /^Macha!/.test(app)) return;   // Fewer popups: feed posts wait quietly in the phone app (group AG)
+  const el = $('phNote'), av = el.querySelector('.phAv');
+  toast('phone', 1, 3.6, () => { av.textContent = ini; av.style.background = color;
+    el.querySelector('small').textContent = app; el.querySelector('b').textContent = title; el.querySelector('.tx span').textContent = text;
+    el.classList.add('show'); PH.noteT = 4; PH.noteGo = go; }, () => { el.classList.remove('show'); PH.noteT = 0; });
 }
 $('phNote').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); $('phNote').classList.remove('show'); PH.noteT = 0; if (PH.noteGo && state === 'play') PH.noteGo(); });
 
@@ -11979,7 +12136,7 @@ function slLEDs(dt){
 }
 
 // ---- witnesses: a crime only makes you wanted if somebody sees it ----
-function slNote(text, css){ const el = $('slNote'); el.textContent = text; el.style.color = css || 'var(--ink)'; el.style.borderColor = css || 'var(--line)'; el.hidden = false; SL.noteT = 2.8; }
+function slNote(text, css){ const el = $('slNote'); toast('street', /WITNESS!|POLICE CALLED/.test(text) ? 3 : 2, 2.6, () => { el.textContent = text; el.style.color = css || 'var(--ink)'; el.style.borderColor = css || 'var(--line)'; el.hidden = false; SL.noteT = 2.8; }, () => { el.hidden = true; SL.noteT = 0; }); }   // takes turns with the other side toasts (group AG)
 function slRaise(n, x, z){
   if (mode !== 'free') return; const was = heat;
   if (!was){ SLS.lx = x; SLS.lz = z; SL.crimeSet = true; }
@@ -13743,7 +13900,7 @@ function chainTrick(){
   }
 }
 function chainBanner(main, sub){
-  banner(main, sub, 'var(--gold)'); const b = $('banner'); b.classList.remove('chainBig'); void b.offsetWidth; b.classList.add('chainBig'); FX.bigT = 2.4;
+  banner(main, sub, 'var(--gold)', 1);   // small and at the top like every other message now (group AG)
 }
 function updChainHud(){
   if (combo.pts <= 0 && SK.cnt){ SK.cnt = 0; SK.lvl = 0; }
@@ -19679,9 +19836,9 @@ function qLand(){
 }
 // big trick names in the middle of the screen (in every mode; the combo feed shows them in Free Roam too)
 let qTrickT = 0;
-function qTrickPop(list, bad){
-  $('qTrick').innerHTML = list.map(([l, p]) => `<div class="${bad ? 'bad' : ''}">${l}${p ? ` <b>+${p.toLocaleString('en-IN')}</b>` : ''}</div>`).join('');
-  $('qTrick').hidden = false; qTrickT = 1.8;
+function qTrickPop(list, bad){   // group AG: through the one-at-a-time message line, as a small low-priority message
+  const pts = list.reduce((a, [, p]) => a + (p || 0), 0);
+  banner(list.map(([l]) => l).join(' + '), pts ? '+' + pts.toLocaleString('en-IN') : '', bad ? 'var(--pink)' : 'var(--peach)', 0);
 }
 
 // ---------- the player's car each frame: crash check, tumble, stunts ----------
@@ -23689,7 +23846,8 @@ function cyWaving(dt){
    using group S's dirt value (save.srDirt) so the car meet rating matches what you see. */
 const ZZ = { night: { value: 0 }, seq: 0, ms: 0, n: 0, saveT: 0, noInt: false, defU: { uZZDirt: { value: 0 }, uZZMud: { value: 0.4 } } };
 const ZZ_GLSL = `float zzH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float zzN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+// the lattice is turned at an odd angle so the noise never lines up with the car's flat panels into little squares (group AG)
+float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * x; vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(mix(zzH(i), zzH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(zzH(i + vec3(0.0, 1.0, 0.0)), zzH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(zzH(i + vec3(0.0, 0.0, 1.0)), zzH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(zzH(i + vec3(0.0, 1.0, 1.0)), zzH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 `;
@@ -23717,12 +23875,12 @@ function zzPaintOBC(sh, r){
       float low = pow(clamp(1.0 - (p.y - 0.1) / max(T - 0.1, 0.25), 0.0, 1.0), 1.25), wh = 0.0;
       for (int k = 0; k < 2; k++){ float wz = k == 0 ? Wz : -Wz; vec2 d = vec2(p.z - wz, p.y - R); float L = length(d);
         wh = max(wh, exp(-pow((L - R * 1.3) / (R * 0.6), 2.0)) * (d.x < 0.0 ? 1.0 : 0.4) * step(p.y, R * 2.6)); }
-      float n1 = zzN(p * 2.6), n2 = zzN(p * vec3(5.0, 12.0, 2.6) + 4.1), n3 = zzN(p * 31.0 + 1.7);
+      float n1 = zzN(p * 2.6), n2 = zzN(p * vec3(5.0, 12.0, 2.6) + 4.1) * 0.7 + zzN(p * 23.0 + 2.3) * 0.3, n3 = zzN(p * 31.0 + 1.7) * 0.5 + zzN(p * 73.0 + 5.9) * 0.3 + zzN(p * 157.0 + 0.7) * 0.2;
       float m = clamp(max(low, wh), 0.0, 1.0);
       float film = lvl * (0.2 + 0.4 * n1) * (0.45 + 0.55 * m);
       float mud = clamp((m - (1.0 - lvl * 0.78)) * 3.2 + (n2 - 0.5) * 1.1 + (n3 - 0.5) * 0.4, 0.0, 1.0) * smoothstep(0.02, 0.2, lvl);
       // flecks thrown up above the mud line
-      mud = max(mud, step(0.82 - lvl * 0.1, zzN(p * vec3(40.0, 26.0, 18.0))) * smoothstep(0.15, 0.9, m + lvl * 0.25) * smoothstep(0.1, 0.4, lvl) * 0.85);
+      mud = max(mud, smoothstep(0.8 - lvl * 0.1, 0.88 - lvl * 0.1, zzN(p * vec3(40.0, 26.0, 18.0)) * 0.75 + zzN(p * 97.0 + 3.3) * 0.25) * smoothstep(0.15, 0.9, m + lvl * 0.25) * smoothstep(0.1, 0.4, lvl) * 0.85);
       vec3 dust = vec3(0.6, 0.53, 0.42), mc = mix(vec3(0.46, 0.38, 0.27), vec3(0.2, 0.14, 0.09), uZZMud);
       diffuseColor.rgb = mix(diffuseColor.rgb, dust * (0.85 + 0.3 * n3), clamp(film, 0.0, 0.72));
       diffuseColor.rgb = mix(diffuseColor.rgb, mc * (0.75 + 0.45 * n2), mud);
@@ -23743,7 +23901,7 @@ function zzPlainOBC(sh){
   sh.vertexShader = 'varying vec3 vZZp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZZp = position;');
   sh.fragmentShader = 'uniform float uZZDirt, uZZMud;\nvarying vec3 vZZp;\n' + ZZ_GLSL + ZZ_DIRT_SURF(sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float zzA = 0.0;
-  if (uZZDirt > 0.003){ float n = zzN(vZZp * 9.0) * 0.6 + zzN(vZZp * 33.0) * 0.4;
+  if (uZZDirt > 0.003){ float n = zzN(vZZp * 9.0) * 0.5 + zzN(vZZp * 33.0) * 0.3 + zzN(vZZp * 89.0) * 0.2;
     zzA = clamp(uZZDirt * (0.3 + 1.1 * n) - 0.08, 0.0, 0.88);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.5, 0.43, 0.33), vec3(0.22, 0.16, 0.1), uZZMud) * (0.7 + 0.5 * n), zzA); }`));
 }
@@ -25038,9 +25196,10 @@ function rpUI(){
 // ---- the "Replay" tip after a big moment
 function rpTipTick(realDt){
   const el = $('aaRpTip'), T = RP.tip;
-  const ok = T && state === 'play' && rpCan() && RP.gt - T.t < 8 && !QT.on;
-  if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; }
+  const ok = T && state === 'play' && rpCan() && RP.gt - T.t < 8 && !QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
+  if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; el.hidden = false; agLayout(); }   // put it in a free spot straight away (group AG)
   el.hidden = !ok; if (!ok && T && RP.gt - T.t >= 8) RP.tip = null;
+  if (RP.tbtn) RP.tbtn.classList.toggle('agHot', !!ok);   // phones: the REPLAY top button lights up instead (group AG)
   if (isTouch) RP.tbtn.hidden = !(state === 'play' && rpCan());
 }
 function rpGo(){ if (!rpCan()) return; let clip; try { clip = rpClipLive(); } catch (e){ console.warn('aa clip', e); return; } RP.tip = null; rpStart(clip, 'play'); }
@@ -30238,6 +30397,64 @@ setInterval(() => { if (!$('setSec').hidden && AFC.steer === 'tilt') afcRender()
 afcApply();
 // ---
 /*@@JS_AG@@*/
+/* ================= group AG: a tidy HUD =================
+   A little layout helper: a few times a second the moving HUD bits (police radio / witness / phone toasts, the combo box,
+   the drift meter, the replay tip and the first-drive tips) go to the first free spot on their own list, so nothing sits on
+   top of anything else and nothing covers the road in the middle of the screen. Things that stay put keep their spot. */
+document.body.appendChild($('dispatch'));   // the radio line leaves the top-middle stack and becomes a side toast
+const AGL = { t: 0, prev: new Map(), up: false };
+const AGL_FIXED = '#tl > *, #tc > *, #minimap, #br, #bl, #prompt, #touch button, #tbar button, #slEv, #raceInvite, #frInvite, #lock, #rlHud';
+const AGL_MOVE = [['#tut', 'tip'], ['#combo', 'side'], ['#qDrift', 'side'], ['#aaRpTip', 'side'], ['#dispatch', 'toast'], ['#slNote', 'toast'], ['#phNote', 'toast']];   // things that stay up pick first; short toasts fit around them
+function aglVis(e){
+  if (!e) return false;
+  for (let p = e; p && p !== document.body; p = p.parentElement) if (p.hidden) return false;
+  const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+  const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && (+cs.opacity > 0.05 || e.getAnimations().length > 0);   // fading in counts as shown
+}
+function agLayout(){
+  if (state !== 'play') return;
+  const W = innerWidth, H = innerHeight, boxes = [], mm = $('minimap').getBoundingClientRect();
+  for (const e of document.querySelectorAll(AGL_FIXED)){ if (!aglVis(e)) continue; const r = e.getBoundingClientRect(); boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
+  // keep the banner's spot free (under the top-middle stack), and the road in the middle of the screen
+  let tcB = 12; for (const c of $('tc').children) if (aglVis(c)) tcB = Math.max(tcB, c.getBoundingClientRect().bottom + 8);
+  const tb = $('tbar'); if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.width > r.height && r.left < W / 2 + 140 && r.right > W / 2 - 140) tcB = Math.max(tcB, r.bottom + 8); }
+  if (!onFoot) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
+  const bw = Math.min(560, Math.max(240, W - 470)), bnr = () => { const bt = parseFloat($('banner').style.top) || tcB; return [W / 2 - bw / 2, bt, W / 2 + bw / 2, bt + 58]; };
+  let bnrIn = false;
+  let tlB = 0; for (const c of $('tl').children) if (aglVis(c)) tlB = Math.max(tlB, c.getBoundingClientRect().bottom);
+  // on an upright phone the top buttons are a column down the left side: stay right of it
+  // upright phones: the radio/witness toasts and the tip join the top-middle stack (which starts under the top-left text), one under the other
+  const up = isTouch && H > W, tc = $('tc');
+  if (up !== AGL.up){ AGL.up = up; if (up){ tc.prepend($('slNote')); tc.prepend($('dispatch')); tc.append($('tut'), $('prompt')); } else { document.body.append($('dispatch'), $('slNote'), $('tut'), $('prompt')); tc.style.top = ''; } AGL.prev.clear(); }
+  if (up){ const y = Math.round(Math.max(tlB, mm.bottom) + 8) + 'px'; if (tc.style.top !== y) tc.style.top = y; }
+  let lx = 16; if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.left < 40 && r.height > r.width) lx = r.right + 8; }
+  for (const [sel, kind] of AGL_MOVE){
+    const el = document.querySelector(sel); if (!aglVis(el) || up && el.parentElement === tc) continue;
+    if (kind !== 'tip' && !bnrIn){ boxes.push(bnr()); bnrIn = true; }   // the banner's spot under the top-middle stack stays free (the tip may take it: the banner then goes under the tip)
+    const r0 = el.getBoundingClientRect(), w = r0.width, h = r0.height, C = [];
+    const scan = (x, y0, y1, step) => { for (let y = y0; step > 0 ? y <= y1 : y >= y1; y += step) C.push([x, y]); };
+    const pv = AGL.prev.get(sel); if (pv) C.push(pv);
+    const right = W - 16 - w, mid = (W - w) / 2;
+    if (kind === 'toast'){ scan(right, mm.bottom + 8, H * 0.62, 6); scan(lx, Math.max(tlB, 40) + 8, H * 0.62, 6); scan(mid, 12, H * 0.45, 6); }
+    else if (kind === 'side'){ scan(lx, Math.max(H * 0.22, tlB + 8), H * 0.86 - h, 6); scan(right, mm.bottom + 8, H * 0.86 - h, 6); }
+    else { scan(mid, H - h - 12, H * 0.6, -6); for (let dx = 0; dx < W * 0.25; dx += 12) C.push([mid + dx, tcB], [mid - dx, tcB]); scan(lx, Math.max(H * 0.22, tlB + 8), H - h - 12, 6); scan(right, mm.bottom + 8, H - h - 12, 6); }
+    let best = null, bestA = 1e9;
+    for (const [x, y] of C){
+      if (x < 0 || y < 0 || x + w > W || y + h > H) continue;
+      let a = 0; for (const b of boxes){ const ix = Math.min(x + w, b[2]) - Math.max(x, b[0]), iy = Math.min(y + h, b[3]) - Math.max(y, b[1]); if (ix > 0 && iy > 0) a += ix * iy; }
+      if (a < bestA){ bestA = a; best = [x, y]; if (!a) break; }
+    }
+    if (!best) continue;
+    const [x, y] = best; AGL.prev.set(sel, best);
+    Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', right: 'auto', bottom: 'auto' });
+    if (sel === '#tut' || sel === '#combo' || sel === '#qDrift') el.style.transform = 'none';
+    boxes.push([x - 4, y - 4, x + w + 4, y + h + 4]);
+  }
+  AGL.boxes = boxes;
+}
+function agLayoutSoon(){ AGL.t = 0; }
+onHook('frame', realDt => { if ((AGL.t -= realDt) <= 0){ AGL.t = 0.2; agLayout(); } });
+addEventListener('resize', () => { AGL.prev.clear(); agLayoutSoon(); });
 // ---
 /*@@JS_AH@@*/
 // ---
@@ -30250,7 +30467,7 @@ afcApply();
 /*@@JS_G@@*/
 
 /* ================= settings: field of view, km/h or mph, volumes, colour-blind mode, pausing on phones ================= */
-const SET = Object.assign({ fov: 0, mph: false, vol: 1, music: 1, cb: false }, (() => { try { return JSON.parse(store.get('roadRiot.settings') || '{}') || {}; } catch(e){ return {}; } })());
+const SET = Object.assign({ fov: 0, mph: false, vol: 1, music: 1, cb: false, few: false }, (() => { try { return JSON.parse(store.get('roadRiot.settings') || '{}') || {}; } catch(e){ return {}; } })());
 const saveSet = () => store.set('roadRiot.settings', JSON.stringify(SET));
 // colour-blind mode: police flash amber and blue (instead of red and blue), and the mission markers use colours that stay
 // easy to tell apart for every kind of colour blindness
@@ -30264,12 +30481,15 @@ function renderSettings(){
   $('setVol').value = Math.round(SET.vol * 100); $('setVolV').textContent = Math.round(SET.vol * 100) + '%';
   $('setMusic').value = Math.round(SET.music * 100); $('setMusicV').textContent = Math.round(SET.music * 100) + '%';
   $('setUnits').textContent = 'Speed in: ' + (SET.mph ? 'mph' : 'km/h'); $('setCB').textContent = 'Colour-blind mode: ' + (SET.cb ? 'On' : 'Off');
+  $('setFew').textContent = 'Fewer popups: ' + (SET.few ? 'On' : 'Off'); document.body.classList.toggle('agFew', !!SET.few);
 }
 $('setFov').oninput = () => { SET.fov = +$('setFov').value; saveSet(); renderSettings(); };
 $('setVol').oninput = () => { SET.vol = +$('setVol').value / 100; saveSet(); renderSettings(); if (AB) AB.out.gain.value = 0.95 * SET.vol; };
 $('setMusic').oninput = () => { SET.music = +$('setMusic').value / 100; saveSet(); renderSettings(); };
 $('setUnits').onclick = () => { SET.mph = !SET.mph; saveSet(); renderSettings(); };
 $('setCB').onclick = () => { SET.cb = !SET.cb; saveSet(); applyCB(); renderSettings(); };
+$('setFew').onclick = () => { SET.few = !SET.few; saveSet(); renderSettings(); };   // group AG
+document.body.classList.toggle('agFew', !!SET.few);
 $('setBtn').onclick = () => menuSec('setSec');
 applyCB();
 // phones: pause when a call comes in, you switch apps, lock the screen or turn the phone upright
@@ -30358,7 +30578,7 @@ function abusePower(k){
     if (onFoot || inPlane || inSpace || inRocket || !player){ adminLog('Get in a car on the ground first.', 'bad'); return; }
     const old = player; parked.push(old); old.vx = old.vz = 0;
     player = newCar(makeTank(), TANK); player.owned = false; Object.assign(player, { x: old.x + Math.cos(old.h) * 6, z: old.z - Math.sin(old.h) * 6, h: old.h }); syncMesh(player);
-    banner('TANK!', 'J or click fires the cannon', 'var(--gold)'); return;
+    banner('TANK!', keyName('zap') + ' fires the cannon', 'var(--gold)'); return;
   }
   ABUSE[k] = !ABUSE[k];
   if (k === 'invis' && player && player.mesh) player.mesh.visible = !ABUSE.invis;
@@ -30663,7 +30883,7 @@ function simFrame(realDt, draw){
   for (const I of ISLANDS){ if (I.beam) I.beam.rotation.y = time * 0.9; if (I.fallTex) I.fallTex.offset.y = time * 1.2; }
   for (const I of ISLANDS) if (I.smoke) I.smoke.forEach((sm, k) => { const y = (sm.userData.base + time * 6) % 176; sm.position.y = 245 + y; sm.material.opacity = 0.5 * (1 - y / 176); });
   if (state === 'map' && draw) drawWorldMap();
-  if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
+  bqTick(realDt); toastTick(realDt);   // the one-at-a-time message queue (group AG; real time, so slow motion doesn't keep a message up)
   if (!draw) return;
   const sf = aaRpFocus || focus() || { x: -300, z: -100 };   // group AA: a replay's shadows follow the replayed car
   // group T: the shadow area sits a little ahead of the camera: nothing behind it is seen, so fewer things need a shadow
