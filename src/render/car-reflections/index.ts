@@ -221,7 +221,7 @@ export function init(): void {
         if (!CROWD.asleep){ const gk = LG.abuseOn('giant') ? 2.6 : 1; for (const k of CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
       }
       G.g.instanceCount = G.n; G.m.visible = G.n > 0;
-      if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.updateRange.offset = 0; a.updateRange.count = G.n * w; a.needsUpdate = true; } }
+      if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.clearUpdateRanges(); a.addUpdateRange(0, G.n * w); a.needsUpdate = true; } }
       // headlight pool
       const on = playing && game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !game.inPlane && !game.inSpace && hK > 0.02;
       pool.visible = !!on;

@@ -37,8 +37,8 @@ export function init(): void {
     const ring = new THREE.Mesh(new THREE.RingGeometry(3.6, 3.75, 64), new THREE.MeshBasicMaterial({ color: 0xffb08a, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; showScene.add(ring);
     showScene.add(new THREE.HemisphereLight(0xffe0f0, 0x20142a, 0.55));
     const key = new THREE.SpotLight(0xffffff, 1.25, 40, 0.55, 0.6, 1); key.position.set(3, 11, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); showScene.add(key, key.target);
-    const rimL = new THREE.PointLight(0xff4fa3, 0.7, 16); rimL.position.set(-5, 2.5, -4); showScene.add(rimL);
-    const rimR = new THREE.PointLight(0x5ef2ff, 0.6, 16); rimR.position.set(5, 2.5, -3); showScene.add(rimR);
+    const rimL = new THREE.PointLight(0xff4fa3, 0.7, 16, 1); rimL.position.set(-5, 2.5, -4); showScene.add(rimL);
+    const rimR = new THREE.PointLight(0x5ef2ff, 0.6, 16, 1); rimR.position.set(5, 2.5, -3); showScene.add(rimR);
   }
   const showGlow = new THREE.PointLight(0x9dff3a, 0, 6, 2); showGlow.position.set(0, 0.25, 0); showScene.add(showGlow);
   game.showCar = null; game.showId = null;
@@ -318,8 +318,8 @@ vec3 hCol(){
       const c = ud.hum; A[4][o] = c[0]; A[4][o + 1] = c[1]; A[4][o + 2] = c[2]; A[4][o + 3] = c[3]; A[5][o] = c[4]; A[5][o + 1] = c[5]; A[5][o + 2] = c[6]; A[5][o + 3] = c[7];
     }
     function flush(im, n){
-      im.count = n; if (!n) return; im.instanceMatrix.needsUpdate = true; im.instanceMatrix.updateRange.count = n * 16;
-      for (const a of im.userData.AA){ a.needsUpdate = true; a.updateRange.count = n * 4; }
+      im.count = n; if (!n) return; im.instanceMatrix.needsUpdate = true; im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16);
+      for (const a of im.userData.AA){ a.needsUpdate = true; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); }
     }
     H.ms = 0;
     H.fill = (sc, cam) => {
@@ -342,7 +342,7 @@ vec3 hCol(){
         const b = ud.blob; if (b && b.visible && nB < capB && d2 < 3600){ const m = b.matrixWorld.elements, k = nB++ * 16, w = 1.25 * s;
           be[k] = w; be[k + 1] = 0; be[k + 2] = 0; be[k + 3] = 0; be[k + 4] = 0; be[k + 5] = 1; be[k + 6] = 0; be[k + 7] = 0; be[k + 8] = 0; be[k + 9] = 0; be[k + 10] = w; be[k + 11] = 0; be[k + 12] = m[12]; be[k + 13] = m[13] + 0.01; be[k + 14] = m[14]; be[k + 15] = 1; }
       }
-      flush(Sx.near, nN); flush(Sx.far, nF); Sx.blob.count = nB; if (nB){ Sx.blob.instanceMatrix.needsUpdate = true; Sx.blob.instanceMatrix.updateRange.count = nB * 16; }
+      flush(Sx.near, nN); flush(Sx.far, nF); Sx.blob.count = nB; if (nB){ Sx.blob.instanceMatrix.needsUpdate = true; Sx.blob.instanceMatrix.clearUpdateRanges(); Sx.blob.instanceMatrix.addUpdateRange(0, nB * 16); }
       if (sc === scene){ H.n.near = nN; H.n.far = nF; H.n.blob = nB; H.ms = H.ms * 0.95 + (performance.now() - t0) * 0.05; }
     };
 

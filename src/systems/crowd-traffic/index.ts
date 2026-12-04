@@ -265,7 +265,7 @@ export function init(): void {
     const nearList = [];
     function upload(im, n){
       if (!im) return; const m = Math.min(n, im.instanceMatrix.count); im.count = m; im.visible = m > 0;
-      if (m){ im.instanceMatrix.updateRange.count = m * 16; im.instanceMatrix.needsUpdate = true; im.instanceColor.updateRange.count = m * 3; im.instanceColor.needsUpdate = true; }
+      if (m){ im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, m * 16); im.instanceMatrix.needsUpdate = true; im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, m * 3); im.instanceColor.needsUpdate = true; }
     }
     function draw(){
       cnt.mid.fill(0); cnt.low.fill(0); nBlob = 0;
@@ -292,7 +292,7 @@ export function init(): void {
         put(k.ty, k.col, null, k.x, 0, k.z, k.h, giant, d2, midD2);
       }
       for (let ty = 0; ty < types.length; ty++){ upload(MID[ty], cnt.mid[ty]); upload(LOW[ty], cnt.low[ty]); }
-      blobIM.count = nBlob; blobIM.visible = nBlob > 0; if (nBlob){ blobIM.instanceMatrix.updateRange.count = nBlob * 16; blobIM.instanceMatrix.needsUpdate = true; }
+      blobIM.count = nBlob; blobIM.visible = nBlob > 0; if (nBlob){ blobIM.instanceMatrix.clearUpdateRanges(); blobIM.instanceMatrix.addUpdateRange(0, nBlob * 16); blobIM.instanceMatrix.needsUpdate = true; }
       U.uGlowK.value = lampMat.emissiveIntensity / glowK0;
     }
 

@@ -48,10 +48,24 @@ export function init(): void {
   /* three.js upgrade (refactor Step 5): keep the look the game was designed with on r128. Each patch says so in the
      console if its anchor is gone after another upgrade (tools/shader-anchors.mjs lists those warnings). */
   const chunkPatch = (name, from, to) => {
-    const C = THREE.ShaderChunk;
-    if (!C[name] || !C[name].includes(from)){ console.warn('[three-compat] ' + name + ': anchor not found: ' + from.slice(0, 80)); return; }
+    const C = THREE.ShaderChunk, hit = C[name] && (typeof from === 'string' ? C[name].includes(from) : from.test(C[name]));
+    if (!hit){ console.warn('[three-compat] ' + name + ': anchor not found: ' + String(from).slice(0, 80)); return; }
     C[name] = C[name].replace(from, to);
   };
+  // r155+ lights are physical: no built-in x PI on light colours, and point / spot lights fade with the inverse square of
+  // the distance. Every light in the game was tuned with the old "legacy" lights, so put both back for all materials:
+  // light colours x PI (ambient, hemisphere, sun, point, spot; not the light probe, like before), and the old falloff
+  // (none without a distance, else (1 - d / distance) ^ decay).
+  chunkPatch('lights_pars_begin', 'vec3 irradiance = ambientLightColor;', 'vec3 irradiance = ambientLightColor * PI;');
+  chunkPatch('lights_pars_begin', 'light.color = directionalLight.color;', 'light.color = directionalLight.color * PI;');
+  chunkPatch('lights_pars_begin', 'light.color = pointLight.color;', 'light.color = pointLight.color * PI;');
+  chunkPatch('lights_pars_begin', 'light.color = spotLight.color * spotAttenuation;', 'light.color = spotLight.color * PI * spotAttenuation;');
+  chunkPatch('lights_pars_begin', 'vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );', 'vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight ) * PI;');
+  chunkPatch('lights_pars_begin', /float getDistanceAttenuation\(([^)]*)\) \{[\s\S]*?\n\}\n/, `float getDistanceAttenuation($1) {
+	if ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );
+	return 1.0;
+}
+`);
   // r141+ takes the multi-scattering energy out of the diffuse colour by its strongest channel; r128 did it per channel.
   // Per channel keeps the paints the colour they were made in (by-the-strongest turns yellow cabs orange).
   chunkPatch('lights_physical_pars_fragment', 'vec3 diffuse = material.diffuseColor * ( 1.0 - max( max( totalScattering.r, totalScattering.g ), totalScattering.b ) );',
@@ -73,7 +87,7 @@ export function init(): void {
     $1`);
     // wet surfaces in the rain: the wetness rides in the (otherwise unused) last light-probe number, so every lit material
     // gets it without its own uniform. Darker colour (more on things facing up), glossier Phong/Standard surfaces.
-    C.lights_pars_begin += `\n#define AO_WET_LIT 1\nfloat aoWet(){ return clamp( lightProbe[ 8 ].x * 1000.0, 0.0, 1.0 ); }\n`;
+    C.lights_pars_begin += `\n#define AO_WET_LIT 1\n#ifdef USE_LIGHT_PROBES\nfloat aoWet(){ return clamp( lightProbe[ 8 ].x * 1000.0, 0.0, 1.0 ); }\n#else\nfloat aoWet(){ return 0.0; }\n#endif\n`;   // r159+ declares lightProbe only in scenes with a probe
     C.color_fragment += `
     #ifdef AO_WET_LIT
       float aoWk = aoWet();

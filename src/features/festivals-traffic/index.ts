@@ -415,7 +415,7 @@ export function init(): void {
       function flush(){
         U.uT.value = game.time; mesh.visible = game.time < until;
         if (hi < 0) return;
-        for (const a of [aA, aB, aC, aD]){ a.updateRange.offset = lo * 4; a.updateRange.count = (hi - lo + 1) * 4; a.needsUpdate = true; }
+        for (const a of [aA, aB, aC, aD]){ a.clearUpdateRanges(); a.addUpdateRange(lo * 4, (hi - lo + 1) * 4); a.needsUpdate = true; }
         lo = N; hi = -1;
       }
       const PAL = [[1, 0.28, 0.6], [0.3, 0.92, 1], [1, 0.72, 0.2], [0.45, 1, 0.3], [0.68, 0.45, 1], [1, 0.25, 0.18], [1, 0.95, 0.85]];

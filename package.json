@@ -21,7 +21,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "three": "0.154.0"
+    "three": "0.160.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

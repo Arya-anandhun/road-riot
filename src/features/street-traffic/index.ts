@@ -604,9 +604,9 @@ export function init(): void {
         if (LOOKS[a.v][1] === 1){ const p2 = T < 1.9 ? -1.45 * ease(T / 0.5) : -1.45 * (1 - ease((T - 1.9) / 1.0)); put(STAND, px + sn * 1.1 - cs * fs * 0.4, Math.max(0, -p2) * 0.09, pz + cs * 1.1 + sn * fs * 0.4, a.fh - fs * 0.3, 0, p2, WHITE, 0xd81b60, 0xb0d8f0); }
       }
       for (let i = 0; i < ALL.length; i++){ const im = ALL[i], n = cnt[i]; im.count = n; im.visible = n > 0; if (!n) continue;
-        im.instanceMatrix.updateRange.count = n * 16; im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor){ im.instanceColor.updateRange.count = n * 3; im.instanceColor.needsUpdate = true; }
-        const g = im.geometry.attributes; if (g.aShirt){ g.aShirt.updateRange.count = n * 3; g.aShirt.needsUpdate = true; g.aHelm.updateRange.count = n * 3; g.aHelm.needsUpdate = true; } }
+        im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor){ im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, n * 3); im.instanceColor.needsUpdate = true; }
+        const g = im.geometry.attributes; if (g.aShirt){ g.aShirt.clearUpdateRanges(); g.aShirt.addUpdateRange(0, n * 3); g.aShirt.needsUpdate = true; g.aHelm.clearUpdateRanges(); g.aHelm.addUpdateRange(0, n * 3); g.aHelm.needsUpdate = true; } }
       U.uGlow.value = lerp(0.35, HDR * 1.25, clamp(game.darkness * 1.5 - 0.15, 0, 1));
     }
     function hideAll(){ for (const im of ALL){ im.visible = false; im.count = 0; } }
