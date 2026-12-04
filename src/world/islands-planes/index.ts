@@ -19,6 +19,7 @@ declare module '../../core/legacy-api' {
     smokeTexEarly: any;
     buildBridges: any;
     applyHeatHaze: any;
+    readonly heatHaze: any;
     readonly canopyMat: any;
     readonly planes: any;
     respawnPlane: any;
@@ -64,7 +65,7 @@ export function init(): void {
   define({ exitPlane: exitPlaneBase, updatePlane: updatePlaneBase, planeCam: planeCamBase });   // wrappable: wrap('exitPlane', next => …)
   provide({ get ISLANDS(){ return ISLANDS; }, get BRIDGES(){ return BRIDGES; }, get onBridge(){ return onBridge; },
     get islandBoxes(){ return islandBoxes; }, get skyCones(){ return skyCones; }, get AIRPORTS(){ return AIRPORTS; },
-    onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze,
+    onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze, get heatHaze(){ return heatHaze; },
     get canopyMat(){ return canopyMat; }, get planes(){ return planes; }, respawnPlane, nearestAirport,
     get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, get HUDG(){ return HUDG; },
     get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, drawJetHUD, drawGauge, drawRadar,

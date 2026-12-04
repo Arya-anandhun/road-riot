@@ -39,6 +39,8 @@ Looks and speed (compare two builds, e.g. before and after a three.js upgrade; b
 node tools/perf-shots.mjs http://127.0.0.1:8891/ /tmp/new high     # menu, city day/night/rain/sunset, lake, hill, garage,
                                                                   # person: screenshots, mean colours, frame ms, draw calls
 node tools/shader-anchors.mjs http://127.0.0.1:8891/ ultra        # shader patches whose anchor is gone, console warnings
+node tools/pax-shots.mjs http://127.0.0.1:8891/ /tmp/plane high   # a passenger flight from the window seat (boarding to
+                                                                  # landing, rain, night): screenshots, frame ms, draw calls
 ```
 
 - `tests/smoke.spec.ts` starts every mode and feature group (steps in `tests/smoke-steps.js`) and fails on any page error

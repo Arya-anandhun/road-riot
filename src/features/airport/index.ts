@@ -1,4 +1,5 @@
 // @ts-nocheck — converted from src/legacy/550-AC-airport-helicopters.js by tools/codemods/to-module.mjs; remove this line once it is typed
+import { paxWindow } from './pax-window';
 import { L as LG, provide, $, AREAS, MAP_DRAWERS, MARK_FINDERS, SET, ST, TP, clamp, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap, wrapA } from '@core';
 
 /** boots exactly where src/legacy/550-AC-airport-helicopters.js used to run (src/modules/index.ts) */
@@ -652,6 +653,8 @@ export function init(): void {
   document.querySelectorAll('[data-acarr]').forEach(b => b.onclick = () => { acTk.hire = b.dataset.acarr === 'car'; acTkRender(); });
   $('acTkBack').onclick = () => { $('acTicket').hidden = true; resume(); };
   $('acTkGo').onclick = () => { if ($('acTkGo').disabled || !acTk.desk || !acTk.to) return; $('acTicket').hidden = true; resume(); acPaxStart(acTk.desk.A, acTk.to, acTk.hire); };
+  // the window seat: the cabin, the glass, the wing's moving parts, clouds and airport signs (./pax-window.ts)
+  const PXW = paxWindow({ AC, acCanvas, acG, acCyl, acMesh, acVCs, acVC, acDotTex, acNight, acNoise, renderer, scene, camera, GFX_HIGH, toBus, blip, AIRPORTS });
   // the route: taxi onto the runway, take-off roll, a smooth curve through the sky (over the city when leaving Chennai), landing
   function acPaxRoute(F, T){
     const home = F === AIRPORTS[0], side = home ? 1 : -1, c = F.rz0 + 68;
@@ -680,7 +683,7 @@ export function init(): void {
     mesh.visible = true; game.inPlane = P; document.body.classList.add('acPax');
     $('acPaxRoute').textContent = `${AC_LIVERIES[li].name} ${P.no} · ${F.name} → ${T.name}`;
     $('acPaxHud').hidden = false; $('acWin').hidden = false; acFade(1, 0); setTimeout(() => acFade(0, 0.8), 60);
-    P.cp.set(P.x - 40, 14, P.z - 40); acPaxPose(P);
+    P.cp.set(P.x - 40, 14, P.z - 40); acPaxPose(P); PXW.start(P);
     blip(660, .12, 'triangle'); setTimeout(() => blip(880, .18, 'triangle'), 140);   // the cabin chime
   }
   function acFade(k, secs){ const el = $('acFade'); el.style.transition = `opacity ${secs || 0}s`; el.style.opacity = k; }
@@ -701,7 +704,7 @@ export function init(): void {
       if (P.u >= L - 0.01){ P.ph = 'land'; P.t = 0; P.y = 0; P.h = P.R.dir > 0 ? 0 : Math.PI; P.r = 0; game.shake = Math.max(game.shake, 0.25); blip(120, .15, 'sawtooth'); }
     } else if (P.ph === 'land'){ P.p = Math.max(0, P.p - dt * 0.08); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; P.thr = P.t < 4 ? 0.8 : 0.2; P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
     if (P.fadeT > 0){ P.fadeT -= dt; if (P.fadeT <= 0){ acPaxArrive(); return 0; } }
-    P.mesh.updateMatrixWorld(); acPaxPose(P);
+    P.mesh.updateMatrixWorld(); acPaxPose(P); PXW.step(P, dt);
     // the flight bar
     const prog = P.ph === 'board' ? 0 : P.ph === 'taxi' ? 0.04 * P.s / P.R.taxi.len : P.ph === 'roll' ? 0.04 + 0.04 * clamp((P.z - P.R.z0) / 445, 0, 1) : P.ph === 'air' ? 0.08 + 0.87 * P.u / P.R.L : 0.97;
     $('acPaxBar').style.width = (prog * 100).toFixed(1) + '%';
@@ -714,24 +717,18 @@ export function init(): void {
   const _acQ2 = new THREE.Quaternion(), _acV1 = new THREE.Vector3(), _acV0 = new THREE.Vector3();
   function acPaxCam(dt){
     const P = AC.pax, M = P.mesh; M.updateMatrixWorld();
-    if (P.view === 'window'){
-      _acM.lookAt(_acV0.set(0, 0, 0), _acV1.set(-1, -0.3, -0.32), UP); _acQ2.setFromRotationMatrix(_acM);
-      M.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_acQ2);
-      camera.position.set(-1.98, 3.7, 5.6).applyMatrix4(M.matrixWorld);
-      if (game.shake > 0){ camera.position.y += wobble(game.time * 31) * game.shake * 0.25; game.shake = Math.max(0, game.shake - dt * 2); }
-      camPos.copy(camera.position); return;
-    }
+    if (P.view === 'window'){ PXW.cam(P, dt); return; }
     const fx = Math.sin(P.h), fz = Math.cos(P.h);
     _acT.set(P.x - fx * 62, P.y + 15, P.z - fz * 62); if (_acT.y < 2) _acT.y = 2;
     P.cp.lerp(_acT, 1 - Math.exp(-2.5 * dt)); P.cl.lerp(_acV.set(P.x + fx * 20, P.y + 4, P.z + fz * 20), 1 - Math.exp(-5 * dt));
     camera.position.copy(P.cp); camera.lookAt(P.cl); camera.rotateZ(-P.r * 0.25); camPos.copy(P.cp);
   }
   function acPaxSkip(){ const P = AC.pax; if (!P || P.fadeT > 0) return; P.fadeT = 0.7; acFade(1, 0.5); }
-  function acPaxView(){ const P = AC.pax; if (!P) return; P.view = P.view === 'window' ? 'chase' : 'window'; $('acWin').hidden = P.view !== 'window'; P.cp.copy(camera.position); P.cl.set(P.x, P.y, P.z); banner('', P.view === 'window' ? 'Window seat' : 'Outside view'); }
+  function acPaxView(){ const P = AC.pax; if (!P) return; P.view = P.view === 'window' ? 'chase' : 'window'; $('acWin').hidden = P.view !== 'window'; PXW.view(P.view === 'window'); P.cp.copy(camera.position); P.cl.set(P.x, P.y, P.z); banner('', P.view === 'window' ? 'Window seat' : 'Outside view'); }
   function acPaxArrive(){
     const P = AC.pax; if (!P) return; AC.pax = null;
     const T = P.to, d = acDeskOf(T), I = ISLANDS.find(I => I.name === T.name);
-    game.inPlane = null; P.mesh.visible = false; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true;
+    PXW.end(); game.inPlane = null; P.mesh.visible = false; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true;
     const sx = d ? d.x : T.rx + 30, sz = d ? d.z - 3 : T.rz0 + 100;
     if (P.hire){
       const pool = CARS.filter(c => !c.plane && !c.monster && !c.bike && !c.swat && c.size && c.max && (c.price || 0) <= 70000 && (c.price || 0) >= 6000);
@@ -751,9 +748,10 @@ export function init(): void {
     const code = keyCode(e.code);
     if (code === 'KeyC'){ e.preventDefault(); e.stopImmediatePropagation(); acPaxView(); }
     else if (code === 'Space' || code === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); acPaxSkip(); }
+    else if (code === 'KeyB'){ e.preventDefault(); e.stopImmediatePropagation(); PXW.shadeToggle(); }
     else if (code === 'KeyF' || code === 'KeyE' || code === 'KeyR' || code === 'KeyV'){ e.stopImmediatePropagation(); }
   }, true);
-  $('acPaxSkip').onclick = () => acPaxSkip(); $('acPaxCam').onclick = () => acPaxView();
+  $('acPaxSkip').onclick = () => acPaxSkip(); $('acPaxCam').onclick = () => acPaxView(); $('acPaxShade').onclick = () => PXW.shadeToggle();
 
   /* ---------- the helicopter you fly: easy keys, hover-hold, land on roofs and pads, gentle bumps, no crashes to death ---------- */
   ACTIONS.push(['heliDown', 'Helicopter down', 'KeyG']); ACT_DEF.heliDown = 'KeyG'; buildTR();
@@ -1076,7 +1074,7 @@ export function init(): void {
   });
   // a new mode (or the menu's Places) clears flights, the heli and the rescue
   onHook('start', () => {
-    if (AC.pax){ AC.pax.mesh.visible = false; AC.pax = null; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true; acFade(0, 0); }
+    if (AC.pax){ PXW.end(); AC.pax.mesh.visible = false; AC.pax = null; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true; acFade(0, 0); }
     if (AC.heli){ AC.heli.inside = false; document.body.classList.remove('flying', 'acHeli'); $('acHeliHud').hidden = true; AC.heli.rope.visible = false; }
     if (AC.res) acRescueEnd(false, '');
     $('acTicket').hidden = true; $('acRacePick').hidden = true; $('banner').classList.remove('show');
