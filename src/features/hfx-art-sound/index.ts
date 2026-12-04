@@ -26,7 +26,7 @@ export function init(): void {
       if (va < ia){ const r = va / ia; gTex.repeat.set(r, 1); gTex.offset.set((1 - r) / 2, 0); } else { const r = ia / va; gTex.repeat.set(1, r); gTex.offset.set(0, (1 - r) / 2); } };
     if (I.garage){ const im = I.garage, mkG = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
         const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, 'rgba(10,6,18,.35)'); gr.addColorStop(1, 'rgba(10,6,18,.6)'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
-        gTex = new THREE.CanvasTexture(c); gTex.encoding = THREE.sRGBEncoding; fitG(); showScene.background = gTex; showScene.fog = null;
+        gTex = new THREE.CanvasTexture(c); gTex.colorSpace = THREE.SRGBColorSpace; fitG(); showScene.background = gTex; showScene.fog = null;
         // the old neon tubes go; the shiny floor becomes see-through so the picture shows, keeping your car's shadow and a soft dark patch under it
         for (const o of [...showScene.children]){
           if (!o.isMesh) continue;

@@ -112,7 +112,7 @@ export function init(): void {
     col *= 1.0 - uRain * 0.18;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
-    #include <encodings_fragment>
+    #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
   const WT_MATS = new Set();

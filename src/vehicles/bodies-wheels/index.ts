@@ -294,7 +294,7 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.016), zzF);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.45, zzF);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.1, zzF);')
-      .replace('#include <output_fragment>', '#include <output_fragment>\nfloat zzFr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);\ngl_FragColor = vec4( outgoingLight, mix(clamp(diffuseColor.a + zzFr * 0.45, 0.0, 1.0), 1.0, zzF) );');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat zzFr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);\ngl_FragColor = vec4( outgoingLight, mix(clamp(diffuseColor.a + zzFr * 0.45, 0.0, 1.0), 1.0, zzF) );');
   };
   zzGlassMat.customProgramCacheKey = () => 'zzGlass';
   function zzGlass(g){

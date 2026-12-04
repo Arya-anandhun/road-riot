@@ -35,9 +35,14 @@ export function init(): void {
     get sun(){ return sun; }, get sunDir(){ return sunDir; }, get CULL(){ return CULL; }, get post(){ return post; },
     get dyn(){ return dyn; }, adaptResolution });
   /* ================= renderer & scene ================= */
+  /* colour (three r152+): the game was made on r128 without colour management. Hex colours are used as they are (not
+     converted from sRGB), textures are not decoded unless marked sRGB, and nothing is encoded on the way to the screen:
+     the post pass (below) writes the final picture itself. */
+  THREE.ColorManagement.enabled = false;
   const canvas = $('game');
   const GFX_HIGH = (store.get('roadRiot.gfx') || (matchMedia('(pointer: coarse)').matches ? 'low' : 'high')) !== 'low';   // phones start on Low so they stay smooth
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   /* three.js upgrade (refactor Step 5): keep the look the game was designed with on r128. Each patch says so in the

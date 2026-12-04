@@ -68,7 +68,7 @@ export function init(): void {
       #include <fog_pars_fragment>
       void main(){ float a = texture2D(map, vUv).a * vC.a; if (a < 0.004) discard; gl_FragColor = vec4(vC.rgb, a);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 2; scene.add(mesh); refl.hide.push(mesh);

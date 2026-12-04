@@ -818,7 +818,7 @@ export function init(): void {
       vec3 col = mix(uShade, uLit, smoothstep(0.3, 0.75, n));
       gl_FragColor = vec4(col, a * 0.92);
       #include <tonemapping_fragment>
-      #include <encodings_fragment>
+      #include <colorspace_fragment>
     }` }));
   cloudSea.position.set(PC.x, CLOUD_Y, PC.z); cloudSea.renderOrder = 2; cloudSea.frustumCulled = false; cloudSea.visible = false; scene.add(cloudSea); MK.cloudSea = cloudSea;
   // warm glows for the street lamps at night

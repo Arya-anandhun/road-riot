@@ -149,7 +149,7 @@ export function init(): void {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uTexMat; varying vec4 vReflUv; varying vec2 vWXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 rwp = modelMatrix * vec4(transformed, 1.0); vReflUv = uTexMat * rwp; vWXZ = rwp.xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl, tNoise; uniform float uWet, uReflOn; varying vec4 vReflUv; varying vec2 vWXZ;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
+      .replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D( map, vMapUv ); diffuseColor *= sampledDiffuseColor;   // = map_fragment, keeping the texel (r154 dropped the name)
       float nz = texture2D(tNoise, vWXZ * 0.37).r, nz2 = texture2D(tNoise, vWXZ * 0.031).r;
       float pud = smoothstep(0.42, 0.62, texture2D(tNoise, vWXZ * 0.011 + 0.3).g);
       float wetK = uWet * (0.3 + 0.7 * pud);
@@ -292,7 +292,7 @@ export function init(): void {
         }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
   }
@@ -356,7 +356,7 @@ export function init(): void {
       float sd = max(dot(normalize(vD), normalize(uSun)), 0.0); c += uSunCol * (pow(sd, 6.0) * 0.18 + pow(sd, 60.0) * 0.35) * (0.5 + uHaze);
       gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
-      #include <encodings_fragment>
+      #include <colorspace_fragment>
     }` }));
   skyDome.renderOrder = -2; skyDome.frustumCulled = false; skyDome.userData.dynamic = true; scene.add(skyDome);
   const sunTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
