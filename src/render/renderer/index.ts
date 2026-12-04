@@ -45,6 +45,9 @@ export function init(): void {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  // checking each new shader for mistakes makes the game wait for it to finish building (a freeze when new things appear);
+  // the dev / test builds (which have the frame pump) keep checking, so the tests still catch broken shaders
+  renderer.debug.checkShaderErrors = typeof window.__pump === 'function';
   /* three.js upgrade (refactor Step 5): keep the look the game was designed with on r128. Each patch says so in the
      console if its anchor is gone after another upgrade (tools/shader-anchors.mjs lists those warnings). */
   const chunkPatch = (name, from, to) => {
@@ -291,7 +294,7 @@ export function init(): void {
     }
     function draw(mat, target){ quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
     function render(sc, cam, thr){
-      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = !dyn.noShadow;
       renderer.setRenderTarget(main); renderer.render(sc, cam);
       if (api.mid) api.mid(sc, cam, main);   // group AO: Ultra passes (ambient occlusion, sun rays) read the picture and its depth here
       brightMat.uniforms.tSrc.value = main.texture; brightMat.uniforms.uThr.value = floatRT ? (thr || 1) : 0.85; draw(brightMat, bright);
@@ -329,7 +332,7 @@ export function init(): void {
     else if (slow && L.refl.on && !dyn.noRefl){ dyn.noRefl = true; dyn.cool = 3; return; }
     else if (slow && !dyn.lowShadow){ dyn.lowShadow = true; dyn.cool = 3; sun.shadow.mapSize.set(sun.shadow.mapSize.x >> 1, sun.shadow.mapSize.y >> 1); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } return; }
     else if (slow && pr > minPr){ pr = Math.max(minPr, pr - 0.1); }
-    else if (slow && !dyn.noShadow){ dyn.noShadow = true; sun.castShadow = false; dyn.cool = 4; return; }
+    else if (slow && !dyn.noShadow){ dyn.noShadow = true; sun.shadow.intensity = 0; dyn.cool = 4; return; }   // not castShadow = false: that rebuilds every shader at once (a long freeze); the map just stops updating
     else if (avg < 1 / 62){ dyn.good += 1.5; if (dyn.good > 6){ dyn.good = 0; if (pr < dyn.ceil) pr = Math.min(dyn.ceil, pr + 0.15); else if (dyn.detail < 1) dyn.detail = Math.min(1, dyn.detail + 0.2); } }
     if (avg > 1 / 58) dyn.good = 0;
     if (pr !== dyn.pr){ dyn.pr = pr; renderer.setPixelRatio(pr); resize(); dyn.cool = 3; }
