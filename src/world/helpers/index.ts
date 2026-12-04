@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/025-world-helpers.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, BUILD_TESTS, GROUND_BOXES } from '@core';
+import { L, provide, BUILD_TESTS, GROUND_BOXES, afterBoot } from '@core';
 
 /** boots exactly where src/legacy/025-world-helpers.js used to run (src/modules/index.ts) */
 export const slot = '025-world-helpers';
@@ -23,9 +23,13 @@ export function init(): void {
   const { scene, ROADS, grid } = L;
   provide({ get hasGround(){ return hasGround; }, get nearestRoad(){ return nearestRoad; }, weld, mergeStatic,
     paintGeo, mergeColored, mergeGeos, makeLabel, inBuilding });
+  // late binds (src/core/legacy-api.ts › afterBoot): names of modules that boot later, read from L once every module has
+  // booted instead of through the facade on every call (this runs per car, per frame); before that, through L
+  let inHillBox = (x, z) => L.inHillBox(x, z);
+  afterBoot(() => { inHillBox = L.inHillBox; });
   /* ================= world helpers: ground and geometry (the city build calls them while it loads, before the files they came from) ================= */
   // (moved from 000-helpers-rng-store.js)
-  const hasGround = (x, z) => { if (L.inHillBox(x, z)) return true; for (const b of GROUND_BOXES) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return true; return false; };
+  const hasGround = (x, z) => { if (inHillBox(x, z)) return true; for (const b of GROUND_BOXES) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return true; return false; };
   const nearestRoad = v => ROADS.reduce((p, r) => Math.abs(r - v) < Math.abs(p - v) ? r : p);
   // (moved from 060-cars.js)
   // weld several (already transformed) geometries into one: position, normal and uv

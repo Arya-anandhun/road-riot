@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/090-physics.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, COLLIDE_FNS, SURF_FNS, api, clamp, define, game, keys, lerp, store, wrapA } from '@core';
+import { L, provide, COLLIDE_FNS, SURF_FNS, api, clamp, define, game, keys, lerp, store, wrapA, afterBoot } from '@core';
 
 /** boots exactly where src/legacy/090-physics.js used to run (src/modules/index.ts) */
 export const slot = '090-physics';
@@ -26,6 +26,11 @@ export function init(): void {
   define({ puddleAt: puddleAtBase, syncMesh: syncMeshBase });   // wrappable: wrap('puddleAt', next => …)
   provide({ massKg, get SURF(){ return SURF; }, surfaceAt, puddleAt, get vFr(){ return vFr; }, stepCar, collideBox,
     wallBounce, collideWorld, syncMesh });
+  // late binds (src/core/legacy-api.ts › afterBoot): names of modules that boot later, read from L once every module has
+  // booted instead of through the facade on every call (this runs per car, per frame); before that, through L
+  let onBridge = (x, z) => L.onBridge(x, z), onLand = (x, z) => L.onLand(x, z), aiSus = c => L.aiSus(c), waterSurf = (x, z) => L.waterSurf(x, z);
+  let ISLANDS = null, islandBoxes = null;
+  afterBoot(() => { ({ onBridge, onLand, aiSus, waterSurf, ISLANDS, islandBoxes } = L); });
   /* ================= physics ================= */
   // real-world physics: Earth gravity, engine power that fades with speed, air drag, tyres with a grip limit
   game.GRAV = 9.81;   // the admin's low-gravity event changes it for a while
@@ -42,13 +47,13 @@ export function init(): void {
     dirt: { mu: 0.78, roll: 0.7, name: 'dirt' }, snow: { mu: 0.45, roll: 1.0, name: 'snow' }, ice: { mu: 0.2, roll: 0.1, name: 'ice' }, water: { mu: 0.3, roll: 1.6, name: 'water' } };
   function surfaceAt(x, z){
     for (const fn of SURF_FNS){ const v = fn(x, z); if (v) return v; }
-    if (L.onBridge(x, z)) return SURF.road;
+    if (onBridge(x, z)) return SURF.road;
     if (x >= -497 && x <= 568 && z >= -497 && z <= 497){
       if (x > 500) return SURF.sand;
       for (const p of parks) if (x > p.x0 && x < p.x0 + p.S && z > p.z0 && z < p.z0 + p.S) return SURF.grass;
       return SURF.road;
     }
-    for (const I of L.ISLANDS){
+    for (const I of ISLANDS || L.ISLANDS){
       const dx = x - I.x, dz = z - I.z, d = Math.hypot(dx, dz); if (d > I.r + 2) continue;
       if ((d > 298 && d < 316) || (Math.abs(x - (I.x - 170)) < 22 && z > I.z - 335 && z < I.z + 335)) return SURF.road;
       if (I.theme === 'snow') return Math.hypot(x - (I.x + 110), z - (I.z + 140)) < 70 ? SURF.ice : SURF.snow;
@@ -178,9 +183,9 @@ export function init(): void {
       const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz), m = r + s.r;
       if (d < m && d > 1e-4){ const nx = dx / d, nz = dz / d; c.x = s.x + nx * m; c.z = s.z + nz * m; hit = Math.max(hit, wallBounce(c, nx, nz)); }
     }
-    for (const B of L.islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
+    for (const B of islandBoxes || L.islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
     if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
-    if (!L.onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
+    if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
     else { c.onWater = false; c.lx = c.x; c.lz = c.z; }
     return hit;
   }
@@ -209,7 +214,7 @@ export function init(): void {
       let tr = 0, tp = 0;
       // group AI: each car has its own springs and dampers (aiSus): a low sports car barely leans, an SUV leans and
       // bobs more, a lorry or the monster truck wallows. S.aF / S.aY keep the smoothed g-forces for the tyre-load sums
-      const W = L.aiSus(c);
+      const W = aiSus(c);
       if (!air && !looping){
         const dh = wrapA(c.h - S.ph), yaw = Math.abs(dh) < 0.5 ? dh / dt : 0, aF = clamp((vF - S.pvF) / dt, -40, 40), k = 1 - Math.exp(-dt * 14);
         S.aF = (S.aF || 0) + (aF - (S.aF || 0)) * k; S.aY = (S.aY || 0) + (vF * yaw - (S.aY || 0)) * k;
@@ -236,7 +241,7 @@ export function init(): void {
     c.mesh.rotation.z = (c.spec && c.spec.bike ? clamp(-(c.steerVis || 0) * Math.min(1, Math.abs(vF) / 22) * 0.5, -0.5, 0.5) : 0) + (c.roll || 0);
     if (c.onWater){
       // floating: the hull sits on the wave under it and tips with the slope of the water (buoyancy keeps it level-ish)
-      const W = L.waterSurf(c.x, c.z), sh = Math.sin(c.h), chh = Math.cos(c.h), slF = W.dx * sh + W.dz * chh, slR = W.dx * chh - W.dz * sh;
+      const W = waterSurf(c.x, c.z), sh = Math.sin(c.h), chh = Math.cos(c.h), slF = W.dx * sh + W.dz * chh, slR = W.dx * chh - W.dz * sh;
       c.bob = lerp(c.bob === undefined ? W.h : c.bob, W.h, Math.min(1, dt * 6)); c.mesh.position.y = c.bob - (c.spec && c.spec.amphib ? 0.18 : 0.5) + (c.wtLift || 0);
       c.mesh.rotation.x += Math.atan(-slF) * 0.8; c.mesh.rotation.z += Math.atan(slR) * 0.8; if (ud.prop) ud.prop.rotation.z += dt * 40; }
     if (ws){ ud.spinA += vF * dt / (ud.wheelR || WR); for (const wh of ws){ wh.spin.rotation.x = ud.spinA; wh.pivot.position.y = (wh.baseY || WR) + S.droop; if (wh.front) wh.pivot.rotation.y = (c.steerVis || 0) * 0.45; } }

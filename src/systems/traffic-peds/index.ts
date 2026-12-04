@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/110-traffic-pedestrians.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, api, clamp, define, game, wrapA } from '@core';
+import { L, provide, api, clamp, define, game, wrapA, afterBoot } from '@core';
 
 /** boots exactly where src/legacy/110-traffic-pedestrians.js used to run (src/modules/index.ts) */
 export const slot = '110-traffic-pedestrians';
@@ -31,6 +31,10 @@ export function init(): void {
   provide({ get TCOL(){ return TCOL; }, get laneOf(){ return laneOf; }, seenByCam, placeTraffic, syncTraffic,
     planJunction, addTraffic, get focus(){ return focus; }, updateTraffic, get SHIRTS(){ return SHIRTS; },
     get peds(){ return peds; }, get PED_PLACERS(){ return PED_PLACERS; }, updatePeds });
+  // late binds (src/core/legacy-api.ts › afterBoot): names of modules that boot later, read from L once every module has
+  // booted instead of through the facade on every call (this runs per car, per frame); before that, through L
+  let laneOvertake = (t, dt, target) => L.laneOvertake(t, dt, target), laneSteer = (t, dt) => L.laneSteer(t, dt), wrecks = null;
+  afterBoot(() => { ({ laneOvertake, laneSteer, wrecks } = L); });
   /* ================= traffic ================= */
   const TCOL = [0x6a5a8a, 0xe8dcd8, 0x8c3050, 0x2f3a5c, 0xd9a43a, 0x6a6474, 0x7fb3c7, 0x3c3550, 0xffb0c8];
   game.traffic = [];
@@ -90,7 +94,7 @@ export function init(): void {
     const look = o => { const dx = o.x - t.x, dz = o.z - t.z, ahead = dx * fx + dz * fz; if (ahead > 0.5 && ahead < 22 && Math.abs(dx * fz - dz * fx) < 2.6) gap = Math.min(gap, ahead); };
     for (const o of game.traffic) if (o !== t) look(o);
     for (const o of game.police) look(o);
-    for (const o of L.wrecks) look(o);
+    for (const o of wrecks || L.wrecks) look(o);
     if (L.SL_BLOCK) for (const o of L.SL_BLOCK) look(o);   // street events block the road
     return gap;
   }
@@ -124,7 +128,7 @@ export function init(): void {
         if (t.ghost > 0) t.ghost -= dt;
         else { const gap = trafficGap(t, fx, fz); if (gap < 22) target = Math.min(target, t.baseSpeed * clamp((gap - 6) / 12, 0, 1)); }
         // stuck behind something that isn't moving (you, a wreck, a parked car)? wait, then steer round it (laneOvertake)
-        target = L.laneOvertake(t, dt, target);
+        target = laneOvertake(t, dt, target);
         t.braking = target < t.speed - 1;
         t.speed += (target - t.speed) * Math.min(1, dt * (target < t.speed ? 4 : 1.5));
         if (t.turn){
@@ -132,7 +136,7 @@ export function init(): void {
           if (T.u >= 1){ Object.assign(t, T.next); t.turn = null; t.lastR = null; t.off = 0; t.hOff = 0; }
         } else {
           t.s += t.dir * t.speed * dt;
-          if (!L.laneSteer(t, dt)){ t.off *= Math.exp(-1.2 * dt); t.hOff = wrapA(t.hOff) * Math.exp(-2 * dt); }
+          if (!laneSteer(t, dt)){ t.off *= Math.exp(-1.2 * dt); t.hOff = wrapA(t.hOff) * Math.exp(-2 * dt); }
           // the next junction ahead: decide what to do just before reaching it
           const r = ROADS.find(R => (R - t.s) * t.dir > 0 && (R - t.s) * t.dir < 14.5);
           if (r !== undefined && r !== t.lastR && t.off * t.off < 1){ t.lastR = r; planJunction(t, r); }
