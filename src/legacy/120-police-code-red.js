@@ -81,7 +81,7 @@ function spawnRoadblock(){
   // a spike strip on one side of the road just before the block: swerve to the other side, through the gap (group R)
   const f = focus(), ux = Math.sin(p.h), uz = Math.cos(p.h), sg = Math.sign((f.x - p.x) * ux + (f.z - p.z) * uz) || 1, side = Math.random() < 0.5 ? -1 : 1;
   spawnSpike({ x: p.x + ux * sg * 26 + cx * side * 4.4, z: p.z + uz * sg * 26 + cz * side * 4.4, y: p.y || 0, h: p.h }, 4.8);
-  if (game.mode === 'free') dispatchMsg(L.RX_LINES.block[Math.floor(Math.random() * L.RX_LINES.block.length)]);
+  if (game.mode === 'free') L.dispatchMsg(L.RX_LINES.block[Math.floor(Math.random() * L.RX_LINES.block.length)]);
 }
 function rebuildStatics(){
   game.statics = game.statics.filter(s => s.perm);
@@ -123,12 +123,12 @@ function wreckCop(c, byPlayer){
   c.wreckT = 25; c.spin = (Math.random() - 0.5) * 6; c.dmg = Math.max(c.dmg || 0, 0.9); wrecks.push(c);
   const ud = c.mesh.userData; if (ud.bar) ud.bar.forEach(m => m.color.setHex(0x16161c)); if (ud.flash) ud.flash.visible = false;
   L.emitSparks(c.x, 0.7, c.z, 20); L.emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
-  blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); game.shake = Math.max(game.shake, 0.6);
+  L.blip(65, .5, 'sawtooth'); L.blip(2400, .07, 'square'); game.shake = Math.max(game.shake, 0.6);
   if (!byPlayer || game.mode !== 'free') return;
   chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, game.heat); chase.bounty += r;
   L.addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
-  banner('TAKEDOWN!', `+${fmtR(r)} · bounty ${fmtR(chase.bounty)}`, 'var(--gold)', 1);
-  dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
+  L.banner('TAKEDOWN!', `+${fmtR(r)} · bounty ${fmtR(chase.bounty)}`, 'var(--gold)', 1);
+  L.dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
   // slow-motion replay of the crash (not every single time, or it gets in the way)
   const now = performance.now();
   if (now > tdNext && !game.onFoot){ tdNext = now + 7000; game.tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }

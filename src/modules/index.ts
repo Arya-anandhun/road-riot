@@ -13,6 +13,11 @@ export interface RRModule { slot: string; init(): void }
 import { bootFinished } from '@core';
 import * as worldHelpers from '../world/helpers';
 import * as carCatalogue from '../vehicles/car-catalogue';
+import * as race from '../systems/race';
+import * as environment from '../world/environment';
+import * as inputAudio from '../systems/input-audio';
+import * as hudMinimap from '../ui/hud-minimap';
+import * as gameState from '../systems/game-state';
 import * as garageCharacter from '../ui/garage-character';
 import * as playerFrame from '../systems/player-frame';
 import * as islandsPlanes from '../world/islands-planes';
@@ -73,6 +78,11 @@ import * as start from '../systems/start';
 export const MODULES: RRModule[] = [
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  race,           // 140  races: checkpoints, rivals, finish
+  environment,    // 150  environment: day and night, sky, rain, lightning (wxDesc, strike, thunder)
+  inputAudio,     // 160  input (keys, touch) and audio (engine voice)
+  hudMinimap,     // 170  HUD and minimap (addCash, drawMinimap)
+  gameState,      // 180  game state: cameras (cockpit), placePlayer, resetCar, useAction, open/close garage
   garageCharacter,// 190  garage, character, admin, intro, save slots
   playerFrame,    // 200  per frame: player car, on foot, blaster, online, police
   islandsPlanes,  // 210  the world: airports, islands, planes, island activities, the world map (220 merged in)

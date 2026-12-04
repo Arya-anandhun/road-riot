@@ -44,8 +44,8 @@ function startMission(g){
   if (g.type === 'taxi'){ const p = roadPoint(f.x, f.z, 120, 260); game.mission.limit = 45; game.mission.stage = 'pickup'; setObjective(p, 0xffd166); passenger.position.set(p.x, 0, p.z); passenger.visible = true; }
   if (g.type === 'smash'){ game.mission.limit = 60; game.mission.need = 8; objMarker.visible = false; }
   if (g.type === 'stunt'){ game.mission.limit = 75; game.mission.need = 6; objMarker.visible = false; }
-  setHeat(0);
-  banner(g.name.toUpperCase(), g.desc, '#' + new THREE.Color(g.color).getHexString()); blip(660, .15, 'triangle');
+  L.setHeat(0);
+  L.banner(g.name.toUpperCase(), g.desc, '#' + new THREE.Color(g.color).getHexString()); L.blip(660, .15, 'triangle');
   $('missionBox').hidden = false;
 }
 function endMission(ok, msg){
@@ -53,9 +53,9 @@ function endMission(ok, msg){
   const story = game.mission.type === 'story' ? game.mission : null;
   if (story){ storyCleanup(story); if (cine.active) endCine(); }
   gameEvent('mission', { ok, name: game.mission.g && game.mission.g.name, story: game.mission.type === 'story' ? game.mission.ch : -1 });
-  if (ok){ ST.missions++; addCash(game.mission.reward); banner('MISSION PASSED', `+${fmtR(game.mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
-  else { banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); blip(180, .4, 'sawtooth'); }
-  game.mission.g.cd = 8; game.mission = null; objMarker.visible = false; L.actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
+  if (ok){ ST.missions++; L.addCash(game.mission.reward); L.banner('MISSION PASSED', `+${fmtR(game.mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); L.blip(880, .25, 'triangle'); setTimeout(() => L.blip(1320, .3, 'triangle'), 140); }
+  else { L.banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); L.blip(180, .4, 'sawtooth'); }
+  game.mission.g.cd = 8; game.mission = null; objMarker.visible = false; L.actCleanup(); passenger.visible = false; $('missionBox').hidden = true; L.arrow.visible = false;
   if (story && ok) storyPassed(story);
 }
 // hill sprint: drive past the start of the hill road and race to the lookout; your best time is saved
@@ -67,7 +67,7 @@ function updateSprint(dt){
   if (!game.sprint){
     if (R && R.s > 8 && R.s < 22 && game.player.vx * hillRoad.tx[R.i] + game.player.vz * hillRoad.tz[R.i] > 3){
       game.sprint = { t: 0 }; $('missionBox').hidden = false; $('mTitle').textContent = 'Hill Sprint'; $('mObj').textContent = 'Race up to the Sea View Point';
-      $('mHint').textContent = game.save.hillBest ? 'Your best: ' + fmt(game.save.hillBest) : 'Set a time!'; banner('HILL SPRINT', 'Go! Race to the top', 'var(--gold)'); blip(880, .2, 'triangle');
+      $('mHint').textContent = game.save.hillBest ? 'Your best: ' + fmt(game.save.hillBest) : 'Set a time!'; L.banner('HILL SPRINT', 'Go! Race to the top', 'var(--gold)'); L.blip(880, .2, 'triangle');
     }
     return;
   }
@@ -76,7 +76,7 @@ function updateSprint(dt){
   if (R.s > hillRoad.len - 14){
     const best = !game.save.hillBest || game.sprint.t < game.save.hillBest, prize = best ? 15000 : 5000;
     if (best){ game.save.hillBest = game.sprint.t; persist(); }
-    addCash(prize); banner(best ? 'NEW BEST!' : 'SPRINT DONE', `${fmt(game.sprint.t)} · +${fmtR(prize)}`, 'var(--gold)'); blip(990, .3, 'triangle'); endSprint();
+    L.addCash(prize); L.banner(best ? 'NEW BEST!' : 'SPRINT DONE', `${fmt(game.sprint.t)} · +${fmtR(prize)}`, 'var(--gold)'); L.blip(990, .3, 'triangle'); endSprint();
   }
 }
 function updateMission(dt, speed){
@@ -100,7 +100,7 @@ function updateMission(dt, speed){
       if (!game.onFoot && d < 9 && speed < 4){
         passenger.visible = false; const p = roadPoint(game.player.x, game.player.z, 260, 560), dd = Math.hypot(p.x - game.player.x, p.z - game.player.z);
         m.stage = 'drop'; m.t = 0; m.limit = Math.round(dd / 19 + 20); m.reward = Math.round((1800 + dd * 6) / 50) * 50; setObjective(p, 0xffd166);
-        banner('PASSENGER IN', 'Drive them to the marker', 'var(--gold)'); blip(990, .15, 'triangle'); return;
+        L.banner('PASSENGER IN', 'Drive them to the marker', 'var(--gold)'); L.blip(990, .15, 'triangle'); return;
       }
     } else {
       obj = `Drop off · ${Math.round(d)} m${d < 20 ? ' · stop at the marker' : ''}`;
@@ -133,7 +133,7 @@ function updateMission(dt, speed){
   $('mTitle').textContent = m.title || m.g.name; $('mObj').textContent = obj; $('mTime').textContent = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, '0')}`;
   $('mTime').style.color = left < 10 ? 'var(--pink)' : 'var(--ink)';
   const at = m.arrowTo || (m.target && objMarker.visible ? m.target : null);
-  if (at){ arrow.visible = true; arrowMat.color.setHex(m.arrowTo ? 0xc04cff : objMarker.userData.ring.material.color.getHex()); pointArrow(at.x, at.z); } else arrow.visible = false;
+  if (at){ L.arrow.visible = true; L.arrowMat.color.setHex(m.arrowTo ? 0xc04cff : objMarker.userData.ring.material.color.getHex()); L.pointArrow(at.x, at.z); } else L.arrow.visible = false;
   if (left <= 0) endMission(false);
 }
 
@@ -146,7 +146,7 @@ function nextCine(){
   if (cine.i >= cine.lines.length){ const d = cine.done; endCine(); if (d) d(); return; }
   const [who, text, col, shot] = cine.lines[cine.i];
   if (shot) game.camShot = shotCam(shot);   // this line has its own camera angle (the last one stays until a new one)
-  $('cineWho').textContent = who; $('cineWho').style.color = col || '#c04cff'; $('cineText').textContent = touchText(text); cine.t = 0; blip(520, .05, 'triangle');
+  $('cineWho').textContent = who; $('cineWho').style.color = col || '#c04cff'; $('cineText').textContent = L.touchText(text); cine.t = 0; L.blip(520, .05, 'triangle');
 }
 $('cine').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (cine.active) nextCine(); });
 const storyLeft = () => (game.save.story || 0) < STORY.length;
@@ -198,7 +198,7 @@ function storyCleanup(m){ for (const c of m.cars) disposeCar(c); m.cars.length =
 // the player rams a story car
 function storyHit(c, force){
   if (c.dead || c.cd > 0 || force < 3) return; c.cd = 0.9; c.hp--;
-  L.damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); L.emitSparks(c.x, 1, c.z, 10); game.shake = 0.5; blip(110, .2, 'sawtooth');
+  L.damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); L.emitSparks(c.x, 1, c.z, 10); game.shake = 0.5; L.blip(110, .2, 'sawtooth');
   if (c.hp <= 0){ c.dead = true; c.vx *= 0.2; c.vz *= 0.2; if (c.ringMesh) c.ringMesh.visible = false; }
   if (game.mission && game.mission.type === 'story' && STORY[game.mission.ch].onHit) STORY[game.mission.ch].onHit(game.mission, c);
   else if (game.mission && game.mission.onHit) game.mission.onHit(game.mission, c);
@@ -221,19 +221,19 @@ const STORY = [
       const n = nearestCar(left); m.arrowTo = n; return `Ram Vex's crew cars (red rings) · ${3 - left.length} / 3 wrecked · ${Math.round(Math.hypot(n.x - game.player.x, n.z - game.player.z))} m`; } },
   { title: 'Hot Parcel', reward: 15000,
     intro: [['VEX', 'Okay, you can drive. But can you handle heat?'], ['VEX', 'Take this parcel across town. Oh, and I told the police it was you.'], ['YOU', 'You did WHAT?', YOU]],
-    start(m){ const f = focus(); m.goal = roadPoint(f.x, f.z, 500, 750); setObjective(m.goal, 0xc04cff); m.limit = Math.round(Math.hypot(m.goal.x - f.x, m.goal.z - f.z) / 18 + 30); setHeat(3); },
+    start(m){ const f = focus(); m.goal = roadPoint(f.x, f.z, 500, 750); setObjective(m.goal, 0xc04cff); m.limit = Math.round(Math.hypot(m.goal.x - f.x, m.goal.z - f.z) / 18 + 30); L.setHeat(3); },
     update(m){ const d = Math.hypot(game.player.x - m.goal.x, game.player.z - m.goal.z); if (!game.onFoot && d < 11) return true; return `Deliver the parcel with the police on your tail · ${Math.round(d)} m`; } },
   { title: 'Neon Run', reward: 18000,
     intro: [['ROOK', 'Vex says you\'re getting good. I set up a neon run, just for you.', ROOK], ['ROOK', 'Five checkpoints. Hit them all before the clock runs out.', ROOK]],
     start(m){ m.limit = 120; m.cp = 0; const f = focus(); m.goal = roadPoint(f.x, f.z, 140, 260); setObjective(m.goal, 0x5ef2ff); },
     update(m){ const d = Math.hypot(game.player.x - m.goal.x, game.player.z - m.goal.z);
-      if (!game.onFoot && d < 11){ m.cp++; blip(1200 + m.cp * 100, .12, 'triangle'); if (m.cp >= 5) return true; m.goal = roadPoint(m.goal.x, m.goal.z, 140, 260); setObjective(m.goal, 0x5ef2ff); }
+      if (!game.onFoot && d < 11){ m.cp++; L.blip(1200 + m.cp * 100, .12, 'triangle'); if (m.cp >= 5) return true; m.goal = roadPoint(m.goal.x, m.goal.z, 140, 260); setObjective(m.goal, 0x5ef2ff); }
       return `Checkpoint ${m.cp + 1} / 5 · ${Math.round(d)} m`; } },
   { title: 'Showdown', reward: 50000,
     intro: [['VEX', 'Fine. You beat my crew, my racer and the police.'], ['VEX', 'But nobody beats me. Catch my Phantom if you can!'], ['ROOK', 'Ram her five times before she gets away. Go go go!', ROOK]],
     start(m){ const f = focus(); m.limit = 160; m.hits = 0;
       m.cars.push(spawnRunner(CARS.find(c => c.id === 'phantom'), 0x14101e, clamp(f.x + 60, -470, 470), f.z, 'flee', { vmax: 40, hp: 99, ring: 0xc04cff })); },
-    onHit(m, c){ m.hits++; c.vmax = 40 + m.hits * 2; banner(`HIT ${m.hits} / 5`, m.hits < 5 ? 'Keep ramming her!' : '', VEX); },
+    onHit(m, c){ m.hits++; c.vmax = 40 + m.hits * 2; L.banner(`HIT ${m.hits} / 5`, m.hits < 5 ? 'Keep ramming her!' : '', VEX); },
     update(m){ const v = m.cars[0], d = Math.hypot(v.x - game.player.x, v.z - game.player.z); m.arrowTo = v;
       if (m.hits >= 5) return true; if (d > 380) return { fail: 'Vex got away' };
       return `Ram Vex's Phantom · ${m.hits} / 5 hits · ${Math.round(d)} m away`; } },
@@ -253,9 +253,9 @@ const STORY = [
       const n = nearestCar(left); m.arrowTo = n; return `Ram Rook's crew (blue rings) · ${4 - left.length} / 4 wrecked · ${Math.round(Math.hypot(n.x - game.player.x, n.z - game.player.z))} m`; } },
   { title: 'Crown of Chennai', reward: 80000,
     intro: [['ROOK', 'Last one. I called the police on both of us, so it\'s a real chase!', ROOK], ['VEX', 'Ha! Get him, new kid. I want to see this.'], ['ROOK', 'Ram me six times before I get away. If you can!', ROOK]],
-    start(m){ const f = focus(); m.limit = 170; m.hits = 0; setHeat(2);
+    start(m){ const f = focus(); m.limit = 170; m.hits = 0; L.setHeat(2);
       m.cars.push(spawnRunner(CARS.find(c => c.id === 'kaze'), 0x5ef2ff, clamp(f.x + 60, -470, 470), f.z, 'flee', { vmax: 42, hp: 99, ring: 0x5ef2ff })); },
-    onHit(m, c){ m.hits++; c.vmax = 42 + m.hits * 2; banner(`HIT ${m.hits} / 6`, m.hits < 6 ? 'Keep going!' : '', ROOK); },
+    onHit(m, c){ m.hits++; c.vmax = 42 + m.hits * 2; L.banner(`HIT ${m.hits} / 6`, m.hits < 6 ? 'Keep going!' : '', ROOK); },
     update(m){ const v = m.cars[0], d = Math.hypot(v.x - game.player.x, v.z - game.player.z); m.arrowTo = v;
       if (m.hits >= 6) return true; if (d > 380) return { fail: 'Rook got away' };
       return `Ram Rook's car · ${m.hits} / 6 hits · ${Math.round(d)} m away`; } },
@@ -263,23 +263,23 @@ const STORY = [
 function startStory(g){
   const ch = game.save.story || 0, S = STORY[ch];
   game.mission = { g, type: 'story', t: 0, count: 0, ch, limit: 999, reward: S.reward, cars: [], title: `Story ${ch + 1}/${STORY.length} · ${S.title}` };
-  setHeat(0); objMarker.visible = false; $('missionBox').hidden = false;
+  L.setHeat(0); objMarker.visible = false; $('missionBox').hidden = false;
   $('mTitle').textContent = game.mission.title; $('mObj').textContent = S.wait || 'Vex wants a word…'; $('mTime').textContent = '';
   game.player.vx = game.player.vz = 0;
-  playCine(S.intro, () => { if (!game.mission || game.mission.type !== 'story') return; S.start(game.mission); banner(S.title.toUpperCase(), `Story ${ch + 1} / ${STORY.length}`, S.col || (ch >= 5 ? ROOK : VEX)); blip(660, .15, 'triangle'); });
+  playCine(S.intro, () => { if (!game.mission || game.mission.type !== 'story') return; S.start(game.mission); L.banner(S.title.toUpperCase(), `Story ${ch + 1} / ${STORY.length}`, S.col || (ch >= 5 ? ROOK : VEX)); L.blip(660, .15, 'triangle'); });
 }
 function storyPassed(m){
   game.save.story = Math.max(game.save.story || 0, m.ch + 1); persist();
   if (STORY[m.ch].done) STORY[m.ch].done(m);   // later chapters bring their own ending
   else if (m.ch === 7){
     setTimeout(() => playCine([['ROOK', 'Okay... you win. You really are the best in Chennai.', ROOK], ['VEX', 'Told you, Rook. Nobody beats the new kid.'], ['ROOK', 'Take my Kaze. And the crown. See you on the streets, legend!', ROOK]], () => {
-      if (!game.save.owned.includes('kaze')) game.save.owned.push('kaze'); addCash(300000); persist();
-      banner('CROWN OF CHENNAI', 'Rook\'s Kaze is in your garage · +₹3,00,000', ROOK); blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160);
+      if (!game.save.owned.includes('kaze')) game.save.owned.push('kaze'); L.addCash(300000); persist();
+      L.banner('CROWN OF CHENNAI', 'Rook\'s Kaze is in your garage · +₹3,00,000', ROOK); L.blip(880, .3, 'triangle'); setTimeout(() => L.blip(1320, .4, 'triangle'), 160);
     }), 1600);
   } else if (m.ch === 4){
     setTimeout(() => playCine([['VEX', 'Okay, okay! You win. You\'re the best driver in Chennai.'], ['VEX', 'Take my Phantom. You earned it. Just... be nice to her.'], ['ROOK', 'Legend! See you on the streets.', ROOK]], () => {
-      if (!game.save.owned.includes('phantom')) game.save.owned.push('phantom'); addCash(200000); persist();
-      banner('STORY COMPLETE', 'Phantom Vex is waiting in your garage', VEX); blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160);
+      if (!game.save.owned.includes('phantom')) game.save.owned.push('phantom'); L.addCash(200000); persist();
+      L.banner('STORY COMPLETE', 'Phantom Vex is waiting in your garage', VEX); L.blip(880, .3, 'triangle'); setTimeout(() => L.blip(1320, .4, 'triangle'), 160);
     }), 1600);
   }
 }
