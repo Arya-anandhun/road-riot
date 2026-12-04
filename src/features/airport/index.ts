@@ -654,7 +654,7 @@ export function init(): void {
   $('acTkBack').onclick = () => { $('acTicket').hidden = true; resume(); };
   $('acTkGo').onclick = () => { if ($('acTkGo').disabled || !acTk.desk || !acTk.to) return; $('acTicket').hidden = true; resume(); acPaxStart(acTk.desk.A, acTk.to, acTk.hire); };
   // the window seat: the cabin, the glass, the wing's moving parts, clouds and airport signs (./pax-window.ts)
-  const PXW = paxWindow({ AC, acCanvas, acG, acCyl, acMesh, acVCs, acVC, acDotTex, acNight, acNoise, renderer, scene, camera, GFX_HIGH, toBus, blip, AIRPORTS });
+  const PXW = paxWindow({ AC, acCanvas, acG, acCyl, acMesh, acVCs, acVC, acDotTex, acNight, acNoise, renderer, scene, camera, GFX_HIGH, toBus, blip, AIRPORTS, note: t => acPaxNote(t) });
   // the route: taxi onto the runway, take-off roll, a smooth curve through the sky (over the city when leaving Chennai), landing
   function acPaxRoute(F, T){
     const home = F === AIRPORTS[0], side = home ? 1 : -1, c = F.rz0 + 68;
@@ -710,7 +710,8 @@ export function init(): void {
     $('acPaxBar').style.width = (prog * 100).toFixed(1) + '%';
     const alt = Math.round(P.y), kmh = Math.round(P.v * (SET.mph ? 2.23694 : 3.6));
     const st = P.ph === 'board' ? 'Boarding · seat belts on!' : P.ph === 'taxi' ? 'Taxiing to the runway' : P.ph === 'roll' ? 'Take-off!' : P.ph === 'land' ? 'Landed · welcome to ' + P.to.name : P.u / P.R.L > 0.8 ? 'Coming in to land' : P.y > 200 ? 'Cruising' : 'Climbing';
-    const txt = `${st} · ${kmh} ${SET.mph ? 'mph' : 'km/h'} · ${alt} m`; if ($('acPaxSt').textContent !== txt) $('acPaxSt').textContent = txt;
+    // a short note (shades up, window seat…) shows in place of the status for a moment
+    if (P.noteT > 0) P.noteT -= dt; const txt = P.noteT > 0 ? P.note : `${st} · ${kmh} ${SET.mph ? 'mph' : 'km/h'} · ${alt} m`; if ($('acPaxSt').textContent !== txt) $('acPaxSt').textContent = txt;
     setPrompt('');
     return Math.min(P.v, 40);
   }
@@ -724,7 +725,8 @@ export function init(): void {
     camera.position.copy(P.cp); camera.lookAt(P.cl); camera.rotateZ(-P.r * 0.25); camPos.copy(P.cp);
   }
   function acPaxSkip(){ const P = AC.pax; if (!P || P.fadeT > 0) return; P.fadeT = 0.7; acFade(1, 0.5); }
-  function acPaxView(){ const P = AC.pax; if (!P) return; P.view = P.view === 'window' ? 'chase' : 'window'; $('acWin').hidden = P.view !== 'window'; PXW.view(P.view === 'window'); P.cp.copy(camera.position); P.cl.set(P.x, P.y, P.z); banner('', P.view === 'window' ? 'Window seat' : 'Outside view'); }
+  function acPaxView(){ const P = AC.pax; if (!P) return; P.view = P.view === 'window' ? 'chase' : 'window'; $('acWin').hidden = P.view !== 'window'; PXW.view(P.view === 'window'); P.cp.copy(camera.position); P.cl.set(P.x, P.y, P.z); acPaxNote(P.view === 'window' ? 'Window seat' : 'Outside view'); }
+  function acPaxNote(t){ const P = AC.pax; if (P){ P.note = t; P.noteT = 2.2; } }
   function acPaxArrive(){
     const P = AC.pax; if (!P) return; AC.pax = null;
     const T = P.to, d = acDeskOf(T), I = ISLANDS.find(I => I.name === T.name);

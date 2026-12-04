@@ -18,6 +18,8 @@
 #acWin{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 16vmin rgba(12,8,4,.32)}   /* the cabin itself is 3D (pax-window.ts): this only darkens the corners a little */
 body.acPax .hud,body.acPax #touch,body.acPax #prompt{opacity:0!important;transition:opacity .2s}
 body.acPax #lbox i{height:6vh}
+/* a passenger flight: no tips and no message banner under the flight panel (the flight's own notes show in its status line) */
+body.acPax #tut,body.acPax #banner{display:none!important}
 #acPaxHud{position:fixed;z-index:6;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,92vw);display:grid;gap:6px;padding:10px 14px;background:rgba(20,10,34,.72);border:1px solid var(--line);border-radius:8px;text-align:center}
 #acPaxRoute{font-family:var(--display);font-size:24px;line-height:1;color:var(--cyan);letter-spacing:.03em}
 #acPaxSt{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
@@ -34,4 +36,4 @@ body.touch #acHeliHud{display:none}
 #acFlash{position:fixed;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
 #acFlash.go{animation:acFlash .5s ease-out}
 @keyframes acFlash{0%{opacity:.9}100%{opacity:0}}
-@media (max-width:640px),(max-height:480px){.acCard h2{font-size:40px}.acList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:36vh}.acDest b{font-size:18px}#acPaxRoute{font-size:18px}#acResHud{font-size:10px;top:calc(54px + env(safe-area-inset-top,0px))}}
+@media (max-width:640px),(max-height:480px){.acCard h2{font-size:40px}.acList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:36vh}.acDest b{font-size:18px}#acPaxRoute{font-size:18px}#acPaxHud{gap:4px;padding:8px 10px}#acPaxBtns{flex-wrap:nowrap;gap:6px}#acPaxBtns .btn{padding:6px 9px;font-size:10px;white-space:nowrap}#acPaxBtns .k{display:none}#acResHud{font-size:10px;top:calc(54px + env(safe-area-inset-top,0px))}}

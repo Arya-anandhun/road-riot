@@ -231,7 +231,7 @@ export function paxWindow(X){
 
   /* ===== build (once) ===== */
   function build(){
-    W = { EYE, LOOK, LOOK2, cull: new THREE.Matrix4(), cullOn: true, rig: new THREE.Group(), detail: new THREE.Group(), shade: 0.55, shadeT: 0.55, belt: 1, beltOn: true, flap: 0, spoil: 0, fanA: 0, fanW: 0, puffs: [], wk: 0, frost: 0, lay: '', snd: null, bump: 0, bumpT: 0, lampK: 0, parent: null };
+    W = { TW: 0.52, EYE, LOOK, LOOK2, cull: new THREE.Matrix4(), cullOn: true, rig: new THREE.Group(), detail: new THREE.Group(), shade: 0.55, shadeT: 0.55, belt: 1, beltOn: true, flap: 0, spoil: 0, fanA: 0, fanW: 0, puffs: [], wk: 0, frost: 0, lay: '', snd: null, bump: 0, bumpT: 0, lampK: 0, parent: null };
     const rig = W.rig; rig.visible = false; rig.matrixAutoUpdate = true; scene.add(rig);
     const R = W.rig, A = 0.46, B = 0.62;   // the window's opening (half width, half height)
     W.A = A; W.B = B; cullPatch();
@@ -516,9 +516,9 @@ export function paxWindow(X){
       for (const [mesh, n] of [[W.seat, W.nSeat], [W.arm, W.nArm]]){ const col = mesh.geometry.attributes.cc; for (let i = 0; i < n; i++) col.setXYZ(i, _c.r, _c.g, _c.b); col.needsUpdate = true; } }
     Object.assign(W, { shade: 0.55, shadeT: 0.55, belt: 1, beltOn: true, flap: 0, spoil: 0, wk: 0, frost: 0, bump: 0, lay: '', touched: false, shadeAuto: 0, gz: null });
     W.signs.visible = true; for (let i = 0; i < W.puffs.length; i++){ W.puffs[i].y = -1e5; _m.makeScale(1, 1, 1).setPosition(0, -1e5, 0); W.puffIM.setMatrixAt(i, _m); } W.puffIM.instanceMatrix.needsUpdate = true;
-    view(P.view === 'window'); soundOn(); AC.win = W;
+    W.P = P; view(P.view === 'window'); soundOn(); AC.win = W;
   }
-  function view(on){ if (!W) return; W.on = on; W.rig.visible = on; W.detail.visible = on; W.puffIM.visible = on; $('acPaxShade').hidden = !on; if (!on){ const H = LG.heatHaze; if (H) H.k = 0; } }
+  function view(on){ if (!W) return; W.on = on; if (!on && W.P) W.P.fovFix = 0; W.rig.visible = on; W.detail.visible = on; W.puffIM.visible = on; $('acPaxShade').hidden = !on; if (!on){ const H = LG.heatHaze; if (H) H.k = 0; } }
   function end(){
     if (!W) return; view(false); W.signs.visible = false; soundOff();
     const H = LG.heatHaze; if (H) H.k = 0;
@@ -534,8 +534,8 @@ export function paxWindow(X){
     if (beltOn !== W.beltOn){ W.beltOn = beltOn; ding(); }
     W.belt += ((beltOn ? 1 : 0) - W.belt) * Math.min(1, dt * 12);
     // shades up for take-off and landing (the crew asks); after that it's yours (B)
-    if (ph === 'taxi' && W.shadeT > 0.05 && !W.shadeAuto){ W.shadeAuto = 1; W.shadeT = 0; if (W.on) LG.banner('', 'Window shades up for take-off!'); }
-    if (ph === 'air' && k > 0.8 && W.shadeT > 0.05 && W.shadeAuto < 2){ W.shadeAuto = 2; W.shadeT = 0; if (W.on) LG.banner('', 'Shades up, we are landing!'); }
+    if (ph === 'taxi' && W.shadeT > 0.05 && !W.shadeAuto){ W.shadeAuto = 1; W.shadeT = 0; if (W.on) X.note('Window shades up for take-off!'); }
+    if (ph === 'air' && k > 0.8 && W.shadeT > 0.05 && W.shadeAuto < 2){ W.shadeAuto = 2; W.shadeT = 0; if (W.on) X.note('Shades up, we are landing!'); }
     W.shade += clamp(W.shadeT - W.shade, -dt * 0.9, dt * 0.9);
     // flaps out on the taxi, in after take-off, out again for landing; spoilers up when the wheels touch
     let fl = 0;
@@ -579,8 +579,9 @@ export function paxWindow(X){
     W.seat.position.copy(at(tall ? -1.02 : -0.86, -0.22, 1.12)).add(V3(-0.13, 0, 0)); W.seat.rotation.set(0, 0.22, 0);
     // the armrest along the bottom
     W.arm.position.copy(at(0.1, tall ? -0.86 : -0.9, 1.1)).add(V3(0, -0.04, 0)); W.arm.rotation.set(0.05, 0.14, 0);
-    // the overhead panel at the top right, tipped down toward you (below the flight panel on a phone)
-    W.psu.position.copy(at(tall ? 0.25 : 0.62, tall ? 0.66 : 0.84, 1.25)); W.psu.rotation.set(0.62, -0.2, 0.03);
+    // the overhead panel at the top right, tipped down toward you (below the flight panel and closer on a phone, where the
+    // wall curves in above the window)
+    W.psu.position.copy(at(tall ? 0.35 : 0.62, tall ? 0.72 : 0.84, tall ? 1.04 : 1.25)); W.psu.rotation.set(0.62, -0.2, 0.03);
     W.psu.updateMatrix(); W.lampGlow.position.set(0.55, 0, 0.03).applyMatrix4(W.psu.matrix); W.lampGlow.scale.set(0.2, 0.2, 1);
     W.beltGlow.position.set(0.0, 0.01, 0.03).applyMatrix4(W.psu.matrix); W.beltGlow.scale.set(0.3, 0.22, 1);
     CU.uLampP.value.copy(W.lampGlow.position).add(V3(0, -0.1, 0.1));
@@ -609,6 +610,10 @@ export function paxWindow(X){
   const _sh = new THREE.Vector3(), _e = new THREE.Euler(), _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4();
   function cam(P, dt){
     const M = P.mesh; M.updateMatrixWorld();
+    // upright phones: a wider view, so the whole window, some wall round it and the wing fit across the narrow screen
+    // (src/systems/frame uses it instead of the plane's speed FOV and the phone's own widening)
+    const asp = camera.aspect, base = 64 + Math.min(1, (P.v || 0) / 140) * 14;
+    P.fovFix = asp < 1.25 ? Math.max(base, 2 * Math.atan(W.TW / asp) * 180 / Math.PI) : 0;
     const gT = P.ph === 'air' || P.ph === 'land' ? 1 : 0; W.gz = W.gz == null ? gT : W.gz + (gT - W.gz) * Math.min(1, dt * 0.6);
     const g = W.gz * W.gz * (3 - 2 * W.gz); _gz.copy(LOOK).lerp(LOOK2, g).normalize();
     _m.lookAt(_v.set(0, 0, 0), _gz, LG.UP); _q.setFromRotationMatrix(_m);
