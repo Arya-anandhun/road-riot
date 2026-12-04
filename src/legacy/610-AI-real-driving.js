@@ -59,7 +59,7 @@ function AI_SURF_BUMP(x, z){
 // effective dry grip (1 = dry tarmac); rain makes the soft stuff worse too. Rally stages keep their own tuned grip
 const AI_GRIP = { grass: [0.64, 0.25], sand: [0.5, 0.05], dirt: [0.7, 0.12], mud: [0.48, 0.15], 'dry grass': [0.66, 0.2], 'red soil': [0.7, 0.15] };
 function aiSurfGrip(P, s){
-  if (!s || (typeof RLY !== 'undefined' && RLY.run)) return;
+  if (!s || (typeof L.RLY !== 'undefined' && L.RLY.run)) return;
   const G = AI_GRIP[s.name]; if (!G || !s.mu) return;
   P.mu *= G[0] / s.mu * (1 - game.rainI * G[1]);
 }
@@ -238,7 +238,7 @@ function aiFuelL(s, speed, dt, gas){
 }
 // races, drags, rallies, sprints and timed street events don't use fuel (nobody runs dry on the start line)
 function aiEventOn(){
-  return !!(L.RX.drag || (typeof RLY !== 'undefined' && RLY.run) || game.sprint || game.mode === 'race' || (game.mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(game.mission.type || '')));
+  return !!(L.RX.drag || (typeof L.RLY !== 'undefined' && L.RLY.run) || game.sprint || game.mode === 'race' || (game.mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(game.mission.type || '')));
 }
 wrap('mfxFuelActive', _fa => function(){ return _fa() && !aiEventOn(); });
 function aiFuelKey(){ return isTouch ? 'Tap ⛽' : 'Press ' + keyName('fuelRoute'); }

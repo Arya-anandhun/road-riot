@@ -314,7 +314,7 @@ function cyUpd(m, dt){
     if (m.rule === 'nonos') game.nos = 0;
     return 'Get ready…';
   }
-  srRivalStep(r, m.route, dt); r.label.position.y = (r.y || 0) + 3.6;
+  L.srRivalStep(r, m.route, dt); r.label.position.y = (r.y || 0) + 3.6;
   const N = m.route.length, W = m.route[m.wp], dW = Math.hypot(f.x - W[0], f.z - W[1]);
   if (!game.onFoot && dW < (m.wp === N - 1 ? 13 : 26)){
     if (m.wp === N - 1) return cyWin(m);

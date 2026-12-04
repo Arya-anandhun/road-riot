@@ -282,7 +282,7 @@ game.netLobby = null;   // the game's lobby room: who's online and invites (grou
   let room = null; try { room = await window.claude.use('room'); } catch (e){}
   if (!room){ netStatus('Offline · sign in to claude.ai to play together'); return; }
   game.netLobby = room; netStatus('Online');
-  crewLobby(room);
+  L.crewLobby(room);
 })();
 // what everyone else sees of you
 function netSend(force){
@@ -290,7 +290,7 @@ function netSend(force){
   const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city';
   const P = { v: 1, name: game.netName, col: COLORS[game.save.color], score: netScore, world,
     x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
-    foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...crewSendExtra(f) };
+    foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...L.crewSendExtra(f) };
   const key = JSON.stringify(P); if (!force && key === game.netLastKey) return; game.netLastKey = key;
   game.netRoom.presence(P).catch(() => {});
 }
@@ -301,8 +301,8 @@ function netUpdatePeer(p){
   R.tx = clamp(+P.x || 0, -2e4, 2e4); R.ty = clamp(+P.y || 0, -500, 5000); R.tz = clamp(+P.z || 0, -2e4, 2e4); R.th = clamp(+P.h || 0, -1e3, 1e3); R.world = P.world; R.score = R.zaps || 0;
   R.vx = clamp(+P.vx || 0, -120, 120); R.vz = clamp(+P.vz || 0, -120, 120); R.rt = performance.now(); R.by = p.by || null; if (R.car) R.car.braking = !!P.br;
   const q = P.race; R.race = q && typeof q === 'object' ? { id: String(q.id || '').slice(0, 60), track: String(q.track || ''), at: +q.at || 0, host: !!q.host, prog: +q.prog || 0, fin: Math.max(0, +q.fin || 0) } : null; R.stun = !!P.stun; R.plane = !!P.plane;
-  const name = crewShowName(p.by, P.name), col = (Number(P.col) || 0xffffff) & 0xffffff, carId = String(P.car || 'sedan').slice(0, 40), foot = !!P.foot;
-  const look = cleanLook(P.look), cv = crewCleanCV(P.cv), lookKey = JSON.stringify(look) + JSON.stringify(cv); R.cv = cv;
+  const name = L.crewShowName(p.by, P.name), col = (Number(P.col) || 0xffffff) & 0xffffff, carId = String(P.car || 'sedan').slice(0, 40), foot = !!P.foot;
+  const look = cleanLook(P.look), cv = L.crewCleanCV(P.cv), lookKey = JSON.stringify(look) + JSON.stringify(cv); R.cv = cv;
   if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col || R.lookKey !== lookKey){ R.look = look; R.lookKey = lookKey; netBuild(R, foot, carId, col); }
   if (R.name !== name){ R.name = name; if (R.label){ freeObj(R.label); } R.label = makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
   // their bolts: draw them (only the shooter decides what got hit)

@@ -158,7 +158,7 @@ function zzTyreGeo(Ri, hw, hq, chunky, flip){
 // the tyre with the dark backing of the rim welded in (it samples the plain dark bead row of the tyre texture)
 function zzWheelSet(style, Ri, hw, hq, chunky){
   const key = 'W' + [style, Ri, hw, hq, chunky].join('|'); if (zzGeo[key]) return zzGeo[key];
-  const G = wkWheelGeo(style, Ri, hw), tyre = [];
+  const G = L.wkWheelGeo(style, Ri, hw), tyre = [];
   for (const flip of [false, true]){
     const parts = [zzTyreGeo(Ri, hw, hq, chunky, flip)];
     if (G.dark){ const d = G.dark.clone(), u = d.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.5, 0.012); parts.push(d); }
@@ -212,33 +212,33 @@ function zzBrakeGeo(Ri, hq, col, deep){
 }
 
 // ---------- the Callipers row in the Wheels tab (free colours) ----------
-WK_SLOTS.cal = { tab: 'wheels', name: 'Callipers', free: 1, st: [['stock', 'Silver', 0, 0x8c9098], ['red', 'Red', 0, 0xd8202a], ['yellow', 'Yellow', 0, 0xf5c518], ['orange', 'Orange', 0, 0xff7a1a],
+L.WK_SLOTS.cal = { tab: 'wheels', name: 'Callipers', free: 1, st: [['stock', 'Silver', 0, 0x8c9098], ['red', 'Red', 0, 0xd8202a], ['yellow', 'Yellow', 0, 0xf5c518], ['orange', 'Orange', 0, 0xff7a1a],
   ['pink', 'Pink', 0, 0xff4fa3], ['cyan', 'Cyan', 0, 0x5ef2ff], ['lime', 'Lime', 0, 0x9dff3a], ['blue', 'Blue', 0, 0x2f6bff], ['gold', 'Gold', 0, 0xc9a14a], ['black', 'Black', 0, 0x1c1c22]] };
 override('wkRate', function(id){
-  const K = wkOf(id); if (!K) return null; const n = Object.keys(K.f).filter(k => k !== 'rc' && k !== 'ride' && k !== 'cal').length;
+  const K = L.wkOf(id); if (!K) return null; const n = Object.keys(K.f).filter(k => k !== 'rc' && k !== 'ride' && k !== 'cal').length;
   return n >= 5 ? [0.8, 'That body kit is WILD 🔥'] : n >= 3 ? [0.5, 'Love the kit and the wheels!'] : n >= 1 ? [0.25, K.f.rim ? 'Those rims though 👌' : 'Nice parts on it!'] : null;
 });
 wrap('renderETab', _zzRT => function(){ const r = _zzRT(); if (game.eTab === 'wheels') document.querySelectorAll('#eTabBox [data-wk="cal"]').forEach(b => {
-    const S = WK_SLOTS.cal.st.find(s => s[0] === b.dataset.wv); if (S && !b.querySelector('.wkDot')) b.insertAdjacentHTML('afterbegin', `<i class="wkDot" style="background:${wkHex(S[3])}"></i>`); }); return r; });
+    const S = L.WK_SLOTS.cal.st.find(s => s[0] === b.dataset.wv); if (S && !b.querySelector('.wkDot')) b.insertAdjacentHTML('afterbegin', `<i class="wkDot" style="background:${L.wkHex(S[3])}"></i>`); }); return r; });
 // group W places the wheels (tyre size, track, ride height); the meshes are built below for every car
 override('wkWheels', function(g, D, f){
-  const ud = g.userData, T = wkSt('tyre', f.tyre)[3], track = f.arch === 'wide' ? 0.06 : f.arch === 'flare' ? 0.03 : 0;
+  const ud = g.userData, T = L.wkSt('tyre', f.tyre)[3], track = f.arch === 'wide' ? 0.06 : f.arch === 'flare' ? 0.03 : 0;
   for (const wh of ud.wheels){ const p = wh.pivot, sx = Math.sign(p.position.x) || 1, k0 = p.scale.y, fx = Math.abs(p.position.x) + 0.15 * k0, K = k0 * T.K;
     p.scale.setScalar(K); wh.baseY = D.WRk * T.K; p.position.y = wh.baseY; p.position.x = sx * (fx + track - T.hw * K); }
   if (T.K !== 1 || ud.wheelR) ud.wheelR = D.WRk * T.K;
   return (T.K - 1) * D.WRk;
 });
-const zzFree = geo => { if (geo && !geo.userData.zzKeep && !wkSharedGeo.has(geo) && geo !== caliperGeo) geo.dispose(); };
+const zzFree = geo => { if (geo && !geo.userData.zzKeep && !L.wkSharedGeo.has(geo) && geo !== caliperGeo) geo.dispose(); };
 const ZZ_TRAFFIC_RIMS = ['steel', 'five', 'multi', 'stock', 'y', 'rally', 'turbine', 'split'];
 function zzWheels(g, spec, kind, f, opts){
   const ud = g.userData; if (ud.zzWh || !ud.wheels || ud.wheels.length !== 4 || !ud.dims) return; ud.zzWh = true;
-  const own = kind === 'player' || kind === 'show', hq = own, rnd = zzRng(++ZZ.seq * 7919), T = wkSt('tyre', f.tyre)[3];
+  const own = kind === 'player' || kind === 'show', hq = own, rnd = zzRng(++ZZ.seq * 7919), T = L.wkSt('tyre', f.tyre)[3];
   const chunky = f.tyre === 'chunky' || !!(spec && (spec.monster || spec.offroad));
   const style = f.rim || (own ? 'stock' : kind === 'police' ? 'steel' : ZZ_TRAFFIC_RIMS[Math.floor(rnd() * ZZ_TRAFFIC_RIMS.length)]);
   const G = zzWheelSet(style, T.Ri, T.hw, hq, chunky);
   const rimAuto = opts && opts.rim != null ? opts.rim : own ? RIMS.gold : kind === 'police' ? 0x1c1c22 : 0x6c7078;
-  let rm = wkRimMat(f.rc, rimAuto);
-  const calS = f.cal && WK_SLOTS.cal.st.find(s => s[0] === f.cal), calCol = calS ? calS[3] : own ? 0x8c9098 : kind === 'rival' ? 0xd8202a : 0x3c3e44;
+  let rm = L.wkRimMat(f.rc, rimAuto);
+  const calS = f.cal && L.WK_SLOTS.cal.st.find(s => s[0] === f.cal), calCol = calS ? calS[3] : own ? 0x8c9098 : kind === 'rival' ? 0xd8202a : 0x3c3e44;
   let tm = zzTyreShared, bm = zzBrakeShared;
   if (own){ tm = zzPlain(zzTyreBase(), 0); rm = zzPlain(rm.clone(), 0); bm = zzBrakeBase(); ud.hotTire = tm; ud.zzOwn = { tm, rm, bm }; }
   else if (!rm.zzU) zzPlain(rm, 0.12);
@@ -464,7 +464,7 @@ function zzRetro(g, spec, kind){
   for (const [m, [sp, k]] of known) zzRetro(m, sp, k);
   const more = []; scene.traverse(o => { if (o.userData && o.userData.bodyG && o.userData.bodyMat && !o.userData.zzDims && !known.has(o)) more.push(o); });
   for (const o of more) zzRetro(o, null, o.userData.bar ? 'police' : 'traffic');
-  if (typeof RRUI !== 'undefined' && RRUI.S) RRUI.S.key = null;   // the menu car is built again with the new look
+  if (typeof L.RRUI !== 'undefined' && L.RRUI.S) L.RRUI.S.key = null;   // the menu car is built again with the new look
 }
 // ---------- every frame, per car: steering wheel, who sits inside, near/far detail, your car's dirt and hot brakes ----------
 const _zzCam = new THREE.Vector3();

@@ -90,8 +90,6 @@ RR_CORE.define({
   laneOvertake: laneOvertakeBase,
   laneSteer: laneSteerBase,
   jumpedRed: jumpedRedBase,
-  wkWheels: wkWheelsBase,
-  wkRate: wkRateBase,
   waterSurf: waterSurfBase,
   wtLevel: wtLevelBase,
   renderSettings: renderSettingsBase,

@@ -435,7 +435,7 @@ function rpTrackAt(Tr, T, out){
 const rpSpecOf = id => CARS.find(c => c.id === id) || TRAFFIC_SPECS.find(c => c.id === id) || [SEDAN, COP, SWAT].find(c => c.id === id) || SEDAN;
 function rpBuildOwn(id, col){
   const spec = CARS.find(c => c.id === id) || CARS[0], own = game.save.owned && game.save.owned.includes(id);
-  let g; game.wkNext = own && typeof wkReq === 'function' ? wkReq(id) : null;
+  let g; game.wkNext = own && typeof L.wkReq === 'function' ? L.wkReq(id) : null;
   try { g = makeCar(spec, col, 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }); } finally { game.wkNext = null; }
   if (own) try { dressCar(g, id); } catch (e){}
   if (col != null && g.userData.bodyMat && g.userData.bodyMat.color) g.userData.bodyMat.color.setHex(col);

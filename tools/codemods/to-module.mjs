@@ -110,7 +110,12 @@ for (const v of P.top.variables){
   const refs = v.references.filter(r => inF(r.identifier.start));
   if (!refs.length) continue;
   if (refs.some(r => r.isWrite())){ errors.push(`${v.name}: the chunk writes it but ${declFile.name} owns it; move it into game first`); continue; }
-  if (declFile.name === CORE_FILE){ imports.add(v.name); continue; }
+  if (declFile.name === CORE_FILE){
+    imports.add(v.name);
+    // the chunk has its own `L` somewhere, so the facade is imported as LG: its other uses of the facade follow
+    if (v.name === 'L' && LN !== 'L') for (const r of refs){ const f = fileOf(r.identifier.start); ms.get(f).overwrite(r.identifier.start - f.start, r.identifier.end - f.start, LN); }
+    continue;
+  }
   const mutable = v.references.some(r => r.isWrite() && !r.init);
   const ready = d.type === 'FunctionName' || order.get(declFile.name) < order.get(F.name);
   if (!mutable && ready) capture.push(v.name);
@@ -151,7 +156,7 @@ for (let i = 0; i < F.text.length; i = F.text.indexOf('\n', i) + 1 || F.text.len
 const indented = im.toString().replace(/\s*$/, '\n');
 
 if (defines.length) imports.add('define');
-const imp = [...(capture.length || lazy.size ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].sort()];
+const imp = [...new Set([...(capture.length || lazy.size ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].sort()])];
 const rel = path.relative(path.join(ROOT, outDir), path.join(ROOT, 'src/core/legacy-api')).split(path.sep).join('/');
 const out = [
   `// @ts-nocheck — converted from src/legacy/${F.name} by tools/codemods/to-module.mjs; remove this line once it is typed`,
