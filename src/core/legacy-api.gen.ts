@@ -2405,16 +2405,6 @@ export interface LegacyApi {
   readonly shells: any;   // const
   updateAbuse(dt?: any): any;
   renderAbuse(): any;
-  // 720-speedometer.js
-  readonly GAUGE: any;   // const
-  drawSpeedo(speed?: any, unit?: any): any;
-  frame(now?: any): any;
-  parkedAsleep(p?: any): any;
-  readonly tEngDt: any;   // let
-  readonly tEngR: any;   // let
-  readonly miniTick: any;   // let
-  readonly _shF: any;   // const
-  simFrame(realDt?: any, draw?: any): any;
   // 730-hfx-art-sound.js
   readonly HFX: any;   // const
 }

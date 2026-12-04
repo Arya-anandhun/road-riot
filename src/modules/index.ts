@@ -14,6 +14,8 @@ import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as citySounds from '../features/city-sounds';
+import * as frame from '../systems/frame';
+import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers

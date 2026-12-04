@@ -2404,16 +2404,6 @@ RR_CORE.provideLegacy({
   get shells(){ return shells; },
   updateAbuse,
   renderAbuse,
-  // 720-speedometer.js
-  get GAUGE(){ return GAUGE; },
-  drawSpeedo,
-  frame,
-  parkedAsleep,
-  get tEngDt(){ return tEngDt; },
-  get tEngR(){ return tEngR; },
-  get miniTick(){ return miniTick; },
-  get _shF(){ return _shF; },
-  simFrame,
   // 730-hfx-art-sound.js
   get HFX(){ return HFX; },
 });
