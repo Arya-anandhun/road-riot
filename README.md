@@ -27,6 +27,7 @@ The dev page has the test hooks: in the console `__rr()` (player, keys, setDay, 
 
 ```sh
 npm run typecheck      # tsc --noEmit
+npm run gen:api        # regenerate the legacy facade L (src/legacy/001-legacy-api.js) after changing top-level names
 npm test               # Vitest unit tests (tests/unit): core, scope rules, fmtR/rand vs the original helpers
 npm run test:smoke     # builds dist-test/, serves it with vite preview on :8891, runs tests/*.spec.ts in Chrome
 npm run test:all       # all of the above + both builds
@@ -56,8 +57,12 @@ npm run test:all       # all of the above + both builds
 index.html               the shell: head, then directives that pull in the pieces below (see tools/rr-assemble.mjs)
 src/core/*.ts            the typed core: game state, events, wrap(), registries, store, rng, format, types
                          (bundled by tools/core-bundle.mjs as RR_CORE at the top of the game IIFE)
-src/legacy/NNN-*.js      the game, cut into ordered files; concatenated in file-name order into ONE IIFE at build time
-src/legacy/000-core.js   takes the core's names (game, onHook, wrap, LAND_TESTS, …) into the legacy scope
+src/modules/index.ts     the real modules in boot order (bundled as RR_MODULES right after the core; each boots at its slot)
+src/{render,world,vehicles,systems,ui,features}/<name>/index.ts   real modules (refactor Step 4): import from '@core'
+src/legacy/NNN-*.js      the rest of the game, cut into ordered files; concatenated in file-name order into ONE IIFE
+                         (with `RR_MODULES.boot('<slot>');` lines where converted files used to be)
+src/legacy/000-core.js   takes the core's names (game, onHook, wrap, LAND_TESTS, SET, keys, L, …) into the legacy scope
+src/legacy/001-legacy-api.js  GENERATED (npm run gen:api): fills the facade L with the legacy game's top-level names
 src/legacy/zz-debug.js   test hooks (__rr, __ev, __f); only in dev and test builds
 src/debug/frame-pump.js  the manual frame pump (__pump, __resume); only in dev and test builds
 src/styles/NNN-*.css     the CSS, by area / feature group (src/styles/hf/loading.css: the loading screen)
@@ -65,18 +70,24 @@ src/ui/templates/*.html  the HTML: HUD, menu, overlays, by feature group (hf/loa
 src/assets/hf-manifest.json  the art/sound keys, files and MIME types (order matters)
 public/assets/hf/        the pictures, songs and sound effects as real files
 tests/                   Playwright (smoke, layout hash) and Vitest (tests/unit) tests, fixtures
-tools/                   build helpers: rr-assemble.mjs, vite-legacy-concat.mjs, core-bundle.mjs, recorders,
-                         legacy-ast.mjs + codemods/ (the AST rewrites used in refactor Step 3)
+tools/                   build helpers: rr-assemble.mjs, vite-legacy-concat.mjs, core-bundle.mjs (core + modules), recorders,
+                         gen-legacy-api.mjs, legacy-ast.mjs + codemods/ (state.mjs, wraps.mjs, to-module.mjs)
 docs/ARCHITECTURE.md     how the game is put together and where the refactor is going
 ```
 
 ## Adding a feature
 
+New code should be a real module (see "Converting a legacy chunk into a module" in `docs/ARCHITECTURE.md`):
+`src/features/<name>/index.ts` exporting `slot` (e.g. `'705-AS-my-feature'`: where it boots among the legacy files) and
+`init()`, importing `{ game, onHook, wrap, L, … }` from `'@core'` (legacy names through `L`: `const { scene, banner } = L;`
+inside `init()`), listed in `src/modules/index.ts`; its CSS / HTML as `NNN-*.css` / `NNN-*.html` next to it.
+The rules below are the same for modules and legacy files.
+
 1. Pick the feature-group file it belongs to, or add a new one, e.g. `src/legacy/705-AS-my-feature.js` (the number sets
    where it runs: after everything it uses, before `710-G-settings-admin-abuse.js` and `740-start.js`). Everything in
    the game is in scope (it is all one IIFE), but use the core APIs instead of reaching into other files:
    - **state**: `game.player`, `game.state`, `game.mode`, `game.onFoot`, `game.dayT`, `game.save`, `game.cash`,
-     `game.heat` (`src/core/state.ts`). Change money with `addCash(n)`, save with `persist()`.
+     `game.heat`, `game.mission`, `game.time`, `game.race`, … (`src/core/state.ts`); `SET`, `keys`, `ST` in the core. Change money with `addCash(n)`, save with `persist()`.
    - **every frame / events**: `onHook('frame', (realDt, dt) => …)`, `onHook('play', (dt, speed) => …)`,
      `onHook('start', mode => …)`, `onHook('event', (type, data) => …)`, and `gameEvent('my-thing', { … })` to tell
      others. Pass `{ order: -1 }` / `{ order: 1 }` to run before / after the others.

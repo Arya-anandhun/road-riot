@@ -16,6 +16,8 @@
 // and rewrites the other legacy files' references to the chunk's names into `L.name`, then deletes the legacy file.
 // Register the module in src/modules/index.ts afterwards, then: npm run gen:api && npm run test:all.
 //
+// Wrappable functions whose original (FBase) is in the chunk: their `F: FBase` line leaves RR_CORE.define in 000-core.js
+// and the module calls define({ F: FBase }) first thing in init(); every wrap('F') must be in a later file.
 // It refuses (exit 1) when the chunk writes a variable it doesn't own, assigns an undeclared global, uses `this` at its
 // top level (modules are strict mode), or when another file writes one of its names. It prints the global names the
 // chunk reads (document, THREE, …) and the names it provides, so they can be checked.
@@ -35,7 +37,7 @@ const P = parseLegacy();
 const F = P.files.find(f => f.name === file);
 if (!F) throw new Error(file + ': not a legacy file');
 const inF = p => p >= F.start && p < F.end;
-const fileOf = p => P.locate(p).file;
+const fileOf = p => P.locate(p)?.file;
 const order = new Map(P.files.map((f, i) => [f.name, i]));
 const parent = new Map();
 walk(P.ast, (n, p) => parent.set(n, p));
@@ -53,6 +55,27 @@ function toMember(id, name, obj){
   else m.overwrite(s, e, obj + '.' + name);
 }
 
+// wrappable functions: `RR_CORE.define({ F: FBase, … })` in 000-core.js. When FBase lives in this chunk, its entry
+// moves into the module (`define({ F: FBase })` at the start of init); every wrap('F') must then run after the slot.
+const defineProps = new Map();   // identifier node (the FBase value) -> Property node
+walk(P.ast, (n) => {
+  if (n.type !== 'CallExpression' || fileOf(n.start)?.name !== CORE_FILE) return;
+  const c = n.callee;
+  if (c.type === 'MemberExpression' && c.object.name === 'RR_CORE' && c.property.name === 'define')
+    for (const p of n.arguments[0].properties) if (p.value.type === 'Identifier') defineProps.set(p.value, p);
+});
+const defines = [];   // [F, FBase]
+const wrapsBefore = (name) => {
+  const bad = [];
+  walk(P.ast, (n) => {
+    if (n.type !== 'CallExpression' || n.callee.type !== 'Identifier' || !['wrap', 'override'].includes(n.callee.name)) return;
+    if (n.arguments[0]?.type !== 'Literal' || n.arguments[0].value !== name) return;
+    const f = fileOf(n.start);
+    if (f && (f === F || order.get(f.name) < order.get(F.name)) && !inF(n.start)) bad.push(f.name);
+  });
+  return bad;
+};
+
 const imports = new Set(), capture = [], lazy = new Set(), provides = [];
 for (const v of P.top.variables){
   const d = v.defs[0];
@@ -60,7 +83,16 @@ for (const v of P.top.variables){
   const declAt = (d.name || d.node).start;
   const declFile = fileOf(declAt);
   if (declFile === F){
-    const ext = v.references.filter(r => !inF(r.identifier.start) && fileOf(r.identifier.start).name !== API_FILE);
+    let ext = v.references.filter(r => !inF(r.identifier.start) && fileOf(r.identifier.start).name !== API_FILE);
+    for (const r of ext.filter(r => defineProps.has(r.identifier))){
+      const prop = defineProps.get(r.identifier), f = fileOf(prop.start), m = ms.get(f);
+      const ls = f.text.lastIndexOf('\n', prop.start - f.start) + 1, le = f.text.indexOf('\n', prop.end - f.start) + 1;
+      m.remove(ls, le);   // the whole `  F: FBase,` line
+      defines.push([prop.key.name, v.name]);
+      const early = wrapsBefore(prop.key.name);
+      if (early.length) errors.push(`${prop.key.name}: wrapped in ${early.join(', ')}, before this chunk's slot; the module must boot earlier`);
+    }
+    ext = ext.filter(r => !defineProps.has(r.identifier));
     if (!ext.length) continue;
     for (const r of ext){
       if (r.isWrite()) errors.push(`${v.name}: written in ${fileOf(r.identifier.start).name}; move it into game first`);
@@ -112,6 +144,7 @@ for (let i = 0; i < F.text.length; i = F.text.indexOf('\n', i) + 1 || F.text.len
 }
 const indented = im.toString().replace(/\s*$/, '\n');
 
+if (defines.length) imports.add('define');
 const imp = [...(capture.length || lazy.size ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].sort()];
 const rel = path.relative(path.join(ROOT, outDir), path.join(ROOT, 'src/core/legacy-api')).split(path.sep).join('/');
 const out = [
@@ -133,6 +166,7 @@ const out = [
   ] : []),
   'export function init(): void {',
   ...(capture.length ? [wrapList(capture, `  const { `, ` } = ${LN};`)] : []),
+  ...(defines.length ? [wrapList(defines.map(([k, b]) => k + ': ' + b), '  define({ ', ' });   // wrappable: wrap(\'' + defines[0][0] + '\', next => …)')] : []),
   ...(provides.length ? [wrapList(provides.map(p => p.fn ? p.name : `get ${p.name}(){ return ${p.name}; }`), '  provide({ ', ' });')] : []),
   indented.replace(/\n$/, ''),
   '}',
@@ -153,6 +187,7 @@ function wrapList(items, pre, post){
 console.log(`${F.name} → ${outDir}/index.ts (slot ${slot})`);
 console.log('  imports from core:', [...imports].sort().join(' ') || '-');
 console.log('  legacy names captured at init:', capture.length, '; read lazily (declared later or mutable):', [...lazy].join(' ') || '-');
+console.log('  wrappable (define moved into the module):', defines.map(d => d[0]).join(' ') || '-');
 console.log('  provides:', provides.map(p => p.name + '<' + p.users.join(',')).join(' ') || '-');
 console.log('  globals:', [...globals].sort().join(' '));
 if (!dry){
