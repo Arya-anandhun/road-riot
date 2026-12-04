@@ -71,16 +71,6 @@ RR_CORE.define({
   findMark: findMarkBase,
   openRacePick: openRacePickBase,
   addXP: addXPBase,
-  tyrePuff: tyrePuffBase,
-  qDriveMods: qDriveModsBase,
-  dragBegin: dragBeginBase,
-  dragClear: dragClearBase,
-  rivalTick: rivalTickBase,
-  dragResults: dragResultsBase,
-  wkWheels: wkWheelsBase,
-  wkRate: wkRateBase,
-  waterSurf: waterSurfBase,
-  wtLevel: wtLevelBase,
   renderSettings: renderSettingsBase,
 });
 // @wrappable-end

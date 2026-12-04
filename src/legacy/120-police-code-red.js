@@ -81,7 +81,7 @@ function spawnRoadblock(){
   // a spike strip on one side of the road just before the block: swerve to the other side, through the gap (group R)
   const f = focus(), ux = Math.sin(p.h), uz = Math.cos(p.h), sg = Math.sign((f.x - p.x) * ux + (f.z - p.z) * uz) || 1, side = Math.random() < 0.5 ? -1 : 1;
   spawnSpike({ x: p.x + ux * sg * 26 + cx * side * 4.4, z: p.z + uz * sg * 26 + cz * side * 4.4, y: p.y || 0, h: p.h }, 4.8);
-  if (game.mode === 'free') dispatchMsg(RX_LINES.block[Math.floor(Math.random() * RX_LINES.block.length)]);
+  if (game.mode === 'free') dispatchMsg(L.RX_LINES.block[Math.floor(Math.random() * L.RX_LINES.block.length)]);
 }
 function rebuildStatics(){
   game.statics = game.statics.filter(s => s.perm);

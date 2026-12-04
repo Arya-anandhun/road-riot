@@ -227,7 +227,7 @@ function updateEnv(dt){
       const o = i * 5; let age = splashData[o + 3] + dt;
       if (age > splashData[o + 4]){
         const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 26, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-        splashData[o] = x; splashData[o + 1] = z; splashData[o + 2] = wtSplashY(x, z);
+        splashData[o] = x; splashData[o + 1] = z; splashData[o + 2] = L.wtSplashY(x, z);
         age = -Math.random() * 0.4 / Math.max(0.3, game.rainI); splashData[o + 4] = 0.3 + Math.random() * 0.25;
       }
       splashData[o + 3] = age; const k = Math.max(0, age) / splashData[o + 4], sc = age < 0 ? 0.001 : 0.04 + k * 0.22;

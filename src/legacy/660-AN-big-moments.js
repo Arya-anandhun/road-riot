@@ -341,7 +341,7 @@ SP.cyclone = (() => {
       G.visible = false; scene.add(G); obs.push({ G, on: false, a: 0, box: null }); }
   };
   // power cuts: the street lamp glows go dark in waves that sweep out from a point (and come back from the hospital at the end)
-  const lampsSet = (E) => { const H = OVIS.halo, n = H.g.instanceCount, C = H.C; let ch = false;
+  const lampsSet = (E) => { const H = L.OVIS.halo, n = H.g.instanceCount, C = H.C; let ch = false;
     for (let i = 0; i < n; i++){ const x = H.P[i * 3], z = H.P[i * 3 + 2]; let dark = false;
       for (const w of E.waves){ const d = Math.hypot(x - w.x, z - w.z), r = w.r; if (w.on ? d < r : d > r) { dark = w.on ? true : dark; } if (w.on && d < r && d > r - 25 && Math.random() < 0.5) dark = !dark; }
       if (E.restore){ const d = Math.hypot(x - E.restore.x, z - E.restore.z); if (d < E.restore.r) dark = false; }
@@ -351,7 +351,7 @@ SP.cyclone = (() => {
     setup(E){
       if (!deb) build();
       E.sky = { day: 0.96, rain: 1, wind: [135, 80] }; E.waves = []; E.waveT = 3; E.strikeT = 1.5; E.obsT = 6; E.nObs = 0; E.restore = null; E.dark = 0;
-      const H = OVIS.halo; C0 = H.C.slice(); E.C0 = C0;
+      const H = L.OVIS.halo; C0 = H.C.slice(); E.C0 = C0;
       placePlayer(...START); deb.visible = true;
       for (const D of DB){ D.x = START[0] + (Math.random() - 0.5) * 120; D.z = START[1] + (Math.random() - 0.5) * 120; D.y = Math.random() * 12; }
       for (const o of obs){ o.on = false; o.G.visible = false; o.box = null; }
@@ -380,7 +380,7 @@ SP.cyclone = (() => {
       for (const w of E.waves) w.r = Math.min(900, w.r + dt * 140);
       if (E.restore) E.restore.r += dt * 260;
       E.lampT = (E.lampT || 0) - dt; if (E.lampT <= 0){ E.lampT = 0.2; lampsSet(E);
-        let n = 0, dk = 0; const H = OVIS.halo; for (let i = 0; i < H.g.instanceCount; i += 3){ const x = H.P[i * 3], z = H.P[i * 3 + 2]; if (Math.abs(x - f.x) < 250 && Math.abs(z - f.z) < 250){ n++; if (H.C[i * 3] === 0) dk++; } } E.dark = n ? dk / n : 0; }
+        let n = 0, dk = 0; const H = L.OVIS.halo; for (let i = 0; i < H.g.instanceCount; i += 3){ const x = H.P[i * 3], z = H.P[i * 3 + 2]; if (Math.abs(x - f.x) < 250 && Math.abs(z - f.z) < 250){ n++; if (H.C[i * 3] === 0) dk++; } } E.dark = n ? dk / n : 0; }
       // trees and hoardings fall across the road ahead of you
       E.obsT -= dt;
       if (E.obsT <= 0 && E.nObs < 6 && L.inCar() && speed > 6 && Math.hypot(f.x - h.x, f.z - h.z) > 170){
@@ -408,7 +408,7 @@ SP.cyclone = (() => {
       const E = AN.cur; if (!E) return; const k = 1 - E.dark * 0.85; lampHeadMat.color.multiplyScalar(k); lampPoolMat.opacity *= k; for (const m of neonMats) m.color.multiplyScalar(0.25 + 0.75 * k); },
     collide(E, c, r){ let hit = 0; for (const o of obs) if (o.box && Math.abs(c.x - (o.box.x0 + o.box.x1) / 2) < 16 && Math.abs(c.z - (o.box.z0 + o.box.z1) / 2) < 16) hit = Math.max(hit, collideBox(c, o.box, r)); return hit; },
     clean(E){ if (deb) deb.visible = false; for (const o of obs){ o.on = false; o.G.visible = false; o.box = null; }
-      if (E.C0){ const H = OVIS.halo; H.C.set(E.C0); H.aC.needsUpdate = true; } },
+      if (E.C0){ const H = L.OVIS.halo; H.C.set(E.C0); H.aC.needsUpdate = true; } },
   };
 })();
 
@@ -416,7 +416,7 @@ SP.cyclone = (() => {
 function anStart(id, opt){
   opt = opt || {};
   const d = AN_DEFS.find(x => x.id === id); if (!d || !game.player) return false;
-  if (ahRaceOn() || (game.mission && !opt.story) || (typeof RX !== 'undefined' && RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
+  if (ahRaceOn() || (game.mission && !opt.story) || (typeof L.RX !== 'undefined' && L.RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
   if (AN.cur) anEnd(false, '', true);
   if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
   resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; }

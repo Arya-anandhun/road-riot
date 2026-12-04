@@ -28,7 +28,7 @@ function afwStart(cx, cz){
   const N = AFW.N, S = AFW.S, cell = S / N, x0 = Math.round((cx - S / 2) / cell) * cell, z0 = Math.round((cz - S / 2) / cell) * cell;
   const hit = AFW.list.filter(W => W.bb[2] > x0 && W.bb[0] < x0 + S && W.bb[3] > z0 && W.bb[1] < z0 + S);
   AFW.cx = cx; AFW.cz = cz;
-  if (!hit.length){ WTU.uShB.value.w = 0; AFW.mask = null; AFW.job = null; return; }
+  if (!hit.length){ L.WTU.uShB.value.w = 0; AFW.mask = null; AFW.job = null; return; }
   AFW.job = { step: 0, N, S, cell, x0, z0, hit };
 }
 function afwStep(){
@@ -71,10 +71,10 @@ function afwStep(){
   else if (J.step === 5){ if (bwd()){ J.step = 6; } }
   else {
     const u8 = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) if (D[k]) u8[k] = Math.min(255, Math.max(0, (D[k] - 0.5) * cell) * 6.375);   // metres to bytes (0..40 m)
-    let T = WTU.tSh.value;
-    if (!T.image || T.image.width !== N){ T = new THREE.DataTexture(u8, N, N, THREE.LuminanceFormat); T.magFilter = T.minFilter = THREE.LinearFilter; T.generateMipmaps = false; T.wrapS = T.wrapT = THREE.ClampToEdgeWrapping; WTU.tSh.value = T; }
+    let T = L.WTU.tSh.value;
+    if (!T.image || T.image.width !== N){ T = new THREE.DataTexture(u8, N, N, THREE.LuminanceFormat); T.magFilter = T.minFilter = THREE.LinearFilter; T.generateMipmaps = false; T.wrapS = T.wrapT = THREE.ClampToEdgeWrapping; L.WTU.tSh.value = T; }
     else T.image.data.set(u8);
-    T.needsUpdate = true; WTU.uShB.value.set(J.x0, J.z0, 1 / J.S, 1);
+    T.needsUpdate = true; L.WTU.uShB.value.set(J.x0, J.z0, 1 / J.S, 1);
     AFW.mask = J.w8; AFW.x0 = J.x0; AFW.z0 = J.z0; AFW.cell = cell; AFW.job = null;
   }
   AFW.ms = Math.max(AFW.ms * 0.9, performance.now() - t0);
@@ -96,10 +96,10 @@ onHook('frame', (realDt) => {
   else if (Math.hypot(cp.x - AFW.cx, cp.z - AFW.cz) > AFW.S * 0.25 && AFW.list.length) afwStart(cp.x, cp.z);
   // a mirror at the level of the raised water in view (High only): trees and hills reflect in Lotus Lake and the river
   if ((AFW.nearT -= realDt) <= 0){ AFW.nearT = 0.35; let lv = null;
-    if (WTQ.hi && refl.on && AFW.mask){ const f = _afV.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    if (L.WTQ.hi && refl.on && AFW.mask){ const f = _afV.set(0, 0, -1).applyQuaternion(camera.quaternion);
       outer: for (const dd of [6, 18, 40, 75, 120, 180]) for (const sx of [0, -0.5, 0.5]){ const x = cp.x + (f.x + f.z * sx) * dd, z = cp.z + (f.z - f.x * sx) * dd; if (afwWaterAt(x, z)){ lv = afwLevel(x, z); break outer; } } }
     AFW.near = lv !== null && cp.y > lv + 0.2 ? 1 : 0; AFW.planeY = AFW.near && Math.abs(lv) > 0.3 ? lv : 0;
-    refl.planeY = AFW.planeY; WTU.uRefY.value = AFW.planeY; }
+    refl.planeY = AFW.planeY; L.WTU.uRefY.value = AFW.planeY; }
 });
 const _afV = new THREE.Vector3();
 // wakes sit on the real level of lakes and rivers too (group L keeps its lake and river private)
@@ -108,7 +108,7 @@ override('wtLevel', function(x, z){
   if (afwWaterAt(x, z)) return afwLevel(x, z) + 0.03;
   return (game.player.gy || 0) + 0.7;
 });
-{ const _u = refl.update; refl.update = (cam, wet) => { if (AFW.near && WTQ.hi && refl.on && !dyn.noRefl && wet < 0.03){ _u(cam, 0.035); groundUni.uWet.value = wet; } else _u(cam, wet); }; }
+{ const _u = refl.update; refl.update = (cam, wet) => { if (AFW.near && L.WTQ.hi && refl.on && !dyn.noRefl && wet < 0.03){ _u(cam, 0.035); groundUni.uWet.value = wet; } else _u(cam, wet); }; }
 
 // cars float on the real swell in all of the open sea (the west and south of the city too), flat on lagoons
 function afShoreD(x, z){
@@ -136,7 +136,7 @@ override('waterSurf', function(x, z){
     const a = Math.min(1, 0.2 + web * (0.6 + Math.random() * 0.4) + (Math.random() < 0.04 ? 0.6 : 0)) * fade * fade, o = (j * N + i) * 4;   // a milky base so it still reads as foam far away
     img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = a * 255; }
   x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-  const m = wtWake.im.material; if (m.map) m.map.dispose(); m.map = t; m.needsUpdate = true;
+  const m = L.wtWake.im.material; if (m.map) m.map.dispose(); m.map = t; m.needsUpdate = true;
 }
 // swan boats on the city lake leave small V wakes as they paddle about
 const AFSW = [];
@@ -145,7 +145,7 @@ function afSwanWake(i, x, z){
   const vx = (x - p.x) / game.gdt, vz = (z - p.z) / game.gdt; p.x = x; p.z = z;
   if ((p.t -= game.gdt) > 0) return; p.t = 0.3; const sp = Math.hypot(vx, vz); if (sp < 0.15 || sp > 15) return;
   const sh = vx / sp, ch = vz / sp;
-  for (const sd of [-1, 1]) wtWake.emit(x - sh * 1.7 + ch * sd * 0.8, 0.1, z - ch * 1.7 - sh * sd * 0.8, ch * sd * 0.5, -sh * sd * 0.5, 0.7, 2.6, 4, 0.2);
+  for (const sd of [-1, 1]) L.wtWake.emit(x - sh * 1.7 + ch * sd * 0.8, 0.1, z - ch * 1.7 - sh * sd * 0.8, ch * sd * 0.5, -sh * sd * 0.5, 0.7, 2.6, 4, 0.2);
 }
 
 // ---------- water sounds: engine muffled while floating, water sloshing round the hull, a splash going in ----------
@@ -175,7 +175,7 @@ onHook('frame', (realDt) => {
   if (!game.actx || !game.engGain) return;
   if (!AFS.lp){ try { afsBuild(); } catch(e){ AFS.lp = { off: 1 }; return; } }
   if (AFS.lp.off) return;
-  if (!AFS.ev && typeof QE !== 'undefined' && QE.evOut){ AFS.ev = true; try { QE.evOut.disconnect(); QE.evOut.connect(AFS.lp); } catch(e){} }
+  if (!AFS.ev && typeof L.QE !== 'undefined' && L.QE.evOut){ AFS.ev = true; try { L.QE.evOut.disconnect(); L.QE.evOut.connect(AFS.lp); } catch(e){} }
   const T = game.actx.currentTime, P = game.state === 'play' && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket, sp = P ? Math.abs(game.curSpeed) : 0;
   const fl = P && !!game.player.onWater, wade = P && !fl && game.player.surf === SURF.water;
   AFS.lp.frequency.setTargetAtTime(fl ? (game.player.spec.amphib ? 1600 : 520) : wade ? 3200 : 20000, T, 0.12);
@@ -273,7 +273,7 @@ onHook('frame', (realDt) => {
   else if (AFT.lk || AFT.rk || AFT.usedSt){ keys.left = keys.right = false; AFT.lk = AFT.rk = false; if (!(PAD && PAD.on)) game.padSteer = 0; }
   AFT.usedSt = st !== null;
   // auto gas: the car drives itself forward; hold BRAKE to slow down or reverse (off in drag races: you launch on green yourself)
-  const autoOn = AFC.auto && car && !(typeof RX !== 'undefined' && RX.drag);
+  const autoOn = AFC.auto && car && !(typeof L.RX !== 'undefined' && L.RX.drag);
   if (autoOn){ keys.gas = !keys.brake; AFT.gasAuto = true; } else if (AFT.gasAuto){ AFT.gasAuto = false; const gb = document.querySelector('#touch [data-k=gas]'); keys.gas = !!(gb && gb.classList.contains('on')); }
   // which steering shows
   const wantWheel = AFC.steer === 'wheel', wantBtns = AFC.steer === 'buttons' || (AFC.steer === 'tilt' && !tiltOK);

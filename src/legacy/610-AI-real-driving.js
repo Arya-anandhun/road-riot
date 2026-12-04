@@ -59,7 +59,7 @@ function AI_SURF_BUMP(x, z){
 // effective dry grip (1 = dry tarmac); rain makes the soft stuff worse too. Rally stages keep their own tuned grip
 const AI_GRIP = { grass: [0.64, 0.25], sand: [0.5, 0.05], dirt: [0.7, 0.12], mud: [0.48, 0.15], 'dry grass': [0.66, 0.2], 'red soil': [0.7, 0.15] };
 function aiSurfGrip(P, s){
-  if (!s || (typeof RLY !== 'undefined' && RLY.run)) return;
+  if (!s || (typeof L.RLY !== 'undefined' && L.RLY.run)) return;
   const G = AI_GRIP[s.name]; if (!G || !s.mu) return;
   P.mu *= G[0] / s.mu * (1 - game.rainI * G[1]);
 }
@@ -68,7 +68,7 @@ function aiSurfGrip(P, s){
 const AI_TOPS = { car: [0.2, 0.34, 0.48, 0.63, 0.8, 1.02], auto: [0.3, 0.55, 0.78, 1.02], ev: [1.02], heavy: [0.13, 0.22, 0.32, 0.44, 0.56, 0.7, 0.85, 1.02] };
 function aiGearbox(P, inp, dt, vF){
   const c = game.player, s = c.spec, G = AIG;
-  if (RX.drag || game.loopRun || !s || !s.size){ G.ok = false; return; }
+  if (RR_CORE.L.RX.drag || game.loopRun || !s || !s.size){ G.ok = false; return; }
   const ev = L.mfxEV(s), EP = engineProfile(s.id), base = Math.max(8, statsFor(c).max * 1.05), idle = EP.idle / EP.red;
   const T = ev ? AI_TOPS.ev : s.auto ? AI_TOPS.auto : s.lorry || s.swat || (s.kg || 0) > 5000 ? AI_TOPS.heavy : AI_TOPS.car, n = T.length;
   const gas = !!inp.gas, sp = Math.abs(vF), cutDur = ev ? 0 : s.bike ? 0.08 : s.lorry || s.swat || (s.kg || 0) > 5000 ? 0.32 : EP.cyl >= 8 || EP.red > 7500 ? 0.11 : 0.18;
@@ -124,7 +124,7 @@ function aiDriveMods(P, inp, dt){
     if ((hitF || hitR) && c.sus){
       const k = (hitF ? bf : br) * Math.min(1.6, sp / 14);
       c.sus.hv -= 1.4 * k * W.land; c.sus.pv += (hitF ? 1.1 : -1.1) * k; c.sus.rv += (Math.random() - 0.5) * 0.8 * k;
-      if (FXS.shake) game.shake = Math.max(game.shake, Math.min(0.5, 0.12 + 0.2 * k)); AIW.bumpT = 0.25;
+      if (L.FXS.shake) game.shake = Math.max(game.shake, Math.min(0.5, 0.12 + 0.2 * k)); AIW.bumpT = 0.25;
       landThud(0.25 + 0.5 * Math.min(1, k)); if (k > 0.8) blip(1600 + Math.random() * 600, .03, 'square');
     }
     AIW.bF = bf; AIW.bR = br;
@@ -140,7 +140,7 @@ function aiDriveMods(P, inp, dt){
   AIW.front = front; AIW.rear = rear;
   // understeer: ask the front tyres for more turn than they can give and they slide wide
   let u = 0;
-  if (!air && !bike && !inp.hand && !(QD && QD.on) && vF > 8){
+  if (!air && !bike && !inp.hand && !(L.QD && L.QD.on) && vF > 8){
     const muE = arc ? 1 - (1 - P.mu) * 0.5 : P.mu, gripA = muE * game.GRAV * P.gk * (arc ? 1.9 : 1) * (1 + P.df * vF * vF) * front;
     const sv = arc ? 42 : 26, dmax = (arc ? 0.7 : 0.6) * (P.turn / 2.4) / (1 + (vF / sv) * (vF / sv));
     const want = Math.abs(vF * Math.tan(inp.steer * dmax) / P.wb), cap = gripA * (arc ? 1.35 : 1.15) / Math.max(vF, 3);
@@ -167,9 +167,9 @@ wrap('qDriveMods', _q => function(P, inp, dt){ _q(P, inp, dt); aiDriveMods(P, in
 onHook('play', (dt, speed) => {
   if (!game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket || game.inSurface || !game.player.spec || !game.player.spec.size) { AIW.usS = 0; return; }
   if (AIW.usS > 0.6 && speed > 12){
-    AIW.smokeAcc += dt * 12 * (AIW.usS - 0.4) * (pHigh() ? 1 : 0.6);
+    AIW.smokeAcc += dt * 12 * (AIW.usS - 0.4) * (RR_CORE.L.pHigh() ? 1 : 0.6);
     const L = game.player.spec.size[2] / 2 - 0.85, w = game.player.spec.size[0] / 2 - 0.14, sh = Math.sin(game.player.h), ch = Math.cos(game.player.h);
-    while (AIW.smokeAcc > 1){ AIW.smokeAcc--; const side = Math.random() < 0.5 ? -1 : 1; tyrePuff(game.player.x + sh * L + ch * side * w, game.player.z + ch * L - sh * side * w, 0.45 * AIW.usS, false); }
+    while (AIW.smokeAcc > 1){ AIW.smokeAcc--; const side = Math.random() < 0.5 ? -1 : 1; RR_CORE.L.tyrePuff(game.player.x + sh * L + ch * side * w, game.player.z + ch * L - sh * side * w, 0.45 * AIW.usS, false); }
   }
 });
 
@@ -214,7 +214,7 @@ function aiSounds(dt, speed){
   const road = !game.player.surf || game.player.surf === SURF.road;
   set(N.scG.gain, AIW.usS > 0.08 && speed > 8 ? Math.min(0.07, AIW.usS * 0.08) * (road ? 1 : 0.35) : 0, 0.05); set(N.scF.frequency, 620 + Math.min(40, speed) * 9 + Math.random() * 120, 0.03);
   // engine load: climbing, towing or flooring it sounds harder and louder; lifting off sounds soft and burbly
-  if (!AIG.ok || QE.ev || L.mfxEV(s)) return;
+  if (!AIG.ok || RR_CORE.L.QE.ev || L.mfxEV(s)) return;
   const EP = engineProfile(s.id), r = clamp(ES.rpm / EP.red, 0, 1.05), L_ = AIG.load, gas = !!(keys.gas || game.nosOn), empty = L.mfxFuelActive() && L.mfxFuel(game.player) <= 0;
   const master = (0.13 + L_ * 0.055 + r * 0.07) * EP.vol * (ES.shiftT > 0 ? 0.42 : 1) * (pov ? 0.85 : 1) * 1.25 * (empty ? 0.2 : 1);
   set(game.engGain.gain, master);
@@ -222,7 +222,7 @@ function aiSounds(dt, speed){
   set(ES.cycLP.frequency, (EP.muf[0] + (EP.muf[1] - EP.muf[0]) * mufK) * (game.nosOn ? 1.25 : 1));
   set(ES.drive.gain, 0.8 + L_ * (0.3 + r * 0.9) + (game.nosOn ? 0.5 : 0));
   const on = clamp(L_, 0, 1); set(ES.onG.gain, 0.08 + on * 0.92); set(ES.offG.gain, speed < 1 && !gas ? 0.7 : 0.9 - on * 0.75);
-  if (QE.hOut && QE.mix) set(QE.hOut.gain, QE.mix[3] * (0.45 + Math.min(1.4, L_) * 0.55) * (ES.shiftT > 0 ? 0.25 : 1) * (game.QT.on ? 0.6 : 1));
+  if (RR_CORE.L.QE.hOut && RR_CORE.L.QE.mix) set(RR_CORE.L.QE.hOut.gain, RR_CORE.L.QE.mix[3] * (0.45 + Math.min(1.4, L_) * 0.55) * (ES.shiftT > 0 ? 0.25 : 1) * (game.QT.on ? 0.6 : 1));
 }
 wrap('updateEngineSound', _u => function(dt, speed){ _u(dt, speed); aiSounds(dt, speed); });
 
@@ -238,7 +238,7 @@ function aiFuelL(s, speed, dt, gas){
 }
 // races, drags, rallies, sprints and timed street events don't use fuel (nobody runs dry on the start line)
 function aiEventOn(){
-  return !!(RX.drag || (typeof RLY !== 'undefined' && RLY.run) || game.sprint || game.mode === 'race' || (game.mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(game.mission.type || '')));
+  return !!(L.RX.drag || (typeof L.RLY !== 'undefined' && L.RLY.run) || game.sprint || game.mode === 'race' || (game.mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(game.mission.type || '')));
 }
 wrap('mfxFuelActive', _fa => function(){ return _fa() && !aiEventOn(); });
 function aiFuelKey(){ return isTouch ? 'Tap ⛽' : 'Press ' + keyName('fuelRoute'); }

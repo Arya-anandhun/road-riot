@@ -145,7 +145,7 @@ function drawMinimapBase(){
   }
   const flash = (performance.now() / 150 | 0) % 2;
   for (const p of game.police) dot(p.x, p.z, 7, flash ? (SET.cb ? '#ffa000' : '#ff2040') : '#2f6bff');
-  if (heli.active) heliMini(mm, s);   // the police helicopter and its searchlight (group R)
+  if (heli.active) L.heliMini(mm, s);   // the police helicopter and its searchlight (group R)
   L.slMinimap(dot, s);   // search circle, CCTV, street events
   mm.restore();
   mm.fillStyle = '#fff3f8'; mm.beginPath(); mm.moveTo(R, R - 14); mm.lineTo(R + 9, R + 10); mm.lineTo(R, R + 5); mm.lineTo(R - 9, R + 10); mm.closePath(); mm.fill();

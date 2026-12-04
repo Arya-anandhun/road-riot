@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Codemod (refactor Step 4): turns one legacy chunk (src/legacy/NNN-x.js) into a real module, keeping what it does.
 //
-//   node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry] [--lazy-later]
+//   node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry] [--rename-local-L] [--capture-later]
 //   e.g. node tools/codemods/to-module.mjs 590-AG-tidy-hud.js src/features/tidy-hud
 //
 // Writes <module-dir>/index.ts:
@@ -11,7 +11,8 @@
 //     const { scene, banner, … } = L;                        legacy names it reads (functions, and constants declared
 //                                                            in earlier files: their value can't change any more)
 //     provide({ agLayout, get AGL_MOVE(){ … } });            its own names that other legacy files use
-//     …the chunk's code, unchanged…                          (constants from LATER files are read as L.name when used)
+//     …the chunk's code, unchanged…                          (names from LATER files, functions too, are read as L.name
+//                                                            when used: a later module provides them after this init)
 //   }
 // and rewrites the other legacy files' references to the chunk's names into `L.name`, then deletes the legacy file.
 // Register the module in src/modules/index.ts afterwards, then: npm run gen:api && npm run test:all.
@@ -27,7 +28,7 @@ import MagicString from 'magic-string';
 import { parseLegacy, walk } from '../legacy-ast.mjs';
 import { ROOT } from '../rr-assemble.mjs';
 
-const args = process.argv.slice(2), dry = args.includes('--dry'), lazyLater = args.includes('--lazy-later');
+const args = process.argv.slice(2), dry = args.includes('--dry'), lazyLater = !args.includes('--capture-later');   // --lazy-later is the default now
 const [file, outDir] = args.filter(a => !a.startsWith('--'));
 if (!file || !outDir) throw new Error('usage: node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry]');
 const slot = (args.find(a => a.startsWith('--slot=')) || '').slice(7) || file.replace(/\.js$/, '');
@@ -51,15 +52,20 @@ const ownL = P.sm.scopes.flatMap(s => s.variables.filter(v => v.name === 'L' && 
 if (renameLocalL) for (const v of ownL) renameL.add(v);
 const hasOwnL = !renameLocalL && ownL.length > 0;
 const LN = hasOwnL ? 'LG' : 'L';
-// `L.x` already in the chunk (from earlier conversions) means the facade; with an own L they would break
-if (hasOwnL && P.top.set.get('L')?.references.some(r => inF(r.identifier.start)))
-  errors.push(`the chunk has its own L and also uses the facade L (L.name from earlier conversions): rename its own L first (--rename-local-L)`);
+// `L.x` already in the chunk (from earlier conversions) means the facade: with an own L (no --rename-local-L) those
+// references become `LG.x` below (see the CORE_FILE case)
 
 /** rewrite identifier `id` (a reference to `name`) to `obj.name`, minding `{ name }` shorthands */
 function toMember(id, name, obj){
   const f = fileOf(id.start), m = ms.get(f), p = parent.get(id), s = id.start - f.start, e = id.end - f.start;
   if (p.type === 'Property' && p.shorthand && p.value === id) m.overwrite(s, e, name + ': ' + obj + '.' + name);
   else m.overwrite(s, e, obj + '.' + name);
+}
+
+/** true when a scope between `scope` and the game's top level declares its own `L` (the facade's name is shadowed there) */
+function shadowsL(scope){
+  for (let s = scope; s && s !== P.top; s = s.upper) if (s.set.has('L')) return true;
+  return false;
 }
 
 // wrappable functions: `RR_CORE.define({ F: FBase, … })` in 000-core.js. When FBase lives in this chunk, its entry
@@ -119,15 +125,12 @@ for (const v of P.top.variables){
     for (const r of ext){
       if (r.isWrite()) errors.push(`${v.name}: written in ${fileOf(r.identifier.start).name}; move it into game first`);
       else {
-        // `L.name` would read a local `L` there (e.g. `const L = list.filter(…)`): rename that local first
-        // (--rename-local-L renames such locals to L_)
-        for (let s = r.from; s && s !== P.top; s = s.upper)
-          if (s.set.has('L')){
-            if (renameLocalL) renameL.add(s.set.get('L'));
-            else errors.push(`${v.name}: used in ${fileOf(r.identifier.start).name} where a local L hides the facade; rename that L first (--rename-local-L)`);
-            break;
-          }
-        toMember(r.identifier, v.name, 'L');
+        // `L.name` would read a local `L` there (e.g. `const L = list.filter(…)`): with --rename-local-L that local
+        // becomes L_; otherwise the reference reaches the facade through the core namespace, `RR_CORE.L.name`
+        if (shadowsL(r.from) && renameLocalL){
+          for (let s = r.from; s && s !== P.top; s = s.upper) if (s.set.has('L')){ renameL.add(s.set.get('L')); break; }
+          toMember(r.identifier, v.name, 'L');
+        } else toMember(r.identifier, v.name, shadowsL(r.from) ? 'RR_CORE.L' : 'L');
       }
     }
     provides.push({ name: v.name, fn: d.type === 'FunctionName', users: [...new Set([...ext.map(r => fileOf(r.identifier.start).name), ...viaL])] });
@@ -136,10 +139,16 @@ for (const v of P.top.variables){
   const refs = v.references.filter(r => inF(r.identifier.start));
   if (!refs.length) continue;
   if (refs.some(r => r.isWrite())){ errors.push(`${v.name}: the chunk writes it but ${declFile.name} owns it; move it into game first`); continue; }
-  if (declFile.name === CORE_FILE){ imports.add(v.name); continue; }
+  if (declFile.name === CORE_FILE){
+    imports.add(v.name);
+    // the chunk has its own `L` somewhere, so the facade is imported as LG: its other uses of the facade follow
+    if (v.name === 'L' && LN !== 'L') for (const r of refs){ const f = fileOf(r.identifier.start); ms.get(f).overwrite(r.identifier.start - f.start, r.identifier.end - f.start, LN); }
+    continue;
+  }
   const mutable = v.references.some(r => r.isWrite() && !r.init);
   const earlier = order.get(declFile.name) < order.get(F.name);
-  // --lazy-later: functions from LATER files are read as L.name when used (safe if that file becomes a module later)
+  // functions from LATER files are read as L.name when used (that file may become a module that boots after this one);
+  // --capture-later copies them at init instead (only safe while that file stays legacy)
   const ready = earlier || (d.type === 'FunctionName' && !lazyLater);
   if (!mutable && ready) capture.push(v.name);
   else { lazy.add(v.name); for (const r of refs) toMember(r.identifier, v.name, LN); }
@@ -197,7 +206,7 @@ for (let i = 0; i < F.text.length; i = F.text.indexOf('\n', i) + 1 || F.text.len
 const indented = im.toString().replace(/\s*$/, '\n');
 
 if (defines.length) imports.add('define');
-const imp = [...(capture.length || lazy.size || imports.has('L') ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].filter(n => n !== 'L').sort()];
+const imp = [...new Set([...(capture.length || lazy.size || imports.has('L') ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].filter(n => n !== 'L').sort()])];
 const rel = path.relative(path.join(ROOT, outDir), path.join(ROOT, 'src/core/legacy-api')).split(path.sep).join('/');
 const out = [
   `// @ts-nocheck — converted from src/legacy/${F.name} by tools/codemods/to-module.mjs; remove this line once it is typed`,

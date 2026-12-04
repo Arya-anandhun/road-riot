@@ -24,7 +24,20 @@ import * as jobs from '../features/jobs';
 import * as expressway from '../world/expressway-islands';
 import * as damageFuel from '../features/damage-fuel';
 import * as trafficLights from '../systems/traffic-lights';
+import * as carReflections from '../render/car-reflections';
+import * as weatherFx from '../render/weather-fx';
+import * as drivingCrashes from '../vehicles/driving-crashes';
+import * as chasesDrag from '../systems/chases-drag';
+import * as stuntParkMeet from '../features/stunt-park-meet';
 import * as menuHelpers from '../ui/menu-helpers';
+import * as menu from '../ui/menu';
+import * as rally from '../features/rally';
+import * as bodyKits from '../features/body-kits';
+import * as friends from '../features/friends';
+import * as crews from '../features/crews';
+import * as bodiesWheels from '../vehicles/bodies-wheels';
+import * as water from '../world/water';
+import * as replays from '../features/replays';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as citySounds from '../features/city-sounds';
@@ -46,7 +59,20 @@ export const MODULES: RRModule[] = [
   expressway,     // 370  group L: South Expressway, countryside, three islands
   damageFuel,     // 380  group M: damage, mechanics and fuel
   trafficLights,  // 390  group N: traffic lights and lanes
+  carReflections, // 400  group O: shiny cars, a glowing city
+  weatherFx,      // 410  group P: weather and speed effects
+  drivingCrashes, // 420  group Q: driving feel, crashes
+  chasesDrag,     // 430  group R: chases, drag races
+  stuntParkMeet,  // 440  group S: the stunt park and the night meet
   menuHelpers,    // 450  group T: menu helpers
+  menu,           // 460  group U: the brush-stroke menu (RRUI)
+  rally,          // 470  group V: Rally Country
+  bodyKits,       // 480  group W: body kits and wheels
+  friends,        // 490  group X: friends online
+  crews,          // 500  group Y: street crews
+  bodiesWheels,   // 510  groups Z, ZZ: wheels, cabins, dirt
+  water,          // 520  water
+  replays,        // 530  group AA: replays and dents
   tidyHud,        // 590  group AG: a tidy HUD
   ultraShaders,   // 670  group AO: the Ultra shaders pack
   citySounds,     // 700  group AR: a city you can hear

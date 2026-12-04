@@ -27,7 +27,7 @@ function updatePlayerCarBase(dt){
   game.player.steerVis += (sIn - game.player.steerVis) * (1 - Math.exp(-(back ? 11 : 6.5) * dt));
   inp.steer = game.player.steerVis; game.player.yawK = 16;
   if (game.mode === 'race') L.raceAidsCar(P, inp, dt);   // tyre wear, pit stop, stability + auto-brake helpers (group D)
-  if (typeof qDriveMods === 'function') qDriveMods(P, inp, dt);   // drifts you can hold (group Q)
+  if (typeof L.qDriveMods === 'function') L.qDriveMods(P, inp, dt);   // drifts you can hold (group Q)
   let speed = 0, pitch = 0;
   if (game.loopRun){
     if (game.loopRun.run) return game.loopRun.run(dt);   // stunt park lock-ons: loops, corkscrew, half-pipe, wall ride (group S)
@@ -38,7 +38,7 @@ function updatePlayerCarBase(dt){
     return speed;
   }
   const wasAir = game.player.y - (game.player.gy || 0) > 0.02 && !game.player.onRamp, wasWater = game.player.onWater;
-  if (game.player.onWater){ P.max *= 0.85; P.turn *= 0.85; wtBoat(P); }   // water helper: plain cars float slowly
+  if (game.player.onWater){ P.max *= 0.85; P.turn *= 0.85; L.wtBoat(P); }   // water helper: plain cars float slowly
   P.mu *= P.grip / grip0; if (ES.shiftT > 0.1 && !(game.player.shiftCut > 0)) game.player.shiftCut = 0.12;
   // small physics steps at high speed, so a fast car can never jump through a wall in one frame
   const nSub = clamp(Math.ceil(Math.hypot(game.player.vx, game.player.vz) * dt / 0.7), 1, 8);
@@ -282,7 +282,7 @@ game.netLobby = null;   // the game's lobby room: who's online and invites (grou
   let room = null; try { room = await window.claude.use('room'); } catch (e){}
   if (!room){ netStatus('Offline · sign in to claude.ai to play together'); return; }
   game.netLobby = room; netStatus('Online');
-  crewLobby(room);
+  L.crewLobby(room);
 })();
 // what everyone else sees of you
 function netSend(force){
@@ -290,7 +290,7 @@ function netSend(force){
   const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city';
   const P = { v: 1, name: game.netName, col: COLORS[game.save.color], score: netScore, world,
     x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
-    foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...crewSendExtra(f) };
+    foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...L.crewSendExtra(f) };
   const key = JSON.stringify(P); if (!force && key === game.netLastKey) return; game.netLastKey = key;
   game.netRoom.presence(P).catch(() => {});
 }
@@ -301,8 +301,8 @@ function netUpdatePeer(p){
   R.tx = clamp(+P.x || 0, -2e4, 2e4); R.ty = clamp(+P.y || 0, -500, 5000); R.tz = clamp(+P.z || 0, -2e4, 2e4); R.th = clamp(+P.h || 0, -1e3, 1e3); R.world = P.world; R.score = R.zaps || 0;
   R.vx = clamp(+P.vx || 0, -120, 120); R.vz = clamp(+P.vz || 0, -120, 120); R.rt = performance.now(); R.by = p.by || null; if (R.car) R.car.braking = !!P.br;
   const q = P.race; R.race = q && typeof q === 'object' ? { id: String(q.id || '').slice(0, 60), track: String(q.track || ''), at: +q.at || 0, host: !!q.host, prog: +q.prog || 0, fin: Math.max(0, +q.fin || 0) } : null; R.stun = !!P.stun; R.plane = !!P.plane;
-  const name = crewShowName(p.by, P.name), col = (Number(P.col) || 0xffffff) & 0xffffff, carId = String(P.car || 'sedan').slice(0, 40), foot = !!P.foot;
-  const look = cleanLook(P.look), cv = crewCleanCV(P.cv), lookKey = JSON.stringify(look) + JSON.stringify(cv); R.cv = cv;
+  const name = L.crewShowName(p.by, P.name), col = (Number(P.col) || 0xffffff) & 0xffffff, carId = String(P.car || 'sedan').slice(0, 40), foot = !!P.foot;
+  const look = cleanLook(P.look), cv = L.crewCleanCV(P.cv), lookKey = JSON.stringify(look) + JSON.stringify(cv); R.cv = cv;
   if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col || R.lookKey !== lookKey){ R.look = look; R.lookKey = lookKey; netBuild(R, foot, carId, col); }
   if (R.name !== name){ R.name = name; if (R.label){ freeObj(R.label); } R.label = makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
   // their bolts: draw them (only the shooter decides what got hit)
@@ -411,7 +411,7 @@ function updateHeat(dt, speed){
     let block = false; if (p.role === 'box' && !game.onFoot && game.player && speed > 8){ const r = relToPlayer(p); block = r.lf > 3 && r.lf < 16 && Math.abs(r.lr) < 3.5 && pvF > speed - 6; }
     const ram = p.role === 'ram' && dist < 25 && !T.way, PC = p.swat ? PS : PP, PR = ram ? Object.assign({}, PC, { accel: PC.accel * 1.3, max: PC.max + 8 }) : PC;
     p.steerVis = clamp(diff * 2.2, -1, 1);
-    const redB = copAtRed(p, pvF);   // a red light ahead: slow down, siren on, then cross carefully (group R)
+    const redB = L.copAtRed(p, pvF);   // a red light ahead: slow down, siren on, then cross carefully (group R)
     const { vF: pv } = stepCar(p, { gas: !reverse && !close && !corner && !block && !redB, brake: reverse || close || corner || block || redB, hand: Math.abs(diff) > 1.2 && dist > 20, steer: clamp(diff * 2.2, -1, 1) * (reverse ? -1 : 1) }, dt, PR);
     const wallHit = collideWorld(p);
     // slamming into a wall at speed wrecks a police car (and you get the credit if you were close)
@@ -438,8 +438,8 @@ function updateHeat(dt, speed){
   // helicopter
   // helicopter from 3 stars: it follows you, and at night its searchlight finds you (group R: heliStep)
   let heliSees = false;
-  if (game.heat >= 3){ heliSees = heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
-  else if (heli.active) heliOff();
+  if (game.heat >= 3){ heliSees = L.heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
+  else if (heli.active) L.heliOff();
   // bust / evade
   // hiding under a car wash roof: the police and the helicopter lose sight of you (unless they're right next to you)
   game.hidNow = !!hideSpotAt(f.x, f.z) && nearest > 25;

@@ -75,7 +75,7 @@ const amS = () => { const s = game.save.am || (game.save.am = { v: 1 }); if (!s.
   s.rank = clamp(s.rank | 0, 0, RANKS.length - 1); s.earned = +s.earned || 0; s.done = s.done | 0; s.s3 = s.s3 | 0; return s; };
 
 // ---------- reading progress from the rest of the game ----------
-const amBoss = () => { try { const c = cySave(); return Object.keys(c.boss || {}).filter(k => c.boss[k]).length + (c.fin ? 1 : 0); } catch (e){ return 0; } };
+const amBoss = () => { try { const c = L.cySave(); return Object.keys(c.boss || {}).filter(k => c.boss[k]).length + (c.fin ? 1 : 0); } catch (e){ return 0; } };
 const amProps = () => { try { const P = L.propSave().owned; return Object.keys(P).filter(k => P[k]).length; } catch (e){ return 0; } };
 function amVal(k){ const s = amS();
   switch (k){
