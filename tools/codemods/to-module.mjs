@@ -27,6 +27,7 @@ import path from 'node:path';
 import MagicString from 'magic-string';
 import { parseLegacy, walk } from '../legacy-ast.mjs';
 import { ROOT } from '../rr-assemble.mjs';
+import { moduleProvides } from '../module-provides.mjs';
 
 const args = process.argv.slice(2), dry = args.includes('--dry'), lazyLater = !args.includes('--capture-later');   // --lazy-later is the default now
 const [file, outDir] = args.filter(a => !a.startsWith('--'));
@@ -103,7 +104,32 @@ for (const d of ['render', 'world', 'vehicles', 'systems', 'ui', 'features'])
   for (const f of tsUnder(path.join(ROOT, 'src', d)))
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?<![\w$.])(?:L|LG)\.([A-Za-z_$][\w$]*)/g)) addUser(m[1], path.relative(ROOT, f));
 
+// names the tests evaluate in the page through the debug __ev('…') (tests/smoke-steps.js, tools/perf-shots.mjs): the
+// module must provide them too, so __ev (which also looks names up in what modules provide) still finds them
+const evNames = new Set();
+for (const f of ['tests/smoke-steps.js', 'tools/perf-shots.mjs']){
+  const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '';
+  for (const m of t.matchAll(/(?<![\w$.])(?:__ev|ev)\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g))
+    for (const id of m[2].matchAll(/(?<![\w$.'"])[A-Za-z_$][\w$]*/g)) evNames.add(id[0]);
+}
+
 const imports = new Set(), capture = [], lazy = new Set(), provides = [];
+// `L.x` in the chunk (written by earlier conversions) where a module with an EARLIER slot provides x and x never changes
+// (a function, or a const / class: tools/module-provides.mjs): copied out of L once at init like any earlier name
+const MP = moduleProvides(), capturedL = new Set();
+for (const r of topL ? topL.references : []){
+  if (!inF(r.identifier.start)) continue;
+  const p = parent.get(r.identifier);
+  if (p?.type !== 'MemberExpression' || p.object !== r.identifier || p.computed) continue;
+  const name = p.property.name, info = MP.get(name);
+  if (!info || !info.stable || !(info.slot < slot) || P.top.set.has(name)) continue;
+  let hidden = false;
+  for (let sc = r.from; sc && sc !== P.top; sc = sc.upper) if (sc.set.has(name)) hidden = true;
+  if (hidden || parent.get(p)?.type === 'AssignmentExpression' && parent.get(p).left === p || parent.get(p)?.type === 'UpdateExpression') continue;
+  ms.get(F).overwrite(p.start - F.start, p.end - F.start, name);
+  capturedL.add(r.identifier);
+  if (!capture.includes(name)) capture.push(name);
+}
 for (const v of P.top.variables){
   const d = v.defs[0];
   if (!d) continue;
@@ -121,6 +147,7 @@ for (const v of P.top.variables){
     }
     ext = ext.filter(r => !defineProps.has(r.identifier));
     const viaL = [...(facadeUsers.get(v.name) || [])];
+    if (evNames.has(v.name)) viaL.push('__ev');
     if (!ext.length && !viaL.length) continue;
     for (const r of ext){
       if (r.isWrite()) errors.push(`${v.name}: written in ${fileOf(r.identifier.start).name}; move it into game first`);
@@ -142,7 +169,7 @@ for (const v of P.top.variables){
   if (declFile.name === CORE_FILE){
     imports.add(v.name);
     // the chunk has its own `L` somewhere, so the facade is imported as LG: its other uses of the facade follow
-    if (v.name === 'L' && LN !== 'L') for (const r of refs){ const f = fileOf(r.identifier.start); ms.get(f).overwrite(r.identifier.start - f.start, r.identifier.end - f.start, LN); }
+    if (v.name === 'L' && LN !== 'L') for (const r of refs){ if (capturedL.has(r.identifier)) continue; const f = fileOf(r.identifier.start); ms.get(f).overwrite(r.identifier.start - f.start, r.identifier.end - f.start, LN); }
     continue;
   }
   const mutable = v.references.some(r => r.isWrite() && !r.init);

@@ -1138,7 +1138,7 @@ function buildSurface(key){
     solids.push({ x: 75, z: 52, r: 3 });
   } else if (P.feature === 'base'){
     for (const [x, z, r] of [[130, -90, 14], [158, -70, 8], [112, -58, 7]]){ const d = place(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8f4ff, metalness: 0.4, roughness: 0.15, transparent: true, opacity: 0.75, envMap: game.envMap })), x, z, -0.5); const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 8, 48), neonEdge2); ring.rotation.x = Math.PI / 2; ring.position.set(x, d.position.y + 0.3, z); feats.add(ring); solids.push({ x, z, r }); }
-    const lab = makeLabel('ROAD RIOT MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
+    const lab = L.makeLabel('ROAD RIOT MARS BASE', '#5ef2ff', 30); lab.position.set(130, heightAt(130, -90) + 22, -90); feats.add(lab);
     surfDevils = []; for (let k = 0; k < 5; k++){ const dv = new THREE.Mesh(new THREE.ConeGeometry(6, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8a070, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); dv.rotation.x = Math.PI; dv.userData = { a: Math.random() * 6, r: 200 + k * 140 }; feats.add(dv); surfDevils.push(dv); }
   } else if (P.feature === 'lava'){
     const lavaM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff5a1a).multiplyScalar(HDR) });

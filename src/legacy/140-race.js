@@ -35,7 +35,7 @@ function spawnRivals(){
     const spec = CARS.find(c => c.id === id); const r = newCar(makeCar(spec, col, 'player', null, { rim: [RIMS.black, RIMS.silver, RIMS.bronze, RIMS.gold][k % 4], glow: 0 }), spec);
     Object.assign(r, { name, x: slots[k][0], z: slots[k][1], h: game.race.h, idx: 0, done: false, stuck: 0, ox: (Math.random() - .5) * (game.race.narrow ? 2 : 5), oz: (Math.random() - .5) * (game.race.narrow ? 2 : 5), skill: (0.93 + k * 0.025 * (k % 2 ? 1 : -0.4) + Math.random() * 0.04) * dk });
     if (game.race.grid.y) r.y = r.gy = groundAt(r.x, r.z);
-    r.label = makeLabel(name, '#ffffff', 5); scene.add(r.label); game.rivals.push(r); syncMesh(r);
+    r.label = L.makeLabel(name, '#ffffff', 5); scene.add(r.label); game.rivals.push(r); syncMesh(r);
   });
   L.shadowRival();   // one rival drives your own best line (group D)
 }
@@ -47,7 +47,7 @@ function updateRivals(dt, frozen){
     if (r.done || frozen){ if (r.done){ r.vx *= Math.exp(-2 * dt); r.vz *= Math.exp(-2 * dt); r.x += r.vx * dt; r.z += r.vz * dt; collideWorld(r); } syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
     // a stuck rival doesn't just jump: it flickers out, reappears on the road and flickers for a moment, with a RESPAWNING tag
     if (r.respawn){ const R = r.respawn; R.t += dt;
-      if (!r.rspLab){ r.rspLab = makeLabel('↻ RESPAWNING', '#5ef2ff', 4); scene.add(r.rspLab); }
+      if (!r.rspLab){ r.rspLab = L.makeLabel('↻ RESPAWNING', '#5ef2ff', 4); scene.add(r.rspLab); }
       if (R.t > 0.6 && !R.moved){ R.moved = true; r.stuck = 9; }
       r.mesh.visible = Math.floor(game.time * 18) % 2 === 0; r.rspLab.visible = true; r.rspLab.position.set(r.x, 6, r.z);
       if (R.t > 1.8){ r.respawn = null; r.mesh.visible = true; r.rspLab.visible = false; emitSparks(r.x, 1.2, r.z, 14); }

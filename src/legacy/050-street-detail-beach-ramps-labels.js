@@ -11,7 +11,7 @@ if (GFX_HIGH){
     if ((!b.sak && beachDistrict(cx)) || (!b.sak && b.h > 60)) continue;
     const faces = [{ nx: 1, nz: 0, len: d, ox: b.x1, oz: b.z1, ux: 0, uz: -1 }, { nx: -1, nz: 0, len: d, ox: b.x0, oz: b.z0, ux: 0, uz: 1 }, { nx: 0, nz: 1, len: w, ox: b.x0, oz: b.z1, ux: 1, uz: 0 }, { nx: 0, nz: -1, len: w, ox: b.x1, oz: b.z0, ux: -1, uz: 0 }];
     for (const F of faces){
-      const mx = F.ox + F.ux * F.len / 2 + F.nx * 2, mz = F.oz + F.uz * F.len / 2 + F.nz * 2; if (inBuilding(mx, mz, 1)) continue;   // a neighbour's wall is right there
+      const mx = F.ox + F.ux * F.len / 2 + F.nx * 2, mz = F.oz + F.uz * F.len / 2 + F.nz * 2; if (L.inBuilding(mx, mz, 1)) continue;   // a neighbour's wall is right there
       const ry = Math.atan2(F.nx, F.nz);
       for (let k = 0; ; k++){ const u = k * 8 + 4; if (u > F.len - 2.4) break; const px = F.ox + F.ux * u, pz = F.oz + F.uz * u;
         for (let j = 0; ; j++){ const yh = 3.375 + 4 * j; if (yh > b.h - 1.2) break;
@@ -56,19 +56,19 @@ if (GFX_HIGH){
       prev = [x, z];
     }
   }
-  const poleGeo = mergeGeos([new THREE.CylinderGeometry(0.11, 0.16, 9, 8).translate(0, 4.5, 0), new THREE.BoxGeometry(2.0, 0.12, 0.12).translate(0, 8.5, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(-0.85, 8.65, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(0.85, 8.65, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(0, 8.65, 0), new THREE.BoxGeometry(0.5, 0.7, 0.35).translate(0, 6.6, 0.25)]);
+  const poleGeo = L.mergeGeos([new THREE.CylinderGeometry(0.11, 0.16, 9, 8).translate(0, 4.5, 0), new THREE.BoxGeometry(2.0, 0.12, 0.12).translate(0, 8.5, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(-0.85, 8.65, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(0.85, 8.65, 0), new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6).translate(0, 8.65, 0), new THREE.BoxGeometry(0.5, 0.7, 0.35).translate(0, 6.6, 0.25)]);
   inst(poleGeo, new THREE.MeshLambertMaterial({ color: 0x8c8a86 }), poles, { cast: true, far: 420 });
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
   const wires = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x1a1a1e })); wires.userData.city = true; scene.add(wires); fadeParts.push({ o: wires, maxD: 1e9 });
   // tea stalls on the pavements near junctions: a cart, a striped canopy on poles, a big kettle and a bench
   const stalls = [];
   for (let n = 0; n < 70; n++){ const a = ROADS[Math.floor(Math.random() * ROADS.length)], b = ROADS[Math.floor(Math.random() * ROADS.length)], sx = Math.random() < .5 ? -1 : 1, sz = Math.random() < .5 ? -1 : 1;
-    const x = a + sx * 10.9, z = b + sz * (15 + Math.random() * 6); if (inBuilding(x, z, 1) || Math.abs(x) > 470 || Math.abs(z) > 470 || x > 330) continue; stalls.push([x, 0, z, sx > 0 ? Math.PI / 2 : -Math.PI / 2]); }
-  const stallGeo = mergeColored([paintGeo(new THREE.BoxGeometry(1.8, 0.9, 1.0).translate(0, 0.55, 0), 0x2a6aa8), paintGeo(new THREE.BoxGeometry(1.9, 0.06, 1.1).translate(0, 1.02, 0), 0xd8c8a8),
-    paintGeo(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 12).translate(-0.5, 1.26, 0), 0xb8b8c0), paintGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 6).translate(-0.25, 1.32, 0), 0xb8b8c0),
-    ...[[-0.95, -0.55], [0.95, -0.55], [-0.95, 0.55], [0.95, 0.55]].map(([x, z]) => paintGeo(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 5).translate(x, 1.15, z), 0x5a4a3a)),
-    paintGeo(new THREE.BoxGeometry(2.4, 0.06, 1.6).translate(0, 2.3, 0), 0xd83a2a), paintGeo(new THREE.BoxGeometry(2.4, 0.07, 0.3).translate(0, 2.32, -0.4), 0xf4e8c8), paintGeo(new THREE.BoxGeometry(2.4, 0.07, 0.3).translate(0, 2.32, 0.4), 0xf4e8c8),
-    paintGeo(new THREE.BoxGeometry(1.6, 0.08, 0.35).translate(0, 0.45, 1.3), 0x6a4a2a), paintGeo(new THREE.BoxGeometry(0.08, 0.45, 0.3).translate(-0.7, 0.22, 1.3), 0x4a3a2a), paintGeo(new THREE.BoxGeometry(0.08, 0.45, 0.3).translate(0.7, 0.22, 1.3), 0x4a3a2a)]);
+    const x = a + sx * 10.9, z = b + sz * (15 + Math.random() * 6); if (L.inBuilding(x, z, 1) || Math.abs(x) > 470 || Math.abs(z) > 470 || x > 330) continue; stalls.push([x, 0, z, sx > 0 ? Math.PI / 2 : -Math.PI / 2]); }
+  const stallGeo = L.mergeColored([L.paintGeo(new THREE.BoxGeometry(1.8, 0.9, 1.0).translate(0, 0.55, 0), 0x2a6aa8), L.paintGeo(new THREE.BoxGeometry(1.9, 0.06, 1.1).translate(0, 1.02, 0), 0xd8c8a8),
+    L.paintGeo(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 12).translate(-0.5, 1.26, 0), 0xb8b8c0), L.paintGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 6).translate(-0.25, 1.32, 0), 0xb8b8c0),
+    ...[[-0.95, -0.55], [0.95, -0.55], [-0.95, 0.55], [0.95, 0.55]].map(([x, z]) => L.paintGeo(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 5).translate(x, 1.15, z), 0x5a4a3a)),
+    L.paintGeo(new THREE.BoxGeometry(2.4, 0.06, 1.6).translate(0, 2.3, 0), 0xd83a2a), L.paintGeo(new THREE.BoxGeometry(2.4, 0.07, 0.3).translate(0, 2.32, -0.4), 0xf4e8c8), L.paintGeo(new THREE.BoxGeometry(2.4, 0.07, 0.3).translate(0, 2.32, 0.4), 0xf4e8c8),
+    L.paintGeo(new THREE.BoxGeometry(1.6, 0.08, 0.35).translate(0, 0.45, 1.3), 0x6a4a2a), L.paintGeo(new THREE.BoxGeometry(0.08, 0.45, 0.3).translate(-0.7, 0.22, 1.3), 0x4a3a2a), L.paintGeo(new THREE.BoxGeometry(0.08, 0.45, 0.3).translate(0.7, 0.22, 1.3), 0x4a3a2a)]);
   inst(stallGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), stalls, { cast: true, far: 220 });
   // potholes, repair patches and manhole covers on the roads
   const holes = [], manholes = [];
@@ -96,7 +96,7 @@ const lampPoolMat = (() => { const c = document.createElement('canvas'); c.width
   const head = new THREE.BoxGeometry(0.9, 0.16, 0.36); head.translate(2.2, 7.38, 0);
   const pool = new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2); pool.translate(2.6, 0.04, 0);
   const metal = new THREE.MeshStandardMaterial({ color: 0x3a3444, metalness: 0.7, roughness: 0.45 });
-  const parts = [[mergeGeos([pole, arm]), metal], [head, lampHeadMat], [pool, lampPoolMat]];
+  const parts = [[L.mergeGeos([pole, arm]), metal], [head, lampHeadMat], [pool, lampPoolMat]];
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   for (const [geo, mat] of parts){
     const im = new THREE.InstancedMesh(geo, mat, spots.length);
@@ -121,16 +121,16 @@ const ferris = { group: new THREE.Group(), cabins: [], R: 20, cx: 545, cy: 23.5,
   }
   const spokes = [];
   for (let k = 0; k < 16; k++){ const s = new THREE.BoxGeometry(0.12, F.R, 0.12); s.translate(0, F.R / 2, 0); s.rotateX(k / 16 * Math.PI * 2); for (const sx of [-1.4, 1.4]){ const c = s.clone(); c.translate(sx, 0, 0); spokes.push(c); } }
-  F.group.add(new THREE.Mesh(mergeGeos(spokes), steel));
+  F.group.add(new THREE.Mesh(L.mergeGeos(spokes), steel));
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20).rotateZ(Math.PI / 2), hubNeon); F.group.add(hub);
   F.group.position.set(F.cx, F.cy, F.cz); scene.add(F.group);
   const legs = [];
   for (const sx of [-3.2, 3.2]) for (const sz of [-10, 10]){ const L = Math.hypot(sz, F.cy); const leg = new THREE.CylinderGeometry(0.35, 0.5, L, 8); leg.translate(0, L / 2, 0); leg.rotateX(Math.atan2(-sz, F.cy)); leg.translate(F.cx + sx, 0, F.cz + sz); legs.push(leg); }
-  const legMesh = new THREE.Mesh(mergeGeos(legs), steel); legMesh.castShadow = GFX_HIGH; scene.add(legMesh);
+  const legMesh = new THREE.Mesh(L.mergeGeos(legs), steel); legMesh.castShadow = GFX_HIGH; scene.add(legMesh);
   game.statics.push({ x: F.cx, z: F.cz - 10, r: 2.5, perm: true }, { x: F.cx, z: F.cz + 10, r: 2.5, perm: true });
   const cabinGeo = new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12), cabCols = [0xff9ac0, 0x7ff0e0, 0xffd166, 0xc8a8ff];
   for (let k = 0; k < 16; k++){ const m = new THREE.Mesh(cabinGeo, new THREE.MeshLambertMaterial({ color: cabCols[k % 4], emissive: cabCols[k % 4], emissiveIntensity: 0.15 })); scene.add(m); F.cabins.push(m); }
-  const sign = makeLabel('MARINA BEACH', '#ff6fb5', 34); sign.position.set(F.cx, F.cy + F.R + 6, F.cz); scene.add(sign);
+  const sign = L.makeLabel('MARINA BEACH', '#ff6fb5', 34); sign.position.set(F.cx, F.cy + F.R + 6, F.cz); scene.add(sign);
   // lifeguard towers
   const pastel = [0xff9ac0, 0x7ff0e0, 0xffd166, 0xff8a6a, 0xc8a8ff], wood = new THREE.MeshLambertMaterial({ color: 0xe8dcc8 });
   [-300, -120, 80, 260, 420].forEach((z, k) => {
@@ -172,10 +172,10 @@ function updateStreetLife(dt){
 const lighthouse = { x: 548, z: 170 };
 {
   const parts = [], L = lighthouse;
-  for (let k = 0; k < 8; k++){ const r0 = 3.2 - k * 0.12, r1 = 3.2 - (k + 1) * 0.12, c = new THREE.CylinderGeometry(r1, r0, 5, 20); c.translate(0, k * 5 + 2.5, 0); parts.push(paintGeo(c, k % 2 ? 0xfaf6ee : 0xd8282a)); }
-  const gal = new THREE.CylinderGeometry(3.1, 3.1, 0.5, 20); gal.translate(0, 40.25, 0); parts.push(paintGeo(gal, 0x2a2430));
-  const dome = new THREE.SphereGeometry(1.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(0, 43.6, 0); parts.push(paintGeo(dome, 0xd8282a));
-  const m = new THREE.Mesh(mergeColored(parts), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = GFX_HIGH; m.position.set(L.x, 0, L.z); scene.add(m);
+  for (let k = 0; k < 8; k++){ const r0 = 3.2 - k * 0.12, r1 = 3.2 - (k + 1) * 0.12, c = new THREE.CylinderGeometry(r1, r0, 5, 20); c.translate(0, k * 5 + 2.5, 0); parts.push(RR_CORE.L.paintGeo(c, k % 2 ? 0xfaf6ee : 0xd8282a)); }
+  const gal = new THREE.CylinderGeometry(3.1, 3.1, 0.5, 20); gal.translate(0, 40.25, 0); parts.push(RR_CORE.L.paintGeo(gal, 0x2a2430));
+  const dome = new THREE.SphereGeometry(1.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(0, 43.6, 0); parts.push(RR_CORE.L.paintGeo(dome, 0xd8282a));
+  const m = new THREE.Mesh(RR_CORE.L.mergeColored(parts), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = GFX_HIGH; m.position.set(L.x, 0, L.z); scene.add(m);
   L.lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3.1, 16), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); L.lamp.position.set(L.x, 42, L.z); scene.add(L.lamp);
   L.beam = new THREE.Group(); L.beam.position.set(L.x, 42, L.z); scene.add(L.beam);
   // the beam: narrow at the lamp and widening out, brightest in the middle with soft edges, fading away into the night
@@ -195,7 +195,7 @@ const lighthouse = { x: 548, z: 170 };
     for (let z = z0; z <= z1; z += 4){ const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.75, 0.2), rail); p.position.set(491.2, 0.37, z); parts.push(p); }
     extraBoxes.push({ x0: 490.6, x1: 491.4, z0, z1, h: 1.2 });
   }
-  mergeStatic(parts);   // ~190 rails and posts become a few meshes
+  L.mergeStatic(parts);   // ~190 rails and posts become a few meshes
 }
 
 /* ================= kicker ramps (city) ================= */
@@ -248,7 +248,7 @@ const loops = [], rings = [];
     const m = new THREE.Mesh(new THREE.BoxGeometry(7, 0.35, seg), k % 2 ? trackMat : trackMat); m.position.set(x, y - Math.cos(th) * 0.2, z - Math.sin(th) * 0.2); m.rotation.x = -th; scene.add(m);
     for (const sx of [-3.6, 3.6]){ const e = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, seg), edgeMat); e.position.copy(m.position); e.position.x += sx; e.rotation.x = -th; scene.add(e); }
   }
-  mergeStatic(scene.children.filter(o => o.isMesh && (o.material === trackMat || o.material === edgeMat)));
+  L.mergeStatic(scene.children.filter(o => o.isMesh && (o.material === trackMat || o.material === edgeMat)));
   loops.push({ lx, lz, R, pos: loopPos });
   // tyre stacks
   const tyre = new THREE.MeshLambertMaterial({ color: 0x1e1828 }), tyres = [], tyreGeo = new THREE.TorusGeometry(0.9, 0.4, 6, 12);
@@ -256,22 +256,15 @@ const loops = [], rings = [];
     for (let k = 0; k < 3; k++){ const t = new THREE.Mesh(tyreGeo, tyre); t.rotation.x = Math.PI / 2; t.position.set(x, 0.4 + k * 0.75, z); tyres.push(t); }
     game.statics.push({ x, z, r: 1.3, perm: true });
   }
-  mergeStatic(tyres);
+  L.mergeStatic(tyres);
 }
 
 /* ================= labels & beacons ================= */
-function makeLabel(text, color, w){
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
-  g.font = '700 70px Teko, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 12; g.strokeStyle = 'rgba(26,15,46,.9)'; g.strokeText(text, 256, 70); g.fillStyle = color; g.fillText(text, 256, 70);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false }));
-  s.scale.set(w || 20, (w || 20) / 4, 1); return s;
-}
 function makeBeacon(color, label){
   const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.2, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .3, depthWrite: false })); beam.position.y = 30; g.add(beam);
-  if (label){ const l = makeLabel(label, '#' + new THREE.Color(color).getHexString()); l.position.y = 9; g.add(l); g.userData.label = l; }
+  if (label){ const l = L.makeLabel(label, '#' + new THREE.Color(color).getHexString()); l.position.y = 9; g.add(l); g.userData.label = l; }
   g.userData.ring = ring; g.userData.beam = beam; scene.add(g); return g;
 }
 

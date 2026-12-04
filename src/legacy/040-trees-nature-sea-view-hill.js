@@ -7,7 +7,7 @@ const TREE = (() => {
   trunk.computeVertexNormals();
   const nuts = [];
   for (let k = 0; k < 4; k++){ const s = new THREE.SphereGeometry(0.22, 8, 6); s.translate(1.4 + Math.cos(k * 1.6) * 0.3, 10.75, Math.sin(k * 1.6) * 0.3); nuts.push(s); }
-  const palmTrunk = mergeGeos([trunk, ...nuts]);
+  const palmTrunk = L.mergeGeos([trunk, ...nuts]);
   // each frond: a folded strip that arcs up from the crown, then droops, tapering to a point
   const pos = [], N = 10, top = new THREE.Vector3(1.4, 11, 0);
   for (let k = 0; k < 10; k++){
@@ -21,14 +21,14 @@ const TREE = (() => {
   const palmFrond = new THREE.BufferGeometry(); palmFrond.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); palmFrond.computeVertexNormals();
   const ct = new THREE.CylinderGeometry(0.28, 0.5, 4.5, 8); ct.translate(0, 2.25, 0);
   const br = []; for (const [a, l] of [[0.7, 2.6], [-0.8, 2.2], [2.4, 2.0]]){ const b = new THREE.CylinderGeometry(0.1, 0.2, l, 6); b.translate(0, l / 2, 0); b.rotateZ(0.7); b.rotateY(a); b.translate(0, 3.6, 0); br.push(b); }
-  const cherryTrunk = mergeGeos([ct, ...br]);
+  const cherryTrunk = L.mergeGeos([ct, ...br]);
   const blobs = [];
   for (const [x, y, z, r] of [[0, 6.2, 0, 2.6], [1.8, 5.6, 0.9, 2.0], [-1.7, 5.7, -0.6, 2.1], [0.4, 5.4, -1.9, 1.9], [-0.5, 5.3, 1.9, 1.9], [0.6, 7.6, 0.3, 1.7], [-1.2, 7.0, 0.9, 1.4]]){
     const b = new THREE.IcosahedronGeometry(r, 1), bp = b.attributes.position;
     for (let i = 0; i < bp.count; i++){ const k = 1 + (Math.sin(bp.getX(i) * 3.1 + bp.getY(i) * 2.3) * Math.cos(bp.getZ(i) * 2.7)) * 0.16; bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k * 0.85, bp.getZ(i) * k); }
     b.translate(x, y, z); blobs.push(b);
   }
-  const cherryA = mergeGeos(blobs);
+  const cherryA = L.mergeGeos(blobs);
   return { palmTrunk, palmFrond, cherryTrunk, cherryA };
 })();
 {
@@ -107,7 +107,7 @@ if (GFX_HIGH){
       for (let j = 0; j < 5; j++) flowers.push([cx + (Math.random() - 0.5) * 1.2, 0.28 + Math.random() * 0.15, cz + (Math.random() - 0.5) * 1.2, 0, 0, 0, 0.08 + Math.random() * 0.05, 0, 0, hue]); }
     for (let k = 0; k < 10; k++){ const t = Math.random() * 4, side = Math.floor(t), u = (t % 1) * (p.S - 4) + 2, x = side < 2 ? p.x0 + u : (side === 2 ? p.x0 + 1.5 : p.x0 + p.S - 1.5), z = side < 2 ? (side ? p.z0 + p.S - 1.5 : p.z0 + 1.5) : p.z0 + u, k2 = 0.8 + Math.random() * 0.7;
       bushes.push([x, 0.5 * k2, z, Math.random() * 6, 0, 0, k2, k2 * 0.8, k2, 0x3f6a2a + Math.floor(Math.random() * 3) * 0x050a02]); }
-    if (!p.sak) for (let k = 0; k < 4; k++){ const x = p.x0 + 6 + Math.random() * (p.S - 12), z = p.z0 + 6 + Math.random() * (p.S - 12); if (inBuilding(x, z, 1)) continue; neem.push([x, 0, z, Math.random() * 6, 0, 0, 0.8 + Math.random() * 0.5]); }
+    if (!p.sak) for (let k = 0; k < 4; k++){ const x = p.x0 + 6 + Math.random() * (p.S - 12), z = p.z0 + 6 + Math.random() * (p.S - 12); if (L.inBuilding(x, z, 1)) continue; neem.push([x, 0, z, Math.random() * 6, 0, 0, 0.8 + Math.random() * 0.5]); }
   }
   // grass along the edges of the beach road and round the city
   for (let n = 0; n < 900; n++){ const z = -490 + Math.random() * 980, x = 488 + Math.random() * 10; if (ROADS.some(r => Math.abs(r - z) < 12)) continue; tufts.push([x, 0, z, Math.random() * 6, 0, 0, 0.6 + Math.random() * 0.6]); }
@@ -117,10 +117,10 @@ if (GFX_HIGH){
   const bushGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 1), q = g.attributes.position; for (let i = 0; i < q.count; i++){ const k = 0.8 + 0.35 * Math.abs(Math.sin(q.getX(i) * 7 + q.getZ(i) * 5)); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k, q.getZ(i) * k); } g.computeVertexNormals(); return g; })();
   put(bushGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), bushes, true);
   // neem trees: a crooked trunk and a broad, lumpy crown of small leaves
-  const neemTrunk = mergeGeos([new THREE.CylinderGeometry(0.25, 0.45, 5, 8).translate(0, 2.5, 0), new THREE.CylinderGeometry(0.12, 0.2, 3, 6).rotateZ(0.6).translate(-0.9, 5.2, 0), new THREE.CylinderGeometry(0.12, 0.2, 3, 6).rotateZ(-0.5).rotateY(2).translate(0.6, 5.3, 0.5)]);
+  const neemTrunk = L.mergeGeos([new THREE.CylinderGeometry(0.25, 0.45, 5, 8).translate(0, 2.5, 0), new THREE.CylinderGeometry(0.12, 0.2, 3, 6).rotateZ(0.6).translate(-0.9, 5.2, 0), new THREE.CylinderGeometry(0.12, 0.2, 3, 6).rotateZ(-0.5).rotateY(2).translate(0.6, 5.3, 0.5)]);
   const neemCrown = (() => { const parts = []; for (const [x, y, z, r] of [[0, 7, 0, 2.6], [-1.9, 6.4, 0.6, 1.9], [1.7, 6.6, -0.8, 2.0], [0.4, 6.2, 1.9, 1.8], [-0.5, 8.4, -0.6, 1.8], [1.0, 7.8, 1.1, 1.6]]){ const g = new THREE.IcosahedronGeometry(r, 1), q = g.attributes.position;
       for (let i = 0; i < q.count; i++){ const k = 0.82 + 0.3 * Math.abs(Math.sin(q.getX(i) * 9 + q.getY(i) * 7 + q.getZ(i) * 5)); q.setXYZ(i, q.getX(i) * k + x, q.getY(i) * k * 0.8 + y, q.getZ(i) * k + z); } parts.push(g); }
-    const m = mergeGeos(parts); return m; })();
+    const m = L.mergeGeos(parts); return m; })();
   put(neemTrunk, new THREE.MeshLambertMaterial({ color: 0x5a4636 }), neem, true);
   const neemMat = new THREE.MeshLambertMaterial({ color: 0x3e6a2c }); addSway(neemMat, 0.03, 5.5);
   put(neemCrown, neemMat, neem, true);
@@ -130,7 +130,7 @@ if (GFX_HIGH){
     hull.computeVertexNormals(); hull.translate(0, 0.45, 0);
     const stripe = new THREE.BoxGeometry(1.32, 0.12, 4.2); stripe.translate(0, 0.62, 0);
     const mast = new THREE.CylinderGeometry(0.05, 0.05, 5, 6); mast.rotateX(Math.PI / 2); mast.translate(0.3, 0.9, 0.2);
-    return mergeColored([paintGeo(hull, 0xffffff), paintGeo(stripe, 0x202020), paintGeo(mast, 0x7a5a3a)]); })();
+    return L.mergeColored([L.paintGeo(hull, 0xffffff), L.paintGeo(stripe, 0x202020), L.paintGeo(mast, 0x7a5a3a)]); })();
   const boats = [], nets = [], shells = [];
   for (let z = -470; z <= 470; z += 38 + Math.random() * 30){ if (Math.abs(z) < 20) continue; boats.push([515 + Math.random() * 20, 0, z, Math.random() * 0.6 - 0.3 + Math.PI / 2 * (Math.random() < 0.5 ? 0 : 0.15), 0, 0.05, 1, 1, 1, [0x2a6ad8, 0xd83a2a, 0x1f9a6a, 0xf2b01e, 0x8a3ac8][Math.floor(Math.random() * 5)]]);
     if (Math.random() < 0.6) nets.push([510 + Math.random() * 20, 0.15, z + 5 + Math.random() * 6, Math.random() * 6, 0, 0, 1.2 + Math.random() * 0.6, 0.35, 1, 0x2a3a3a]); }
@@ -284,13 +284,13 @@ function groundAt(x, z, y){
     if (i % 2 === 0){ const p = new THREE.BoxGeometry(0.14, 0.95, 0.14); p.translate(x0, y0 + 0.47, z0); postG.push(p); }
   }
   const steel = new THREE.MeshPhongMaterial({ color: 0xc4c8cc, specular: 0x888888, shininess: 60 });
-  const rails = new THREE.Mesh(mergeGeos(railG), steel), posts = new THREE.Mesh(mergeGeos(postG), new THREE.MeshLambertMaterial({ color: 0x7a7e84 }));
+  const rails = new THREE.Mesh(L.mergeGeos(railG), steel), posts = new THREE.Mesh(L.mergeGeos(postG), new THREE.MeshLambertMaterial({ color: 0x7a7e84 }));
   rails.castShadow = GFX_HIGH; scene.add(rails, posts);
   // the lookout at the top: a paved circle with a low stone wall and a stone sign
   const top = new THREE.Mesh(new THREE.CircleGeometry(18, 40), new THREE.MeshLambertMaterial({ color: 0x8a857a })); top.rotation.x = -Math.PI / 2; top.position.set(HILL_TOP.x, HILL_TOP.y + 0.03, HILL_TOP.z); top.receiveShadow = true; scene.add(top);
   const wallG = []; for (let a = -0.4; a <= Math.PI + 0.4; a += 0.08){ const w = new THREE.BoxGeometry(1.5, 0.9, 0.5); w.rotateY(-a + Math.PI / 2); w.translate(HILL_TOP.x + Math.cos(a) * 18, HILL_TOP.y + 0.4, HILL_TOP.z - Math.sin(a) * 18); wallG.push(w); }
-  scene.add(new THREE.Mesh(mergeGeos(wallG), new THREE.MeshLambertMaterial({ color: 0xb8ae9a })));
-  const sign = makeLabel('SEA VIEW POINT', '#ffd166', 8); sign.position.set(HILL_TOP.x + 21, HILL_TOP.y + 4, HILL_TOP.z + 2); scene.add(sign);
+  scene.add(new THREE.Mesh(L.mergeGeos(wallG), new THREE.MeshLambertMaterial({ color: 0xb8ae9a })));
+  const sign = L.makeLabel('SEA VIEW POINT', '#ffd166', 8); sign.position.set(HILL_TOP.x + 21, HILL_TOP.y + 4, HILL_TOP.z + 2); scene.add(sign);
   // trees on the gentler slopes, away from the road
   const spots = [];
   for (let k = 0; k < 2600 && spots.length < (GFX_HIGH ? 320 : 140); k++){

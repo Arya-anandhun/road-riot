@@ -217,24 +217,7 @@ function makeWheel(fancy, rm, side){
 }
 // traffic and police cars are built from ~50 small parts; weld the parts that share a material into one mesh
 // (keeping the body and windows separate so dents and cracked glass still work) so each car costs a handful of draw calls
-// weld several (already transformed) geometries into one: position, normal and uv
-function weld(list){
-  const n = list.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-  let o = 0; for (const g of list){ const c = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += c; }
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return out;
-}
-// static scenery (buildings, roofs, the loop track) is welded into one mesh per material per 160 m map square
-function mergeStatic(meshes){
-  const buckets = new Map();
-  for (const m of meshes){
-    m.updateMatrix(); const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
-    const key = m.material.uuid + '|' + Math.floor(m.position.x / 160) + ',' + Math.floor(m.position.z / 160) + '|' + m.castShadow + m.receiveShadow;
-    if (!buckets.has(key)) buckets.set(key, { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, list: [] });
-    buckets.get(key).list.push(g); if (m.parent) m.parent.remove(m);
-  }
-  for (const B of buckets.values()){ const mesh = new THREE.Mesh(weld(B.list), B.mat); mesh.geometry.computeBoundingSphere(); mesh.castShadow = B.cast; mesh.receiveShadow = B.recv; scene.add(mesh); }
-}
+// (weld and mergeStatic are in src/world/geo-helpers: the city build uses them while it loads)
 function bakeGroup(grp, keep){
   const groups = new Map();
   for (const m of grp.children.slice()){
@@ -244,7 +227,7 @@ function bakeGroup(grp, keep){
     const G = groups.get(m.material); G.list.push(g); G.cast = G.cast || m.castShadow; grp.remove(m);
   }
   for (const [mat, G] of groups){
-    const mesh = new THREE.Mesh(weld(G.list), mat); mesh.castShadow = G.cast; mesh.receiveShadow = true; grp.add(mesh);
+    const mesh = new THREE.Mesh(L.weld(G.list), mat); mesh.castShadow = G.cast; mesh.receiveShadow = true; grp.add(mesh);
   }
 }
 // Far-away version of a traffic car: every part merged into two meshes (lit parts and glowing lamps) coloured per
@@ -272,7 +255,7 @@ function buildFarBase(g){
     geo.setAttribute('color', new THREE.BufferAttribute(ca, 3)); (glows ? glow : lit).push(geo);
   };
   ud.bodyG.traverse(take); for (const w of ud.wheels) w.pivot.traverse(take);
-  const merge = list => { const out = weld(list), n = out.attributes.position.count, ca = new Float32Array(n * 3); let o = 0; for (const q of list){ ca.set(q.attributes.color.array, o * 3); o += q.attributes.position.count; } out.setAttribute('color', new THREE.BufferAttribute(ca, 3)); return out; };
+  const merge = list => { const out = L.weld(list), n = out.attributes.position.count, ca = new Float32Array(n * 3); let o = 0; for (const q of list){ ca.set(q.attributes.color.array, o * 3); o += q.attributes.position.count; } out.setAttribute('color', new THREE.BufferAttribute(ca, 3)); return out; };
   ud.farLit = new THREE.Mesh(merge(lit), farLitMat); ud.farLit.castShadow = true; ud.farLit.visible = false; g.add(ud.farLit);
   if (glow.length){ ud.farGlow = new THREE.Mesh(merge(glow), farGlowMat); ud.farGlow.visible = false; g.add(ud.farGlow); }
   ud.far = false; lodCars.push(g);
@@ -296,5 +279,5 @@ function bakeDeep(grp){
     if (!groups.has(m.material)) groups.set(m.material, []); groups.get(m.material).push(g); drop.push(m); });
   for (const m of drop) m.parent.remove(m);
   for (const c of grp.children.slice()) if (!c.isMesh) grp.remove(c);
-  for (const [mat, list] of groups){ const mesh = new THREE.Mesh(weld(list), mat); mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh); }
+  for (const [mat, list] of groups){ const mesh = new THREE.Mesh(L.weld(list), mat); mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh); }
 }

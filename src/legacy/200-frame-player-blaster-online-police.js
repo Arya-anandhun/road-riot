@@ -56,7 +56,7 @@ function updatePlayerCarBase(dt){
   speed = Math.abs(vF);
   // slopes: gravity slows you uphill and pulls you downhill, and the car tilts with the road
   let slopeP = 0, slopeR = 0;
-  if ((hasGround(game.player.x, game.player.z) || raisedAt(game.player.x, game.player.z)) && game.player.y - (game.player.gy || 0) < 0.3){
+  if ((L.hasGround(game.player.x, game.player.z) || raisedAt(game.player.x, game.player.z)) && game.player.y - (game.player.gy || 0) < 0.3){
     const fx = Math.sin(game.player.h), fz = Math.cos(game.player.h), y = game.player.y;
     const gF = groundAt(game.player.x + fx * 1.6, game.player.z + fz * 1.6, y), gB = groundAt(game.player.x - fx * 1.6, game.player.z - fz * 1.6, y);
     const gL = groundAt(game.player.x + fz * 0.9, game.player.z - fx * 0.9, y), gR = groundAt(game.player.x - fz * 0.9, game.player.z + fx * 0.9, y);
@@ -304,7 +304,7 @@ function netUpdatePeer(p){
   const name = L.crewShowName(p.by, P.name), col = (Number(P.col) || 0xffffff) & 0xffffff, carId = String(P.car || 'sedan').slice(0, 40), foot = !!P.foot;
   const look = cleanLook(P.look), cv = L.crewCleanCV(P.cv), lookKey = JSON.stringify(look) + JSON.stringify(cv); R.cv = cv;
   if (!R.mesh || R.foot !== foot || R.carId !== carId || R.col !== col || R.lookKey !== lookKey){ R.look = look; R.lookKey = lookKey; netBuild(R, foot, carId, col); }
-  if (R.name !== name){ R.name = name; if (R.label){ freeObj(R.label); } R.label = makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
+  if (R.name !== name){ R.name = name; if (R.label){ freeObj(R.label); } R.label = L.makeLabel(name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); }
   // their bolts: draw them (only the shooter decides what got hit)
   if (P.shot && P.shot.n !== netSeenShot[p.peer] && R.world === 'city'){ netSeenShot[p.peer] = P.shot.n; const o = P.shot.o, d = P.shot.d; if (Array.isArray(o) && Array.isArray(d)) spawnBolt(new THREE.Vector3(+o[0], +o[1], +o[2]), new THREE.Vector3(+d[0], +d[1], +d[2]), 0xff4fa3, false); }
   // did they zap ME?
@@ -368,7 +368,7 @@ function copLights(m, ph){
 function copFlash(m, on){ const f = m.userData.flash; if (!f) return; f.material.color.setHex(on ? (SET.cb ? 0xffa000 : 0xff2040) : 0x2f6bff); f.material.opacity = 0.25 + game.darkness * 0.45; }
 // Police drive the streets: straight at you when nothing is in the way, otherwise along the roads to your street,
 // slowing for the corner so they don't plough into buildings
-function lineClear(ax, az, bx, bz){ const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 4); for (let k = 1; k < n; k++){ const u = k / n; if (inBuilding(ax + (bx - ax) * u, az + (bz - az) * u, 1)) return false; } return true; }
+function lineClear(ax, az, bx, bz){ const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 4); for (let k = 1; k < n; k++){ const u = k / n; if (L.inBuilding(ax + (bx - ax) * u, az + (bz - az) * u, 1)) return false; } return true; }
 function copTarget(p, f){
   if (inHillBox(f.x, f.z) && f.z > 505){
     // the player is on the hill: get to the bottom of the hill road, then follow it
@@ -379,8 +379,8 @@ function copTarget(p, f){
   }
   const pk = game.mode === 'free' ? L.AHP().pred : 0.5, px = f.x + (f.vx || 0) * pk, pz = f.z + (f.vz || 0) * pk;   // Hard police guess where you're going (group AH)
   if (Math.abs(p.x) > 495 || Math.abs(p.z) > 495 || Math.hypot(f.x - p.x, f.z - p.z) < 14 || lineClear(p.x, p.z, f.x, f.z)) return { x: px, z: pz, way: false };
-  const rx = nearestRoad(p.x), rz = nearestRoad(p.z), onNS = Math.abs(p.x - rx) < 9, onEW = Math.abs(p.z - rz) < 9;
-  const fxr = nearestRoad(clamp(f.x, -480, 480)), fzr = nearestRoad(clamp(f.z, -480, 480));
+  const rx = L.nearestRoad(p.x), rz = L.nearestRoad(p.z), onNS = Math.abs(p.x - rx) < 9, onEW = Math.abs(p.z - rz) < 9;
+  const fxr = L.nearestRoad(clamp(f.x, -480, 480)), fzr = L.nearestRoad(clamp(f.z, -480, 480));
   const A = { x: rx, z: fzr }, B = { x: fxr, z: rz };
   let w;
   if (onNS && onEW){

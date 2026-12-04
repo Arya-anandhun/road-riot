@@ -37,3 +37,28 @@ export function provide(o: Partial<ModuleApi> & object): void {
   define(o);
   for (const k of Object.keys(o)) PROVIDED.add(k);
 }
+
+// ---- late binding: read a name from L once, after every module has booted ----
+// A module that needs a name from a module with a LATER slot reads it as L.name (a getter call each time). In a
+// per-frame loop that adds up, so a hot path can bind it once everything has booted:
+//   let inHillBox = (x, z) => L.inHillBox(x, z);        // works during loading too (before the owner booted)
+//   afterBoot(() => { inHillBox = L.inHillBox; });       // then the plain function
+// Only for names that never change after boot (functions, consts, singleton objects: tools/module-provides.mjs says
+// which). src/modules/index.ts calls bootFinished() right after the last module slot.
+const lateBinds: Array<() => void> = [];
+let bootDone = false;
+
+/** run fn once every module has booted (at once if that already happened) */
+export function afterBoot(fn: () => void): void {
+  if (bootDone) fn(); else lateBinds.push(fn);
+}
+
+/** true once every module has booted */
+export function isBooted(): boolean { return bootDone; }
+
+/** called once by src/modules/index.ts after the last slot booted */
+export function bootFinished(): void {
+  if (bootDone) return;
+  bootDone = true;
+  for (const f of lateBinds.splice(0)) f();
+}

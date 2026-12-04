@@ -2,9 +2,6 @@
    The legacy facade L (src/core/legacy-api.ts): the game's top-level names, for real modules (src/modules/index.ts).
    Functions by value (they are hoisted and never reassigned); constants, classes and lets by getter. */
 RR_CORE.provideLegacy({
-  // 000-helpers-rng-store.js
-  get hasGround(){ return hasGround; },
-  get nearestRoad(){ return nearestRoad; },
   // 010-renderer-post.js
   get canvas(){ return canvas; },
   get GFX_HIGH(){ return GFX_HIGH; },
@@ -146,7 +143,6 @@ RR_CORE.provideLegacy({
   addKick,
   get loops(){ return loops; },
   get rings(){ return rings; },
-  makeLabel,
   makeBeacon,
   // 060-cars.js
   get blobTex(){ return blobTex; },
@@ -246,8 +242,6 @@ RR_CORE.provideLegacy({
   extrudeSide,
   sculpt,
   makeWheel,
-  weld,
-  mergeStatic,
   bakeGroup,
   get farLitMat(){ return farLitMat; },
   get farGlowMat(){ return farGlowMat; },
@@ -315,8 +309,6 @@ RR_CORE.provideLegacy({
   get showScene(){ return showScene; },
   get showCam(){ return showCam; },
   get showGlow(){ return showGlow; },
-  paintGeo,
-  mergeColored,
   get personMat(){ return personMat; },
   get SKIN(){ return SKIN; },
   get HAIR(){ return HAIR; },
@@ -596,7 +588,6 @@ RR_CORE.provideLegacy({
   get camPos(){ return camPos; },
   get camLook(){ return camLook; },
   get _camAim(){ return _camAim; },
-  inBuilding,
   get CAM_NAMES(){ return CAM_NAMES; },
   cycleCam,
   get dashMat(){ return dashMat; },
@@ -725,7 +716,6 @@ RR_CORE.provideLegacy({
   instTrees,
   snowCone,
   get G(){ return G; },
-  mergeGeos,
   get lambert(){ return lambert; },
   buildIsland,
   islandDetail,
@@ -782,7 +772,6 @@ RR_CORE.provideLegacy({
   drawRadar,
   planeCam,
   spawnIslandCars,
-  // 220-island-activities-world-map.js
   clearAt,
   clearNear,
   get ACTS(){ return ACTS; },

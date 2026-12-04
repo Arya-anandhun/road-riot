@@ -105,7 +105,7 @@ function carMove(c, vF, vR, gy, air, dt){
   c.x += c.vx * dt; c.z += c.vz * dt;
   // on the hill the ground has a height: climb gentle slopes, stay glued to the road over small dips, stop at steep banks
   let g = 0;
-  if (hasGround(c.x, c.z) || raisedAt(c.x, c.z)){
+  if (L.hasGround(c.x, c.z) || raisedAt(c.x, c.z)){
     g = groundAt(c.x, c.z, c.y);
     if (g - Math.max(c.y, gy) > 0.3 + Math.hypot(c.x - ox, c.z - oz) * 0.9){ c.x = ox; c.z = oz; c.vx *= -0.2; c.vz *= -0.2; g = gy; }
   }
@@ -151,7 +151,7 @@ function collideWorld(c, r){
     if (d < m && d > 1e-4){ const nx = dx / d, nz = dz / d; c.x = s.x + nx * m; c.z = s.z + nz * m; hit = Math.max(hit, wallBounce(c, nx, nz)); }
   }
   for (const B of islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
-  if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
+  if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = L.hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
   if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
   else { c.onWater = false; c.lx = c.x; c.lz = c.z; }
   return hit;

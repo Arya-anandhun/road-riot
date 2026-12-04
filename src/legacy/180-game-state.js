@@ -3,12 +3,6 @@ game.camH = 0; game.camRoll = 0; game.camDist = 11; game.camY = 5; game.camLookY
 const wobble = t => Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin(t * 5.1 + 4) * 0.2;
 game.state = 'menu'; game.mode = null; game.camMode = clamp(+store.get('marinaHeat.cam') || 0, 0, 3) | 0; game.airT = 0; game.shake = 0; game.time = 0; game.loopRun = null; let garageFrom = 'menu';
 const camPos = new THREE.Vector3(0, 120, 300), camLook = new THREE.Vector3(), _camAim = new THREE.Vector3();
-function inBuilding(x, z, y){
-  for (const t of BUILD_TESTS) if (t(x, z, y)) return true;
-  const i = Math.floor((x + 480) / 80), j = Math.floor((z + 480) / 80);
-  if (i >= 0 && j >= 0 && i < 12 && j < 12) for (const B of grid[i][j]) if (y < B.h && x > B.x0 - 0.4 && x < B.x1 + 0.4 && z > B.z0 - 0.4 && z < B.z1 + 0.4) return true;
-  return false;
-}
 /* driver view (camMode 3): sit behind the wheel. Chennai cars are right-hand drive, so the seat is on the right.
    The cockpit is built the first time you sit in a car and rides on the body, so it leans and bounces with it. */
 const CAM_NAMES = ['CHASE CAM', 'CLOSE CAM', 'FAR CAM', 'COCKPIT VIEW'];
@@ -275,7 +269,7 @@ function povCamBase(dt, speed){
   return true;
 }
 function camClear(x, z, dx, dz, dist, y){
-  for (let t = 2; t <= dist; t += 0.5) if (inBuilding(x + dx * t, z + dz * t, y)) return Math.max(2.5, t - 0.8);
+  for (let t = 2; t <= dist; t += 0.5) if (L.inBuilding(x + dx * t, z + dz * t, y)) return Math.max(2.5, t - 0.8);
   return dist;
 }
 function placePlayer(...a){ return api.placePlayer.apply(this, a); }   // wrappable: wrap('placePlayer', next => …)
@@ -284,7 +278,7 @@ function resetCar(...a){ return api.resetCar.apply(this, a); }   // wrappable: w
 function resetCarBase(){
   if (game.mode === 'race' && game.race.state === 'running'){ raceBack(); return; }
   if (game.inPlane){ if (game.inPlane.crash <= 0) respawnPlane(game.inPlane, nearestAirport(game.inPlane.x, game.inPlane.z)); return; }
-  if (game.onFoot){ game.ped.x = nearestRoad(game.ped.x) + 11; return; }
+  if (game.onFoot){ game.ped.x = L.nearestRoad(game.ped.x) + 11; return; }
   game.loopRun = null; if (game.player.dmg && game.mode !== 'free') repairCar(game.player); else if (game.player.dmg > 0.3) banner('', 'R does not fix your car · find a mechanic 🔧 on the map', 'var(--gold)');   // repairs cost money in Free Roam (group M)
   if (game.player.z < -500 && game.player.z > -770 && Math.abs(game.player.x) < 260){ placePlayer(clamp(game.player.x, -240, 240), clamp(game.player.z, -740, -520), game.player.h); return; }   // the old stunt park (only when you are in it: group T)
   if (inHillBox(game.player.x, game.player.z) && game.player.z > 500){
@@ -295,7 +289,7 @@ function resetCarBase(){
   for (const fn of RESET_FNS) if (fn()) return;
   // group T: outside the city grid (beach meet, harbour, north...), go to the nearest road spot there
   if (Math.abs(game.player.x) > 500 || Math.abs(game.player.z) > 500){ let b = null, bd = 450 * 450; for (const q of EXTRA_SPOTS){ const d = (q.x - game.player.x) ** 2 + (q.z - game.player.z) ** 2; if (d < bd){ bd = d; b = q; } } if (b){ placePlayer(b.x, b.z, b.h); return; } }
-  const nx = nearestRoad(game.player.x), nz = nearestRoad(game.player.z);
+  const nx = L.nearestRoad(game.player.x), nz = L.nearestRoad(game.player.z);
   if (Math.abs(nx - game.player.x) < Math.abs(nz - game.player.z)) placePlayer(nx + 4.5, game.player.z, 0); else placePlayer(game.player.x, nz - 4.5, Math.PI / 2);
 }
 function clearParked(){ while (parked.length) disposeCar(parked.pop()); }

@@ -119,7 +119,7 @@ const HIDE_SPOTS = [{ x: -80, z: 280, ax: 'z' }, { x: 360, z: -240, ax: 'x' }, {
     add(new THREE.BoxGeometry(21, 0.5, 26), roofM, 0, 6.6, 0);
     for (const sx of [-1, 1]){ for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.5, 6.6, 0.5), wall, sx * 10.3, 3.3, sz * 12.6); add(new THREE.BoxGeometry(0.4, 1.4, 26), stripe, sx * 10.3, 5.9, 0); }
     for (const sz of [-8, 0, 8]) for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.7, 0.7, 4.6, 10), brush, sx * 9.3, 3.3, sz);
-    const lab = makeLabel('CAR WASH · HIDE HERE', '#5ef2ff', 3); lab.position.set(0, 9, 0); g.add(lab);
+    const lab = L.makeLabel('CAR WASH · HIDE HERE', '#5ef2ff', 3); lab.position.set(0, 9, 0); g.add(lab);
   }
 }
 function hideSpotAt(x, z){ for (const H of HIDE_SPOTS){ const a = H.ax === 'z' ? Math.abs(z - H.z) : Math.abs(x - H.x), c = H.ax === 'z' ? Math.abs(x - H.x) : Math.abs(z - H.z); if (a < 13 && c < 10) return H; } return null; }
@@ -204,7 +204,7 @@ function startGhost(){
   // see-through: its own copies of the paint, so the real cars stay solid
   m.traverse(o => { if (!o.material) return; const one = !Array.isArray(o.material), list = (one ? [o.material] : o.material).map(x => { const c = x.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; return c; }); o.material = one ? list[0] : list; o.castShadow = false; });
   game.ghost.play = g; game.ghost.car = newCar(m, spec);
-  game.ghost.label = makeLabel('GHOST · ' + fmt(g.t), '#9fe8ff', 5); scene.add(game.ghost.label);
+  game.ghost.label = L.makeLabel('GHOST · ' + fmt(g.t), '#9fe8ff', 5); scene.add(game.ghost.label);
 }
 function updateGhost(dt){
   if (!game.ghost) return;

@@ -18,8 +18,7 @@ game.showCar = null; game.showId = null;
 
 /* ================= person ================= */
 // people: smooth limbs with knees and elbows; each body part is one mesh with its colours baked in (cheap to draw)
-function paintGeo(geo, hex){ const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new THREE.Color(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++){ a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
-function mergeColored(list){ const out = mergeGeos(list), col = []; for (const g of list) col.push(...g.attributes.color.array); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return out; }
+// (paintGeo and mergeColored are in src/world/geo-helpers: the city build uses them while it loads)
 const personMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SKIN = [0xa8704a, 0x8a5a3a, 0xd9a07a, 0x6a4028, 0xc08860], HAIR = [0x1a1018, 0x3a2418, 0x0c0808, 0x6a4a2a], PANTS = [0x241c34, 0x2a3a5a, 0x5a4a3a, 0xe8e0d0, 0x3a2a2a];
 // character looks: what the character screen can change

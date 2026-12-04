@@ -200,7 +200,7 @@ const TRAPS = [[160, 200, 'z'], [-80, -200, 'z'], [400, 120, 'z'], [400, 280, 'x
   const cam = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0x2a2238 })); cam.position.set(px, 6.2, pz); g.add(cam);
   const light = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2040 })); light.position.set(px, 6.9, pz); g.add(light);
   const line = new THREE.Mesh(new THREE.PlaneGeometry(ax === 'z' ? 18 : 1, ax === 'z' ? 1 : 18), new THREE.MeshBasicMaterial({ color: 0xfff3f8, transparent: true, opacity: 0.8 })); line.rotation.x = -Math.PI / 2; line.position.set(x, 0.06, z); g.add(line);
-  const lab = makeLabel('SPEED TRAP', '#ff6a8a', 10); lab.position.set(px, 8.6, pz); g.add(lab);
+  const lab = L.makeLabel('SPEED TRAP', '#ff6a8a', 10); lab.position.set(px, 8.6, pz); g.add(lab);
   scene.add(g);
   return { i, road, along, ax, x, z, light, cd: 0 };
 });

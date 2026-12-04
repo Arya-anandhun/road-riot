@@ -13,7 +13,7 @@ function placeTrafficBase(t, away){
     if (away){
       // somewhere 120-260 m from you, on a road, and preferably out of the camera's view
       const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 140, px = away.x + Math.sin(a) * d, pz = away.z + Math.cos(a) * d;
-      t.c = nearestRoad(t.axis === 'z' ? px : pz); t.s = clamp(t.axis === 'z' ? pz : px, -470, 470);
+      t.c = L.nearestRoad(t.axis === 'z' ? px : pz); t.s = clamp(t.axis === 'z' ? pz : px, -470, 470);
     } else { t.c = ROADS[Math.floor(Math.random() * ROADS.length)]; t.s = -470 + Math.random() * 940; }
     t.lane = laneOf(t.axis, t.c, t.dir);
     const x = t.axis === 'z' ? t.lane : t.s, z = t.axis === 'z' ? t.s : t.lane;
@@ -72,7 +72,7 @@ function updateTrafficBase(dt){
       if (t.hit <= 0){
         // back on its wheels: rejoin the nearest lane if it's close and roughly facing the right way, otherwise wait to be towed
         const ax = Math.abs(Math.sin(t.h)) > Math.abs(Math.cos(t.h)) ? 'x' : 'z', dir = ax === 'z' ? Math.sign(Math.cos(t.h)) : Math.sign(Math.sin(t.h));
-        const c = nearestRoad(ax === 'z' ? t.x : t.z), lane = laneOf(ax, c, dir), off = (ax === 'z' ? t.x : t.z) - lane;
+        const c = L.nearestRoad(ax === 'z' ? t.x : t.z), lane = laneOf(ax, c, dir), off = (ax === 'z' ? t.x : t.z) - lane;
         if (!t.crushed && Math.abs(off) < 6 && Math.abs(ax === 'z' ? t.z : t.x) < 470){
           Object.assign(t, { axis: ax, dir, c, lane, off, s: ax === 'z' ? t.z : t.x, speed: 0, turn: null, lastR: null });
           t.hOff = wrapA(t.h - (ax === 'z' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2)));
@@ -123,7 +123,7 @@ function placePed(p, f, near){
   p.s0 = p.s1 = undefined;
   for (const fn of PED_PLACERS) if (fn(p, f, near)) return;
   for (let k = 0; k < 20; k++){
-    const c = nearestRoad(f.x + (Math.random() - .5) * 260), c2 = nearestRoad(f.z + (Math.random() - .5) * 260), alongZ = Math.random() < .5;
+    const c = L.nearestRoad(f.x + (Math.random() - .5) * 260), c2 = L.nearestRoad(f.z + (Math.random() - .5) * 260), alongZ = Math.random() < .5;
     p.axis = alongZ ? 'z' : 'x'; p.lane = (alongZ ? c : c2) + (Math.random() < .5 ? -10.9 : 10.9) + (Math.random() - .5) * 0.8;
     p.s = (alongZ ? f.z : f.x) + (Math.random() - .5) * 260; p.dir = Math.random() < .5 ? 1 : -1; p.speed = 1.1 + Math.random() * 0.7;
     const x = alongZ ? p.lane : p.s, z = alongZ ? p.s : p.lane, d = Math.hypot(x - f.x, z - f.z);

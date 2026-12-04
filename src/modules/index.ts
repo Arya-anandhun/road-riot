@@ -10,6 +10,8 @@
 // Modules with the same slot boot in the order they are listed here.
 export interface RRModule { slot: string; init(): void }
 
+import { bootFinished } from '@core';
+import * as worldHelpers from '../world/helpers';
 import * as carCatalogue from '../vehicles/car-catalogue';
 import * as phoneRadio from '../features/phone-radio';
 import * as streetLife from '../features/street-life';
@@ -62,6 +64,7 @@ import * as hfxArtSound from '../features/hfx-art-sound';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
+  worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
   phoneRadio,     // 270  group A: the phone and the radio
   streetLife,     // 280  group B: street life and witnesses
@@ -119,6 +122,8 @@ const booted = new Set<RRModule>();
 /** runs the modules of one slot (called from the game IIFE; each module once) */
 export function boot(slot: string): void {
   for (const m of MODULES) if (m.slot === slot && !booted.has(m)){ booted.add(m); m.init(); }
+  // after the last module: the late binds (afterBoot in src/core/legacy-api.ts) read their names from L once
+  if (booted.size === MODULES.length) bootFinished();
 }
 
 /** the distinct slots in boot order (read by the build) */

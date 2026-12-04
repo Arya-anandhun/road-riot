@@ -181,7 +181,7 @@ for (const b of buildings){
     if (tall){ const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), rand() < .5 ? neonEdge : neonEdge2); t.position.set(cx, b.h - 0.3, cz); t.userData.city = true; scene.add(t); }
   }
 }
-mergeStatic(scene.children.filter(o => o.isMesh && o.userData.city));
+L.mergeStatic(scene.children.filter(o => o.isMesh && o.userData.city));
 const neonMats = [];   // glowing signs: brighter at night
 {
   const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
@@ -285,7 +285,7 @@ const neonMats = [];   // glowing signs: brighter at night
       parts.push(q.toNonIndexed().applyMatrix4(M.compose(V.set(sp.x, y, sp.z + (side ? -0.04 : 0.04)), Q.setFromAxisAngle(Y, side * Math.PI), S)));
     }
   });
-  if (parts.length){ const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(atlas), color: 0xffffff }); neonMats.push(mat); scene.add(new THREE.Mesh(weld(parts), mat)); }
+  if (parts.length){ const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(atlas), color: 0xffffff }); neonMats.push(mat); scene.add(new THREE.Mesh(L.weld(parts), mat)); }
 }
 
 /* ================= Chennai landmarks: temple gopurams, the Central station clock tower ================= */
@@ -294,7 +294,7 @@ const neonMats = [];   // glowing signs: brighter at night
 const templeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const GOP_COLS = [0xf2d7a0, 0x6ac4c0, 0xf28a8a, 0xf5c45a, 0x9ab8f0, 0xf0a0c8];
 const FIG_COLS = [0xff5a5a, 0x3aa0ff, 0xffd166, 0x5ad18a, 0xffffff, 0xff8a2a, 0x8a6cff];
-function boxAt(w, h, d, x, y, z, col){ const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return paintGeo(g, col); }
+function boxAt(w, h, d, x, y, z, col){ const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return L.paintGeo(g, col); }
 function makePagoda(x, z, tiers, s){
   const parts = [], n = tiers + 3, W0 = 10 * s, D0 = 6.5 * s, h = 2.3 * s;
   parts.push(boxAt(15 * s, 2 * s, 11 * s, 0, s, 0, 0x8a7a6a), boxAt(4 * s, 3.4 * s, 0.4 * s, 0, 1.7 * s, 5.5 * s, 0x2a1a16));
@@ -310,9 +310,9 @@ function makePagoda(x, z, tiers, s){
   }
   const w = W0 * (1 - n * 0.085), d = D0 * (1 - n * 0.085);
   const vault = new THREE.CylinderGeometry(d * 0.55, d * 0.55, w * 1.05, 14, 1, false, 0, Math.PI); vault.rotateZ(Math.PI / 2); vault.rotateX(-Math.PI / 2); vault.translate(0, y, 0);
-  parts.push(paintGeo(vault, 0xe8a050));
-  for (let i = 0; i < 5; i++){ const kx = (i - 2) * w * 0.22, pot = new THREE.SphereGeometry(0.42 * s, 10, 8); pot.translate(kx, y + d * 0.55 + 0.4 * s, 0); const tip = new THREE.ConeGeometry(0.2 * s, 0.9 * s, 8); tip.translate(kx, y + d * 0.55 + 1.15 * s, 0); parts.push(paintGeo(pot, 0xffc840), paintGeo(tip, 0xffc840)); }
-  const m = new THREE.Mesh(mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(x, 0, z); scene.add(m);
+  parts.push(L.paintGeo(vault, 0xe8a050));
+  for (let i = 0; i < 5; i++){ const kx = (i - 2) * w * 0.22, pot = new THREE.SphereGeometry(0.42 * s, 10, 8); pot.translate(kx, y + d * 0.55 + 0.4 * s, 0); const tip = new THREE.ConeGeometry(0.2 * s, 0.9 * s, 8); tip.translate(kx, y + d * 0.55 + 1.15 * s, 0); parts.push(L.paintGeo(pot, 0xffc840), L.paintGeo(tip, 0xffc840)); }
+  const m = new THREE.Mesh(L.mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(x, 0, z); scene.add(m);
   return { x0: x - 7.5 * s, x1: x + 7.5 * s, z0: z - 5.5 * s, z1: z + 5.5 * s, h: y };
 }
 // red-brick railway station with corner towers and a tall clock tower, in the style of Chennai's old buildings
@@ -322,22 +322,22 @@ function makeStation(cx, cz, S){
   for (let i = 0; i < Math.floor(W / 3.2); i++){ const x = -W / 2 + 1.6 + i * 3.2;
     for (const [y, hh] of [[2.2, 2.6], [6.9, 2.8]]) for (const sz of [-1, 1]){
       parts.push(boxAt(1.5, hh, 0.12, x, y, sz * (D / 2 + 0.05), dark));
-      const arch = new THREE.CylinderGeometry(0.75, 0.75, 0.12, 12, 1, false, -Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(x, y + hh / 2, sz * (D / 2 + 0.05)); parts.push(paintGeo(arch, dark)); } }
+      const arch = new THREE.CylinderGeometry(0.75, 0.75, 0.12, 12, 1, false, -Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(x, y + hh / 2, sz * (D / 2 + 0.05)); parts.push(L.paintGeo(arch, dark)); } }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){ const tx = sx * (W / 2 - 1.5), tz = sz * (D / 2 - 1.5);
     parts.push(boxAt(4, H + 5, 4, tx, (H + 5) / 2, tz, red), boxAt(4.5, 0.5, 4.5, tx, H + 5, tz, cream));
-    const dome = new THREE.SphereGeometry(1.9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(tx, H + 5.2, tz); parts.push(paintGeo(dome, roof));
-    const sp = new THREE.ConeGeometry(0.25, 2, 8); sp.translate(tx, H + 8, tz); parts.push(paintGeo(sp, 0xffc840)); }
+    const dome = new THREE.SphereGeometry(1.9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(tx, H + 5.2, tz); parts.push(L.paintGeo(dome, roof));
+    const sp = new THREE.ConeGeometry(0.25, 2, 8); sp.translate(tx, H + 8, tz); parts.push(L.paintGeo(sp, 0xffc840)); }
   // clock tower at the front centre
   const tz = D / 2 + 1.5, TH = H + 18;
   parts.push(boxAt(7, TH, 7, 0, TH / 2, tz, red), boxAt(7.6, 0.6, 7.6, 0, TH, tz, cream), boxAt(7.4, 0.4, 7.4, 0, H, tz, cream));
   for (const [fx, fz, ry] of [[0, tz + 3.55, 0], [3.55, tz, Math.PI / 2], [-3.55, tz, Math.PI / 2], [0, tz - 3.55, 0]]){
-    const face = new THREE.CylinderGeometry(2.2, 2.2, 0.2, 24); face.rotateX(Math.PI / 2); face.rotateY(ry); face.translate(fx, TH - 3.2, fz); parts.push(paintGeo(face, 0xfffaf0));
-    const hand1 = new THREE.BoxGeometry(0.18, 1.6, 0.1); hand1.translate(0, 0.7, 0.12); hand1.rotateY(ry); hand1.translate(fx, TH - 3.2, fz); parts.push(paintGeo(hand1, dark));
-    const hand2 = new THREE.BoxGeometry(1.2, 0.16, 0.1); hand2.translate(0.5, 0, 0.13); hand2.rotateY(ry); hand2.translate(fx, TH - 3.2, fz); parts.push(paintGeo(hand2, dark)); }
-  const top = new THREE.ConeGeometry(5.4, 7, 4); top.rotateY(Math.PI / 4); top.translate(0, TH + 3.5, tz); parts.push(paintGeo(top, roof));
-  const spire = new THREE.ConeGeometry(0.35, 3, 8); spire.translate(0, TH + 8.5, tz); parts.push(paintGeo(spire, 0xffc840));
-  const m = new THREE.Mesh(mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(cx, 0, cz); scene.add(m);
-  const sign = makeLabel('CENTRAL STATION', '#ffd166', 26); sign.position.set(cx, TH + 13, cz + tz); scene.add(sign);
+    const face = new THREE.CylinderGeometry(2.2, 2.2, 0.2, 24); face.rotateX(Math.PI / 2); face.rotateY(ry); face.translate(fx, TH - 3.2, fz); parts.push(L.paintGeo(face, 0xfffaf0));
+    const hand1 = new THREE.BoxGeometry(0.18, 1.6, 0.1); hand1.translate(0, 0.7, 0.12); hand1.rotateY(ry); hand1.translate(fx, TH - 3.2, fz); parts.push(L.paintGeo(hand1, dark));
+    const hand2 = new THREE.BoxGeometry(1.2, 0.16, 0.1); hand2.translate(0.5, 0, 0.13); hand2.rotateY(ry); hand2.translate(fx, TH - 3.2, fz); parts.push(L.paintGeo(hand2, dark)); }
+  const top = new THREE.ConeGeometry(5.4, 7, 4); top.rotateY(Math.PI / 4); top.translate(0, TH + 3.5, tz); parts.push(L.paintGeo(top, roof));
+  const spire = new THREE.ConeGeometry(0.35, 3, 8); spire.translate(0, TH + 8.5, tz); parts.push(L.paintGeo(spire, 0xffc840));
+  const m = new THREE.Mesh(L.mergeColored(parts), templeMat); m.castShadow = GFX_HIGH; m.receiveShadow = true; m.position.set(cx, 0, cz); scene.add(m);
+  const sign = L.makeLabel('CENTRAL STATION', '#ffd166', 26); sign.position.set(cx, TH + 13, cz + tz); scene.add(sign);
   return [{ x0: cx - W / 2, x1: cx + W / 2, z0: cz - D / 2, z1: cz + D / 2, h: H + 5 }, { x0: cx - 3.5, x1: cx + 3.5, z0: cz + tz - 3.5, z1: cz + tz + 3.5, h: TH }];
 }
 const stationPark = parks.filter(p => !p.sak).sort((a, b) => Math.hypot(a.x0 + a.S / 2 - 160, a.z0 + a.S / 2 - 60) - Math.hypot(b.x0 + b.S / 2 - 160, b.z0 + b.S / 2 - 60))[0];

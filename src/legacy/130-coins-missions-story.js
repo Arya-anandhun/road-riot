@@ -32,7 +32,7 @@ function roadPoint(fx, fz, minD, maxD){
     if (ROADS.some(r => Math.abs(r - (p.x === c + side ? p.z : p.x)) < 12)) continue;
     const d = Math.hypot(p.x - fx, p.z - fz); if (d >= minD && d <= maxD) return p;
   }
-  return { x: nearestRoad(fx) + 11, z: clamp(fz + 300, -460, 460) };
+  return { x: L.nearestRoad(fx) + 11, z: clamp(fz + 300, -460, 460) };
 }
 function setObjective(p, color){ objMarker.position.set(p.x, 0, p.z); objMarker.visible = true; objMarker.userData.ring.material.color.setHex(color); objMarker.userData.beam.material.color.setHex(color); game.mission.target = p; }
 function startMission(g){

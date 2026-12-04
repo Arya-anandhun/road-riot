@@ -9,14 +9,14 @@ function spawnPolice(swat){
   for (let k = 0; k < 12; k++){
     const a = Math.random() * Math.PI * 2, d = 130 + Math.random() * 50;
     let x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d;
-    if (Math.random() < .5) x = nearestRoad(x); else z = nearestRoad(z);
-    if (x > XMIN && x < 490 && z > -490 && z < ZMAX && !inBuilding(x, z, 1) && (k > 8 || !seenByCam(x, z))){ c.x = x; c.z = z; break; }
-    c.x = nearestRoad(f.x); c.z = clamp(f.z + 150, -480, 480);
+    if (Math.random() < .5) x = L.nearestRoad(x); else z = L.nearestRoad(z);
+    if (x > XMIN && x < 490 && z > -490 && z < ZMAX && !L.inBuilding(x, z, 1) && (k > 8 || !seenByCam(x, z))){ c.x = x; c.z = z; break; }
+    c.x = L.nearestRoad(f.x); c.z = clamp(f.z + 150, -480, 480);
   }
   // out of the city (an island, the beach, the airport): the local police turn up near you instead of driving 2 km
   if (!(f.x > XMIN - 20 && f.x < 500 && f.z > -500 && f.z < ZMAX + 20)){
     for (let k = 0; k < 40; k++){ const a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 60, x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d;
-      if (onLand(x, z) && !inBuilding(x, z, 1) && clearAt(x, z, 3)){ c.x = x; c.z = z; break; } }
+      if (onLand(x, z) && !L.inBuilding(x, z, 1) && clearAt(x, z, 3)){ c.x = x; c.z = z; break; } }
   }
   c.h = Math.atan2(f.x - c.x, f.z - c.z);
   // chasing you up the hill: start on the hill road some way behind you
@@ -50,8 +50,8 @@ const spikeBase = new THREE.MeshLambertMaterial({ color: 0x2a2433 }), spikeTip =
 function aheadOnRoad(dist){
   const f = focus(), fx = Math.sin(f.h), fz = Math.cos(f.h);
   if (Math.abs(f.x) < 476 && Math.abs(f.z) < 476){
-    if (Math.abs(fx) > Math.abs(fz)){ const z = nearestRoad(f.z); return { x: clamp(f.x + Math.sign(fx) * dist, -470, 470), z, h: Math.PI / 2, y: 0 }; }
-    const x = nearestRoad(f.x); return { x, z: clamp(f.z + Math.sign(fz) * dist, -470, 470), h: 0, y: 0 };
+    if (Math.abs(fx) > Math.abs(fz)){ const z = L.nearestRoad(f.z); return { x: clamp(f.x + Math.sign(fx) * dist, -470, 470), z, h: Math.PI / 2, y: 0 }; }
+    const x = L.nearestRoad(f.x); return { x, z: clamp(f.z + Math.sign(fz) * dist, -470, 470), h: 0, y: 0 };
   }
   if (inHillBox(f.x, f.z) && f.z > 505){
     const R = roadNear(f.x, f.z, f.y); if (!R) return null;
@@ -174,7 +174,7 @@ function updateDebris(dt){
 function cinePos(x, y, z, fx, fz, ahead, side){
   for (const [a, sd] of [[ahead, side], [ahead, -side], [ahead * 0.6, side * 0.7], [ahead * 0.6, -side * 0.7]]){
     const px = x + fx * a + fz * sd, pz = z + fz * a - fx * sd;
-    if (inBuilding(px, pz, 1.5) || !lineClear(px, pz, x, z)) continue;
+    if (L.inBuilding(px, pz, 1.5) || !lineClear(px, pz, x, z)) continue;
     let py = y; if (inHillBox(px, pz)) py = Math.max(py, hillH(px, pz) + 1.3);
     return new THREE.Vector3(px, py, pz);
   }
@@ -196,18 +196,18 @@ function shotCam(s){
     // a spot beside the subject that isn't inside a wall or a stunt ramp, and can see it
     const pick = (py, ahead, sd) => { for (const [a, q] of [[ahead, sd], [ahead, -sd], [ahead * 0.6, sd * 0.7], [ahead * 0.6, -sd * 0.7], [-ahead, sd]]){
       const px = x + fx * a + fz * q, pz = z + fz * a - fx * q;
-      if (inBuilding(px, pz, py + 0.5) || !lineClear(px, pz, x, z) || ramps.some(r => r.kind === 'slope' && Math.abs(px - r.x) < r.w / 2 + 1 && Math.abs(pz - r.z) < r.len / 2 + 1)) continue;
+      if (L.inBuilding(px, pz, py + 0.5) || !lineClear(px, pz, x, z) || ramps.some(r => r.kind === 'slope' && Math.abs(px - r.x) < r.w / 2 + 1 && Math.abs(pz - r.z) < r.len / 2 + 1)) continue;
       return new THREE.Vector3(px, inHillBox(px, pz) ? Math.max(py, hillH(px, pz) + 0.6) : py, pz); } return null; };
     let P = null, ly = y + 1.1;
     if (o.shot === 'orbit'){
       if (a0 === null) a0 = h + side * 0.9;
       const a = a0 + t * 0.3 * side;
-      for (const r of o.at ? [16, 11, 7] : [8, 5.5, 3.6]){ const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!inBuilding(px, pz, y + 2.5)){ P = new THREE.Vector3(px, y + (o.at ? 4 : 2.3), pz); break; } }
+      for (const r of o.at ? [16, 11, 7] : [8, 5.5, 3.6]){ const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!L.inBuilding(px, pz, y + 2.5)){ P = new THREE.Vector3(px, y + (o.at ? 4 : 2.3), pz); break; } }
     } else if (o.shot === 'low'){ P = pick(y + 0.5, Math.max(4.5, 7 - t * 0.35), 2.6 * side); ly = y + 1.3; }
     else if (o.shot === 'close'){ P = pick(y + (foot ? 1.65 : 1.5), foot ? 1.8 : 1.2, (foot ? 1.2 : 3.6) * side); ly = y + (foot ? 1.55 : 1.15); }
     else if (o.shot === 'wide'){
       if (a0 === null) a0 = h + Math.PI + side * 0.6;
-      for (const k of [0, 1.2, -1.2, 2.4, -2.4]){ const a = a0 + k + t * 0.04 * side, px = x + Math.sin(a) * 80, pz = z + Math.cos(a) * 80; if (!inBuilding(px, pz, y + 40)){ P = new THREE.Vector3(px, y + 40, pz); break; } }
+      for (const k of [0, 1.2, -1.2, 2.4, -2.4]){ const a = a0 + k + t * 0.04 * side, px = x + Math.sin(a) * 80, pz = z + Math.cos(a) * 80; if (!L.inBuilding(px, pz, y + 40)){ P = new THREE.Vector3(px, y + 40, pz); break; } }
       ly = y + 3;
     } else if (o.shot === 'top'){ const a = h + t * 0.15; P = new THREE.Vector3(x + Math.sin(a) * 6, y + 32, z + Math.cos(a) * 6); ly = y; }
     if (!P) P = last;   // blocked for a moment: hold the camera where it was

@@ -3,9 +3,6 @@
 // Loosely typed (any) for now; give a name a real type here by moving it into a typed module.
 /* eslint-disable */
 export interface LegacyApi {
-  // 000-helpers-rng-store.js
-  readonly hasGround: any;   // const
-  readonly nearestRoad: any;   // const
   // 010-renderer-post.js
   readonly canvas: any;   // const
   readonly GFX_HIGH: any;   // const
@@ -147,7 +144,6 @@ export interface LegacyApi {
   addKick(x?: any, z?: any, ax?: any): any;
   readonly loops: any;   // const
   readonly rings: any;   // const
-  makeLabel(text?: any, color?: any, w?: any): any;
   makeBeacon(color?: any, label?: any): any;
   // 060-cars.js
   readonly blobTex: any;   // const
@@ -247,8 +243,6 @@ export interface LegacyApi {
   extrudeSide(shape?: any, width?: any, bevel?: any, hq?: any): any;
   sculpt(g?: any, f?: any, fy?: any): any;
   makeWheel(fancy?: any, rm?: any, side?: any): any;
-  weld(list?: any): any;
-  mergeStatic(meshes?: any): any;
   bakeGroup(grp?: any, keep?: any): any;
   readonly farLitMat: any;   // const
   readonly farGlowMat: any;   // const
@@ -316,8 +310,6 @@ export interface LegacyApi {
   readonly showScene: any;   // const
   readonly showCam: any;   // const
   readonly showGlow: any;   // const
-  paintGeo(geo?: any, hex?: any): any;
-  mergeColored(list?: any): any;
   readonly personMat: any;   // const
   readonly SKIN: any;   // const
   readonly HAIR: any;   // const
@@ -597,7 +589,6 @@ export interface LegacyApi {
   readonly camPos: any;   // const
   readonly camLook: any;   // const
   readonly _camAim: any;   // const
-  inBuilding(x?: any, z?: any, y?: any): any;
   readonly CAM_NAMES: any;   // const
   cycleCam(): any;
   readonly dashMat: any;   // const
@@ -726,7 +717,6 @@ export interface LegacyApi {
   instTrees(spots?: any, parts?: any): any;
   snowCone(x?: any, z?: any, R?: any, H?: any, low?: any, high?: any, snow?: any): any;
   readonly G: any;   // const
-  mergeGeos(list?: any): any;
   readonly lambert: any;   // const
   buildIsland(I?: any): any;
   islandDetail(I?: any): any;
@@ -783,7 +773,6 @@ export interface LegacyApi {
   drawRadar(S?: any, pl?: any): any;
   planeCam(dt?: any): any;
   spawnIslandCars(): any;
-  // 220-island-activities-world-map.js
   clearAt(x?: any, z?: any, r?: any, trees?: any): any;
   clearNear(x?: any, z?: any, r?: any, trees?: any): any;
   readonly ACTS: any;   // const

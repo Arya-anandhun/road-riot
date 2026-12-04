@@ -38,10 +38,10 @@ const rocketSmoke = [];
   for (const [ox, oz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]){ const c = new THREE.BoxGeometry(0.3, 40, 0.3); c.translate(tx + ox, 20, tz + oz); parts.push(c); }
   for (let y = 2; y < 40; y += 3) for (const r of [0, Math.PI / 2]){ const b = new THREE.BoxGeometry(3.3, 0.18, 0.18); b.rotateY(r); b.translate(tx, y, tz + (r ? 0 : 1.5)); parts.push(b); const b2 = b.clone(); b2.translate(0, 0, r ? 0 : -3); parts.push(b2); }
   const arm = new THREE.BoxGeometry(6, 0.6, 1.2); arm.translate(tx + 4, 27, tz); parts.push(arm);
-  const tower = new THREE.Mesh(mergeGeos(parts), steel); tower.castShadow = GFX_HIGH; scene.add(tower);
+  const tower = new THREE.Mesh(L.mergeGeos(parts), steel); tower.castShadow = GFX_HIGH; scene.add(tower);
   islandBoxes.push({ x0: tx - 1.8, x1: tx + 1.8, z0: tz - 1.8, z1: tz + 1.8, h: 40 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) })); beacon.position.set(tx, 40.6, tz); scene.add(beacon);
-  const lab = makeLabel('SPACE CENTER', '#ffd166', 40); lab.position.set(px, 48, pz); scene.add(lab);
+  const lab = L.makeLabel('SPACE CENTER', '#ffd166', 40); lab.position.set(px, 48, pz); scene.add(lab);
   rocket.mesh = makeRocket(); rocket.mesh.position.set(px, 0.3, pz);
   game.statics.push({ x: px, z: pz, r: 3, perm: true });
   for (let i = 0; i < 70; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xe8e0e8, transparent: true, opacity: 0, depthWrite: false })); sp.visible = false; scene.add(sp); rocketSmoke.push({ s: sp, life: 0, vx: 0, vz: 0, vy: 0 }); }
@@ -324,7 +324,7 @@ function sunMaterial(col){
 const coronaTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 36, 128, 128, 128); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(0.35, 'rgba(255,190,120,0.25)'); gr.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 90; k++){ const a = Math.random() * Math.PI * 2, l = 60 + Math.random() * 64, w = 0.01 + Math.random() * 0.03; const gg = g.createLinearGradient(128, 128, 128 + Math.cos(a) * l, 128 + Math.sin(a) * l); gg.addColorStop(0, 'rgba(255,220,170,0.25)'); gg.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = gg; g.beginPath(); g.moveTo(128, 128); g.arc(128, 128, l, a - w, a + w); g.fill(); }
   return new THREE.CanvasTexture(c); })();
-function spaceLabel(text, color){ const l = makeLabel(text, color, 1); l.material.sizeAttenuation = false; l.scale.set(0.16, 0.04, 1); return l; }
+function spaceLabel(text, color){ const l = L.makeLabel(text, color, 1); l.material.sizeAttenuation = false; l.scale.set(0.16, 0.04, 1); return l; }
 function buildSpace(){
   game.spaceScene = new THREE.Scene(); game.spaceScene.background = new THREE.Color(0x020108);
   // stars: a full sky plus a dense Milky Way band
