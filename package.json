@@ -2,7 +2,7 @@
   "name": "road-riot",
   "private": true,
   "version": "0.2.0",
-  "description": "Road Riot: an open-world driving game set in Chennai (three.js r128).",
+  "description": "Road Riot: an open-world driving game set in Chennai (three.js r187).",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -69,7 +69,8 @@ index.html (shell)
   <!--@rr:hf-css-->            the loading screen's CSS (src/styles/hf/loading.css)
   <!--@rr:hf-loading-->        the loading screen (src/ui/templates/hf/loading.html + public/assets/hf/loading.jpg)
   <!--@rr:hf-data-->           window.HF_DATA (art + sound) — see below
-  <!--@rr:three-->             three.js r128 from npm (three@0.128.0/build/three.min.js) as the global THREE
+  <!--@rr:three-->             three.js from npm as the global THREE (r128's build/three.min.js then; since Step 5
+                               three's ES modules bundled by tools/core-bundle.mjs buildThree())
   <!--@rr:debug-pump-->        dev/test only: __pump / __resume
   <!--@rr:game-->              <script>(() => { src/legacy/*.js in file-name order })();</script>
 ```
@@ -322,10 +323,44 @@ How "same game" is proven now (the byte-identity test is gone because the code c
     `L.name` reads with imports between modules where the boot order allows it (a module may import another's
     top-level exports; values created in `init()` still go through `L`, a getter or `afterBoot`);
   - shrink `src/legacy/` to nothing by making the debug hooks a module.
-- **Step 5 — three.js upgrade** (r128 → current) in stages: colour management, `sRGBEncoding` → `colorSpace`,
-  `Geometry` leftovers, the `onBeforeCompile` shader-chunk patches (`src/render/renderer`, `ultra-shaders`, `surfaces`,
-  `car-reflections`), `WebGLMultisampleRenderTarget` → `samples`; one system at a time, with the smoke test and
-  screenshots after each.
+- **Step 5 — three.js upgrade**: done (r128 → r187, see "three.js" below).
 
 After the refactor a feature is one folder that only uses core APIs, so helpers can work in parallel without anchors,
 and PRs must pass CI (typecheck, build, smoke, layout hash) before `main` deploys to Pages.
+
+## three.js
+
+The game runs on **three.js r187** (npm `three@0.187.0`, pinned). It is still the global `THREE`: npm three is ES modules
+only since r160, so `buildThree()` in `tools/core-bundle.mjs` bundles `node_modules/three/build/three.module.js` with
+rolldown into one minified IIFE (`var THREE = …`, licence kept) that `tools/rr-assemble.mjs` puts in
+`<script id="three-js">` before the game (about 615 kB; multi-line, because three's shader strings keep their newlines).
+WebGL2 only (three dropped WebGL1 in r162).
+
+**Keeping the r128 look.** The game was designed on r128; everything that newer three does differently by default is put
+back on purpose, mostly in `src/render/renderer` (search `[three-compat]`; a patch whose anchor disappears after an
+upgrade logs `[three-compat] … anchor not found` in the console):
+
+| three change | what the game does |
+| --- | --- |
+| r152 colour management (`ColorManagement.enabled`, `outputColorSpace`) | `ColorManagement.enabled = false`, `outputColorSpace = LinearSRGBColorSpace`: hex colours and canvas textures used as they are; the post pass writes the final picture |
+| r155 physical lights (no × PI, inverse-square falloff), `useLegacyLights` removed (r165) | chunk patches on `lights_pars_begin`: × PI on ambient / hemisphere / sun / point / spot colours and the old `(1 - d / distance) ^ decay` falloff. Lights are created with their r128 decay (r147 changed the default to 2) |
+| r181 removed `PCFSoftShadowMap` | `PCFShadowMap` + a patch: 3×3 hardware-compare taps one texel apart = exactly r128's PCFSoft weights; Ultra: 16 taps on a spiral, 2.4 texels |
+| r138 `WebGLMultisampleRenderTarget` removed | `WebGLRenderTarget({ samples: 4 })` (MSAA on High / Ultra); its depth (Ultra AO / rays) is resolved |
+| r18x PMREM = cube render target with mips | the env maps keep their texture objects; new maps are copied face by face, mip by mip (`copyCube` in `src/render/car-reflections`) |
+| r163 `scene.environment` also lights Lambert / Phong, ignores `envMapIntensity` | Ultra gives the sky map to standard materials directly instead (`src/render/ultra-shaders`) |
+
+Other renames the shader patches follow: `texelColor` → `sampledDiffuseColor` (r136; r154 dropped the name again, the
+ground samples its map itself), `fogDepth` → `vFogDepth`, `<output_fragment>` → `<opaque_fragment>` (r154),
+`<encodings_fragment>` → `<colorspace_fragment>` (r154), per-map uv varyings (`vMapUv`, r151), `vColor` is a `vec4`
+(r18x: patches use `vColor.rgb`), `lightProbe` exists only in scenes with a probe (r157); `Scene.autoUpdate` →
+`matrixWorldAutoUpdate` (r144), `updateRange` → `addUpdateRange()` (r159), `LuminanceFormat` → `RedFormat`.
+
+Known small differences (accepted): `MeshLambertMaterial` is lit per pixel since r146 (smoother on big faces; its
+`flatShading` now works, so a few rocks and bushes are faceted as their code asked); clear-coated paint (the player's
+car) is a few percent darker since r132's clear-coat model; r187's physical model splits dielectric / metallic scattering.
+
+**Upgrading three again.** Bump the pin, `npm install`, then for each jump: `npm run build:test`, serve `dist-test/`,
+`node tools/shader-anchors.mjs <url> ultra` and `… low` (must list no missing anchors, no shader errors, no
+deprecation warnings), `node tools/perf-shots.mjs <url> <prefix> high|ultra|low` against the previous build (look at the
+pictures, the mean colours and frame ms / draw calls), then `PORT=… npm run test:all`. Read three's migration guide for
+every release in between; most breaks are chunk renames that make an `onBeforeCompile` replace silently do nothing.

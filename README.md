@@ -2,7 +2,7 @@
 
 An open-world driving game set in Chennai, for one young player and their friends: free roam, races, drag races,
 rally, stunts, police chases, jobs, a career, planes, trains, islands, hills, a port, an airport and even space.
-It runs in the browser with three.js r128 (WebGL), plays on its claude.ai artifact page and on GitHub Pages.
+It runs in the browser with three.js r187 (WebGL2), plays on its claude.ai artifact page and on GitHub Pages.
 All pictures, music and sounds are original (no real brands, cars, games or logos).
 
 ## Quick start
@@ -31,6 +31,14 @@ npm run gen:api        # regenerate src/legacy/001-legacy-api.js (the old legacy
 npm test               # Vitest unit tests (tests/unit): core, scope rules, module names, fmtR/rand vs the original helpers
 npm run test:smoke     # builds dist-test/, serves it with vite preview on :8891, runs tests/*.spec.ts in Chrome
 npm run test:all       # all of the above + both builds
+```
+
+Looks and speed (compare two builds, e.g. before and after a three.js upgrade; both need the test hooks):
+
+```sh
+node tools/perf-shots.mjs http://127.0.0.1:8891/ /tmp/new high     # menu, city day/night/rain/sunset, lake, hill, garage,
+                                                                  # person: screenshots, mean colours, frame ms, draw calls
+node tools/shader-anchors.mjs http://127.0.0.1:8891/ ultra        # shader patches whose anchor is gone, console warnings
 ```
 
 - `tests/smoke.spec.ts` starts every mode and feature group (steps in `tests/smoke-steps.js`) and fails on any page error
@@ -120,7 +128,7 @@ A feature is one real module: `src/features/<name>/index.ts` exporting `slot` (w
    between `120-menu-…` and `130-garage-…`).
 3. Add a step to `tests/smoke-steps.js` (before the last one; names it reads with `__ev('…')` must be provided), then
    `npm run test:all`.
-4. Game rules: no real brands; three.js r128 core only (global `THREE`); localStorage only through `store` (never rename
+4. Game rules: no real brands; three.js core only (r187, the global `THREE`; no example modules), WebGL2; localStorage only through `store` (never rename
    a key: old saves use them); money with `fmtR` / `addCash`; respect `SET` (Settings).
 5. If the city layout is meant to change, re-record `tests/fixtures/layout-hash.json` (`tools/record-layout-hash.mjs`);
    if the save format changes on purpose, keep the old fixtures loading (add a migration) rather than re-recording them.
@@ -129,7 +137,8 @@ A feature is one real module: `src/features/<name>/index.ts` exporting `slot` (w
 
 - Remove `// @ts-nocheck` folder by folder (type the module, then `strict` for the folder).
 - Type the facade `L` (`ModuleApi` declarations are `any` today) and replace `L.name` reads with imports between modules.
-- Step 5: upgrade three.js from r128, one system at a time (see docs/ARCHITECTURE.md).
+- Step 5 is done (three.js r128 → r187, see docs/ARCHITECTURE.md "three.js"). Later, if wanted: `import * as THREE from 'three'`
+  inside modules instead of the global (today's global is bundled by `tools/core-bundle.mjs`).
 
 `node tools/split-legacy.mjs [one-file.html]` is historical: it re-created `src/legacy` from the one-file game (Step 2).
 Don't run it now (it overwrites src/ and knows nothing about the core).
