@@ -13,3 +13,4 @@ export * from './input';
 export * from './stats';
 export * from './dom';
 export type * from './types';
+export * from './legacy-api';

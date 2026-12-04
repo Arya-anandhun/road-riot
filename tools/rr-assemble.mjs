@@ -10,8 +10,10 @@
 //   <!--@rr:hf-data-->          window.HF_DATA: inline data URIs (artifact) or a loader that fetches public/assets/hf
 //   <!--@rr:three-->            three.js r128 from npm (three/build/three.min.js), as the global THREE
 //   <!--@rr:debug-pump-->       dev/test only: the manual frame pump (__pump / __resume)
-//   <!--@rr:game-->             the game: the typed core (src/core, bundled by tools/core-bundle.mjs as `var RR_CORE`)
-//                               then src/legacy/*.js concatenated, in file-name order, inside ONE IIFE
+//   <!--@rr:game-->             the game: the typed core (src/core, bundled by tools/core-bundle.mjs as `var RR_CORE`),
+//                               the real modules (src/modules/index.ts, bundled as `var RR_MODULES`), then src/legacy/*.js
+//                               concatenated in file-name order with `RR_MODULES.boot('<slot>');` lines between them,
+//                               all inside ONE IIFE
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,9 +33,54 @@ export function legacyFiles(root = ROOT, { debug = false } = {}){
   return listDir(root, 'src/legacy').filter(n => n.endsWith('.js') && (debug || !isDebugFile(n)));
 }
 
-/** the body of the game IIFE: every legacy file one after the other, byte for byte */
+/** the body of the game IIFE: every legacy file one after the other, byte for byte (modules: see gameParts) */
 export function legacyBody(root = ROOT, opts = {}){
-  return legacyFiles(root, opts).map(n => read(root, 'src/legacy/' + n)).join('');
+  return gameParts(root, opts).map(p => p.text).join('');
+}
+
+/**
+ * The game IIFE's parts in order: the legacy files plus one `RR_MODULES.boot('<slot>');` line per module slot
+ * (src/modules/index.ts), each slot sorted among the file names as if it were the file `<slot>.js` (so a converted
+ * chunk boots exactly where its legacy file ran). A slot may not have the name of a legacy file that still exists.
+ * @returns {{ name: string, text: string, slot?: string }[]}
+ */
+export function gameParts(root = ROOT, { debug = false, slots = [] } = {}){
+  const files = legacyFiles(root, { debug });
+  const parts = files.map(n => ({ name: n, text: read(root, 'src/legacy/' + n) }));
+  for (const s of slots){
+    if (!/^[\w.-]+$/.test(s)) throw new Error('module slot ' + JSON.stringify(s) + ': use a file-like name such as 590-AG-tidy-hud');
+    if (files.includes(s + '.js')) throw new Error('module slot ' + s + ': src/legacy/' + s + '.js still exists (delete it when its module replaces it)');
+    parts.push({ name: s + '.js', slot: s, text: 'RR_MODULES.boot(' + JSON.stringify(s) + ');\n' });
+  }
+  // the same order as listDir (plain sort of the names); stable, so modules sharing a slot keep their order
+  return parts.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
+/** the folders real modules live in (refactor Step 4); their NNN-*.css / NNN-*.html join the page's CSS / HTML */
+export const MODULE_DIRS = ['src/render', 'src/world', 'src/vehicles', 'src/systems', 'src/ui', 'src/features'];
+
+/** files named NNN-*.<ext> anywhere under the module folders (not src/ui/templates), as [base name, path from root] */
+function moduleAssets(root, ext){
+  const out = [];
+  const visit = dir => {
+    let ents; try { ents = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch (e){ return; }
+    for (const d of ents){
+      const rel = dir + '/' + d.name;
+      if (d.isDirectory()){ if (rel !== 'src/ui/templates') visit(rel); }
+      else if (d.isFile() && /^\d{3}-.*/.test(d.name) && d.name.endsWith(ext)) out.push([d.name, rel]);
+    }
+  };
+  for (const d of MODULE_DIRS) visit(d);
+  return out;
+}
+
+/** a page folder's files plus the modules' files of the same kind, merged by base name (the NNN- prefix sets the place) */
+function mergedAssets(root, dir, ext){
+  const own = listDir(root, dir).filter(n => n.endsWith(ext)).map(n => [n, dir + '/' + n]);
+  const all = own.concat(moduleAssets(root, ext));
+  const seen = new Set();
+  for (const [n, p] of all){ if (seen.has(n)) throw new Error('two page files named ' + n + ' (' + p + ')'); seen.add(n); }
+  return all.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(([, p]) => read(root, p)).join('');
 }
 
 /** three.js r128 exactly as the one-file game had it inline: the npm build with its licence banner on one line */
@@ -83,8 +130,9 @@ function hfLoader(M){
 /**
  * mode: 'artifact' (one self-contained file), 'pages' (assets as files), 'test' and 'dev' (assets as files + debug hooks)
  * core: the bundled core (await buildCore() from tools/core-bundle.mjs); '' only for the historical split check
+ * modules: the bundled modules and their slots (await buildModules(root, core)); none by default
  */
-export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, core } = {}){
+export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, core, modules = { code: '', slots: [] } } = {}){
   if (typeof core !== 'string') throw new Error('assemble: pass core (await buildCore(root) from tools/core-bundle.mjs)');
   const inline = mode === 'artifact', debug = mode === 'test' || mode === 'dev';
   shell = shell ?? read(root, 'index.html');
@@ -94,11 +142,14 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
     const last = i === lines.length - 1, nl = last ? '' : '\n';
     let m;
     if ((m = line.match(/^<!--@include (\S+?)\/?-->$/))){
-      out.push(listDir(root, m[1]).map(n => read(root, m[1] + '/' + n)).join('')); continue;
+      // the HUD / menu / overlay templates: plus the NNN-*.html files of the modules (sorted in by name)
+      if (m[1] === 'src/ui/templates') out.push(mergedAssets(root, m[1], '.html'));
+      else out.push(listDir(root, m[1]).map(n => read(root, m[1] + '/' + n)).join(''));
+      continue;
     }
     if ((m = line.match(/^<!--@rr:([\w-]+)-->$/))){
       const k = m[1];
-      if (k === 'styles') out.push('<style>\n' + listDir(root, 'src/styles').map(n => read(root, 'src/styles/' + n)).join('') + '</style>\n');
+      if (k === 'styles') out.push('<style>\n' + mergedAssets(root, 'src/styles', '.css') + '</style>\n');
       else if (k === 'hf-css') out.push('<style id="hf-css">' + read(root, 'src/styles/hf/loading.css').replace(/\n$/, '') + '</style>\n');
       else if (k === 'hf-loading'){
         const t = read(root, 'src/ui/templates/hf/loading.html');
@@ -109,8 +160,8 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
       else if (k === 'three') out.push('<script id="three-r128">' + threeText(root) + '</script>\n');
       else if (k === 'debug-pump'){ if (debug) out.push('<script>' + read(root, 'src/debug/frame-pump.js').replace(/\n$/, '') + '</script>\n'); }
       else if (k === 'game'){
-        const body = legacyBody(root, { debug });
-        out.push((inline ? '<script>\n' : '<script type="text/x-road-riot" id="rr-game">\n') + '(() => {\n' + core + body + '})();\n</script>\n');
+        const body = legacyBody(root, { debug, slots: modules.slots });
+        out.push((inline ? '<script>\n' : '<script type="text/x-road-riot" id="rr-game">\n') + '(() => {\n' + core + modules.code + body + '})();\n</script>\n');
       }
       else throw new Error('unknown directive ' + line);
       continue;
@@ -122,11 +173,12 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
 
 /** every file the page is built from (for the dev server's reload and Vite's watcher) */
 export function watchedDirs(root = ROOT){
-  return ['index.html', 'src/core', 'src/legacy', 'src/styles', 'src/ui/templates', 'src/debug', HF_MANIFEST].map(p => path.join(root, p));
+  return ['index.html', 'src', HF_MANIFEST].map(p => path.join(root, p));
 }
 
 /** assemble() with the core bundled first (what the Vite plugin and the tests use) */
 export async function assembleWithCore(opts = {}){
-  const { buildCore } = await import('./core-bundle.mjs');
-  return assemble({ ...opts, core: await buildCore(opts.root || ROOT) });
+  const { buildCore, buildModules } = await import('./core-bundle.mjs');
+  const root = opts.root || ROOT, core = await buildCore(root);
+  return assemble({ ...opts, core, modules: await buildModules(root, core) });
 }

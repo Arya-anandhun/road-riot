@@ -7,12 +7,14 @@
      onHook / gameEvent / runHooks / HOOKS     per-frame plug-in points and game events (src/core/events.ts)
      api / wrap / override                     wrappable functions: wrap('damageCar', next => function(…){ … next(…) … })
      LAND_TESTS, GROUND_FNS, … MARK_FINDERS, TP  world registries (src/core/registry.ts)
-     store, rand, clamp, lerp, wrapA, fmtR, fmt  helpers */
+     store, rand, clamp, lerp, wrapA, fmtR, fmt  helpers
+     L             the legacy facade (src/core/legacy-api.ts): legacy code reads names that modules own as L.name */
 const { clamp, lerp, wrapA, fmtR, fmt, rand, store, $ } = RR_CORE;
 const { SET, saveSet, keys, raw, ST } = RR_CORE;
 const { game } = RR_CORE;
 const { HOOKS, onHook, runHooks, gameEvent } = RR_CORE;
 const { api, wrap, override } = RR_CORE;
+const { L } = RR_CORE;   // the legacy facade: names that converted modules provide (src/core/legacy-api.ts)
 const { LAND_TESTS, GROUND_FNS, SURF_FNS, BUILD_TESTS, COLLIDE_FNS, RAISED_TESTS, GROUND_BOXES, MAP_DRAWERS, EXTRA_SPOTS, AREAS, RESET_FNS, MARK_FINDERS, TP } = RR_CORE;
 // @wrappable-start (tools/codemods/wraps.mjs; keep one per line)
 // the original implementations of the wrappable functions (hoisted function declarations, so this runs first)

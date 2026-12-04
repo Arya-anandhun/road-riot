@@ -19,3 +19,44 @@ export async function buildCore(root = ROOT){
     return code;
   } finally { await bundle.close(); }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The real modules (refactor Step 4): src/modules/index.ts lists them in boot order. They are bundled like the core into
+// `var RR_MODULES = (function(exports, core){ … })({}, RR_CORE);`, placed right after the core inside the game IIFE.
+// '@core' is NOT bundled again: it is the RR_CORE instance (one game state, one hook list). tools/rr-assemble.mjs puts
+// `RR_MODULES.boot('NNN-x');` between the legacy files where each module's slot sorts, so a converted chunk still runs at
+// exactly the place its legacy file did.
+export const MODULES_ENTRY = 'src/modules/index.ts';
+export const MODULES_NAME = 'RR_MODULES';
+export const CORE_ID = '@core';
+
+/** @returns {Promise<{ code: string, slots: string[] }>} the bundle (ending with a newline) and the slots in boot order */
+export async function buildModules(root = ROOT, core){
+  const coreDir = path.join(root, 'src/core') + path.sep;
+  const bundle = await rolldown({
+    input: path.join(root, MODULES_ENTRY), platform: 'browser', logLevel: 'warn', treeshake: false,
+    external: [CORE_ID],
+    plugins: [{
+      name: 'rr-core-only-via-@core',
+      resolveId(id, importer){
+        if (importer && id.startsWith('.') && (path.resolve(path.dirname(importer), id) + path.sep).startsWith(coreDir))
+          throw new Error(`${path.relative(root, importer)}: import the core as '${CORE_ID}', not '${id}' (it would be bundled twice)`);
+        return null;
+      },
+    }],
+  });
+  let code;
+  try {
+    // strict: false — no "use strict": converted chunks keep the legacy (sloppy-mode) semantics for now
+    const { output } = await bundle.generate({ format: 'iife', name: MODULES_NAME, exports: 'named', globals: { [CORE_ID]: CORE_NAME },
+      strict: false, minify: false, comments: { legal: false, annotation: false, jsdoc: false } });
+    code = output[0].code.replace(/\n*$/, '\n');
+  } finally { await bundle.close(); }
+  if (!code.startsWith('var ' + MODULES_NAME + ' =')) throw new Error('modules-bundle: unexpected output start: ' + code.slice(0, 80));
+  // the slots, by running the bundle's top level in a sandbox (modules only declare things there; init() does the work)
+  const vm = await import('node:vm');
+  let slots;
+  try { slots = vm.runInNewContext((core ?? await buildCore(root)) + code + ';' + MODULES_NAME + '.slots()', {}); }
+  catch (e){ throw new Error('modules-bundle: a module does work at its top level (move it into init()): ' + e.message); }
+  return { code, slots: [...slots] };
+}
