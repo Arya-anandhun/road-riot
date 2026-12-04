@@ -43,10 +43,10 @@ const AQ = (() => {
   /* =====================================================================================================
      CITY LIFE BY THE CLOCK
      ===================================================================================================== */
-  const hr = () => dayT * 24;
+  const hr = () => game.dayT * 24;
   const inW = (h, a, b) => a <= b ? h >= a && h < b : h >= a || h < b;
   const rnd = (a, b) => a + Math.random() * (b - a), pickA = a => a[Math.floor(Math.random() * a.length)];
-  const lifeOff = () => mode !== 'free' || state !== 'play' || inSpace || inPlane || inRocket || !!(RX && RX.drag) || !!sprint || !!(mission && /race|sprint|drag|rally|chase|crew/i.test(String(mission.type || '')));
+  const lifeOff = () => game.mode !== 'free' || game.state !== 'play' || inSpace || inPlane || inRocket || !!(RX && RX.drag) || !!sprint || !!(mission && /race|sprint|drag|rally|chase|crew/i.test(String(mission.type || '')));
   const inCity = (x, z) => x > -490 && x < 500 && z > -490 && z < 490;
   // how busy the streets are: very few people late at night, more in the rush hours
   function dens(h){ if (inW(h, 0.5, 4.5)) return 0.15; if (inW(h, 4.5, 6)) return 0.45; if (inW(h, 22.5, 0.5)) return 0.35; if (inW(h, 21, 22.5)) return 0.6; if (inW(h, 8, 10) || inW(h, 17, 20)) return 1.25; return 1; }
@@ -179,7 +179,7 @@ const AQ = (() => {
         if (k.t >= 1){ freeP(k.P); if (k.par) freeP(k.par); Sc.kids.splice(i, 1); }
       }
       // kids jump back if you drive at them
-      if (player && !onFoot) for (const k of Sc.kids){ const m = k.P.m; if (Math.hypot(m.position.x - player.x, m.position.z - player.z) < 4 && Math.hypot(player.vx, player.vz) > 3){ k.run = true; } }
+      if (game.player && !game.onFoot) for (const k of Sc.kids){ const m = k.P.m; if (Math.hypot(m.position.x - game.player.x, m.position.z - game.player.z) < 4 && Math.hypot(game.player.vx, game.player.vz) > 3){ k.run = true; } }
     }
   }
 
@@ -319,7 +319,7 @@ vec3 dCol(){ vec3 c = vec3(floor(iDC.x / 65536.0), mod(floor(iDC.x / 256.0), 256
   }
   function dogsStep(dt, f, on){
     const h = hr(), nap = inW(h, 11, 16) || inW(h, 1, 5), night = darkness > 0.5; let n = 0;
-    const bike = player && !onFoot && player.spec && (player.spec.bike || player.spec.auto), pv = player ? Math.hypot(player.vx || 0, player.vz || 0) : 0;
+    const bike = game.player && !game.onFoot && game.player.spec && (game.player.spec.bike || game.player.spec.auto), pv = game.player ? Math.hypot(game.player.vx || 0, game.player.vz || 0) : 0;
     PACKS.forEach((K, k) => {
       if (!on){ K.on = false; return; }
       if (!K.on){ placePack(K, f); return; }
@@ -333,11 +333,11 @@ vec3 dCol(){ vec3 c = vec3(floor(iDC.x / 65536.0), mod(floor(iDC.x / 256.0), 256
         const [tx, tz] = swXZ(K.ax, K.c, lat + D.oz * 0.25, K.s + D.ox);
         let gx = tx, gz = tz, run = 0;
         // chase a two-wheeler (or an auto) going past: run along behind it, barking, then give up
-        if (bike && D.chase <= 0 && D.jump <= 0 && pv > 3 && pv < 26 && Math.hypot(player.x - D.x, player.z - D.z) < 14 && D.i % 2 === 0 && !(D.cool > 0)){ D.chase = rnd(3, 5); D.cool = 25; ev('bark', D.x, D.z, { chase: true }); }
+        if (bike && D.chase <= 0 && D.jump <= 0 && pv > 3 && pv < 26 && Math.hypot(game.player.x - D.x, game.player.z - D.z) < 14 && D.i % 2 === 0 && !(D.cool > 0)){ D.chase = rnd(3, 5); D.cool = 25; ev('bark', D.x, D.z, { chase: true }); }
         if (D.cool > 0) D.cool -= dt;
-        if (D.chase > 0){ D.chase -= dt; gx = player.x - Math.sin(player.h) * 3 + Math.cos(player.h) * 1.5; gz = player.z - Math.cos(player.h) * 3 - Math.sin(player.h) * 1.5; run = 1; D.bark = Math.abs(Math.sin(time * 9)); if (Math.random() < dt * 2) ev('bark', D.x, D.z); }
+        if (D.chase > 0){ D.chase -= dt; gx = game.player.x - Math.sin(game.player.h) * 3 + Math.cos(game.player.h) * 1.5; gz = game.player.z - Math.cos(game.player.h) * 3 - Math.sin(game.player.h) * 1.5; run = 1; D.bark = Math.abs(Math.sin(time * 9)); if (Math.random() < dt * 2) ev('bark', D.x, D.z); }
         // a car comes at them: jump aside
-        if (player && D.jump <= 0 && D.chase <= 0 && pv > 3 && Math.hypot(player.x - D.x, player.z - D.z) < 3.5){ D.jump = 0.7; D.jx = (D.x - player.x) || 1; D.jz = (D.z - player.z) || 1; const l = Math.hypot(D.jx, D.jz); D.jx /= l; D.jz /= l; ev('bark', D.x, D.z, { yelp: true }); }
+        if (game.player && D.jump <= 0 && D.chase <= 0 && pv > 3 && Math.hypot(game.player.x - D.x, game.player.z - D.z) < 3.5){ D.jump = 0.7; D.jx = (D.x - game.player.x) || 1; D.jz = (D.z - game.player.z) || 1; const l = Math.hypot(D.jx, D.jz); D.jx /= l; D.jz /= l; ev('bark', D.x, D.z, { yelp: true }); }
         let sp = 0;
         if (D.jump > 0){ D.jump -= dt; D.x += D.jx * 6 * dt; D.z += D.jz * 6 * dt; sp = 6; D.h = Math.atan2(D.jx, D.jz); }
         else {
@@ -388,7 +388,7 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
     }
   }
   function birdsStep(dt, f, on){
-    let n = 0; const pv = player ? Math.hypot(player.vx || 0, player.vz || 0) : 0, cam = camera.position;
+    let n = 0; const pv = game.player ? Math.hypot(game.player.vx || 0, game.player.vz || 0) : 0, cam = camera.position;
     for (const B of BIRDS){
       if (!on){ B.on = false; continue; }
       if (!B.on){ if (Math.random() < dt * 0.5) perch(B, f); continue; }
@@ -398,7 +398,7 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
       } else {
         const d = Math.hypot(B.x - f.x, B.z - f.z), fy = (f.y || 0);
         // startled: a fast car passing under the wire, or you walking close (or a horn)
-        if ((d < 12 && pv > 7 && fy < B.y) || (onFoot && d < 6) || (B.scare > 0)){ B.fly = 0.01; const a = Math.atan2(B.x - f.x, B.z - f.z) + rnd(-0.8, 0.8); B.vx = Math.sin(a) * rnd(6, 9); B.vz = Math.cos(a) * rnd(6, 9); B.vy = rnd(1.5, 3); B.h = a; if (!B.cd){ ev('birds', B.x, B.z); } for (const o of BIRDS) if (o.on && !o.fly && Math.hypot(o.x - B.x, o.z - B.z) < 15) o.scare = 0.2 + Math.random() * 0.4; B.scare = 0; }
+        if ((d < 12 && pv > 7 && fy < B.y) || (game.onFoot && d < 6) || (B.scare > 0)){ B.fly = 0.01; const a = Math.atan2(B.x - f.x, B.z - f.z) + rnd(-0.8, 0.8); B.vx = Math.sin(a) * rnd(6, 9); B.vz = Math.cos(a) * rnd(6, 9); B.vy = rnd(1.5, 3); B.h = a; if (!B.cd){ ev('birds', B.x, B.z); } for (const o of BIRDS) if (o.on && !o.fly && Math.hypot(o.x - B.x, o.z - B.z) < 15) o.scare = 0.2 + Math.random() * 0.4; B.scare = 0; }
         if (B.scare > 0) B.scare -= dt; B.ph += dt;
         if (Math.hypot(B.x - f.x, B.z - f.z) > 120){ B.on = false; continue; }
       }
@@ -452,8 +452,8 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
     LIFE_MS = LIFE_MS * 0.95 + (performance.now() - t0) * 0.05;
   });
   onHook('frame', () => {
-    if (state !== 'play' || lifeOff()){
-      if (state === 'play' || !mode){ for (const w of W) if (w.P){ freeP(w.P); w.P = null; } for (const S of SPOTS){ if (S.P){ freeP(S.P); S.P = null; } S.cust.forEach(freeP); S.cust = []; } while (BEACH.length) freeP(BEACH.pop().P);
+    if (game.state !== 'play' || lifeOff()){
+      if (game.state === 'play' || !game.mode){ for (const w of W) if (w.P){ freeP(w.P); w.P = null; } for (const S of SPOTS){ if (S.P){ freeP(S.P); S.P = null; } S.cust.forEach(freeP); S.cust = []; } while (BEACH.length) freeP(BEACH.pop().P);
         for (const Sc of SCHOOLS){ if (Sc.on){ Sc.on = false; Sc.bus.visible = false; Sc.kids.forEach(k => { freeP(k.P); if (k.par) freeP(k.par); }); Sc.kids = []; } }
         dogIM.count = 0; birdIM.count = 0; cartIM.count = teaIM.count = 0; for (const K of PACKS) K.on = false; for (const B of BIRDS) B.on = false; }
     }

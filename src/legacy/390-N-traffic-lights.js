@@ -108,11 +108,11 @@ function ovHalf(o, axis){
 function ovEach(t, back, fwd, fn){
   const ax = t.axis === 'z', s0 = t.s - t.dir * back, s1 = t.s + t.dir * fwd, a0 = Math.min(s0, s1), a1 = Math.max(s0, s1);
   if (ax) CROWD.each(t.c - 11, a0, t.c + 11, a1, fn); else CROWD.each(a0, t.c - 11, a1, t.c + 11, fn);
-  if (onFoot && Math.abs(ped.x - t.x) + Math.abs(ped.z - t.z) < 90) fn(ped);
+  if (game.onFoot && Math.abs(ped.x - t.x) + Math.abs(ped.z - t.z) < 90) fn(ped);
 }
 // is the player (or you on foot) right in front of this lane car?
 function laneMeAhead(t){
-  const f = onFoot ? ped : player; if (!f || inPlane || inSpace) return false;
+  const f = game.onFoot ? ped : game.player; if (!f || inPlane || inSpace) return false;
   const fx = Math.sin(t.h), fz = Math.cos(t.h), dx = f.x - t.x, dz = f.z - t.z, a = dx * fx + dz * fz;
   return a > 0 && a < 12 && Math.abs(dx * fz - dz * fx) < 3;
 }
@@ -134,14 +134,14 @@ function ovTry(t){
   if (bv > 2.5 && !(B.hit > 0)) return 0;                                    // it's moving: just follow it
   const bP = ax ? B.x : B.z, kerb = Math.sign(t.lane - t.c) || 1, passTo = bA + bl + ml + 5;
   for (const side of [kerb, -kerb]){
-    const p = bP + side * (B === player ? Math.max(bw + mw + 1.1, 4.1) : bw + mw + 1.1);   // your car bumps anything within 3.7 m
+    const p = bP + side * (B === game.player ? Math.max(bw + mw + 1.1, 4.1) : bw + mw + 1.1);   // your car bumps anything within 3.7 m
     if (Math.abs(p - t.c) > 8.7 - mw) continue;                             // no room before the kerb
     const opp = (p - t.c) * kerb < mw + 0.3;                                 // uses the other side of the road
     let ok = true;
     ovEach(t, ml + 6, passTo + (opp ? 58 : 2), o => {
       if (!ok || o === t || o === B) return;
       const a = ((ax ? o.z : o.x) - myS) * t.dir; if (a < -ml - 4 || a > passTo + (opp ? 55 : 0)) return;
-      const [w] = ovHalf(o, t.axis); if (Math.abs((ax ? o.x : o.z) - p) > (o === player ? Math.max(w + mw + 0.6, 3.9) : w + mw + 0.6)) return;
+      const [w] = ovHalf(o, t.axis); if (Math.abs((ax ? o.x : o.z) - p) > (o === game.player ? Math.max(w + mw + 0.6, 3.9) : w + mw + 0.6)) return;
       // in the way of the pass, or (on the other side of the road) coming towards us
       if (a < passTo || ((ax ? o.vz : o.vx) || 0) * t.dir < 1) ok = false;
     });
@@ -157,7 +157,7 @@ function ovCreep(t){
   let room = 1e9;
   ovEach(t, 0, 16, o => {
     if (o === t) return; const a = ((ax ? o.z : o.x) - myS) * t.dir; if (a < 0 || a > 14) return;
-    const [w, l] = ovHalf(o, t.axis); if (Math.abs((ax ? o.x : o.z) - myP) < (o === player ? 3.8 : w + mw + 0.15)) room = Math.min(room, a - l - ml);
+    const [w, l] = ovHalf(o, t.axis); if (Math.abs((ax ? o.x : o.z) - myP) < (o === game.player ? 3.8 : w + mw + 0.15)) room = Math.min(room, a - l - ml);
   });
   return room > 1.6 ? Math.min(4.2, t.baseSpeed) : 0;
 }
@@ -170,7 +170,7 @@ function copBehind(t){
 function laneOvertake(...a){ return api.laneOvertake.apply(this, a); }   // wrappable: wrap('laneOvertake', next => …)
 function laneOvertakeBase(t, dt, target){
   // a police car with its siren on is right behind: pull over to the kerb and slow down
-  if (heat > 0 && police.length && t.mesh && !t.turn && !(t.ov && !t.ov.pull) && (t.plT = (t.plT || 0) - dt) <= 0){
+  if (game.heat > 0 && police.length && t.mesh && !t.turn && !(t.ov && !t.ov.pull) && (t.plT = (t.plT || 0) - dt) <= 0){
     t.plT = 0.3;
     if (copBehind(t)){ if (!t.ov) t.ov = { pull: true, off: (Math.sign(t.lane - t.c) || 1) * 2.4, ph: 0, T: 0 }; t.ov.T = 0; t.ov.ph = 0; }
   }
@@ -199,7 +199,7 @@ function laneOvertakeBase(t, dt, target){
     t.ovW = (t.ovW || 0) + dt;
     if (t.ovW > (t.slHC > 0 ? 1.4 : 2.3) && (t.ovC = (t.ovC || 0) - dt) <= 0){ t.ovC = 0.4; ovTry(t); }
     // nothing worked for ages (two cars nose to nose, say): squeeze through, but never through you
-    if (t.ovW > 7 && t.ovB !== player && t.ovB !== ped){ t.ghost = 2.5; t.ovW = 0; }
+    if (t.ovW > 7 && t.ovB !== game.player && t.ovB !== ped){ t.ghost = 2.5; t.ovW = 0; }
   } else t.ovW = 0;
   return target;
 }
@@ -238,19 +238,19 @@ const RL = { S: null, ax: '', a: 0, cd: 0 };
 function jumpedRed(...a){ return api.jumpedRed.apply(this, a); }   // wrappable: wrap('jumpedRed', next => …)
 function jumpedRedBase(x, z){
   RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1;
-  if (mode !== 'free' || heat > 0 || (mission && mission.type === 'smash') || ahRaceOn()) return;   // in a chase (or a race) nobody cares about the lights
-  const was = heat, cop = TCOPS.find(c => c.m.visible && Math.hypot(c.x - x, c.z - z) < 70 && lineClear(c.x, c.z, x, z)) || police.find(p => Math.hypot(p.x - x, p.z - z) < 95 && lineClear(p.x, p.z, x, z));
+  if (game.mode !== 'free' || game.heat > 0 || (mission && mission.type === 'smash') || ahRaceOn()) return;   // in a chase (or a race) nobody cares about the lights
+  const was = game.heat, cop = TCOPS.find(c => c.m.visible && Math.hypot(c.x - x, c.z - z) < 70 && lineClear(c.x, c.z, x, z)) || police.find(p => Math.hypot(p.x - x, p.z - z) < 95 && lineClear(p.x, p.z, x, z));
   if (cop){
     if (cop.m){ cop.waveT = 2.5; slSay(cop, 'STOP!', 1.8, '#ffe9a8', 2.8); }
     blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);   // the whistle
     ahRedFine(); if (AHP().redStar){ slRaise(1, x, z); slNote('🚦 JUMPED A RED LIGHT!', 'var(--pink)'); dispatchMsg('A car jumped a red light. All units!'); }   // a fine, and a star on Normal / Hard (group AH)
   } else slCrime('a car jumping a red light', 1, x, z);
-  if (heat > was) banner('JUMPED A RED LIGHT!', 'The police saw you', 'var(--pink)');
+  if (game.heat > was) banner('JUMPED A RED LIGHT!', 'The police saw you', 'var(--pink)');
 }
 onHook('frame', (realDt, dt) => {
-  if (state !== 'play' && state !== 'result') return;
+  if (game.state !== 'play' && game.state !== 'result') return;
   SIG.update(dt);
-  const cp = camera.position, show = (mode === 'free' || mode === 'race') && !inSpace;
+  const cp = camera.position, show = (game.mode === 'free' || game.mode === 'race') && !inSpace;
   for (const c of TCOPS){
     const vis = show && Math.abs(c.x - cp.x) + Math.abs(c.z - cp.z) < 110; c.m.visible = vis; if (!vis) continue;
     c.ph += dt; if (c.waveT > 0) c.waveT -= dt;
@@ -268,14 +268,14 @@ onHook('play', dt => {
   }
   // you: crossing a stop line at speed while your light is red
   RL.cd -= dt;
-  if (!player || onFoot || inPlane || inSpace || inRocket || Math.abs(player.x) > 490 || Math.abs(player.z) > 490){ RL.S = null; return; }
-  const S = SIG.at(nearestRoad(player.x), nearestRoad(player.z)), v = Math.hypot(player.vx, player.vz);
-  if (!S || Math.abs(player.x - S.x) > 40 || Math.abs(player.z - S.z) > 40 || (player.y || 0) > 2){ RL.S = null; return; }
-  const ax = Math.abs(player.vx) > Math.abs(player.vz) ? 'x' : 'z', dir = Math.sign(ax === 'x' ? player.vx : player.vz) || 1;
-  const a = (ax === 'x' ? S.x - player.x : S.z - player.z) * dir, side = Math.abs(ax === 'x' ? player.z - S.z : player.x - S.x);
+  if (!game.player || game.onFoot || inPlane || inSpace || inRocket || Math.abs(game.player.x) > 490 || Math.abs(game.player.z) > 490){ RL.S = null; return; }
+  const S = SIG.at(nearestRoad(game.player.x), nearestRoad(game.player.z)), v = Math.hypot(game.player.vx, game.player.vz);
+  if (!S || Math.abs(game.player.x - S.x) > 40 || Math.abs(game.player.z - S.z) > 40 || (game.player.y || 0) > 2){ RL.S = null; return; }
+  const ax = Math.abs(game.player.vx) > Math.abs(game.player.vz) ? 'x' : 'z', dir = Math.sign(ax === 'x' ? game.player.vx : game.player.vz) || 1;
+  const a = (ax === 'x' ? S.x - game.player.x : S.z - game.player.z) * dir, side = Math.abs(ax === 'x' ? game.player.z - S.z : game.player.x - S.x);
   if (RL.S === S && RL.ax === ax && RL.a > 12.4 && a <= 12.4 && a > 4 && side < 9.5 && v > 8 && RL.cd <= 0){
     const justRed = (S.ph === 2 || S.ph === 5) && SIG.DUR[S.ph] - S.t < 0.4;   // a moment's grace as amber turns red
-    if (SIG.light(S, ax) === 2 && !justRed) jumpedRed(player.x, player.z);
+    if (SIG.light(S, ax) === 2 && !justRed) jumpedRed(game.player.x, game.player.z);
   }
   RL.S = S; RL.ax = ax; RL.a = a;
 });
@@ -283,7 +283,7 @@ onHook('play', dt => {
 { const _mini = CROWD.mini, LC = ['#3dff8a', '#ffc21a', '#ff3048'], AP = [[0, 1, 1, 0, 'z'], [0, -1, -1, 0, 'z'], [1, 0, 0, -1, 'x'], [-1, 0, 0, 1, 'x']];
   CROWD.mini = (mm, s, f, range) => {
     _mini(mm, s, f, range);
-    if (inPlane || inSpace || (mode !== 'free' && mode !== 'race')) return;
+    if (inPlane || inSpace || (game.mode !== 'free' && game.mode !== 'race')) return;
     const lim = range * 0.6;
     // each light is a tiny traffic-light box (red on top, amber, green at the bottom) that stays upright on screen,
     // so it never looks like a coin, and the lit lamp's place tells you the colour too (group R)

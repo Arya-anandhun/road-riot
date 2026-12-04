@@ -11,14 +11,14 @@ const LEADS = [
 ];
 const VIK_LOOK = { skin: 4, hair: 0x1a1018, style: 'short', hat: 'cap', hatCol: 0xffd166, glasses: 'shades', shirt: 0x2f6bff, pants: 0x1a1a22, shoes: 0x8c6a4a };
 function leads(){
-  let S = save.leads;
+  let S = game.save.leads;
   if (!S || !Array.isArray(S.list) || S.list.length !== 2 || !S.list.every(d => d && typeof d === 'object')){
     // an older save: the player so far becomes Nila, and Vikram joins with his own look
-    const other = save.owned.find(id => id !== save.current) || save.current;
-    S = save.leads = { cur: 0, list: [{ look: cleanLook(save.look), car: save.current, color: save.color, m: 0 }, { look: VIK_LOOK, car: save.owned.includes('tusker') ? 'tusker' : other, color: 8, m: 0 }] };
+    const other = game.save.owned.find(id => id !== game.save.current) || game.save.current;
+    S = game.save.leads = { cur: 0, list: [{ look: cleanLook(game.save.look), car: game.save.current, color: game.save.color, m: 0 }, { look: VIK_LOOK, car: game.save.owned.includes('tusker') ? 'tusker' : other, color: 8, m: 0 }] };
   }
   S.cur = S.cur === 1 ? 1 : 0;
-  for (const d of S.list){ if (!save.owned.includes(d.car)) d.car = save.owned[0] || 'hatch'; if (!(d.color >= 0 && d.color < COLORS.length)) d.color = 1; d.m = Math.max(0, Math.min(2, d.m | 0)); }
+  for (const d of S.list){ if (!game.save.owned.includes(d.car)) d.car = game.save.owned[0] || 'hatch'; if (!(d.color >= 0 && d.color < COLORS.length)) d.color = 1; d.m = Math.max(0, Math.min(2, d.m | 0)); }
   return S;
 }
 // a spot in the lane beside a roadside marker (the markers stand next to north-south roads)
@@ -26,7 +26,7 @@ function lanePos(M, off){ const r = nearestRoad(M.x), o = off || 4.5; return M.x
 const LS = { stand: [null, null], sw: null };   // stand[i]: the lead you are not playing ({ car } or { mesh }); sw: the switch swoop
 function dropStand(i){
   const s = LS.stand[i]; LS.stand[i] = null; if (!s) return;
-  if (s.car){ const k = parked.indexOf(s.car); if (k >= 0 && s.car !== player){ parked.splice(k, 1); disposeCar(s.car); } }
+  if (s.car){ const k = parked.indexOf(s.car); if (k >= 0 && s.car !== game.player){ parked.splice(k, 1); disposeCar(s.car); } }
   if (s.mesh && s.mesh !== ped.mesh) freeObj(s.mesh);
 }
 function spawnStand(i){
@@ -34,39 +34,39 @@ function spawnStand(i){
   const d = leads().list[i], p = d.pos || Object.assign(lanePos(LEADS[i].mark), { foot: false }), look = cleanLook(d.look), g = groundAt(p.x, p.z);
   if (p.foot){ const m = makePerson(0, look); m.position.set(p.x, g, p.z); m.rotation.y = p.h; LS.stand[i] = { mesh: m }; return; }
   const spec = CARS.find(c => c.id === d.car) || CARS[0];
-  const c = newCar(makeCar(spec, COLORS[d.color], 'player', null, { rim: RIMS[save.rim], glow: GLOWS[save.glow], look }), spec);
+  const c = newCar(makeCar(spec, COLORS[d.color], 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow], look }), spec);
   Object.assign(c, { owned: true, fixed: true, lead: i, x: p.x, z: p.z, h: p.h, y: g, gy: g }); syncMesh(c); parked.push(c); LS.stand[i] = { car: c };
 }
 function standPos(i){ const s = LS.stand[i]; return s ? (s.car && parked.includes(s.car) ? s.car : s.mesh ? s.mesh.position : null) : null; }
 // swap who you are: the one you leave stays put, the other one takes over where they were
 function becomeLead(to){
   const S = leads(), from = S.cur, A = S.list[from], B = S.list[to];
-  A.look = cleanLook(save.look); A.car = save.current; A.color = save.color;
-  const f = onFoot ? ped : player; A.pos = { x: f.x, z: f.z, h: f.h, foot: onFoot };
+  A.look = cleanLook(game.save.look); A.car = game.save.current; A.color = game.save.color;
+  const f = game.onFoot ? ped : game.player; A.pos = { x: f.x, z: f.z, h: f.h, foot: game.onFoot };
   dropStand(from);
   const old = ped.mesh;
-  if (onFoot){ LS.stand[from] = { mesh: old }; ped.vx = ped.vz = 0; }
-  else { player.vx = player.vz = 0; Object.assign(player, { fixed: true, lead: from }); parked.push(player); LS.stand[from] = { car: player }; freeObj(old); }
-  S.cur = to; save.look = cleanLook(B.look); save.current = B.car; save.color = B.color;
+  if (game.onFoot){ LS.stand[from] = { mesh: old }; ped.vx = ped.vz = 0; }
+  else { game.player.vx = game.player.vz = 0; Object.assign(game.player, { fixed: true, lead: from }); parked.push(game.player); LS.stand[from] = { car: game.player }; freeObj(old); }
+  S.cur = to; game.save.look = cleanLook(B.look); game.save.current = B.car; game.save.color = B.color;
   const st = LS.stand[to]; LS.stand[to] = null;
   if (st && st.mesh){
-    ped.mesh = st.mesh; const p = st.mesh.position; Object.assign(ped, { x: p.x, z: p.z, y: p.y, h: st.mesh.rotation.y, vx: 0, vz: 0, vy: 0 }); onFoot = true; ped.mesh.visible = true;
+    ped.mesh = st.mesh; const p = st.mesh.position; Object.assign(ped, { x: p.x, z: p.z, y: p.y, h: st.mesh.rotation.y, vx: 0, vz: 0, vy: 0 }); game.onFoot = true; ped.mesh.visible = true;
   } else {
-    ped.mesh = makePerson(0, cleanLook(save.look)); ped.mesh.visible = false;
-    if (st && st.car && parked.includes(st.car)){ const c = st.car; parked.splice(parked.indexOf(c), 1); c.fixed = false; delete c.lead; c.vx = c.vz = 0; player = c; onFoot = false; }
-    else { const p = B.pos || lanePos(LEADS[to].mark); onFoot = true; equipCurrent(p.x, p.z, p.h); placePlayer(p.x, p.z, p.h); }
+    ped.mesh = makePerson(0, cleanLook(game.save.look)); ped.mesh.visible = false;
+    if (st && st.car && parked.includes(st.car)){ const c = st.car; parked.splice(parked.indexOf(c), 1); c.fixed = false; delete c.lead; c.vx = c.vz = 0; game.player = c; game.onFoot = false; }
+    else { const p = B.pos || lanePos(LEADS[to].mark); game.onFoot = true; equipCurrent(p.x, p.z, p.h); placePlayer(p.x, p.z, p.h); }
   }
   nos = nosCap(); persist();
   gameEvent('switch', { lead: to, name: LEADS[to].name });
 }
-const switchWhy = () => mode !== 'free' ? 'Only in Free Roam' : mission ? 'Finish the mission first (or press X)' : heat > 0 ? 'Lose the police first' : (inPlane || inSpace || inRocket || inSurface) ? 'Land first' : '';
+const switchWhy = () => game.mode !== 'free' ? 'Only in Free Roam' : mission ? 'Finish the mission first (or press X)' : game.heat > 0 ? 'Lose the police first' : (inPlane || inSpace || inRocket || inSurface) ? 'Land first' : '';
 function switchLead(force, after){
-  if (state !== 'play' || LS.sw || cine.active || !player) return;
+  if (game.state !== 'play' || LS.sw || cine.active || !game.player) return;
   if (!force){ const w = switchWhy(); if (w){ banner('', w); return; } if (loopRun) return; }
   const S = leads(), to = 1 - S.cur, A = focus();
   let B = standPos(to); if (!B){ spawnStand(to); B = standPos(to); }
   const dist = Math.hypot(B.x - A.x, B.z - A.z);
-  if (!onFoot){ player.vx = player.vz = 0; }
+  if (!game.onFoot){ game.player.vx = game.player.vz = 0; }
   for (const k in keys) keys[k] = false;
   let dx = B.x - A.x, dz = B.z - A.z; if (dist < 1){ dx = Math.sin(A.h); dz = Math.cos(A.h); } const n = Math.hypot(dx, dz);
   LS.sw = { t: 0, dur: force ? 1.6 : 2.0 + Math.min(1.4, dist / 500), to, H: clamp(45 + dist * 0.35, 45, 220), dx: dx / n, dz: dz / n, after,
@@ -84,13 +84,13 @@ function swoopCam(realDt){
   if (p < 0.35){ const k = e(p / 0.35); P = { x: lerp(W.c0.x, topA.x, k), y: lerp(W.c0.y, topA.y, k), z: lerp(W.c0.z, topA.z, k) }; L = A; }
   else if (p < 0.65){ const k = e((p - 0.35) / 0.3); P = { x: lerp(topA.x, topB.x, k), y: lerp(topA.y, topB.y, k), z: lerp(topA.z, topB.z, k) }; L = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k) }; }
   else {
-    const k = e((p - 0.65) / 0.35), h = B.h || 0, onF = onFoot, d = onF ? 6 : 11, up = onF ? 2.6 : 4.6;
+    const k = e((p - 0.65) / 0.35), h = B.h || 0, onF = game.onFoot, d = onF ? 6 : 11, up = onF ? 2.6 : 4.6;
     P = { x: lerp(topB.x, B.x - Math.sin(h) * d, k), y: lerp(topB.y, B.y + up, k), z: lerp(topB.z, B.z - Math.cos(h) * d, k) }; L = { x: B.x, y: B.y + 1.4 * k, z: B.z };
   }
   camera.position.set(P.x, P.y, P.z); camera.lookAt(L.x, L.y, L.z);
   if (p >= 1){
     LS.sw = null; camShot = null; document.body.classList.remove('leadSwap');
-    const f = focus(); camH = f.h; camDist = onFoot ? 6 : 11; camY = (f.y || 0) + (onFoot ? 2.6 : 4.6); camLookY = (f.y || 0) + 1.4;
+    const f = focus(); camH = f.h; camDist = game.onFoot ? 6 : 11; camY = (f.y || 0) + (game.onFoot ? 2.6 : 4.6); camLookY = (f.y || 0) + 1.4;
   }
   return true;
 }
@@ -102,7 +102,7 @@ const LM = [
       intro: [['NILA', 'Amma\'s tiffin shop just got three big lunch orders!', NILA_C, 'orbit'], ['NILA', 'Three offices, hot food, no spills. Let\'s go!', NILA_C, 'low']],
       start(m){ m.limit = 100; m.cp = 0; leadTrail(m, 0xff4fa3, 0, 150, 280); },
       update(m){ const f = focus(), d = Math.hypot(f.x - m.goal.x, f.z - m.goal.z);
-        if (!onFoot && d < 11){ m.cp++; blip(1100 + m.cp * 120, .12, 'triangle'); if (m.cp >= 3) return true; banner('', `Lunch ${m.cp} of 3 delivered!`, NILA_C); m.goal = roadPoint(m.goal.x, m.goal.z, 150, 280); setObjective(m.goal, 0xff4fa3); }
+        if (!game.onFoot && d < 11){ m.cp++; blip(1100 + m.cp * 120, .12, 'triangle'); if (m.cp >= 3) return true; banner('', `Lunch ${m.cp} of 3 delivered!`, NILA_C); m.goal = roadPoint(m.goal.x, m.goal.z, 150, 280); setObjective(m.goal, 0xff4fa3); }
         return `Deliver lunch ${m.cp + 1} / 3 · ${Math.round(d)} m`; } },
     { title: 'Flag Snatcher', reward: 20000,
       intro: [['NILA', 'Someone swiped the festival flags from the temple!', NILA_C, 'wide'], ['NILA', 'There! The silly yellow pickup. Bump it three times and he\'ll give them back.', NILA_C, 'close']],
@@ -116,7 +116,7 @@ const LM = [
       intro: [['VIKRAM', 'My workshop is out of spare parts, and three cars are waiting.', VIK_C, 'close'], ['VIKRAM', 'Four boxes of parts are lying around town. Fetch them and bring them back here.', VIK_C, 'top']],
       start(m){ m.limit = 160; m.cp = 0; m.home = LEADS[1].mark; leadTrail(m, 0x3fa8ff, 0, 120, 240); },
       update(m){ const f = focus(), d = Math.hypot(f.x - m.goal.x, f.z - m.goal.z);
-        if (!onFoot && d < 10){ m.cp++; blip(900 + m.cp * 100, .12, 'triangle');
+        if (!game.onFoot && d < 10){ m.cp++; blip(900 + m.cp * 100, .12, 'triangle');
           if (m.cp > 4) return true;
           if (m.cp === 4){ m.goal = m.home; setObjective(m.home, 0x3fa8ff); banner('ALL PARTS!', 'Back to the workshop', VIK_C); }
           else { m.goal = roadPoint(m.goal.x, m.goal.z, 120, 240); setObjective(m.goal, 0x3fa8ff); } }
@@ -125,8 +125,8 @@ const LM = [
       intro: [['VIKRAM', 'Bala the Bolt says the cars I fix are slow. Ha!', VIK_C, 'orbit'], ['BALA', 'Race me to the marker, mechanic. Loser buys the chai!', '#ffb08a', 'low'], ['VIKRAM', 'You\'re on.', VIK_C, 'close']],
       start(m){ const f = focus(); m.goal = roadPoint(f.x, f.z, 600, 850); setObjective(m.goal, 0x3fa8ff); m.limit = 140;
         m.cars.push(spawnRunner(CARS.find(c => c.id === 'sunset') || SEDAN, 0xffb08a, f.x, f.z, 'goal', { goal: m.goal, vmax: 45 })); },
-      update(m){ const r = m.cars[0], dp = Math.hypot(player.x - m.goal.x, player.z - m.goal.z), dr = Math.hypot(r.x - m.goal.x, r.z - m.goal.z);
-        if (!onFoot && dp < 12) return true; if (dr < 12) return { fail: 'Bala got there first' };
+      update(m){ const r = m.cars[0], dp = Math.hypot(game.player.x - m.goal.x, game.player.z - m.goal.z), dr = Math.hypot(r.x - m.goal.x, r.z - m.goal.z);
+        if (!game.onFoot && dp < 12) return true; if (dr < 12) return { fail: 'Bala got there first' };
         return `Beat Bala to the marker · ${Math.round(dp)} m · ${dp < dr ? 'you are ahead!' : 'Bala is ahead'}`; } } ],
 ];
 function startLeadMission(i){
@@ -134,7 +134,7 @@ function startLeadMission(i){
   mission = { g: { name: M.title, cd: 0 }, type: 'lead', lead: i, idx, t: 0, count: 0, limit: 999, reward: M.reward, cars: [], onHit: M.onHit,
     title: `${LEADS[i].name} ${idx + 1}/2 · ${M.title}`, upd: (m, dt, sp) => { for (const c of m.cars) if (!c.dead) stepRunner(c, dt); return M.update(m, dt, sp); } };
   setHeat(0); objMarker.visible = false; $('missionBox').hidden = false; $('mTitle').textContent = mission.title; $('mObj').textContent = ''; $('mTime').textContent = '';
-  player.vx = player.vz = 0;
+  game.player.vx = game.player.vz = 0;
   playCine(M.intro, () => { if (!mission || mission.type !== 'lead') return; mission.t = 0; M.start(mission); banner(M.title.toUpperCase(), `${LEADS[i].name} · mission ${idx + 1} / 2`, LEADS[i].col); blip(660, .15, 'triangle'); });
 }
 function leadPassed(m){
@@ -143,7 +143,7 @@ function leadPassed(m){
   if (heistOpen() && !H.told){
     H.told = true; persist();
     setTimeout(() => {
-      if (state !== 'play' || mission || cine.active){ banner('HEIST UNLOCKED', 'Go to the Crew Hideout (gold marker)', 'var(--gold)'); return; }
+      if (game.state !== 'play' || mission || cine.active){ banner('HEIST UNLOCKED', 'Go to the Crew Hideout (gold marker)', 'var(--gold)'); return; }
       playCine([['NILA', 'Vikram! Gold Palace Jewellers is empty every night. Not a soul inside.', NILA_C, { shot: 'wide', at: HEIST.shop }],
         ['VIKRAM', 'And their alarm is older than my toolbox. Time for a cheeky heist!', VIK_C, 'orbit'],
         ['NILA', 'Meet at the Crew Hideout. The gold marker!', NILA_C, { shot: 'top', at: HEIST.hide }]],
@@ -162,12 +162,12 @@ const PROPS = [
   { id: 'cinema', kind: 'biz', name: 'Star Talkies', short: 'STAR TALKIES', price: 300000, x: 147.5, z: 280, color: 0xff4fa3, pay: 15000, cap: 75000, desc: 'A small cinema.' },
 ];
 const PROP_BY = {}; for (const p of PROPS){ PROP_BY[p.id] = p; p.css = '#' + new THREE.Color(p.color).getHexString(); }
-function propSave(){ if (!save.props || typeof save.props !== 'object') save.props = {}; const P = save.props; if (!P.owned) P.owned = {}; if (!P.stash) P.stash = {}; P.acc = +P.acc || 0; return P; }
+function propSave(){ if (!game.save.props || typeof game.save.props !== 'object') game.save.props = {}; const P = game.save.props; if (!P.owned) P.owned = {}; if (!P.stash) P.stash = {}; P.acc = +P.acc || 0; return P; }
 function propBeacon(p){ if (p.beacon) freeObj(p.beacon); const own = propSave().owned[p.id]; p.beacon = makeBeacon(own ? p.color : 0xd9b8d6, own ? p.short : 'FOR SALE · ' + p.short); p.beacon.position.set(p.x, 0, p.z); p.beacon.visible = false; }
 PROPS.forEach(propBeacon);
 function buyProp(p){
   const P = propSave(); if (P.owned[p.id]) return;
-  if (!infMoney && cash < p.price){ banner('', `You need ${fmtR(p.price)} to buy ${p.name}`, 'var(--pink)'); blip(200, .2, 'sawtooth'); return; }
+  if (!infMoney && game.cash < p.price){ banner('', `You need ${fmtR(p.price)} to buy ${p.name}`, 'var(--pink)'); blip(200, .2, 'sawtooth'); return; }
   addCash(-p.price); P.owned[p.id] = true; P.stash[p.id] = 0; persist(); propBeacon(p); p.beacon.visible = true;
   banner('IT\'S YOURS!', p.name + (p.kind === 'biz' ? ' · earns money every day' : p.kind === 'home' ? ' · your new home' : ''), 'var(--gold)');
   blip(880, .2, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); addXP(600, 'New property'); gameEvent('property', { id: p.id, price: p.price });
@@ -180,18 +180,18 @@ function payDay(){
 }
 function restHome(...a){ return api.restHome.apply(this, a); }   // wrappable: wrap('restHome', next => …)
 function restHomeBase(){
-  if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
-  player.vx = player.vz = 0; if (player.dmg) repairCar(player); nos = nosCap();
-  if (darkness > 0.45){ WX.clock = false; dayT = 0.28; skyTimer = 0; payDay(); }
+  if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
+  game.player.vx = game.player.vz = 0; if (game.player.dmg) repairCar(game.player); nos = nosCap();
+  if (darkness > 0.45){ WX.clock = false; game.dayT = 0.28; skyTimer = 0; payDay(); }
   banner('HOME SWEET HOME', 'Car fixed · fully rested', 'var(--peach)'); blip(660, .2, 'triangle');
-  if (heistOpen()) setTimeout(() => { if (state === 'play' && !mission) openBoard(); }, 1100);
+  if (heistOpen()) setTimeout(() => { if (game.state === 'play' && !mission) openBoard(); }, 1100);
 }
 function lockupVisit(...a){ return api.lockupVisit.apply(this, a); }   // wrappable: wrap('lockupVisit', next => …)
 function lockupVisitBase(){
-  if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
-  player.vx = player.vz = 0; if (player.dmg) repairCar(player);
-  if (player.owned){ save.color = (save.color + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length; persist(); equipCurrent(); }
-  emitSparks(player.x, 1.5, player.z, 20); blip(520, .3, 'sawtooth');
+  if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
+  game.player.vx = game.player.vz = 0; if (game.player.dmg) repairCar(game.player);
+  if (game.player.owned){ game.save.color = (game.save.color + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length; persist(); equipCurrent(); }
+  emitSparks(game.player.x, 1.5, game.player.z, 20); blip(520, .3, 'sawtooth');
   banner('FIXED & PAINTED', 'Free at your lockup · pick any of your cars', 'var(--cyan)');
   openGarage('play');
 }
@@ -216,9 +216,9 @@ const CREW = {
   pack: { role: 'Packer', what: 'carries more loot', list: [['Butterfingers Balu', 1, 5], ['Quick Kavya', 2, 11], ['Big Bag Bhaskar', 3, 18]] },
 };
 function heistSave(){
-  if (!save.heist || typeof save.heist !== 'object') save.heist = {};
-  const H = save.heist; if (!H.crew || typeof H.crew !== 'object') H.crew = {};
-  if (H.car && !save.owned.includes(H.car)) H.car = null;
+  if (!game.save.heist || typeof game.save.heist !== 'object') game.save.heist = {};
+  const H = game.save.heist; if (!H.crew || typeof H.crew !== 'object') H.crew = {};
+  if (H.car && !game.save.owned.includes(H.car)) H.car = null;
   for (const k in CREW) if (!(H.crew[k] >= 0 && H.crew[k] < 3)) delete H.crew[k];
   H.runs = H.runs | 0; H.best = +H.best || 0; return H;
 }
@@ -242,15 +242,15 @@ const fHeld = () => { if (FH.held || raw.KeyF || raw.KeyE) return true; const tb
   if (PAD.on && navigator.getGamepads){ const g = [...navigator.getGamepads()].find(q => q && q.connected); if (g && g.buttons[2] && g.buttons[2].pressed) return true; } return false; };
 function openBoard(){
   if (mission){ banner('', 'Finish the mission first'); return; }
-  if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
-  if (!onFoot && player) player.vx = player.vz = 0;
-  state = 'heist'; $('heistBoard').hidden = false; $('touch').hidden = true; setPrompt(''); renderBoard();
+  if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
+  if (!game.onFoot && game.player) game.player.vx = game.player.vz = 0;
+  game.state = 'heist'; $('heistBoard').hidden = false; $('touch').hidden = true; setPrompt(''); renderBoard();
 }
 function closeBoard(){ $('heistBoard').hidden = true; resume(); }
 function renderBoard(){
   const H = heistSave(), other = LEADS[1 - leads().cur].name;
   const step = (n, title, done, body) => `<div class="hbStep${done ? ' done' : ''}"><h3>${done ? '✓' : n} · ${title}</h3>${body}</div>`;
-  const cars = save.owned.map(id => CARS.find(c => c.id === id)).filter(Boolean);
+  const cars = game.save.owned.map(id => CARS.find(c => c.id === id)).filter(Boolean);
   let html = step(1, 'Scout the shop', H.scouted, H.scouted ? '<p>Two doors, one old alarm, nobody inside at night.</p>' : '<p>Drive to the shop and stop near it for 5 seconds.</p><div><button class="btn primary" data-hb="scout">Go and scout it</button></div>');
   html += step(2, 'Getaway car', !!H.car, `<p>${other} waits in it at the swap point. Swap cars there and the police lose track of you.</p><div class="hbCars">${cars.map(c => `<button class="cpill" data-car="${c.id}" aria-pressed="${H.car === c.id}">${c.name}</button>`).join('')}</div>`);
   html += step(3, 'Pick your crew', Object.keys(CREW).every(k => H.crew[k] >= 0), Object.entries(CREW).map(([k, R]) => `<div class="rpLab">${R.role} · ${R.what}</div><div class="crewRow">${R.list.map(([nm, sk, cut], i) =>
@@ -282,12 +282,12 @@ function startHeist(){
   if (!heistReady()) return;
   const H = heistSave(), S = leads(), o = 1 - S.cur, me = LEADS[S.cur], them = LEADS[o];
   closeBoard();
-  if (darkness < 0.5){ WX.clock = false; dayT = 0.94; skyTimer = 0; }   // it happens at night, when the shop is empty
+  if (darkness < 0.5){ WX.clock = false; game.dayT = 0.94; skyTimer = 0; }   // it happens at night, when the shop is empty
   // the other lead waits in the getaway car at the swap point
   dropStand(o); const sp = lanePos(HEIST.swap, 7); S.list[o].pos = { x: sp.x, z: sp.z, h: sp.h, foot: false }; S.list[o].car = H.car; spawnStand(o); persist();
   mission = { g: { name: 'The Gold Palace Heist', cd: 0 }, type: 'heist', t: 0, count: 0, limit: 999, reward: 0, stage: 'drive', grab: 0, title: 'Heist · Gold Palace', upd: heistUpd };
   setHeat(0); objMarker.visible = false; $('missionBox').hidden = false; $('mTitle').textContent = mission.title; $('mObj').textContent = ''; $('mTime').textContent = '';
-  if (!onFoot) player.vx = player.vz = 0;
+  if (!game.onFoot) game.player.vx = game.player.vz = 0;
   playCine([[me.name.toUpperCase(), 'Midnight. Gold Palace Jewellers is shut, and nobody is inside.', me.col, { shot: 'wide', at: HEIST.shop }],
     [them.name.toUpperCase(), 'I\'m waiting in the getaway car at the swap point.', them.col, { shot: 'orbit', at: sp }],
     [me.name.toUpperCase(), 'Grab the loot, swap cars, lose the police, then hide. Easy!', me.col, 'low']],
@@ -314,16 +314,16 @@ function heistUpd(m, dt, speed){
   if (m.stage === 'swap'){
     let c = standPos(o); if (!c){ spawnStand(o); c = standPos(o); }
     const d = dd(c);
-    if (d < 10 && (onFoot || speed < 7) && !LS.sw){ m.stage = 'swapping'; switchLead(true, () => heistSwapped(m)); }
+    if (d < 10 && (game.onFoot || speed < 7) && !LS.sw){ m.stage = 'swapping'; switchLead(true, () => heistSwapped(m)); }
     return `Get to ${other} in the getaway car · ${d} m`;
   }
   if (m.stage === 'swapping') return 'Swapping cars…';
   if (m.stage === 'lose'){
-    if (heat === 0){ m.stage = 'home'; banner('POLICE LOST', 'Now hide at the Crew Hideout', 'var(--cyan)'); }
-    return `Lose the police (${heat}★), then hide at the Crew Hideout`;
+    if (game.heat === 0){ m.stage = 'home'; banner('POLICE LOST', 'Now hide at the Crew Hideout', 'var(--cyan)'); }
+    return `Lose the police (${game.heat}★), then hide at the Crew Hideout`;
   }
   if (m.stage === 'home'){
-    if (heat > 0){ m.stage = 'lose'; banner('SPOTTED!', 'Lose the police again', 'var(--pink)'); return 'Lose the police!'; }
+    if (game.heat > 0){ m.stage = 'lose'; banner('SPOTTED!', 'Lose the police again', 'var(--pink)'); return 'Lose the police!'; }
     const d = dd(HEIST.hide);
     if (d < 12 && speed < 5){ m.reward = heistShare(); return true; }
     return `Hide at the Crew Hideout · ${d} m`;
@@ -346,24 +346,24 @@ function heistEnd(m, ok){
   const H = heistSave(), pay = m.reward; H.runs++; H.best = Math.max(H.best, pay); H.scouted = false; persist();
   ST.heists++; addXP(2000, 'Heist'); gameEvent('heist', { ok: true, payout: pay });
   const S = leads(), me = LEADS[S.cur], them = LEADS[1 - S.cur];
-  setTimeout(() => { if (state !== 'play' || mission || cine.active) return;
+  setTimeout(() => { if (game.state !== 'play' || mission || cine.active) return;
     playCine([[me.name.toUpperCase(), 'We did it! Not a single scratch on anyone.', me.col, 'orbit'],
       [them.name.toUpperCase(), `Our share is ${fmtR(pay)}. The crew is happy too!`, them.col, 'close'],
       [me.name.toUpperCase(), 'Lie low for a bit. Scout it again when you want another go.', me.col, 'wide']], () => {}); }, 1700);
 }
 function scoutPassed(){
   const H = heistSave(); H.scouted = true; persist();
-  setTimeout(() => { if (state !== 'play' || mission || cine.active) return;
+  setTimeout(() => { if (game.state !== 'play' || mission || cine.active) return;
     const me = LEADS[leads().cur];
     playCine([[me.name.toUpperCase(), 'Two doors, one creaky alarm, and nobody inside at night. Perfect.', me.col, { shot: 'wide', at: HEIST.shop }],
-      [me.name.toUpperCase(), 'Back to the planning board!', me.col, 'close']], () => { if (state === 'play' && !mission) openBoard(); }); }, 1500);
+      [me.name.toUpperCase(), 'Back to the planning board!', me.col, 'close']], () => { if (game.state === 'play' && !mission) openBoard(); }); }, 1500);
 }
 
 // ---- hooking it all into the game ----
 MARK_FINDERS.push((speed, f) => {
   const near = o => Math.hypot(f.x - o.x, f.z - o.z) < 11, S = leads(), i = S.cur, d = S.list[i];
-  if (d.m < 2 && near(LEADS[i].mark)) return { label: `${LEADS[i].name}'s mission: ${LM[i][d.m].title}`, go: () => { player.vx = player.vz = 0; startLeadMission(i); } };
-  if (heistOpen() && near(HEIST.hide)) return heat > 0 ? { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') } : { label: 'Open the heist planning board', go: openBoard };
+  if (d.m < 2 && near(LEADS[i].mark)) return { label: `${LEADS[i].name}'s mission: ${LM[i][d.m].title}`, go: () => { game.player.vx = game.player.vz = 0; startLeadMission(i); } };
+  if (heistOpen() && near(HEIST.hide)) return game.heat > 0 ? { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') } : { label: 'Open the heist planning board', go: openBoard };
   for (const p of PROPS) if (near(p)) return propMark(p);
   return null;
 });
@@ -380,7 +380,7 @@ onHook('event', (type, d) => {
 onHook('start', m => {
   LS.sw = null; if (camShot && !camShot.cine) camShot = null; document.body.classList.remove('leadSwap');
   dropStand(0); dropStand(1); ALARM.on = false; $('grabBox').hidden = true; document.body.classList.remove('grabbing'); PROPS.forEach(propBeacon);
-  if (mode === 'free'){
+  if (game.mode === 'free'){
     spawnStand(1 - leads().cur);
     if (m === 'free' && propSave().owned.house){ const p = lanePos(PROP_BY.house); placePlayer(p.x, p.z, p.h); }
   }
@@ -388,7 +388,7 @@ onHook('start', m => {
 });
 let cPrevDay = null, cSnapT = 0;
 function cVis(){
-  const free = mode === 'free', S = leads(), idle = free && !mission && state === 'play';
+  const free = game.mode === 'free', S = leads(), idle = free && !mission && game.state === 'play';
   for (let i = 0; i < 2; i++) LEADS[i].beacon.visible = idle && S.cur === i && S.list[i].m < 2;
   hideB.visible = free && ((idle && heistOpen()) || !!(mission && mission.type === 'heist' && (mission.stage === 'lose' || mission.stage === 'home')));
   for (const p of PROPS) p.beacon.visible = idle;
@@ -399,9 +399,9 @@ function cVis(){
   $('swapBtn').hidden = !free;
 }
 onHook('play', (dt, speed) => {
-  if (LS.sw){ for (const k in keys) keys[k] = false; if (!onFoot && player){ player.vx *= 0.8; player.vz *= 0.8; } }
+  if (LS.sw){ for (const k in keys) keys[k] = false; if (!game.onFoot && game.player){ game.player.vx *= 0.8; game.player.vz *= 0.8; } }
   cVis();
-  if (mode !== 'free') return;
+  if (game.mode !== 'free') return;
   const S = leads();
   // a loaded save can swap who you are: keep the waiting lead's stand-in right
   if (LS.stand[S.cur] && !LS.sw){ dropStand(S.cur); if (!LS.stand[1 - S.cur]) spawnStand(1 - S.cur); }
@@ -414,9 +414,9 @@ onHook('play', (dt, speed) => {
   const P = propSave();
   if (PROPS.some(p => p.kind === 'biz' && P.owned[p.id])){
     P.acc += dt;
-    if ((cPrevDay !== null && cPrevDay < 0.25 && dayT >= 0.25 && dayT - cPrevDay < 0.3) || P.acc > 480) payDay();
+    if ((cPrevDay !== null && cPrevDay < 0.25 && game.dayT >= 0.25 && game.dayT - cPrevDay < 0.3) || P.acc > 480) payDay();
   }
-  cPrevDay = dayT;
+  cPrevDay = game.dayT;
   // the alarm bell rings while the loot is grabbed and until you are well away
   if (ALARM.on){
     if (!mission || mission.type !== 'heist' || Math.hypot(focus().x - HEIST.shop.x, focus().z - HEIST.shop.z) > 160){ ALARM.on = false; bellMat.color.setHex(0x401018); }
@@ -427,12 +427,12 @@ onHook('play', (dt, speed) => {
 addEventListener('keydown', e => {
   if (e.target && (e.target.id === 'adminIn' || e.target.id === 'nameIn') || rebinding) return;
   const code = keyCode(e.code);
-  if (state === 'heist'){ if (code === 'Escape' && !e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); closeBoard(); } return; }
-  if (state !== 'play') return;
+  if (game.state === 'heist'){ if (code === 'Escape' && !e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); closeBoard(); } return; }
+  if (game.state !== 'play') return;
   if (code === 'KeyZ' && !e.repeat){ switchLead(); return; }
   if (code === 'KeyF' || code === 'KeyE'){
     if (mission && mission.type === 'heist' && mission.stage === 'grab'){ e.preventDefault(); e.stopImmediatePropagation(); FH.held = true; return; }
-    if (onFoot && !e.repeat){ const n = findEnterable(); if (n && n[1] === 'parked' && n[0].lead !== undefined && n[0].lead !== leads().cur){ e.stopImmediatePropagation(); banner('', `That's ${LEADS[n[0].lead].name}'s ride · press Z to switch`, LEADS[n[0].lead].col); } }
+    if (game.onFoot && !e.repeat){ const n = findEnterable(); if (n && n[1] === 'parked' && n[0].lead !== undefined && n[0].lead !== leads().cur){ e.stopImmediatePropagation(); banner('', `That's ${LEADS[n[0].lead].name}'s ride · press Z to switch`, LEADS[n[0].lead].col); } }
   }
 }, true);
 addEventListener('keyup', e => { const code = keyCode(e.code); if (code === 'KeyF' || code === 'KeyE') FH.held = false; });
@@ -454,10 +454,10 @@ $('slots').before($('propSec'));
 function renderProps(){
   const P = propSave(), S = leads(), H = heistSave();
   const leadsTxt = LEADS.map((L, i) => `<div class="prow"><b style="color:${L.col}">${L.name}</b><span>Missions ${S.list[i].m} / 2${i === S.cur ? ' · playing now' : ''}</span></div>`).join('');
-  const heistTxt = `<div class="prow"><b style="color:var(--gold)">Heist</b><span>${heistOpen() ? `Plan it at the Crew Hideout${H.runs ? ` · done ${H.runs}× · best ${fmtR(H.best)}` : ''}` : 'Finish all four of Nila\'s and Vikram\'s missions to unlock it'}</span>${heistOpen() && mode === 'free' ? '<button class="btn" data-wp="hide">Show on map</button>' : ''}</div>`;
+  const heistTxt = `<div class="prow"><b style="color:var(--gold)">Heist</b><span>${heistOpen() ? `Plan it at the Crew Hideout${H.runs ? ` · done ${H.runs}× · best ${fmtR(H.best)}` : ''}` : 'Finish all four of Nila\'s and Vikram\'s missions to unlock it'}</span>${heistOpen() && game.mode === 'free' ? '<button class="btn" data-wp="hide">Show on map</button>' : ''}</div>`;
   const rows = PROPS.map(p => { const own = P.owned[p.id], s = P.stash[p.id] || 0;
     const info = own ? (p.kind === 'biz' ? `Yours · earns ${fmtR(p.pay)} a day · ${fmtR(s)} waiting` : 'Yours · ' + p.desc) : `${p.desc}${p.kind === 'biz' ? ` Earns ${fmtR(p.pay)} a day.` : ''} For sale: ${fmtR(p.price)}`;
-    return `<div class="prow${own ? ' own' : ''}"><b style="color:${own ? p.css : 'var(--ink)'}">${p.name}</b><span>${info}</span>${mode === 'free' ? `<button class="btn" data-wp="${p.id}">Show on map</button>` : ''}</div>`; }).join('');
+    return `<div class="prow${own ? ' own' : ''}"><b style="color:${own ? p.css : 'var(--ink)'}">${p.name}</b><span>${info}</span>${game.mode === 'free' ? `<button class="btn" data-wp="${p.id}">Show on map</button>` : ''}</div>`; }).join('');
   $('propList').innerHTML = leadsTxt + heistTxt + '<div class="slotsHead" style="margin-top:6px">Property<small>Stop at a marker and press F to buy. Shops fill their till every day: go and collect it.</small></div>' + rows;
 }
 $('propBtn').onclick = () => { for (const s of ['slots', 'dailySec', 'statsSec', 'ctrlSec']) $(s).hidden = true; const el = $('propSec'); el.hidden = !el.hidden; if (!el.hidden) renderProps(); };

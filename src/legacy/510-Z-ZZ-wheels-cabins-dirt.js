@@ -362,7 +362,7 @@ function zzInterior(g, spec, kind){
   if (driver){
     const skin = ZZ_SKIN[Math.floor(rnd() * ZZ_SKIN.length)], dk = [0, 1, 0], hk = [1, 1, 0];
     const shirt = kind === 'police' ? 0xb49a6a : kind === 'rival' ? [0xd8202a, 0x2f6bff, 0xffd166, 0x1c1c22, 0x9dff3a][Math.floor(rnd() * 5)] : ZZ_SHIRT[Math.floor(rnd() * ZZ_SHIRT.length)];
-    const hx = dx, hy = ey + 0.03, hz = ez - 0.06, helmet = kind === 'rival' || (kind === 'player' && mode === 'race' && !player);
+    const hx = dx, hy = ey + 0.03, hz = ez - 0.06, helmet = kind === 'rival' || (kind === 'player' && game.mode === 'race' && !game.player);
     // torso: a rounded, slightly tapered body leaning back into the seat, with soft shoulders
     put(new THREE.CylinderGeometry(0.2, 0.16, 0.44, hq ? 14 : 8), dx, ey - 0.4, ez - 0.19, -0.16, 0, 0, shirt, dk, [1, 1, 0.55]);
     put(new THREE.SphereGeometry(0.2, hq ? 14 : 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), dx, ey - 0.19, ez - 0.155, -0.16, 0, 0, shirt, dk, [1, 0.35, 0.55]);
@@ -427,7 +427,7 @@ wrap('dressCar', _zzDress => function(g, id){ const r = _zzDress(g, id); const u
     return r; });
 
 // ---------- every car goes through here once it is built ----------
-const zzDirtOf = id => (save.srDirt && save.srDirt[id]) || 0, zzMudOf = id => (save.zzMud && save.zzMud[id] != null ? save.zzMud[id] : 0.35);
+const zzDirtOf = id => (game.save.srDirt && game.save.srDirt[id]) || 0, zzMudOf = id => (game.save.zzMud && game.save.zzMud[id] != null ? game.save.zzMud[id] : 0.35);
 function zzSetDirt(ud, d, mud){
   if (ud.bodyMat && ud.bodyMat.zzU){ ud.bodyMat.zzU.uZZDirt.value = d; ud.bodyMat.zzU.uZZMud.value = mud; }
   if (ud.roof && ud.roof.material && ud.roof.material.zzU && ud.roof.material !== ud.bodyMat){ ud.roof.material.zzU.uZZDirt.value = d; ud.roof.material.zzU.uZZMud.value = mud; }
@@ -442,7 +442,7 @@ function zzSetDirt(ud, d, mud){
       if (car) zzWheels(g, spec, kind, ud.wkFit || {}, opts || {});
       if (ud && !(spec && spec.tank)) zzPaintCar(g, spec, kind);
       if (car && ud.dims){ zzGlass(g); zzInterior(g, spec, kind); }
-      if (ud && kind === 'show' && spec && save.owned && save.owned.includes(spec.id)) zzSetDirt(ud, zzDirtOf(spec.id), zzMudOf(spec.id));
+      if (ud && kind === 'show' && spec && game.save.owned && game.save.owned.includes(spec.id)) zzSetDirt(ud, zzDirtOf(spec.id), zzMudOf(spec.id));
     } catch (e){ console.warn('zz', e); }
     ZZ.ms += performance.now() - t0; ZZ.n++;
     return g;
@@ -472,11 +472,11 @@ const _zzCam = new THREE.Vector3();
   wrap('syncMesh', _zzSync => function(c, pitch){
     _zzSync(c, pitch);
     const ud = c.mesh && c.mesh.userData; if (!ud || (!ud.zzInt && !ud.zzW)) return;
-    const d2 = c.mesh.position.distanceToSquared(camera.position), me = c === player;
+    const d2 = c.mesh.position.distanceToSquared(camera.position), me = c === game.player;
     const I = ud.zzInt;
     if (I){
       I.visible = !ZZ.noInt && d2 < (ud.zzW && ud.zzOwn ? 70 * 70 : 45 * 45) && !(povOn === c && camMode === 3);
-      if (I.visible){ const U = I.material.zzU; U.uZZS.value = -(c.steerVis || 0) * 1.6; U.uZZDrv.value = (me ? !onFoot : !c.fixed && !parked.includes(c)) ? 1 : 0; }
+      if (I.visible){ const U = I.material.zzU; U.uZZS.value = -(c.steerVis || 0) * 1.6; U.uZZDrv.value = (me ? !game.onFoot : !c.fixed && !parked.includes(c)) ? 1 : 0; }
     }
     const W = ud.zzW;
     if (W && !me && W[0].lo){ const far = d2 > 55 * 55; if (far !== !!ud.zzFar){ ud.zzFar = far; for (const w of W){ w.tyre.geometry = far ? w.lo : w.hi; w.brake.visible = !far; if (w.chrome) w.chrome.visible = !far; } } }
@@ -484,10 +484,10 @@ const _zzCam = new THREE.Vector3();
       // a car you took from the street gets its own tyre/brake materials the first time you drive it
       if (!ud.zzOwn){ const tm = zzPlain(zzTyreBase(), 0), rm = zzPlain(W[0].rim.material.clone(), 0), bm = zzBrakeBase(); ud.zzOwn = { tm, rm, bm }; ud.hotTire = tm; for (const w of W){ w.tyre.material = tm; w.rim.material = rm; w.brake.material = bm; } }
       // brakes: hard braking from high speed heats the discs until they glow, then they cool down over several seconds
-      const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), hard = keys.brake && !onFoot && !inPlane && vF > 9;
+      const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), hard = keys.brake && !game.onFoot && !inPlane && vF > 9;
       ud.zzHeat = clamp((ud.zzHeat || 0) + (hard ? gdt * (vF / 28) * 0.9 : -gdt * 0.11), 0, 1);
       ud.zzOwn.bm.emissiveIntensity = Math.pow(ud.zzHeat, 1.6) * HDR * 1.7;
-      const id = player.owned && player.spec && player.spec.id; zzSetDirt(ud, id ? zzDirtOf(id) : 0, id ? zzMudOf(id) : 0.35);
+      const id = game.player.owned && game.player.spec && game.player.spec.id; zzSetDirt(ud, id ? zzDirtOf(id) : 0, id ? zzMudOf(id) : 0.35);
       ZZ_STK.uZZDirt.value = id ? zzDirtOf(id) : 0; ZZ_STK.uZZMud.value = id ? zzMudOf(id) : 0.35;
     }
   });
@@ -495,8 +495,8 @@ onHook('frame', () => { const k = clamp((darkness - 0.25) / 0.45, 0, 1); ZZ.nigh
 
 // ---------- dirt builds up off the road and washes off in rain or at a mechanic ----------
 onHook('play', (dt, speed) => {
-  if (!player || !player.owned || onFoot || inPlane || !player.spec || !player.surf) return;
-  const D = save.srDirt || (save.srDirt = {}), M = save.zzMud || (save.zzMud = {}), id = player.spec.id, s = player.surf, nm = s.name || '';
+  if (!game.player || !game.player.owned || game.onFoot || inPlane || !game.player.spec || !game.player.surf) return;
+  const D = game.save.srDirt || (game.save.srDirt = {}), M = game.save.zzMud || (game.save.zzMud = {}), id = game.player.spec.id, s = game.player.surf, nm = s.name || '';
   let d = D[id] || 0, mud = M[id] != null ? M[id] : 0.35; const d0 = d;
   if (s !== SURF.road && nm !== 'water'){
     if (speed > 2){ const k = nm === 'sand' || nm === 'dirt' || nm === 'gravel' || nm === 'red soil' ? 0.00045 : nm === 'mud' ? 0.0006 : 0.00012; d += dt * speed * k;
@@ -510,9 +510,9 @@ onHook('play', (dt, speed) => {
   d = clamp(d, 0, 1); mud = clamp(mud, 0, 1);
   if (Math.abs(d - d0) > 1e-6 || M[id] !== mud){ D[id] = d; M[id] = mud; if ((ZZ.saveT -= dt) <= 0){ ZZ.saveT = 30; persist(); } }
 });
-const zzWash = () => { if (!player || !player.owned || !player.spec) return; (save.srDirt || (save.srDirt = {}))[player.spec.id] = 0; persist(); };
+const zzWash = () => { if (!game.player || !game.player.owned || !game.player.spec) return; (game.save.srDirt || (game.save.srDirt = {}))[game.player.spec.id] = 0; persist(); };
 onHook('event', type => { if (type === 'repair') zzWash(); });
-wrap('restHome', _zzRH => function(...a){ const h = heat; const r = _zzRH(...a); if (!(h > 0)) zzWash(); return r; });
-wrap('lockupVisit', _zzLV => function(...a){ const h = heat; const r = _zzLV(...a); if (!(h > 0)) zzWash(); return r; });
+wrap('restHome', _zzRH => function(...a){ const h = game.heat; const r = _zzRH(...a); if (!(h > 0)) zzWash(); return r; });
+wrap('lockupVisit', _zzLV => function(...a){ const h = game.heat; const r = _zzLV(...a); if (!(h > 0)) zzWash(); return r; });
 
 // ---

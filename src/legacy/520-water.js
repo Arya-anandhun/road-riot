@@ -107,7 +107,7 @@ function waterSurfBase(x, z){ const s = seaHeight(x, z); if (x > 560) return s; 
 // where a raindrop splash ring sits: on the ground (hills, countryside) or on the water
 function wtSplashY(x, z){ if (!onLand(x, z)) return -0.12; if (inHillBox(x, z)) return Math.max(0, hillH(x, z)) + 0.03; return (hasGround(x, z) ? groundAt(x, z, 50) : 0) + 0.03; }
 // plain cars float like a slow boat; boat-cars stay fast
-function wtBoat(P){ if (player.spec.amphib) return; P.max = Math.min(P.max, 9); P.accel *= 0.35; P.turn *= 0.55; P.grip *= 0.45; }
+function wtBoat(P){ if (game.player.spec.amphib) return; P.max = Math.min(P.max, 9); P.accel *= 0.35; P.turn *= 0.55; P.grip *= 0.45; }
 
 // ---------- rain: thin streaks, worked out on the GPU around the camera ----------
 const wtRain = (() => {
@@ -163,23 +163,23 @@ const wtWake = (() => {
 const wtDrop = (x, y, z, vx, vy, vz, big) => PX.emit(x, y, z, vx, vy, vz, 0.55 + Math.random() * 0.4, big ? 0.22 : 0.14, big ? 0.9 : 0.5, 0.9, 0.95, 1, 0.55, -9.8, 0.4);
 override('emitSpray', function(n){
   pSmokeAcc += n * 1.6;
-  while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide), j = () => Math.random() - 0.5, y = (player.onWater ? player.mesh.position.y + 0.3 : (player.gy || 0) + 0.2);
-    wtDrop(x, y, z, j() * 4 - player.vx * 0.12, 2 + Math.random() * 3, j() * 4 - player.vz * 0.12, false); }
+  while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide), j = () => Math.random() - 0.5, y = (game.player.onWater ? game.player.mesh.position.y + 0.3 : (game.player.gy || 0) + 0.2);
+    wtDrop(x, y, z, j() * 4 - game.player.vx * 0.12, 2 + Math.random() * 3, j() * 4 - game.player.vz * 0.12, false); }
 });
 // the water level under a point, for wakes in shallow lakes and rivers too
 function wtLevel(...a){ return api.wtLevel.apply(this, a); }   // wrappable: wrap('wtLevel', next => …)
 function wtLevelBase(x, z){
-  if (player && player.onWater) return player.mesh.position.y + (player.spec.amphib ? 0.18 : 0.5) - 0.02;
+  if (game.player && game.player.onWater) return game.player.mesh.position.y + (game.player.spec.amphib ? 0.18 : 0.5) - 0.02;
   if (typeof lakeD === 'function' && lakeD(x, z) < 8) return LAKE.y + 0.03;
   if (typeof riverNear === 'function'){ const r = riverNear(x, z); if (r.d < 12) return r.y + 0.03; }
-  return (player.gy || 0) + 0.7;
+  return (game.player.gy || 0) + 0.7;
 }
 
 onHook('frame', (realDt, dt) => {
   if ((WTQ.nearT -= realDt) <= 0){ WTQ.nearT = 0.4; wtScan();
     // is there open water in view? then the reflection pass runs even on a dry day (High only)
     const cp = camera.position; let w = 0; const f = new THREE.Vector3(); camera.getWorldDirection(f);
-    for (const dd of [15, 40, 90, 160]) for (const sx of [-0.5, 0, 0.5]){ const x = cp.x + (f.x + f.z * sx) * dd, z = cp.z + (f.z - f.x * sx) * dd; if (!onLand(x, z) || (player && player.surf === SURF.water)) w++; }
+    for (const dd of [15, 40, 90, 160]) for (const sx of [-0.5, 0, 0.5]){ const x = cp.x + (f.x + f.z * sx) * dd, z = cp.z + (f.z - f.x * sx) * dd; if (!onLand(x, z) || (game.player && game.player.surf === SURF.water)) w++; }
     WTQ.near = w;
   }
   WTU.uDark.value = clamp((darkness - 0.45) / 0.4, 0, 1);
@@ -207,31 +207,31 @@ const _wtV = new THREE.Vector3(), _wtV2 = new THREE.Vector2(), _wtW = new THREE.
 
 // ---------- floating: bow spray, wake, a splash going in, dirt washing off ----------
 onHook('play', (dt, speed) => {
-  if (!player || onFoot || inPlane || inRocket || inSpace || inSurface || !player.mesh) return;
-  const s = player.surf, wet = player.onWater || s === SURF.water;
-  if (player.onWater !== WTQ.was){ if (player.onWater && dt > 0){ for (let k = 0; k < 40; k++){ const a = Math.random() * 6.283, r = 0.5 + Math.random() * 1.8; wtDrop(player.x + Math.cos(a) * r, player.mesh.position.y + 0.4, player.z + Math.sin(a) * r, Math.cos(a) * (2 + Math.random() * 4) + player.vx * 0.2, 3 + Math.random() * 6, Math.sin(a) * (2 + Math.random() * 4) + player.vz * 0.2, true); }
-      for (let k = 0; k < 10; k++) wtWake.emit(player.x + (Math.random() - 0.5) * 3, wtLevel(player.x, player.z), player.z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 2, 7, 2.2, 0.5); }
-    WTQ.was = player.onWater; }
+  if (!game.player || game.onFoot || inPlane || inRocket || inSpace || inSurface || !game.player.mesh) return;
+  const s = game.player.surf, wet = game.player.onWater || s === SURF.water;
+  if (game.player.onWater !== WTQ.was){ if (game.player.onWater && dt > 0){ for (let k = 0; k < 40; k++){ const a = Math.random() * 6.283, r = 0.5 + Math.random() * 1.8; wtDrop(game.player.x + Math.cos(a) * r, game.player.mesh.position.y + 0.4, game.player.z + Math.sin(a) * r, Math.cos(a) * (2 + Math.random() * 4) + game.player.vx * 0.2, 3 + Math.random() * 6, Math.sin(a) * (2 + Math.random() * 4) + game.player.vz * 0.2, true); }
+      for (let k = 0; k < 10; k++) wtWake.emit(game.player.x + (Math.random() - 0.5) * 3, wtLevel(game.player.x, game.player.z), game.player.z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 2, 7, 2.2, 0.5); }
+    WTQ.was = game.player.onWater; }
   // floating cars rise on the swell a little at speed (bow up) and wobble
-  if (player.onWater){ player.wtLift = Math.min(0.25, speed * (player.spec.amphib ? 0.004 : 0.012)) + Math.sin(time * 2.3) * 0.03;
-    const D = save.srDirt; if (player.owned && D && D[player.spec.id] > 0) D[player.spec.id] = Math.max(0, D[player.spec.id] - dt * 0.03); }
-  else player.wtLift = 0;
+  if (game.player.onWater){ game.player.wtLift = Math.min(0.25, speed * (game.player.spec.amphib ? 0.004 : 0.012)) + Math.sin(time * 2.3) * 0.03;
+    const D = game.save.srDirt; if (game.player.owned && D && D[game.player.spec.id] > 0) D[game.player.spec.id] = Math.max(0, D[game.player.spec.id] - dt * 0.03); }
+  else game.player.wtLift = 0;
   if (!wet || speed < 2.5) return;
-  const sh = Math.sin(player.h), ch = Math.cos(player.h), hl = player.spec.size[2] / 2, hw = player.spec.size[0] / 2, y = wtLevel(player.x, player.z), k = Math.min(1, speed / 25);
+  const sh = Math.sin(game.player.h), ch = Math.cos(game.player.h), hl = game.player.spec.size[2] / 2, hw = game.player.spec.size[0] / 2, y = wtLevel(game.player.x, game.player.z), k = Math.min(1, speed / 25);
   WTQ.wakeT += dt * (6 + speed * 0.5);
   while (WTQ.wakeT > 1){ WTQ.wakeT--;
     // Kelvin wake: two arms opening at ~20 degrees, plus churned water straight behind
-    for (const sd of [-1, 1]){ const bx = player.x - sh * hl * 0.8 + ch * sd * hw, bz = player.z - ch * hl * 0.8 - sh * sd * hw, out = speed * 0.36;
-      wtWake.emit(bx, y, bz, ch * sd * out + player.vx * 0.05, -sh * sd * out + player.vz * 0.05, 1.2, 3.5 + k * 2.5, 2.6 + k, 0.32 + 0.2 * k); }
-    wtWake.emit(player.x - sh * hl, y + 0.01, player.z - ch * hl, player.vx * 0.1, player.vz * 0.1, hw * 1.6, hw * 3, 2, 0.45);
+    for (const sd of [-1, 1]){ const bx = game.player.x - sh * hl * 0.8 + ch * sd * hw, bz = game.player.z - ch * hl * 0.8 - sh * sd * hw, out = speed * 0.36;
+      wtWake.emit(bx, y, bz, ch * sd * out + game.player.vx * 0.05, -sh * sd * out + game.player.vz * 0.05, 1.2, 3.5 + k * 2.5, 2.6 + k, 0.32 + 0.2 * k); }
+    wtWake.emit(game.player.x - sh * hl, y + 0.01, game.player.z - ch * hl, game.player.vx * 0.1, game.player.vz * 0.1, hw * 1.6, hw * 3, 2, 0.45);
   }
   // bow spray and droplets from the sides
-  if (Math.random() < dt * speed * (WTQ.hi ? 1.6 : 0.8)){ for (const sd of [-1, 1]){ const bx = player.x + sh * hl * 0.8 + ch * sd * hw, bz = player.z + ch * hl * 0.8 - sh * sd * hw;
-    wtDrop(bx, y + 0.2, bz, ch * sd * (2 + speed * 0.15) + player.vx * 0.6, 1.5 + speed * 0.12 * Math.random(), -sh * sd * (2 + speed * 0.15) + player.vz * 0.6, speed > 15); } }
+  if (Math.random() < dt * speed * (WTQ.hi ? 1.6 : 0.8)){ for (const sd of [-1, 1]){ const bx = game.player.x + sh * hl * 0.8 + ch * sd * hw, bz = game.player.z + ch * hl * 0.8 - sh * sd * hw;
+    wtDrop(bx, y + 0.2, bz, ch * sd * (2 + speed * 0.15) + game.player.vx * 0.6, 1.5 + speed * 0.12 * Math.random(), -sh * sd * (2 + speed * 0.15) + game.player.vz * 0.6, speed > 15); } }
 });
 // friends online and swan boats leave gentle wakes too
 onHook('frame', (realDt, dt) => {
-  if (!(dt > 0) || state !== 'play') return;
+  if (!(dt > 0) || game.state !== 'play') return;
   if (typeof netRemotes !== 'undefined') for (const R of netRemotes.values()){ const m = R.mesh || R.car; if (!m || !m.position || m.position.y > 0.2) continue; const p = m.position;
     if (!onLand(p.x, p.z) && Math.random() < dt * 8){ const v = R.lp ? Math.hypot(p.x - R.lp.x, p.z - R.lp.z) / dt : 0; if (v > 2) wtWake.emit(p.x, -0.12, p.z, 0, 0, 1.5, 5, 2.5, 0.3); } if (R.lp) R.lp.copy(p); else R.lp = p.clone(); }
 });

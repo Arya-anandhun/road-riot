@@ -570,7 +570,7 @@ const ABX = (() => {
     clearTreeSpot(active === 'christmas');
     if (EV && EV.fest !== active) evEnd(false, true);
     hubBeacon(); tag(); newsCard(); label();
-    if (active && state === 'play' && mode === 'free') banner(INFO[active].hi, INFO[active].sub, INFO[active].col);
+    if (active && game.state === 'play' && game.mode === 'free') banner(INFO[active].hi, INFO[active].sub, INFO[active].col);
   }
   const beacons = {};
   function hubBeacon(){
@@ -597,7 +597,7 @@ const ABX = (() => {
     golu: [{ id: 'golu', name: 'Golu Visit', desc: 'Visit 9 houses to see their Golu dolls', time: 220, pay: 30000, xp: 300, kind: 'visit', n: 9, night: true, what: 'Golus seen' }],
     vinayaka: [{ id: 'pandal', name: 'Pandal Hop', desc: 'Visit 8 pandals around the city', time: 220, pay: 30000, xp: 300, kind: 'visit', n: 8, what: 'Pandals visited' }],
   };
-  const SAVE = () => save.abFest || (save.abFest = { stars: {}, ny: 0 });
+  const SAVE = () => game.save.abFest || (game.save.abFest = { stars: {}, ny: 0 });
   let EV = null;
   const evArrow = (() => { const a = arrow.clone(); a.traverse(o => { if (o.material) o.material = new THREE.MeshBasicMaterial({ color: 0xffc14a }); }); a.visible = false; scene.add(a); return a; })();
   // markers for visit events: a gold ring and a light beam each (two draw calls for all of them)
@@ -629,9 +629,9 @@ const ABX = (() => {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 40, 8, 1, true).translate(0, -20, 0), new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.3, depthWrite: false })); beam.scale.setScalar(1 / 4.5); m.add(beam);
     m.visible = false; scene.add(m); return (bigKite = m); }
   function evStart(def){
-    if (EV || FX.ev || mission || mode !== 'free' || !inCar() || !active) return;
+    if (EV || FX.ev || mission || game.mode !== 'free' || !inCar() || !active) return;
     const f = focus(), E = EV = { def, fest: active, t: 0, sum: 0, n: 0, spots: null, fired: 0 };
-    if (def.night && darkness < 0.6){ E.prevClock = WX.clock; E.prevDay = dayT; WX.clock = false; dayT = 0.93; skyTimer = 0; E.forced = true; }
+    if (def.night && darkness < 0.6){ E.prevClock = WX.clock; E.prevDay = game.dayT; WX.clock = false; game.dayT = 0.93; skyTimer = 0; E.forced = true; }
     if (def.kind === 'visit') E.spots = pickSpots(def.id === 'light' ? cornerSpots() : K.spots, def.n, f);
     if (def.kind === 'visit' && E.spots.length < def.n) def = E.def = Object.assign({}, def, { n: E.spots.length });
     if (def.kind === 'kite'){ const a = Math.random() * TAU; E.kx = clamp(f.x + Math.sin(a) * 60, -440, 440); E.kz = clamp(f.z + Math.cos(a) * 60, -440, 440); E.kh = Math.random() * TAU; kiteMesh().visible = true; }
@@ -640,7 +640,7 @@ const ABX = (() => {
   }
   function evEnd(ok, quiet){
     const E = EV; if (!E) return; EV = null;
-    if (E.forced){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) dayT = E.prevDay; skyTimer = 0; }
+    if (E.forced){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) game.dayT = E.prevDay; skyTimer = 0; }
     $('abBox').hidden = true; evArrow.visible = false; if (bigKite) bigKite.visible = false; drawMarks();
     if (quiet) return;
     const def = E.def;
@@ -655,9 +655,9 @@ const ABX = (() => {
   }
   function evTick(dt){
     const E = EV; if (!E) return;
-    if (mode !== 'free' || mission || FX.ev || inPlane || inSpace || inRocket || active !== E.fest){ evEnd(false, true); return; }
+    if (game.mode !== 'free' || mission || FX.ev || inPlane || inSpace || inRocket || active !== E.fest){ evEnd(false, true); return; }
     E.t += dt; const def = E.def, left = def.time - E.t, f = focus(); let obj = '';
-    if (E.forced) dayT = 0.93;
+    if (E.forced) game.dayT = 0.93;
     if (def.kind === 'visit'){
       let best = null, bd = 1e9;
       for (const p of E.spots){ if (p.done) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < bd){ bd = d; best = p; }
@@ -665,14 +665,14 @@ const ABX = (() => {
           if (darkness > 0.4) FW.launch(p.x, p.z, rnd(45, 70), def.id === 'light' ? 'willow' : null); else FW.burst(p.x, 14, p.z, time, 'peony');
           if (def.id === 'gift') banner('GIFT DELIVERED!', `${E.n} of ${def.n}`, INFO.christmas.col); } }
       obj = `${def.what} ${E.n} / ${def.n}${best ? ' · ' + Math.round(bd) + ' m' : ''}`;
-      if (best){ evArrow.visible = true; evArrow.position.set(f.x, (f.y || 0) + (onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(best.x - f.x, best.z - f.z); }
+      if (best){ evArrow.visible = true; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(best.x - f.x, best.z - f.z); }
       drawMarks();
       if (E.n >= def.n){ evEnd(true); return; }
     }
     if (def.kind === 'drift'){
       if (drift.on && inCar()){ if (drift.pts > E.last) E.sum += drift.pts - E.last; }
       E.last = drift.on ? drift.pts : 0;
-      while (E.sum >= (E.fired + 1) * 600){ E.fired++; const a = player.h + rnd(-0.8, 0.8), d = rnd(50, 90); FW.launch(player.x + Math.sin(a) * d, player.z + Math.cos(a) * d, rnd(45, 75), E.fired % 5 === 0 ? 'heart' : null); }
+      while (E.sum >= (E.fired + 1) * 600){ E.fired++; const a = game.player.h + rnd(-0.8, 0.8), d = rnd(50, 90); FW.launch(game.player.x + Math.sin(a) * d, game.player.z + Math.cos(a) * d, rnd(45, 75), E.fired % 5 === 0 ? 'heart' : null); }
       obj = `${Math.round(E.sum).toLocaleString('en-IN')} / 6,000 drift points · ${E.fired} rockets`;
       if (left <= 0){ evEnd(E.sum >= 6000); return; }
     }
@@ -685,7 +685,7 @@ const ABX = (() => {
       if (under) E.sum += dt;
       $('abbBar').firstChild.style.width = Math.min(100, E.sum / 25 * 100) + '%'; $('abbBar').firstChild.style.background = under ? 'var(--gold)' : (SET.cb ? 'var(--cyan)' : 'var(--mute)');
       obj = under ? `Under the kite! ${E.sum.toFixed(1)} / 25 s` : `Catch up with the kite · ${Math.round(d)} m`;
-      evArrow.visible = !under; evArrow.position.set(f.x, (f.y || 0) + (onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(E.kx - f.x, E.kz - f.z);
+      evArrow.visible = !under; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(E.kx - f.x, E.kz - f.z);
       if (E.sum >= 25){ evEnd(true); return; }
     }
     if (def.kind === 'count'){
@@ -707,7 +707,7 @@ const ABX = (() => {
   }
   // the board at the stall
   function openBoard(){
-    if (state !== 'play' || !active) return; player.vx = player.vz = 0; state = 'abfest'; EVB.t = performance.now();
+    if (game.state !== 'play' || !active) return; game.player.vx = game.player.vz = 0; game.state = 'abfest'; EVB.t = performance.now();
     const I = INFO[active], el = $('abfList'), S = SAVE(); el.textContent = '';
     $('abfKick').textContent = 'Marina Beach · ' + I.name; $('abfTitle').textContent = I.hi.replace('!', ''); $('abfTitle').style.color = I.col; $('abfSub').textContent = I.sub;
     for (const d of EVENTS[active]){
@@ -720,7 +720,7 @@ const ABX = (() => {
     $('abFestBoard').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false;
   }
   const EVB = { t: 0 };
-  function closeBoard(){ $('abFestBoard').hidden = true; if (state === 'abfest'){ state = 'play'; $('touch').hidden = !isTouch; } }
+  function closeBoard(){ $('abFestBoard').hidden = true; if (game.state === 'abfest'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
   MARK_FINDERS.push((speed, f) => active && !EV && !FX.ev && Math.hypot(f.x - HUB.x, f.z - HUB.z) < 12 ? { label: INFO[active].name + ' fun', go: openBoard } : null);
   // a festival event of group F starting ends ours first
   wrap('startFestEvent', _sfe => def => { if (EV) evEnd(false, true); _sfe(def); });
@@ -842,7 +842,7 @@ const ABX = (() => {
     // what's in front: cars, people on a crossing, you
     let gap = 1e9; const cx = B.x + fx * 17, cz = B.z + fz * 17;
     CROWD.each(cx - 19, cz - 19, cx + 19, cz + 19, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.7) gap = Math.min(gap, a); });
-    if (onFoot){ const dx = ped.x - B.x, dz = ped.z - B.z, a = dx * fx + dz * fz; if (a > 0 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.2) gap = Math.min(gap, a + 2); }
+    if (game.onFoot){ const dx = ped.x - B.x, dz = ped.z - B.z, a = dx * fx + dz * fz; if (a > 0 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.2) gap = Math.min(gap, a + 2); }
     if (gap < 1e9) target = Math.min(target, B.base * clamp((gap - 10.5) / 12, 0, 1));
     if (B.turn) target = Math.min(target, 5.5);
     else {
@@ -908,7 +908,7 @@ const ABX = (() => {
   // people waiting at a shelter or crossing at a zebra are placed by the pavement placer (PED_PLACERS)
   function nearPick(list, f, r0, r1){ const L = []; for (const o of list){ const d = Math.hypot(o.x - f.x, o.z - f.z); if (d > r0 && d < r1) L.push(o); } return L.length ? pick(L) : null; }
   PED_PLACERS.push((p, f, near) => {
-    if (mode !== 'free' || Math.abs(f.x) > 500 || Math.abs(f.z) > 500 || Math.random() > 0.4) return false;
+    if (game.mode !== 'free' || Math.abs(f.x) > 500 || Math.abs(f.z) > 500 || Math.random() > 0.4) return false;
     const r0 = near ? 12 : 45, r1 = near ? 95 : 150;
     if (Math.random() < 0.5){
       const S = nearPick(STOPS, f, r0, r1); if (!S || peds.filter(q => q.abW === S).length >= 3) return false;
@@ -1014,7 +1014,7 @@ const ABX = (() => {
   }
   function drawIndicators(){
     nInd = 0; const cp = camera.position, R2 = 95 * 95;
-    if (mode && !inSpace && !inPlane){
+    if (game.mode && !inSpace && !inPlane){
       for (const t of traffic){ if ((t.x - cp.x) ** 2 + (t.z - cp.z) ** 2 > R2) continue; const st = indState(t); if (st) indLamps(t, st, cp); }
       for (const k of CROWD.cars){ if ((k.x - cp.x) ** 2 + (k.z - cp.z) ** 2 > R2) continue; const st = indState(k); if (st) indLamps(k, st, cp); }
       for (const B of buses){ if (!B.on || (B.x - cp.x) ** 2 + (B.z - cp.z) ** 2 > R2) continue; const st = indState(B); if (st) indLamps(B, st, cp); }
@@ -1026,7 +1026,7 @@ const ABX = (() => {
   let wasLive = false;
   function trafficStep(dt){
     const f = focus(); nBlk = 0;
-    const live = f && mode === 'free' && !inSpace && !inPlane && !inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
+    const live = f && game.mode === 'free' && !inSpace && !inPlane && !inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
     if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of traffic) t.abN = false; for (const k of CROWD.cars) k.abN = false; } return; }
     wasLive = true;
     const N2 = NEAR * NEAR;
@@ -1068,11 +1068,11 @@ const ABX = (() => {
     for (const m of K.halos){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 0.34; }
     for (const m of K.tw){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 1.1 + 0.05; m.material.uniforms.uT.value = time; }
     if (K.sign) K.sign.color.setScalar(lerp(0.9, 1.2, night));
-    if (!inCity || !mode || dt <= 0) return;
+    if (!inCity || !game.mode || dt <= 0) return;
     if (KITE.im && K.kites) kitesUpdate(dt, f);
     if (COW.im && K.cows) cowsUpdate(dt, f);
     // fireworks across the city at night
-    const busy = state === 'play' && night > 0.5 && !inPlane;
+    const busy = game.state === 'play' && night > 0.5 && !inPlane;
     if (busy && K.fwRate && Math.random() < dt * K.fwRate) randomFirework(Math.random() < 0.15);
     // New Year's Eve: the real midnight (on the Live Chennai clock) starts the big show
     if (active === 'newyear' && WX.live && WX.clock){ const t = IST(), y = nyYear();
@@ -1123,13 +1123,13 @@ const ABX = (() => {
   }
   function newsGo(){
     const go = () => { if (!active) return; setWaypoint({ x: HUB.x, z: HUB.z, name: INFO[active].name + ' fun' }); banner(INFO[active].hi, 'Follow the arrow to the festival stall on Marina Beach', INFO[active].col); };
-    if (mode === 'free' && player){ resume(); setTimeout(go, 400); } else { $('mFree').click(); setTimeout(go, 1800); }
+    if (game.mode === 'free' && game.player){ resume(); setTimeout(go, 400); } else { $('mFree').click(); setTimeout(go, 1800); }
   }
   $('tc').insertAdjacentHTML('beforeend', '<div id="abBox" hidden><div id="abbT"></div><div id="abbO"></div><div id="abbBar" hidden><i></i></div><div id="abbTime"></div></div>');
   $('clock').insertAdjacentHTML('afterend', '<div id="abFestTag" hidden></div>');
   if ($('abFestBtn')) $('abFestBtn').onclick = () => { setFestival(OPTS[(OPTS.indexOf(setting) + 1) % OPTS.length]); blip(660, .05, 'triangle'); };
   $('abfClose').onclick = closeBoard;
-  addEventListener('keydown', e => { if (state !== 'abfest' || e.repeat || performance.now() - EVB.t < 300) return; const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeBoard(); } }, true);
+  addEventListener('keydown', e => { if (game.state !== 'abfest' || e.repeat || performance.now() - EVB.t < 300) return; const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeBoard(); } }, true);
   // admin: festival <name> shows any festival today; fireworks puts on a show
   HELP.push('festival <auto|diwali|pongal|christmas|newyear|golu|vinayaka|off>  · see a festival any day', 'fireworks  · a fireworks show over you');
   
@@ -1147,7 +1147,7 @@ const ABX = (() => {
   { const _mini = CROWD.mini;
     CROWD.mini = (mm, s, f, range) => {
       _mini(mm, s, f, range);
-      if (inPlane || inSpace || mode !== 'free') return;
+      if (inPlane || inSpace || game.mode !== 'free') return;
       const lim = range * 0.62, r = 1 / s;
       mm.fillStyle = '#2c8a95'; mm.beginPath(); for (const S of STOPS){ if (Math.abs(S.x - f.x) > lim || Math.abs(S.z - f.z) > lim) continue; mm.rect(S.x - 4 * r, S.z - 4 * r, 8 * r, 8 * r); } mm.fill();
       if (active && Math.abs(HUB.x - f.x) < lim * 1.3 && Math.abs(HUB.z - f.z) < lim * 1.3){ mm.fillStyle = INFO[active].col; mm.beginPath(); mm.arc(HUB.x, HUB.z, 9 * r, 0, TAU); mm.fill(); }
@@ -1158,7 +1158,7 @@ const ABX = (() => {
 
   /* ---------- hooks ---------- */
   onHook('start', m => { evEnd(false, true); closeBoard(); for (const B of buses) B.on = false; for (const p of peds){ p.abB = null; p.abW = null; p.abX = null; }
-    if (m === 'free' && active) setTimeout(() => { if (mode === 'free' && state === 'play' && active && !EV) banner(INFO[active].hi, INFO[active].sub, INFO[active].col); }, 4500); });
+    if (m === 'free' && active) setTimeout(() => { if (game.mode === 'free' && game.state === 'play' && active && !EV) banner(INFO[active].hi, INFO[active].sub, INFO[active].col); }, 4500); });
   onHook('play', dt => { trafficStep(dt); evTick(dt); showTick(dt); });
   let chkT = 0;
   onHook('frame', (realDt, dt) => {
@@ -1166,7 +1166,7 @@ const ABX = (() => {
     festFrame(dt); boardStep(dt); drawIndicators();
     shelterGlow.material.color.setScalar(lerp(0.85, HDR * 0.8, nightK()));
     busGlowU.value = lerp(0.6, HDR * 1.3, nightK());
-    if (state === 'menu' && !$('menu').hidden && (EVB.nT = (EVB.nT || 0) - realDt) <= 0){ EVB.nT = 0.5; newsCard(); }
+    if (game.state === 'menu' && !$('menu').hidden && (EVB.nT = (EVB.nT || 0) - realDt) <= 0){ EVB.nT = 0.5; newsCard(); }
   });
   label(); apply();
   return { TOBJ, FW, KITS, COW, KITE, get active(){ return active; }, get K(){ return K; }, setFestival, buses, STOPS, CROSS, peds: () => peds.filter(p => p.abW || p.abX || p.abB).length, evStart: id => { const d = active && EVENTS[active].find(e => e.id === id); if (d) evStart(d); return !!d; }, get EV(){ return EV; }, show, IND, indState };

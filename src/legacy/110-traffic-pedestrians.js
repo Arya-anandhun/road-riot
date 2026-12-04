@@ -49,7 +49,7 @@ function planJunctionBase(t, r){
 function addTraffic(...a){ return api.addTraffic.apply(this, a); }   // wrappable: wrap('addTraffic', next => …)
 function addTrafficBase(away){ const spec = TRAFFIC_SPECS[traffic.length % TRAFFIC_SPECS.length], t = newCar(makeCar(spec, TCOL[Math.floor(Math.random() * TCOL.length)], 'traffic'), spec); placeTraffic(t, away); traffic.push(t); return t; }
 for (let n = 0; n < 34; n++) addTraffic();
-const focus = () => inSpace || inRocket ? rocket : inPlane ? inPlane : onFoot ? ped : player;
+const focus = () => inSpace || inRocket ? rocket : inPlane ? inPlane : game.onFoot ? ped : game.player;
 function trafficGap(...a){ return api.trafficGap.apply(this, a); }   // wrappable: wrap('trafficGap', next => …)
 function trafficGapBase(t, fx, fz){
   // distance to whatever is in front of this car in its lane (other traffic, police, the player, a wreck)
@@ -86,7 +86,7 @@ function updateTrafficBase(dt){
         const dx = f.x - t.x, dz = f.z - t.z;
         const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
         if (ahead > 0 && ahead < 16 && side < 3) target = 0;
-        if (onFoot && ahead > -1 && ahead < 3 && side < 1.8 && t.speed > 4){ ped.vx = fx * 10 + (dx * fz - dz * fx > 0 ? 1 : -1) * fz * 4; ped.vz = fz * 10; ped.vy = 4; ped.y = 0.05; }
+        if (game.onFoot && ahead > -1 && ahead < 3 && side < 1.8 && t.speed > 4){ ped.vx = fx * 10 + (dx * fz - dz * fx > 0 ? 1 : -1) * fz * 4; ped.vz = fz * 10; ped.vy = 4; ped.y = 0.05; }
       }
       if (t.ghost > 0) t.ghost -= dt;
       else { const gap = trafficGap(t, fx, fz); if (gap < 22) target = Math.min(target, t.baseSpeed * clamp((gap - 6) / 12, 0, 1)); }
@@ -110,7 +110,7 @@ function updateTrafficBase(dt){
     syncMesh(t);
   }
   // keep traffic around you: cars left far behind come back on roads near you
-  if (f && state === 'play') for (const t of traffic) if (t.hit <= 0 && !t.turn && Math.hypot(t.x - f.x, t.z - f.z) > 300 && Math.random() < dt * 2) placeTraffic(t, f);
+  if (f && game.state === 'play') for (const t of traffic) if (t.hit <= 0 && !t.turn && Math.hypot(t.x - f.x, t.z - f.z) > 300 && Math.random() < dt * 2) placeTraffic(t, f);
 }
 
 /* ================= pedestrians ================= */
@@ -132,13 +132,13 @@ function placePed(p, f, near){
   p.on = false;
 }
 function updatePeds(dt){
-  const f = state === 'play' && player ? focus() : null, show = !!f && !inPlane && (mode === 'free' || mode === 'race');
+  const f = game.state === 'play' && game.player ? focus() : null, show = !!f && !inPlane && (game.mode === 'free' || game.mode === 'race');
   for (const p of peds){
     if (!show){ p.m.visible = false; p.on = false; p.fresh = true; continue; }
     if (p.ko > 0){ p.ko -= dt; p.m.rotation.x = -Math.PI / 2 + 0.1; p.m.position.set(p.x, 0.15, p.z); animPerson(p.m, 0, 0, false); if (p.ko <= 0){ p.m.rotation.x = 0; p.on = false; } continue; }
     if (!p.on || Math.hypot(p.x - f.x, p.z - f.z) > 175){ placePed(p, f, p.fresh); p.fresh = false; if (!p.on){ p.m.visible = false; continue; } }
     // dodge: if a fast car is heading for them, jump sideways out of its path
-    const cars = onFoot ? traffic : [player];
+    const cars = game.onFoot ? traffic : [game.player];
     for (const c of cars){
       const cv = Math.hypot(c.vx, c.vz); if (cv < 6 || p.dodge > 0) continue;
       const dx = p.x - c.x, dz = p.z - c.z, ahead = (dx * c.vx + dz * c.vz) / cv, side = (dx * c.vz - dz * c.vx) / cv;

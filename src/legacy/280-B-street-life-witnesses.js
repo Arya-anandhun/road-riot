@@ -107,7 +107,7 @@ function slPose(p, f, dt){
 }
 // people film you after a crash or a big stunt near them
 function slFilm(f){
-  if (SL.filmCD > 0 || mode !== 'free' || !f) return; SL.filmCD = 7; let n = 0;
+  if (SL.filmCD > 0 || game.mode !== 'free' || !f) return; SL.filmCD = 7; let n = 0;
   for (const p of peds){
     if (n >= 3) break; if (!p.on || p.ko > 0 || p.slRole || !p.m.visible || p.dodge > 0) continue;
     const d = Math.hypot(p.x - f.x, p.z - f.z); if (d > 50 || d < 5) continue;
@@ -159,16 +159,16 @@ function slLEDs(dt){
 // ---- witnesses: a crime only makes you wanted if somebody sees it ----
 function slNote(text, css){ const el = $('slNote'); toast('street', /WITNESS!|POLICE CALLED/.test(text) ? 3 : 2, 2.6, () => { el.textContent = text; el.style.color = css || 'var(--ink)'; el.style.borderColor = css || 'var(--line)'; el.hidden = false; SL.noteT = 2.8; }, () => { el.hidden = true; SL.noteT = 0; }); }   // takes turns with the other side toasts (group AG)
 function slRaise(n, x, z){
-  if (mode !== 'free') return; const was = heat;
+  if (game.mode !== 'free') return; const was = game.heat;
   if (!was){ SLS.lx = x; SLS.lz = z; SL.crimeSet = true; }
-  setHeat(heat + n);
-  if (!was && heat && bannerT < 0.6) banner('WANTED', 'Lose the police to escape', 'var(--pink)');
+  setHeat(game.heat + n);
+  if (!was && game.heat && bannerT < 0.6) banner('WANTED', 'Lose the police to escape', 'var(--pink)');
 }
 function slCrime(...a){ return api.slCrime.apply(this, a); }   // wrappable: wrap('slCrime', next => …)
 function slCrimeBase(kind, n, x, z, victim){
-  if (mode !== 'free' || (mission && mission.type === 'smash')) return;
+  if (game.mode !== 'free' || (mission && mission.type === 'smash')) return;
   // in a chase, a police car close by sees it for itself
-  if (heat > 0 && police.some(p => Math.hypot(p.x - x, p.z - z) < 95)){ slRaise(n, x, z); return; }
+  if (game.heat > 0 && police.some(p => Math.hypot(p.x - x, p.z - z) < 95)){ slRaise(n, x, z); return; }
   const cam = SLCAM.find(c => Math.hypot(c.x - x, c.z - z) < 40 && lineClear(c.x, c.z, x, z));
   if (cam){ cam.flash = 2; slRaise(n, x, z); slNote('📹 CCTV SAW YOU!', 'var(--pink)'); dispatchMsg('Camera caught ' + kind); return; }
   let w = null, bd = 35;
@@ -183,7 +183,7 @@ function slCalls(dt, f){
     const c = SL.calls[i], p = c.p; c.t -= dt;
     if (!p.on || p.ko > 0 || p.slRole !== 'call'){ SL.calls.splice(i, 1); continue; }
     if (Math.hypot(p.x - f.x, p.z - f.z) > 75){ SL.calls.splice(i, 1); slEndRole(p); slNote('GOT AWAY · NO REPORT', 'var(--cyan)'); continue; }
-    if (c.t <= 0){ SL.calls.splice(i, 1); slEndRole(p); slRaise(c.n, c.x, c.z); slNote('WITNESSED · POLICE CALLED', 'var(--pink)'); if (heat) dispatchMsg('A caller reports ' + c.kind); }
+    if (c.t <= 0){ SL.calls.splice(i, 1); slEndRole(p); slRaise(c.n, c.x, c.z); slNote('WITNESSED · POLICE CALLED', 'var(--pink)'); if (game.heat) dispatchMsg('A caller reports ' + c.kind); }
   }
 }
 
@@ -246,7 +246,7 @@ function slEvadeLabel(need){ return !SLS.on ? 'LOSE THE POLICE' : SLS.in ? (evad
 function slShutters(dt){
   const S = SL.shut; if (!S) return; SL.shutT -= dt; if (SL.shutT > 0) return;
   const step = 0.12 - SL.shutT; SL.shutT = 0.12;
-  const h = dayT * 24, M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let ch = false;
+  const h = game.dayT * 24, M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let ch = false;
   for (const s of S.list){
     const want = h >= s.close || h < s.open ? 1 : 0; if (s.v === want) continue;
     s.v = s.v < 0 ? want : want > s.v ? Math.min(1, s.v + step * 0.6) : Math.max(0, s.v - step * 0.6); ch = true;
@@ -276,9 +276,9 @@ function slPuff(x, y, z){
 }
 // the player's car shoves a loose thing (x, z, vx, vz) out of the way
 function slPush(o, r){
-  const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d > r || d < 0.01) return 0;
-  const nx = dx / d, nz = dz / d, ov = r - d; o.x += nx * ov * 0.75; o.z += nz * ov * 0.75; player.x -= nx * ov * 0.25; player.z -= nz * ov * 0.25;
-  const rel = (player.vx - o.vx) * nx + (player.vz - o.vz) * nz; if (rel > 0){ o.vx += nx * rel * 0.85; o.vz += nz * rel * 0.85; player.vx -= nx * rel * 0.3; player.vz -= nz * rel * 0.3; }
+  const dx = o.x - game.player.x, dz = o.z - game.player.z, d = Math.hypot(dx, dz); if (d > r || d < 0.01) return 0;
+  const nx = dx / d, nz = dz / d, ov = r - d; o.x += nx * ov * 0.75; o.z += nz * ov * 0.75; game.player.x -= nx * ov * 0.25; game.player.z -= nz * ov * 0.25;
+  const rel = (game.player.vx - o.vx) * nx + (game.player.vz - o.vz) * nz; if (rel > 0){ o.vx += nx * rel * 0.85; o.vz += nz * rel * 0.85; game.player.vx -= nx * rel * 0.3; game.player.vz -= nz * rel * 0.3; }
   return rel;
 }
 // bumping into a parade or festival crowd: a fine, and the whole crowd saw it
@@ -316,10 +316,10 @@ const SLEV_KINDS = {
       if (E.stage === 0){
         stepRunner(B, dt);
         const d = Math.hypot(B.x - f.x, B.z - f.z);
-        if (!onFoot && !inPlane && player && d < 3.4){
-          const nx = (B.x - player.x) / (d || 1), nz = (B.z - player.z) / (d || 1), rel = (player.vx - B.vx) * nx + (player.vz - B.vz) * nz;
+        if (!game.onFoot && !inPlane && game.player && d < 3.4){
+          const nx = (B.x - game.player.x) / (d || 1), nz = (B.z - game.player.z) / (d || 1), rel = (game.player.vx - B.vx) * nx + (game.player.vz - B.vz) * nz;
           if (rel > 2.5 || speed > 10){
-            E.stage = 1; B.vx = player.vx * 0.5 + nx * 6; B.vz = player.vz * 0.5 + nz * 6; emitSparks(B.x, 1, B.z, 18); shake = 0.5; blip(110, .25, 'sawtooth');
+            E.stage = 1; B.vx = game.player.vx * 0.5 + nx * 6; B.vz = game.player.vz * 0.5 + nz * 6; emitSparks(B.x, 1, B.z, 18); shake = 0.5; blip(110, .25, 'sawtooth');
             slSay(B, 'Aiyo! Caught!', 2.5, '#ffe9a8', 2.4); slVoice(B.x, B.z, false); addStyle('THIEF STOPPED', 300); banner('GOTCHA!', 'Now take the chain back to the lady', 'var(--gold)'); E.tgt = L;
           }
         }
@@ -353,7 +353,7 @@ const SLEV_KINDS = {
     update(E, dt, f, speed){
       const A = E.auto, D = E.drv, G = garageSpot;
       if (E.stage < 3 && (E.puff = (E.puff || 0) - dt) <= 0){ E.puff = 0.2; slPuff(A.x - Math.sin(A.h) * 1.1, 1.0, A.z - Math.cos(A.h) * 1.1); }
-      if (!onFoot && !inPlane && player && E.stage !== 2){ const rel = slPush(A, 3.3); if (rel > 14 && !(E.ouch > 0)){ E.ouch = 2; slSay(A, 'Gently! Gently!', 1.6, '#ffe9a8', 2.6); } }
+      if (!game.onFoot && !inPlane && game.player && E.stage !== 2){ const rel = slPush(A, 3.3); if (rel > 14 && !(E.ouch > 0)){ E.ouch = 2; slSay(A, 'Gently! Gently!', 1.6, '#ffe9a8', 2.6); } }
       E.ouch = (E.ouch || 0) - dt;
       A.vx *= Math.exp(-1.3 * dt); A.vz *= Math.exp(-1.3 * dt); A.x += A.vx * dt; A.z += A.vz * dt;
       const sp = Math.hypot(A.vx, A.vz); if (sp > 0.5){ let th = Math.atan2(A.vx, A.vz); if (Math.abs(wrapA(th - A.h)) > Math.PI / 2) th += Math.PI; A.h += wrapA(th - A.h) * Math.min(1, dt * 1.5) * Math.min(1, sp / 4); }
@@ -372,8 +372,8 @@ const SLEV_KINDS = {
         if (dA > 450) return { msg: '' };
       } else if (E.stage === 2){
         const d = Math.hypot(f.x - G.x, f.z - G.z); E.tgt = G; E.hud = `Drive Auto Anna to the garage · ${Math.round(d)} m`;
-        if (!onFoot && player && d < 15 && speed < 8){ E.stage = 3; E.t3 = 0; E.tgt = null; const r = 2000; addCash(r); addXP(100, 'gave a lift'); ST.goodDeeds = (ST.goodDeeds || 0) + 1;
-          Object.assign(D, { x: player.x + Math.cos(player.h) * 2.4, z: player.z - Math.sin(player.h) * 2.4 }); D.m.visible = true; slSay(D, 'Nandri! Here, for petrol!', 3.5, '#d8ffe0');
+        if (!game.onFoot && game.player && d < 15 && speed < 8){ E.stage = 3; E.t3 = 0; E.tgt = null; const r = 2000; addCash(r); addXP(100, 'gave a lift'); ST.goodDeeds = (ST.goodDeeds || 0) + 1;
+          Object.assign(D, { x: game.player.x + Math.cos(game.player.h) * 2.4, z: game.player.z - Math.sin(game.player.h) * 2.4 }); D.m.visible = true; slSay(D, 'Nandri! Here, for petrol!', 3.5, '#d8ffe0');
           banner('NANDRI ANNA!', `You gave Auto Anna a lift · +${fmtR(r)}`, 'var(--cyan)'); blip(990, .15, 'triangle'); setTimeout(() => blip(1320, .25, 'triangle'), 140); }
       } else {
         D.h = Math.atan2(f.x - D.x, f.z - D.z); animPerson(D.m, time * 5, 0.05, true); slSync(D); E.hud = 'Auto Anna says thank you!';
@@ -404,15 +404,15 @@ const SLEV_KINDS = {
       const fwd = R.axis === 'z' ? (E.wdir > 0 ? 0 : Math.PI) : (E.wdir > 0 ? Math.PI / 2 : -Math.PI / 2), latP = R.axis === 'z' ? f.x - R.c : f.z - R.c;
       for (const o of E.mem){
         if (o.ko > 0){ slKoPose(o, dt); slSync(o); continue; }
-        if (!onFoot && player && Math.hypot(o.x - f.x, o.z - f.z) < 10 && speed < 9 && Math.abs(o.lat + o.push - latP) < 3.2) o.push += Math.sign(o.lat + o.push - latP || 1) * dt * 3.5;   // step aside for a slow car
+        if (!game.onFoot && game.player && Math.hypot(o.x - f.x, o.z - f.z) < 10 && speed < 9 && Math.abs(o.lat + o.push - latP) < 3.2) o.push += Math.sign(o.lat + o.push - latP || 1) * dt * 3.5;   // step aside for a slow car
         o.push *= Math.exp(-0.4 * dt); const lat = clamp(o.lat + o.push, -8.5, 8.5), p = slXZ(R, E.s - E.wdir * o.ds, lat); o.x = p.x; o.z = p.z;
         o.ph += dt * (o.drum ? 6 : 7); o.h = fwd + (o.drum ? 0 : Math.sin(o.ph * 0.5 + o.lat) * 1.3); o.y = o.drum ? 0 : Math.abs(Math.sin(o.ph)) * 0.16;
         animPerson(o.m, o.ph, 0.4, !o.drum && Math.sin(o.ph * 0.25 + o.lat) > 0); slSync(o);
-        if (!onFoot && player && speed > 7 && Math.hypot(o.x - f.x, o.z - f.z) < 1.9) slKnock(E, o);
+        if (!game.onFoot && game.player && speed > 7 && Math.hypot(o.x - f.x, o.z - f.z) < 1.9) slKnock(E, o);
       }
       const cp = slXZ(R, E.s - E.wdir * 9, 0); E.car.x = cp.x; E.car.z = cp.z; E.car.mesh.position.set(cp.x, 0, cp.z); E.car.mesh.rotation.y = fwd;
       // the flower car is solid
-      if (!onFoot && player){ const dx = player.x - cp.x, dz = player.z - cp.z, d = Math.hypot(dx, dz); if (d < 3.4 && d > 0.01){ const nx = dx / d, nz = dz / d, rel = player.vx * nx + player.vz * nz; player.x = cp.x + nx * 3.4; player.z = cp.z + nz * 3.4; if (rel < 0){ player.vx -= nx * rel * 1.3; player.vz -= nz * rel * 1.3; if (rel < -6) slKnock(E, E.mem[4]); } } }
+      if (!game.onFoot && game.player){ const dx = game.player.x - cp.x, dz = game.player.z - cp.z, d = Math.hypot(dx, dz); if (d < 3.4 && d > 0.01){ const nx = dx / d, nz = dz / d, rel = game.player.vx * nx + game.player.vz * nz; game.player.x = cp.x + nx * 3.4; game.player.z = cp.z + nz * 3.4; if (rel < 0){ game.player.vx -= nx * rel * 1.3; game.player.vz -= nz * rel * 1.3; if (rel < -6) slKnock(E, E.mem[4]); } } }
       for (const ds of [-1, 3, 7, 11]) for (const lat of [-4.5, 4.5]) SL_BLOCK.push(slXZ(R, E.s - E.wdir * ds, lat));
       const cen = slXZ(R, E.s - E.wdir * 4.5, 0), d = Math.hypot(f.x - cen.x, f.z - cen.z); E.tgt = cen;
       slMusic(dt, cen.x, cen.z, true);
@@ -443,7 +443,7 @@ const SLEV_KINDS = {
     },
     update(E, dt, f, speed){
       const R = E.R, cen = slXZ(R, E.s, 0), d = Math.hypot(f.x - cen.x, f.z - cen.z); E.tgt = cen;
-      const car = !onFoot && player && !inPlane, latP = R.axis === 'z' ? f.x - R.c : f.z - R.c, sP = R.axis === 'z' ? f.z : f.x;
+      const car = !game.onFoot && game.player && !inPlane, latP = R.axis === 'z' ? f.x - R.c : f.z - R.c, sP = R.axis === 'z' ? f.z : f.x;
       for (const o of E.mem){
         if (o.ko > 0){ slKoPose(o, dt); slSync(o); continue; }
         // people near your car step aside to make a path
@@ -466,7 +466,7 @@ const SLEV_KINDS = {
 };
 function slEventOK(){
   const f = focus();
-  return state === 'play' && mode === 'free' && !mission && heat === 0 && !sprint && !loopRun && !inPlane && !inSpace && !inRocket && !onFoot && !!player && Math.abs(f.x) < 440 && Math.abs(f.z) < 440;
+  return game.state === 'play' && game.mode === 'free' && !mission && game.heat === 0 && !sprint && !loopRun && !inPlane && !inSpace && !inRocket && !game.onFoot && !!game.player && Math.abs(f.x) < 440 && Math.abs(f.z) < 440;
 }
 function slEventStart(kind){
   if (SLEV.cur) slEventEnd(null);
@@ -489,49 +489,49 @@ function slEventEnd(msg, sub, css){
 function slEventTick(dt, f, speed){
   const E = SLEV.cur;
   if (!E){
-    if (mode !== 'free') return; SLEV.wait -= dt;
+    if (game.mode !== 'free') return; SLEV.wait -= dt;
     if (SLEV.wait <= 0){ if (!slEventOK() || !slEventStart(slPick(Object.keys(SLEV_KINDS).filter(k => k !== SLEV.last)))) SLEV.wait = 8; }
     return;
   }
-  if (mode !== 'free' || mission || heat >= 3 || inSpace || inRocket){ slEventEnd(null); return; }
+  if (game.mode !== 'free' || mission || game.heat >= 3 || inSpace || inRocket){ slEventEnd(null); return; }
   E.t += dt; E.fineT = (E.fineT || 0) - dt;
   const r = E.K.update(E, dt, f, speed);
   if (r){ slEventEnd(r.msg, r.sub, r.css); return; }
   if (E.tgt){
     E.beacon.visible = true; E.beacon.position.set(E.tgt.x, 0, E.tgt.z); E.beacon.userData.ring.rotation.z += dt;
     const d = Math.hypot(E.tgt.x - f.x, E.tgt.z - f.z); slArrow.visible = d > 24 && !inPlane;
-    if (slArrow.visible){ slArrow.position.set(f.x + (f.vx || 0) * dt, (f.y || 0) + (onFoot ? 3 : 4.2) + (waypoint ? 1.4 : 0) + Math.sin(time * 4) * .15, f.z + (f.vz || 0) * dt); slArrow.rotation.y = Math.atan2(E.tgt.x - f.x, E.tgt.z - f.z); }
+    if (slArrow.visible){ slArrow.position.set(f.x + (f.vx || 0) * dt, (f.y || 0) + (game.onFoot ? 3 : 4.2) + (waypoint ? 1.4 : 0) + Math.sin(time * 4) * .15, f.z + (f.vz || 0) * dt); slArrow.rotation.y = Math.atan2(E.tgt.x - f.x, E.tgt.z - f.z); }
   } else { E.beacon.visible = false; slArrow.visible = false; }
   if ($('slEvO').textContent !== E.hud) $('slEvO').textContent = E.hud;
 }
 // stop by Auto Anna and press F to give him a lift
 MARK_FINDERS.push((speed, f) => {
-  const E = SLEV.cur; if (!E || E.kind !== 'auto' || E.stage !== 0 || onFoot || Math.hypot(f.x - E.drv.x, f.z - E.drv.z) > 11) return null;
-  return { label: 'Give Auto Anna a lift', go: () => { E.stage = 2; E.drv.m.visible = false; player.vx = player.vz = 0; banner('', 'Drive Auto Anna to the garage', 'var(--gold)'); blip(660, .1, 'triangle'); } };
+  const E = SLEV.cur; if (!E || E.kind !== 'auto' || E.stage !== 0 || game.onFoot || Math.hypot(f.x - E.drv.x, f.z - E.drv.z) > 11) return null;
+  return { label: 'Give Auto Anna a lift', go: () => { E.stage = 2; E.drv.m.visible = false; game.player.vx = game.player.vz = 0; banner('', 'Drive Auto Anna to the garage', 'var(--gold)'); blip(660, .1, 'triangle'); } };
 });
 
 // ---- your horn (H): people notice, festival crowds cheer ----
 function slPlayerHorn(...a){ return api.slPlayerHorn.apply(this, a); }   // wrappable: wrap('slPlayerHorn', next => …)
 function slPlayerHornBase(){
-  if (SL.hornCD > 0 || !player || onFoot || inPlane || inSpace || inRocket) return; SL.hornCD = 0.35;
-  slHorn(player.x, player.z, player.spec && (player.spec.auto || player.spec.bike), true);
+  if (SL.hornCD > 0 || !game.player || game.onFoot || inPlane || inSpace || inRocket) return; SL.hornCD = 0.35;
+  slHorn(game.player.x, game.player.z, game.player.spec && (game.player.spec.auto || game.player.spec.bike), true);
   const E = SLEV.cur;
-  if (E && E.kind === 'festival' && Math.hypot(player.x - E.tgt.x, player.z - E.tgt.z) < 40 && E.horns < 6){ E.horns++; addStyle('FESTIVAL HORN', 120); slSay(slPick(E.mem), slPick(['Ohhh!', 'Super!', 'Again!', 'Jolly!']), 1.4, '#f0e0ff'); }
-  else if (E && E.kind === 'wedding' && Math.hypot(player.x - E.tgt.x, player.z - E.tgt.z) < 30) slSay(slPick(E.mem), 'Wait your turn!', 1.4, '#ffe2f0');
-  else { const p = peds.find(p => p.on && p.m.visible && !p.slRole && !(p.ko > 0) && Math.hypot(p.x - player.x, p.z - player.z) < 14); if (p && Math.random() < 0.6) slSay(p, slPick(['Hey!', 'What?!', 'Dei!']), 1.2); }
+  if (E && E.kind === 'festival' && Math.hypot(game.player.x - E.tgt.x, game.player.z - E.tgt.z) < 40 && E.horns < 6){ E.horns++; addStyle('FESTIVAL HORN', 120); slSay(slPick(E.mem), slPick(['Ohhh!', 'Super!', 'Again!', 'Jolly!']), 1.4, '#f0e0ff'); }
+  else if (E && E.kind === 'wedding' && Math.hypot(game.player.x - E.tgt.x, game.player.z - E.tgt.z) < 30) slSay(slPick(E.mem), 'Wait your turn!', 1.4, '#ffe2f0');
+  else { const p = peds.find(p => p.on && p.m.visible && !p.slRole && !(p.ko > 0) && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 14); if (p && Math.random() < 0.6) slSay(p, slPick(['Hey!', 'What?!', 'Dei!']), 1.2); }
 }
 addEventListener('keydown', e => {
-  if (e.repeat || rebinding || state !== 'play' || (e.target && e.target.id === 'adminIn')) return;
+  if (e.repeat || rebinding || game.state !== 'play' || (e.target && e.target.id === 'adminIn')) return;
   if (keyCode(e.code) === 'KeyH' && !inSpace && !inRocket) slPlayerHorn();
 });
 
 // ---- minimap and world map: search circle, CCTV, the event marker ----
 function slMinimap(dot, s){
-  if (mode === 'free'){
+  if (game.mode === 'free'){
     mm.strokeStyle = 'rgba(255,90,216,.35)'; mm.lineWidth = 1.5 / s; for (const c of SLCAM){ mm.beginPath(); mm.arc(c.x, c.z, 40, 0, Math.PI * 2); mm.stroke(); }
     for (const c of SLCAM){ mm.fillStyle = c.flash > 0 ? '#ffffff' : '#ff5ad8'; mm.fillRect(c.x - 4 / s, c.z - 4 / s, 8 / s, 8 / s); }
   }
-  if (SLS.on && heat > 0){ const a = 0.55 - 0.35 * clamp(evadeT / 10, 0, 1) + 0.12 * Math.sin(time * 5);
+  if (SLS.on && game.heat > 0){ const a = 0.55 - 0.35 * clamp(evadeT / 10, 0, 1) + 0.12 * Math.sin(time * 5);
     mm.fillStyle = `rgba(255,48,72,${(a * 0.7).toFixed(3)})`; mm.beginPath(); mm.arc(SLS.x, SLS.z, SLS.r, 0, Math.PI * 2); mm.fill();
     mm.strokeStyle = (performance.now() / 300 | 0) % 2 ? 'rgba(255,48,72,.9)' : 'rgba(47,107,255,.9)'; mm.lineWidth = 4 / s; mm.stroke(); }
   for (const c of SL.calls) dot(c.p.x, c.p.z, 6, '#ffd166');
@@ -540,22 +540,22 @@ function slMinimap(dot, s){
 function slTgt(){ const E = SLEV.cur; return E && E.tgt ? [E.tgt.x, E.tgt.z, '#' + new THREE.Color(E.K.color).getHexString()] : null; }
 function slWorldMap(g, k){
   for (const c of SLCAM){ g.fillStyle = '#ff5ad8'; g.fillRect(wmX(c.x) - 2, wmZ(c.z) - 2, 4, 4); }
-  if (SLS.on && heat > 0){ g.fillStyle = 'rgba(255,48,72,.35)'; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.arc(wmX(SLS.x), wmZ(SLS.z), Math.max(8, SLS.r * k), 0, Math.PI * 2); g.fill(); g.stroke(); }
+  if (SLS.on && game.heat > 0){ g.fillStyle = 'rgba(255,48,72,.35)'; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.arc(wmX(SLS.x), wmZ(SLS.z), Math.max(8, SLS.r * k), 0, Math.PI * 2); g.fill(); g.stroke(); }
   const E = SLEV.cur; if (E && E.tgt){ g.fillStyle = '#' + new THREE.Color(E.K.color).getHexString(); g.beginPath(); g.arc(wmX(E.tgt.x), wmZ(E.tgt.z), 7 + Math.sin(time * 5) * 2, 0, Math.PI * 2); g.fill(); }
 }
 
 // ---- every frame ----
 onHook('frame', (realDt, dt) => {
   slShutters(dt); slLEDs(realDt); slBubbles(dt);
-  if (heat <= 0){ SLS.on = false; SLS.live = false; }
+  if (game.heat <= 0){ SLS.on = false; SLS.live = false; }
   if (SL.noteT > 0 && (SL.noteT -= realDt) <= 0) $('slNote').hidden = true;
 });
 onHook('start', () => { slEventEnd(null); SLEV.wait = 75; SL.calls.length = 0; for (const p of peds) if (p.slRole) slEndRole(p); SLS.on = SLS.live = false; });
 onHook('event', (type, d) => { if ((type === 'trick' && d.pts >= 250) || type === 'takedown') slFilm(focus()); });
 onHook('play', (dt, speed) => {
-  const f = focus(); SL_BLOCK.length = 0; if (!f || !player || inSpace || inRocket || inPlane){ SL.lastV = 0; return; }
+  const f = focus(); SL_BLOCK.length = 0; if (!f || !game.player || inSpace || inRocket || inPlane){ SL.lastV = 0; return; }
   SL.shoutT -= dt; SL.filmCD -= dt; SL.hitCD -= dt; SL.hornCD -= dt;
-  const car = !onFoot;
+  const car = !game.onFoot;
   // people who stopped to film, call or argue
   for (const p of peds){
     if (p.slRole){ if (!p.on || p.ko > 0 || !(p.stay > 0)) slEndRole(p); else slPose(p, f, dt); }
@@ -565,12 +565,12 @@ onHook('play', (dt, speed) => {
     if (!(p.dodge > 0)) p.slShout = false;
   }
   // knocking someone over
-  if (car && speed > 5 && mode === 'free'){ const sz = player.spec.size || [2, 0.6, 4.4], s = Math.sin(player.h), c = Math.cos(player.h);
-    for (const p of peds){ if (!p.on || p.ko > 0 || !p.m.visible || p.y > 1 || Math.abs(p.x - player.x) > 3.5 || Math.abs(p.z - player.z) > 3.5) continue;
-      const dx = p.x - player.x, dz = p.z - player.z; if (Math.abs(dx * s + dz * c) < sz[2] / 2 + 0.35 && Math.abs(dx * c - dz * s) < sz[0] / 2 + 0.3) slSlam(p); } }
+  if (car && speed > 5 && game.mode === 'free'){ const sz = game.player.spec.size || [2, 0.6, 4.4], s = Math.sin(game.player.h), c = Math.cos(game.player.h);
+    for (const p of peds){ if (!p.on || p.ko > 0 || !p.m.visible || p.y > 1 || Math.abs(p.x - game.player.x) > 3.5 || Math.abs(p.z - game.player.z) > 3.5) continue;
+      const dx = p.x - game.player.x, dz = p.z - game.player.z; if (Math.abs(dx * s + dz * c) < sz[2] / 2 + 0.35 && Math.abs(dx * c - dz * s) < sz[0] / 2 + 0.3) slSlam(p); } }
   // a crash: people nearby get their phones out
-  const v = car ? Math.hypot(player.vx, player.vz) : 0; if (SL.lastV - v > 9 && SL.lastV > 14) slFilm(f); SL.lastV = v;
-  if (mode === 'free'){ if ((SL.argueT -= dt) <= 0){ SL.argueT = 18 + Math.random() * 14; slArgue(f); } slCalls(dt, f); }
+  const v = car ? Math.hypot(game.player.vx, game.player.vz) : 0; if (SL.lastV - v > 9 && SL.lastV > 14) slFilm(f); SL.lastV = v;
+  if (game.mode === 'free'){ if ((SL.argueT -= dt) <= 0){ SL.argueT = 18 + Math.random() * 14; slArgue(f); } slCalls(dt, f); }
   slEventTick(dt, f, speed);
   // traffic honks when you (or a parade) block the road
   for (const t of traffic){

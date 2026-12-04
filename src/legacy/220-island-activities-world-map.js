@@ -80,7 +80,7 @@ function actStart(m){
   if (t === 'relic'){ m.limit = 180; m.reward = 10000; placePicks(m, 5, 0xffd166, 80, I.r - 40, false); for (const P of m.picks) P.gl.scale.set(3, 3, 1); objMarker.visible = false; }
   if (t === 'football'){ m.limit = 120; m.reward = 8000; m.need = 3; footballSetup(m); objMarker.visible = false; }
   if (t === 'boat'){
-    if (!player.spec.amphib){ banner('NEED A BOAT', 'Get in the Tide Runner parked at the dock', 'var(--cyan)'); return false; }
+    if (!game.player.spec.amphib){ banner('NEED A BOAT', 'Get in the Tide Runner parked at the dock', 'var(--cyan)'); return false; }
     m.limit = 150; m.reward = 12000; m.gates = [];
     for (let i = 0; i < 6; i++){ const a = Math.PI / 2 - (i + 1) / 7 * Math.PI * 2, r = I.r + 70; m.gates.push({ x: I.x + Math.cos(a) * r, z: I.z + Math.sin(a) * r, sea: true }); }
     const L = I.lagoon; m.gates.push({ x: I.x + L.dx - L.r * 0.4, z: I.z + L.dz, lag: true }, { x: I.x + L.dx + L.r * 0.45, z: I.z + L.dz + 20, lag: true });
@@ -116,11 +116,11 @@ function stepBall(dt){
   if (ball.y <= ball.r){ ball.y = ball.r; if (ball.vy < -1.5){ ball.vy = -ball.vy * 0.55; blip(140, .06, 'triangle'); } else ball.vy = 0;
     const roll = Math.max(0, 1 - 0.9 * dt / Math.max(sp, 0.01)); ball.vx *= roll * drag; ball.vz *= roll * drag; } else { ball.vx *= drag; ball.vz *= drag; }
   const pre = { x: ball.x, z: ball.z }; collideWorld(ball, ball.r);
-  if (!onFoot && player && ball.y < 3.5){
-    const dx = ball.x - player.x, dz = ball.z - player.z, d = Math.hypot(dx, dz), R = ball.r + 1.7;
-    if (d < R && d > 1e-3){ const nx = dx / d, nz = dz / d; ball.x = player.x + nx * R; ball.z = player.z + nz * R;
-      const rel = (ball.vx - player.vx) * nx + (ball.vz - player.vz) * nz;
-      if (rel < 0){ const m1 = ball.kg, m2 = massKg(player), J = -(1.6) * rel / (1 / m1 + 1 / m2); ball.vx += J * nx / m1; ball.vz += J * nz / m1; ball.vy += Math.min(8, J / m1 * 0.25); player.vx -= J * nx / m2; player.vz -= J * nz / m2; blip(110, .1, 'square'); } }
+  if (!game.onFoot && game.player && ball.y < 3.5){
+    const dx = ball.x - game.player.x, dz = ball.z - game.player.z, d = Math.hypot(dx, dz), R = ball.r + 1.7;
+    if (d < R && d > 1e-3){ const nx = dx / d, nz = dz / d; ball.x = game.player.x + nx * R; ball.z = game.player.z + nz * R;
+      const rel = (ball.vx - game.player.vx) * nx + (ball.vz - game.player.vz) * nz;
+      if (rel < 0){ const m1 = ball.kg, m2 = massKg(game.player), J = -(1.6) * rel / (1 / m1 + 1 / m2); ball.vx += J * nx / m1; ball.vz += J * nz / m1; ball.vy += Math.min(8, J / m1 * 0.25); game.player.vx -= J * nx / m2; game.player.vz -= J * nz / m2; blip(110, .1, 'square'); } }
   }
   ball.m.position.set(ball.x, ball.y, ball.z);
   const mv = Math.hypot(ball.x - pre.x, ball.z - pre.z) + sp * dt; if (sp > 0.05){ _bax.set(ball.vz, 0, -ball.vx).normalize(); _bq.setFromAxisAngle(_bax, sp * dt / ball.r); ball.m.quaternion.premultiply(_bq); }
@@ -128,24 +128,24 @@ function stepBall(dt){
 function updateBombs(m, dt){
   m.next -= dt;
   if (m.next <= 0){ const b = actBombs.find(q => !q.on); m.next = Math.max(0.7, 2.2 - m.t * 0.025);
-    const F = onFoot ? ped : player;   // the bombs follow you whether you drive or run
-    if (b){ const lead = 0.8 + Math.random() * 0.8, tx = F.x + (F.vx || 0) * lead + (Math.random() - .5) * (onFoot ? 12 : 24), tz = F.z + (F.vz || 0) * lead + (Math.random() - .5) * (onFoot ? 12 : 24), T = 2.6;
+    const F = game.onFoot ? ped : game.player;   // the bombs follow you whether you drive or run
+    if (b){ const lead = 0.8 + Math.random() * 0.8, tx = F.x + (F.vx || 0) * lead + (Math.random() - .5) * (game.onFoot ? 12 : 24), tz = F.z + (F.vz || 0) * lead + (Math.random() - .5) * (game.onFoot ? 12 : 24), T = 2.6;
       Object.assign(b, { on: true, t: 0, T, x: m.crater.x, y: m.crater.y, z: m.crater.z, tx, tz, vx: (tx - m.crater.x) / T, vz: (tz - m.crater.z) / T, vy: (0 - m.crater.y + 0.5 * GRAV * T * T) / T });
       b.m.visible = b.ring.visible = true; b.ring.position.set(tx, 0.06, tz); } }
   for (const b of actBombs){ if (!b.on) continue;
     b.t += dt; b.vy -= GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
     const k = b.t / b.T; b.ring.material.opacity = 0.25 + 0.6 * k; b.ring.scale.setScalar(1.3 - k * 0.3);
     if (b.y <= 0.5){ b.on = false; b.m.visible = b.ring.visible = false; emitSparks(b.tx, 0.6, b.tz, 26); blip(70, .35, 'sawtooth');
-      const F = onFoot ? ped : player, d = Math.hypot(F.x - b.tx, F.z - b.tz); shake = Math.max(shake, clamp(1 - d / 40, 0, 0.7));
-      if (d < 4 && onFoot){ m.hits++; ped.vx = (ped.x - b.tx) / (d || 1) * 8; ped.vz = (ped.z - b.tz) / (d || 1) * 8; ped.vy = 6; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); }
-      else if (d < 5.5 && !onFoot){ m.hits++; damageCar(player, 0.18, (player.x - b.tx) / (d || 1), (player.z - b.tz) / (d || 1)); player.vx += (player.x - b.tx) / (d || 1) * 9; player.vz += (player.z - b.tz) / (d || 1) * 9; player.vy = 4; player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
+      const F = game.onFoot ? ped : game.player, d = Math.hypot(F.x - b.tx, F.z - b.tz); shake = Math.max(shake, clamp(1 - d / 40, 0, 0.7));
+      if (d < 4 && game.onFoot){ m.hits++; ped.vx = (ped.x - b.tx) / (d || 1) * 8; ped.vz = (ped.z - b.tz) / (d || 1) * 8; ped.vy = 6; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); }
+      else if (d < 5.5 && !game.onFoot){ m.hits++; damageCar(game.player, 0.18, (game.player.x - b.tx) / (d || 1), (game.player.z - b.tz) / (d || 1)); game.player.vx += (game.player.x - b.tx) / (d || 1) * 9; game.player.vz += (game.player.z - b.tz) / (d || 1) * 9; game.player.vy = 4; game.player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
 }
 function actUpdate(m, dt, speed){
   const t = m.type, I = m.g.isl, f = focus();
   if (Math.hypot(f.x - I.x, f.z - I.z) > I.r + (t === 'boat' ? 260 : 120)) return { fail: 'You left ' + I.name };
   for (const P of actPick) if (P.on){ P.m.rotation.y += dt * 2; P.m.position.y = 1.7 + Math.sin(time * 3 + P.x) * 0.3; }
   if (t === 'blossom' || t === 'relic'){
-    if (onFoot) return t === 'blossom' ? 'Get back in a car to collect blossoms' : 'Get back in a car to find the relics';   // these are driving activities
+    if (game.onFoot) return t === 'blossom' ? 'Get back in a car to collect blossoms' : 'Get back in a car to find the relics';   // these are driving activities
     for (const P of m.picks) if (P.on && Math.hypot(f.x - P.x, f.z - P.z) < 5){ P.on = false; P.g.visible = false; m.count++; blip(900 + m.count * 80, .12, 'triangle'); emitSparks(P.x, 1.6, P.z, 10); }
     const left = m.picks.filter(P => P.on), n = m.picks.length;
     if (!left.length) return true;
@@ -155,14 +155,14 @@ function actUpdate(m, dt, speed){
   }
   if (t === 'rally' || t === 'boat'){
     const G = m.gates[m.gi], d = Math.hypot(f.x - G.x, f.z - G.z);
-    if (t === 'boat' && !player.spec.amphib) return { fail: 'You left the boat' };
-    if (!onFoot && d < (t === 'boat' ? 14 : 11)){ m.gi++; blip(700 + m.gi * 70, .12, 'triangle'); if (t === 'boat') actBuoys[m.gi - 1].visible = false; if (m.gi >= m.gates.length) return true; setObjective(m.gates[m.gi], m.g.color); }
+    if (t === 'boat' && !game.player.spec.amphib) return { fail: 'You left the boat' };
+    if (!game.onFoot && d < (t === 'boat' ? 14 : 11)){ m.gi++; blip(700 + m.gi * 70, .12, 'triangle'); if (t === 'boat') actBuoys[m.gi - 1].visible = false; if (m.gi >= m.gates.length) return true; setObjective(m.gates[m.gi], m.g.color); }
     if (t === 'boat') actBuoys.forEach((b, i) => { if (b.visible){ const W = seaHeight(b.position.x, b.position.z); b.position.y = m.gates[i].lag ? -0.3 : W.h - 0.4; b.rotation.z = W.dx * 0.5; } });
-    return `${t === 'boat' ? 'Buoy' : 'Gate'} ${m.gi + 1} / ${m.gates.length} · ${Math.round(d)} m${player.surf ? ' · on ' + player.surf.name : ''}`;
+    return `${t === 'boat' ? 'Buoy' : 'Gate'} ${m.gi + 1} / ${m.gates.length} · ${Math.round(d)} m${game.player.surf ? ' · on ' + game.player.surf.name : ''}`;
   }
   if (t === 'drift'){
-    const slip = Math.abs(player.slip || 0);
-    if (!onFoot && slip > 1.5 && speed > 5){ m.combo += dt; m.count += slip * speed * dt * (1 + Math.min(2, m.combo * 0.5)) * 1.8; } else m.combo = Math.max(0, m.combo - dt * 2);
+    const slip = Math.abs(game.player.slip || 0);
+    if (!game.onFoot && slip > 1.5 && speed > 5){ m.combo += dt; m.count += slip * speed * dt * (1 + Math.min(2, m.combo * 0.5)) * 1.8; } else m.combo = Math.max(0, m.combo - dt * 2);
     if (m.count >= m.need) return true;
     return `Drift points: ${Math.round(m.count).toLocaleString()} / ${m.need.toLocaleString()}${m.combo > 1 ? ' · combo x' + (1 + Math.min(2, m.combo * 0.5)).toFixed(1) : ''}`;
   }
@@ -174,8 +174,8 @@ function actUpdate(m, dt, speed){
   }
   if (t === 'cargo'){
     const d = Math.hypot(f.x - m.target.x, f.z - m.target.z);
-    cargoBox.visible = m.stage === 'drop' && !onFoot; if (cargoBox.visible){ cargoBox.position.set(player.x, player.y + 1.9 + (player.sus ? player.sus.heave : 0), player.z); cargoBox.rotation.y = player.h; }
-    if (!onFoot && d < 8 && speed < 6){
+    cargoBox.visible = m.stage === 'drop' && !game.onFoot; if (cargoBox.visible){ cargoBox.position.set(game.player.x, game.player.y + 1.9 + (game.player.sus ? game.player.sus.heave : 0), game.player.z); cargoBox.rotation.y = game.player.h; }
+    if (!game.onFoot && d < 8 && speed < 6){
       if (m.stage === 'pick'){ m.stage = 'drop'; blip(520, .2, 'square'); banner('', 'Container loaded: take it to the ship', 'var(--cyan)'); }
       else { m.count++; m.stage = 'pick'; blip(990, .2, 'triangle'); if (m.count >= m.need) return true; banner('', `Delivered ${m.count} / ${m.need}`, 'var(--gold)'); }
       cargoPoint(m);
@@ -249,8 +249,8 @@ function drawWorldMap(){
 }
 function toggleWorldMap(force){
   const open = force !== undefined ? force : $('worldmap').hidden;
-  if (open && state !== 'play') return;
-  $('worldmap').hidden = !open; state = open ? 'map' : 'play'; $('touch').hidden = open || !isTouch;
+  if (open && game.state !== 'play') return;
+  $('worldmap').hidden = !open; game.state = open ? 'map' : 'play'; $('touch').hidden = open || !isTouch;
   for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false;
 }
 wmC.addEventListener('click', e => {

@@ -3,7 +3,7 @@ let timeScale = 1, slowmo = false;
 // ---- style combo ----
 const combo = { pts: 0, mult: 1, t: 0, feed: [] };
 function addStyle(label, pts){
-  if (mode !== 'free' || inPlane) return;
+  if (game.mode !== 'free' || inPlane) return;
   const gained = Math.round(pts * combo.mult);
   gameEvent('trick', { label, pts: gained }); ST.style += gained; combo.pts += gained; combo.mult = Math.min(10, combo.mult + 0.5); combo.t = 3.5;
   combo.feed.unshift({ label, pts: gained, t: 2.4 }); if (combo.feed.length > 4) combo.feed.length = 4;
@@ -27,18 +27,18 @@ const smokeTex = (() => { const c = document.createElement('canvas'); c.width = 
 for (let i = 0; i < 140; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xe8e0f0, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); smokePool.push({ s, life: 0, vx: 0, vz: 0 }); }
 for (let i = 0; i < 60; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.visible = false; s.scale.setScalar(0.5); scene.add(s); sparkPool.push({ s, life: 0, vx: 0, vy: 0, vz: 0 }); }
 let smokeIdx = 0, sparkIdx = 0, smokeAcc = 0, skidAcc = 0, skidIdx = 0;
-const rearWheel = (side) => { const L = player.spec.size[2] / 2 - 0.85, w = player.spec.size[0] / 2 - 0.14, sh = Math.sin(player.h), ch = Math.cos(player.h); return [player.x - sh * L + ch * side * w, player.z - ch * L - sh * side * w]; };
+const rearWheel = (side) => { const L = game.player.spec.size[2] / 2 - 0.85, w = game.player.spec.size[0] / 2 - 0.14, sh = Math.sin(game.player.h), ch = Math.cos(game.player.h); return [game.player.x - sh * L + ch * side * w, game.player.z - ch * L - sh * side * w]; };
 function emitSmoke(...a){ return api.emitSmoke.apply(this, a); }   // wrappable: wrap('emitSmoke', next => …)
 function emitSmokeBase(dt, rate){
   smokeAcc += dt * 45 * rate;
   while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
-    p.s.position.set(x, 0.45, z); p.life = 1.8; p.vx = (Math.random() - .5) * 1.6 - player.vx * 0.05; p.vz = (Math.random() - .5) * 1.6 - player.vz * 0.05; p.s.visible = true; p.s.scale.setScalar(1); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 1.2; p.s.material.color.copy(env.fog).lerp(_white, 0.55); }
+    p.s.position.set(x, 0.45, z); p.life = 1.8; p.vx = (Math.random() - .5) * 1.6 - game.player.vx * 0.05; p.vz = (Math.random() - .5) * 1.6 - game.player.vz * 0.05; p.s.visible = true; p.s.scale.setScalar(1); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 1.2; p.s.material.color.copy(env.fog).lerp(_white, 0.55); }
 }
 function emitSpray(...a){ return api.emitSpray.apply(this, a); }   // wrappable: wrap('emitSpray', next => …)
 function emitSprayBase(n){
   smokeAcc += n;
   while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
-    p.s.position.set(x, 0.1, z); p.life = 1.2; p.vx = (Math.random() - .5) * 3 - player.vx * 0.15; p.vz = (Math.random() - .5) * 3 - player.vz * 0.15; p.s.visible = true; p.s.scale.setScalar(0.8); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.92, 0.97, 1); }
+    p.s.position.set(x, 0.1, z); p.life = 1.2; p.vx = (Math.random() - .5) * 3 - game.player.vx * 0.15; p.vz = (Math.random() - .5) * 3 - game.player.vz * 0.15; p.s.visible = true; p.s.scale.setScalar(0.8); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.92, 0.97, 1); }
 }
 function emitSparks(...a){ return api.emitSparks.apply(this, a); }   // wrappable: wrap('emitSparks', next => …)
 function emitSparksBase(x, y, z, n){
@@ -98,8 +98,8 @@ function damageCarBase(c, amt, wx, wz){
   dentCar(c, wx, wz, amt);
   if (amt > 0.06){ emitShards(c.x + wx * 1.4, 1.1, c.z + wz * 1.4, Math.round(5 + amt * 50), c.vx, c.vz); blip(2200 + Math.random() * 900, .06, 'square'); }
   if (c.dmg > 0.3 && ud.cabin && !ud.cracked){ ud.cracked = true; ud.cabin.material = crackedGlassMat; emitShards(c.x, 1.5, c.z, 16, c.vx, c.vz); }
-  if (c === player && was < 0.6 && c.dmg >= 0.6) banner('CAR SMOKING', mode === 'free' ? 'Find a mechanic 🔧 on the map' : 'Press R to fix it', 'var(--pink)');
-  if (c === player && was < 1 && c.dmg >= 1) banner('WRECKED!', mode === 'free' ? 'Drive to a mechanic 🔧 to fix it' : 'Press R to fix your car', 'var(--pink)');
+  if (c === game.player && was < 0.6 && c.dmg >= 0.6) banner('CAR SMOKING', game.mode === 'free' ? 'Find a mechanic 🔧 on the map' : 'Press R to fix it', 'var(--pink)');
+  if (c === game.player && was < 1 && c.dmg >= 1) banner('WRECKED!', game.mode === 'free' ? 'Drive to a mechanic 🔧 to fix it' : 'Press R to fix your car', 'var(--pink)');
 }
 function repairCar(...a){ return api.repairCar.apply(this, a); }   // wrappable: wrap('repairCar', next => …)
 function repairCarBase(c){
@@ -121,10 +121,10 @@ skidMesh.frustumCulled = false; scene.add(skidMesh);
 { const M4 = new THREE.Matrix4().makeTranslation(0, -100, 0); for (let i = 0; i < SKID_N; i++) skidMesh.setMatrixAt(i, M4); }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s1 = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 function placeSkid(dt){
-  if (player.onWater) return;
+  if (game.player.onWater) return;
   skidAcc += dt; if (skidAcc < 0.025) return; skidAcc = 0;
-  _q.setFromAxisAngle(_up, player.h);
-  for (const side of [-1, 1]){ const [x, z] = rearWheel(side); _m4.compose(_v.set(x, (player.gy || 0) + 0.09, z), _q, _s1); skidMesh.setMatrixAt(skidIdx++ % SKID_N, _m4); }
+  _q.setFromAxisAngle(_up, game.player.h);
+  for (const side of [-1, 1]){ const [x, z] = rearWheel(side); _m4.compose(_v.set(x, (game.player.gy || 0) + 0.09, z), _q, _s1); skidMesh.setMatrixAt(skidIdx++ % SKID_N, _m4); }
   skidMesh.instanceMatrix.needsUpdate = true;
 }
 // ---- smashable props ----
@@ -216,7 +216,7 @@ BLOSSOMS.push([0, 2.2, -191], [160, 2.2, 49], [-320, 2.2, -31]);
   BLOSSOMS.push([F.x + 110, 1.6, F.z + 140], [F.x - 20, 1.6, F.z + 85], [F.x + 300, 1.6, F.z + 200]);
   BLOSSOMS.push([E.x - 55, 1.6, E.z - 60], [E.x + 60, 1.6, E.z + 160], [E.x, 1.6, E.z + 400]);
   for (const I of ISLANDS) if (I.blossomSpots) BLOSSOMS.push(...I.blossomSpots); }
-if (!save.blossoms) save.blossoms = []; if (!save.traps) save.traps = {}; if (save.radio === undefined) save.radio = 1;
+if (!game.save.blossoms) game.save.blossoms = []; if (!game.save.traps) game.save.traps = {}; if (game.save.radio === undefined) game.save.radio = 1;
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x8a5a00, emissiveIntensity: 0.8, metalness: 1, roughness: 0.2, envMap });
 const petalMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0x5a5448, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap });
 const blossomMeshes = BLOSSOMS.map(([x, y, z], i) => {
@@ -225,18 +225,18 @@ const blossomMeshes = BLOSSOMS.map(([x, y, z], i) => {
   for (let k = 0; k < 5; k++){ const p = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), petalMat); const a = k / 5 * Math.PI * 2; p.scale.set(1, 0.35, 0.7); p.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); p.rotation.y = -a; fl.add(p); }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff6e0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(4); g.add(glow);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.25, depthWrite: false })); beam.position.y = 15 - y; g.add(beam);
-  g.position.set(x, y, z); g.visible = !save.blossoms.includes(i); scene.add(g); return g;
+  g.position.set(x, y, z); g.visible = !game.save.blossoms.includes(i); scene.add(g); return g;
 });
-function updateBlossomHud(){ $('blossoms').textContent = `✿ Jasmine ${save.blossoms.length} / ${BLOSSOMS.length}`; }
+function updateBlossomHud(){ $('blossoms').textContent = `✿ Jasmine ${game.save.blossoms.length} / ${BLOSSOMS.length}`; }
 updateBlossomHud();
 function checkBlossoms(f){
-  const r = inPlane ? 7 : onFoot ? 2.4 : 3.8, fy = (f.y || 0) + (onFoot ? 1 : 0.8);
+  const r = inPlane ? 7 : game.onFoot ? 2.4 : 3.8, fy = (f.y || 0) + (game.onFoot ? 1 : 0.8);
   BLOSSOMS.forEach(([x, y, z], i) => {
     if (!blossomMeshes[i].visible) return;
     const dx = f.x - x, dz = f.z - z; if (dx * dx + dz * dz > 400) return;
     if (Math.hypot(dx, fy - y, dz) < r){
-      blossomMeshes[i].visible = false; save.blossoms.push(i); persist(); updateBlossomHud(); addCash(25000); emitSparksAt(x, y, z);
-      const n = save.blossoms.length, all = n === BLOSSOMS.length;
+      blossomMeshes[i].visible = false; game.save.blossoms.push(i); persist(); updateBlossomHud(); addCash(25000); emitSparksAt(x, y, z);
+      const n = game.save.blossoms.length, all = n === BLOSSOMS.length;
       if (all){ addCash(10000000); banner('ALL BLOSSOMS FOUND!', '+₹1,00,00,000 bonus', 'var(--gold)'); }
       else banner('GOLDEN BLOSSOM', `${n} / ${BLOSSOMS.length} · +₹25,000`, 'var(--sakura)');
       blip(1320, .12, 'triangle'); setTimeout(() => blip(1760, .2, 'triangle'), 90);
@@ -248,19 +248,19 @@ function emitSparksAtBase(x, y, z){ emitSparks(x, y, z, 14); sparkPool.forEach(p
 // ---- per-car fun (called from updatePlayerCar) ----
 const drift = { on: false, pts: 0, off: 0 };
 function funCar(dt, speed, vR){
-  const hy = player.y - (player.gy || 0), air = hy > 0.02 && !player.onRamp;
+  const hy = game.player.y - (game.player.gy || 0), air = hy > 0.02 && !game.player.onRamp;
   const sliding = !air && Math.abs(vR) > 3.5 && speed > 10;
   if (sliding){ drift.on = true; drift.off = 0; drift.pts += typeof qDriftRate === 'function' ? qDriftRate(dt, speed, vR) : Math.abs(vR) * speed * dt * 0.9; emitSmoke(dt, 1); placeSkid(dt); }
   else if (drift.on){ drift.off += dt; if (drift.off > 0.35){ if (drift.pts > 40){ if (typeof qDriftEnd === 'function') qDriftEnd(drift.pts); else addStyle('DRIFT', Math.round(drift.pts)); } drift.on = false; drift.pts = 0; } }
   if (!air && keys.gas && keys.brake && speed < 6){ emitSmoke(dt, 1.5); placeSkid(dt); }
-  if (speed > 20 && !air) for (const t of traffic){ if (t.hit || (t.nm || 0) > time) continue; const dx = t.x - player.x, dz = t.z - player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = time + 3; addStyle('NEAR MISS', 150); } }
-  if (air){ player.peak = Math.max(player.peak || 0, hy); slowmo = mode === 'free' && player.peak > 6.5 && player.vy < 3 && hy > 1.5; } else { player.peak = 0; slowmo = false; }
-  smashProps(player.x, player.z, player.y, player.vx, player.vz, speed, 2.0);
-  if (mode === 'free') for (const tr of TRAPS){
-    const along = tr.ax === 'z' ? player.z - tr.along : player.x - tr.along, across = tr.ax === 'z' ? player.x - tr.road : player.z - tr.road;
+  if (speed > 20 && !air) for (const t of traffic){ if (t.hit || (t.nm || 0) > time) continue; const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = time + 3; addStyle('NEAR MISS', 150); } }
+  if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5; } else { game.player.peak = 0; slowmo = false; }
+  smashProps(game.player.x, game.player.z, game.player.y, game.player.vx, game.player.vz, speed, 2.0);
+  if (game.mode === 'free') for (const tr of TRAPS){
+    const along = tr.ax === 'z' ? game.player.z - tr.along : game.player.x - tr.along, across = tr.ax === 'z' ? game.player.x - tr.road : game.player.z - tr.road;
     if (Math.abs(along) < 2.5 && Math.abs(across) < 10 && tr.cd < time && speed > 8){
-      tr.cd = time + 3; const kmh = Math.round(speed * 3.6), best = save.traps[tr.i] || 0;
-      if (kmh > best){ save.traps[tr.i] = kmh; persist(); }
+      tr.cd = time + 3; const kmh = Math.round(speed * 3.6), best = game.save.traps[tr.i] || 0;
+      if (kmh > best){ game.save.traps[tr.i] = kmh; persist(); }
       addStyle(`SPEED TRAP ${kmh} KM/H${kmh > best ? ' · RECORD' : ''}`, kmh * 3);
       $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 90); blip(1800, .05, 'square');
     }
@@ -303,19 +303,19 @@ function musicStep(S, st, t){
 function musicTick(...a){ return api.musicTick.apply(this, a); }   // wrappable: wrap('musicTick', next => …)
 function musicTickBase(){
   if (!actx || !musicGain) return;
-  const S = STATIONS[save.radio]; if (!S || !S.bpm){ mNext = 0; return; }
+  const S = STATIONS[game.save.radio]; if (!S || !S.bpm){ mNext = 0; return; }
   if (mNext < actx.currentTime) mNext = actx.currentTime + 0.05;
   while (mNext < actx.currentTime + 0.15){ musicStep(S, mStep, mNext + (mStep % 2 ? S.swing : 0)); mNext += 60 / S.bpm / 4; mStep++; }
 }
-function cycleRadio(){ save.radio = (save.radio + 1) % STATIONS.length; persist(); mStep = 0; updateRadioHud(); banner('', '♪ ' + STATIONS[save.radio].name); }
-function updateRadioHud(){ $('radio').textContent = '♪ ' + STATIONS[save.radio].name + ' · Q'; }
+function cycleRadio(){ game.save.radio = (game.save.radio + 1) % STATIONS.length; persist(); mStep = 0; updateRadioHud(); banner('', '♪ ' + STATIONS[game.save.radio].name); }
+function updateRadioHud(){ $('radio').textContent = '♪ ' + STATIONS[game.save.radio].name + ' · Q'; }
 updateRadioHud();
 $('radio').addEventListener('click', e => { e.stopPropagation(); initAudio(); cycleRadio(); });
 // ---- per-frame update for all fun systems ----
 function updateFun(dt, realDt){
   ensureMusic();
   if (musicGain) musicGain.gain.setTargetAtTime(muted ? 0 : 0.55 * radioDuck * SET.music, actx.currentTime, 0.2);
-  if (onFoot || inPlane || state !== 'play') slowmo = false;
+  if (game.onFoot || inPlane || game.state !== 'play') slowmo = false;
   document.body.classList.toggle('slowmo', timeScale < 0.8);
   const f = focus();
   // combo timer
@@ -328,9 +328,9 @@ function updateFun(dt, realDt){
   updateProps(dt, f);
   for (const tr of TRAPS) tr.light.visible = (time * 2 | 0) % 2 === 0;
   blossomMeshes.forEach((g, i) => { if (g.visible){ g.rotation.y = time * 1.5 + i; g.position.y = BLOSSOMS[i][1] + Math.sin(time * 2 + i) * 0.25; } });
-  if (state === 'play' && f && mode === 'free'){
+  if (game.state === 'play' && f && game.mode === 'free'){
     checkBlossoms(f);
-    if (onFoot) smashProps(ped.x, ped.z, ped.y, ped.vx * 1.5, ped.vz * 1.5, Math.hypot(ped.vx, ped.vz) + 2, 0.7);
+    if (game.onFoot) smashProps(ped.x, ped.z, ped.y, ped.vx * 1.5, ped.vz * 1.5, Math.hypot(ped.vx, ped.vz) + 2, 0.7);
   }
 }
 

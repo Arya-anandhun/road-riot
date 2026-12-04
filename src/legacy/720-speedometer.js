@@ -9,9 +9,9 @@ function drawSpeedo(speed, unit){
   // revs and gear from the car's speed (or the plane's throttle)
   let rpm = 0, gear = 'N';
   if (inPlane){ rpm = 1 + inPlane.thr * 8.6; gear = '✈'; }
-  else if (onFoot || inSpace || inRocket){ rpm = Math.min(10, speed / 12); gear = onFoot ? '🚶' : '🚀'; }
-  else if (player){
-    const top = statsFor(player).max, f = clamp(Math.abs(speed) / top, 0, 1.2), vF = player.vx * Math.sin(player.h) + player.vz * Math.cos(player.h);
+  else if (game.onFoot || inSpace || inRocket){ rpm = Math.min(10, speed / 12); gear = game.onFoot ? '🚶' : '🚀'; }
+  else if (game.player){
+    const top = statsFor(game.player).max, f = clamp(Math.abs(speed) / top, 0, 1.2), vF = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h);
     const n = Math.min(6, Math.floor(f * 5.2) + 1);
     if (vF < -0.6){ gear = 'R'; rpm = 1.2 + Math.min(1, -vF / 12) * 4; }
     else if (Math.abs(speed) < 0.6 && !keys.gas){ gear = 'N'; rpm = 0.9; }
@@ -66,50 +66,50 @@ function parkedAsleep(p){
 }
 let tEngDt = 0, tEngR = 0, miniTick = 0; const _shF = new THREE.Vector3();
 function simFrame(realDt, draw){
-  if (state !== 'play') tdCam = getaway = null;
+  if (game.state !== 'play') tdCam = getaway = null;
   // planets are painted bit by bit before you reach space; on slow devices only when there is time to spare (group T)
-  if (warmQ !== false && state === 'play' && !inSpace && draw && (inRocket || dyn.fd < 1 / 52)) prewarmPlanets(inRocket ? 8 : GFX_HIGH && !isTouch ? 2 : 1);
+  if (warmQ !== false && game.state === 'play' && !inSpace && draw && (inRocket || dyn.fd < 1 / 52)) prewarmPlanets(inRocket ? 8 : GFX_HIGH && !isTouch ? 2 : 1);
   const cine2 = !!(tdCam || getaway);
   document.body.classList.toggle('cinematic', cine2);
-  if (state === 'play' && mode === 'free'){ playT += realDt; if (playT > 25) document.body.classList.add('quiet'); }
-  timeScale += ((tdCam ? 0.22 : getaway ? 0.45 : slowmo && state === 'play' ? 0.3 : state === 'photo' ? 0.001 : state === 'replay' ? 0 : 1) - timeScale) * Math.min(1, realDt * (cine2 ? 14 : 8));
+  if (game.state === 'play' && game.mode === 'free'){ playT += realDt; if (playT > 25) document.body.classList.add('quiet'); }
+  timeScale += ((tdCam ? 0.22 : getaway ? 0.45 : slowmo && game.state === 'play' ? 0.3 : game.state === 'photo' ? 0.001 : game.state === 'replay' ? 0 : 1) - timeScale) * Math.min(1, realDt * (cine2 ? 14 : 8));
   const dt = realDt * timeScale; time += dt; gdt = dt;
-  const playing = state === 'play';
+  const playing = game.state === 'play';
   document.body.classList.toggle('playing', playing); document.body.classList.toggle('space', inSpace && !inSurface);
-  if (isTouch) $('tbar').hidden = !(playing || state === 'map');
+  if (isTouch) $('tbar').hidden = !(playing || game.state === 'map');
   updateEnv(dt);
   updateTraffic(dt);
   updateFun(dt, realDt);
-  coinIM.visible = mode === 'free';
+  coinIM.visible = game.mode === 'free';
   if (coinIM.visible){ for (const c of coins){ _cm.compose(_cv.set(c.x, 1.6 + Math.sin(time * 3 + c.x) * 0.25, c.z), _cq.setFromAxisAngle(UP, time * 2.5 + c.i * 0.7), _cs); coinIM.setMatrixAt(c.i, _cm); } coinIM.instanceMatrix.needsUpdate = true; }
   for (const p of parked){ if (parkedAsleep(p)) continue; p.vx *= Math.exp(-2 * dt); p.vz *= Math.exp(-2 * dt); p.x += p.vx * dt; p.z += p.vz * dt; collideWorld(p); const g = p.gy || 0; if (p.y > g || p.vy > 0){ p.vy -= GRAV * dt; p.y = Math.max(g, p.y + p.vy * dt); } if (p.y < g) p.y = g; syncMesh(p, p.slopeP || 0); }
   garageSpot.beacon.userData.ring.rotation.z += dt;
   updateRocketSmoke(dt);
   updateBlaster(dt); updateNet(dt); updateMore(realDt, curSpeed);
-  runHooks('frame', realDt, dt); if (state === 'play') runHooks('play', dt, curSpeed);
+  runHooks('frame', realDt, dt); if (game.state === 'play') runHooks('play', dt, curSpeed);
 
-  if (playing && player){
+  if (playing && game.player){
     let speed = 0; nearMark = null; curSpeed = 0;
     if (inSurface) speed = updateSurface(dt);
     else if (inSpace){ speed = updateSpace(dt); if (inSpace && !inSurface) updateSpaceFun(dt); }
     else if (inRocket) speed = updateRocket(dt);
     else if (inPlane) speed = updatePlane(dt);
-    else if (onFoot) updatePed(dt);
+    else if (game.onFoot) updatePed(dt);
     else {
       speed = updatePlayerCar(dt);
-      nearMark = mode === 'free' ? findMark(speed) : null; ST.dist += speed * dt; curSpeed = speed;
-      setPrompt(RX.drag ? '' : nearMark ? keyName('use') + ' · ' + nearMark.label : mode === 'free' && speed < 8 && !loopRun ? keyName('use') + ' · Get out' : '');   // no prompt on the drag strip (group T)
+      nearMark = game.mode === 'free' ? findMark(speed) : null; ST.dist += speed * dt; curSpeed = speed;
+      setPrompt(RX.drag ? '' : nearMark ? keyName('use') + ' · ' + nearMark.label : game.mode === 'free' && speed < 8 && !loopRun ? keyName('use') + ' · Get out' : '');   // no prompt on the drag strip (group T)
     }
     const f = focus();
     // coins
-    if (mode === 'free') for (const c of coins){ if (Math.abs(c.x - f.x) < 3 && Math.abs(c.z - f.z) < 3 && (f.y || 0) < 3){ addCash(200); ST.coins++; blip(1200, .12); setTimeout(() => blip(1600, .1), 60); placeCoin(c); } }
-    if (mode === 'free'){
+    if (game.mode === 'free') for (const c of coins){ if (Math.abs(c.x - f.x) < 3 && Math.abs(c.z - f.z) < 3 && (f.y || 0) < 3){ addCash(200); ST.coins++; blip(1200, .12); setTimeout(() => blip(1600, .1), 60); placeCoin(c); } }
+    if (game.mode === 'free'){
       updateMission(dt, speed); updateSprint(dt);
       if (!mission){ if (waypoint){ arrow.visible = true; arrowMat.color.setHex(0x5ef2ff); pointArrow(waypoint.x, waypoint.z); if (Math.hypot(f.x - waypoint.x, f.z - waypoint.z) < 70 && (f.y || 0) < 5){ banner('ARRIVED', waypoint.name, 'var(--cyan)'); setWaypoint(null); } } else arrow.visible = false; }
       updateHeat(dt, speed);
 
     }
-    if (mode === 'race'){
+    if (game.mode === 'race'){
       const frozen = race.state === 'countdown';
       if (frozen && race.hold){ if (ahGate(race, dt)) race.hold = false; }   // the lights wait until you're ready (group AH)
       else if (frozen){
@@ -117,26 +117,26 @@ function simFrame(realDt, draw){
         if (n !== prev){ if (n > 0){ /* the start lights count down (group D) */ } else { banner('GO!', 'Follow the arrow · Shift for nitro', 'var(--cyan)'); blip(880, .3, 'triangle'); race.state = 'running'; } }
       } else if (race.state === 'running'){
         race.t += dt; $('raceTime').textContent = fmt(race.t); updateGhost(dt);
-        if (raceNet) raceNet.prog = Math.round(progOf(race.cp, player.x, player.z));
+        if (raceNet) raceNet.prog = Math.round(progOf(race.cp, game.player.x, game.player.z));
         const [cx, cz] = ROUTE[race.cp];
-        if (Math.hypot(player.x - cx, player.z - cz) < 13){ if (race.cp === ROUTE.length - 1) finishRace(); else { race.cp++; showCheckpoint(); blip(1000, .1, 'triangle'); } }
+        if (Math.hypot(game.player.x - cx, game.player.z - cz) < 13){ if (race.cp === ROUTE.length - 1) finishRace(); else { race.cp++; showCheckpoint(); blip(1000, .1, 'triangle'); } }
       }
       updateRivals(dt, frozen);
       if (race.state !== 'done'){ pointArrow(ROUTE[race.cp][0], ROUTE[race.cp][1]); cpRing.rotation.z = time * 0.6; const p = racePosition(); $('racePos').textContent = `${ord(p)} / ${rivals.length + 1}`; }
     }
     // headlight
     const hf = Math.sin(f.h), hc = Math.cos(f.h);
-    const gud = !onFoot && !inPlane && player.mesh.userData; if (gud && gud.glow){ glowLight.color.setHex(gud.glow); glowLight.intensity = 1 + darkness * 2; glowLight.position.set(player.x, player.y + 0.3, player.z); } else glowLight.intensity = 0;
-    headlight.intensity = onFoot || inPlane || inRocket ? 0 : darkness * 2.4 * (player.lampK == null ? 1 : player.lampK); headlight.position.set(f.x + hf * 2, 1.4 + (f.y || 0), f.z + hc * 2); headlight.target.position.set(f.x + hf * 30, 0, f.z + hc * 30);
+    const gud = !game.onFoot && !inPlane && game.player.mesh.userData; if (gud && gud.glow){ glowLight.color.setHex(gud.glow); glowLight.intensity = 1 + darkness * 2; glowLight.position.set(game.player.x, game.player.y + 0.3, game.player.z); } else glowLight.intensity = 0;
+    headlight.intensity = game.onFoot || inPlane || inRocket ? 0 : darkness * 2.4 * (game.player.lampK == null ? 1 : game.player.lampK); headlight.position.set(f.x + hf * 2, 1.4 + (f.y || 0), f.z + hc * 2); headlight.target.position.set(f.x + hf * 30, 0, f.z + hc * 30);
     // camera
     let povNow = false;
-    if (inSurface) surfaceCamUpdate(dt); else if (inSpace) spaceCamUpdate(dt); else if (inRocket) rocketCam(dt); else if (inPlane) planeCam(dt); else if ((tdCam || getaway || camShot) && cineCam(realDt)){ /* cinematic shot */ } else if (camMode === 3 && !onFoot && povCam(dt, speed)){ povNow = true; } else {
+    if (inSurface) surfaceCamUpdate(dt); else if (inSpace) spaceCamUpdate(dt); else if (inRocket) rocketCam(dt); else if (inPlane) planeCam(dt); else if ((tdCam || getaway || camShot) && cineCam(realDt)){ /* cinematic shot */ } else if (camMode === 3 && !game.onFoot && povCam(dt, speed)){ povNow = true; } else {
     // springy chase cam: swings toward the slide direction in drifts, pulls back at speed, rumbles smoothly and leans into turns
-    const cfg = onFoot ? [6, 2.6, 3] : [[11, 4.6, 4], [6.5, 2.8, 6], [20, 9, 2], [6.5, 2.8, 6]][camMode];
+    const cfg = game.onFoot ? [6, 2.6, 3] : [[11, 4.6, 4], [6.5, 2.8, 6], [20, 9, 2], [6.5, 2.8, 6]][camMode];
     let aim = f.h;
-    if (!onFoot && !loopRun && speed > 4){ const slip = wrapA(Math.atan2(player.vx, player.vz) - f.h); if (Math.abs(slip) < 1.4) aim = f.h + slip * 0.55; }
+    if (!game.onFoot && !loopRun && speed > 4){ const slip = wrapA(Math.atan2(game.player.vx, game.player.vz) - f.h); if (Math.abs(slip) < 1.4) aim = f.h + slip * 0.55; }
     camH += wrapA(aim - camH) * (1 - Math.exp(-(loopRun ? 20 : 5) * dt));
-    const ch = Math.sin(camH + lookYaw), cc = Math.cos(camH + lookYaw), dist = cfg[0] * (onFoot ? 1 : 1 + Math.min(1, speed / 70) * 0.14);
+    const ch = Math.sin(camH + lookYaw), cc = Math.cos(camH + lookYaw), dist = cfg[0] * (game.onFoot ? 1 : 1 + Math.min(1, speed / 70) * 0.14);
     // the camera rides with the car (no lagging behind and catching up, which made it jerky at speed);
     // only the swing around the car, the distance and the height are smoothed
     camDist += (dist - camDist) * (1 - Math.exp(-3 * dt));
@@ -151,22 +151,22 @@ function simFrame(realDt, draw){
     if (hasGround(camPos.x, camPos.z)){ const gh = (inHillBox(camPos.x, camPos.z) ? hillH(camPos.x, camPos.z) : groundAt(camPos.x, camPos.z, camPos.y)) + 1.3; if (camPos.y < gh){ camPos.y = gh; camY = Math.max(camY, gh); } }
     camLook.set(f.x + Math.sin(f.h + lookYaw) * cfg[2], camLookY, f.z + Math.cos(f.h + lookYaw) * cfg[2]);
     camera.position.copy(camPos);
-    const rumble = onFoot ? 0 : Math.min(1, speed / 75) * 0.035 + (nosOn ? 0.05 : 0), sh = (shake + rumble) * camShakeK;
+    const rumble = game.onFoot ? 0 : Math.min(1, speed / 75) * 0.035 + (nosOn ? 0.05 : 0), sh = (shake + rumble) * camShakeK;
     if (sh > 0){ camera.position.x += wobble(time * 23) * sh; camera.position.y += wobble(time * 19 + 7) * sh; shake = Math.max(0, shake - dt * 2.5); }
     camera.lookAt(camLook);
-    camRoll += ((onFoot || loopRun ? 0 : -player.steerVis * Math.min(1, speed / 40) * 0.03) - camRoll) * Math.min(1, dt * 4);
+    camRoll += ((game.onFoot || loopRun ? 0 : -game.player.steerVis * Math.min(1, speed / 40) * 0.03) - camRoll) * Math.min(1, dt * 4);
     camera.rotateZ(camRoll);
     }
     if (!povNow) setPov(null); else glowLight.intensity = 0; // the underglow would light up the cabin
-    const pmax = statsFor(player).max;
+    const pmax = statsFor(game.player).max;
     const vPov = camMode === 3 && (inPlane || inRocket) && !inSpace; if (!vPov && !inSpace) hideCockpits();
     if (!inRocket && rocket.mesh && !rocket.mesh.visible) rocket.mesh.visible = true;
     if (!inPlane) for (const p of planes){ const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
     camera.near = vPov ? 0.05 : povNow ? 0.2 : 0.5;
-    camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : onFoot ? 60 : 62 + (AIG ? aiFovAdd(speed, pmax, realDt) : Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0)); camera.updateProjectionMatrix();   // group AI: eased, smoothed speed FOV
+    camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : inRocket ? 58 : inPlane ? 64 + Math.min(1, speed / 140) * 14 + (nosOn ? 6 : 0) : game.onFoot ? 60 : 62 + (AIG ? aiFovAdd(speed, pmax, realDt) : Math.min(1, speed / pmax) * 16 + (nosOn ? 8 : 0)); camera.updateProjectionMatrix();   // group AI: eased, smoothed speed FOV
     if (!vPov) camera.fov = clamp(camera.fov + SET.fov + afFovAdd(), 30, 120);   // the player's field-of-view setting (+ a wider view on an upright phone, group AF)
-    post.u.uSpeed.value = inSpace ? (warpOn ? (camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (camMode === 3 ? 0.3 : 1)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
-    $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
+    post.u.uSpeed.value = inSpace ? (warpOn ? (camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (camMode === 3 ? 0.3 : 1)) : inRocket ? clamp(rocket.vy / 260, 0, 0.5) : inPlane ? clamp((speed - 60) / 120, 0, 0.7) : game.onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
+    $('speed').textContent = inSurface ? Math.round(speed * 3.6) : inSpace || inRocket ? Math.round(speed) : game.onFoot ? Math.round(Math.hypot(ped.vx, ped.vz) * 3.6) : Math.round(speed * 3.6);
     $('speedFill').style.width = (inPlane ? inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
     const su = inSurface ? `KM/H · GRAVITY ${Math.round(surf.P.g * 100)}% OF EARTH` : inSpace ? 'KM/S' + (warpOn ? ' · WARP' : '') : inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : inPlane ? `KM/H · ALT ${Math.round(inPlane.y)} M · THROTTLE ${Math.round(inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }
     $('nosFill').style.width = (nos / nosCap() * 100) + '%';
@@ -176,7 +176,7 @@ function simFrame(realDt, draw){
   } else {
     post.u.uSpeed.value = 0;
     if (actx){ engGain.gain.setTargetAtTime(0, actx.currentTime, .1); if (ES.scG) ES.scG.gain.setTargetAtTime(0, actx.currentTime, .1); sirenGain.gain.setTargetAtTime(0, actx.currentTime, .1); }
-    if (!mode && !aaRpFocus){
+    if (!game.mode && !aaRpFocus){
       const a = time * 0.05; camera.position.set(-120 + Math.sin(a) * 260, 70, Math.cos(a) * 260); camera.lookAt(-500, 60, -100);
       camera.fov = 60; camera.updateProjectionMatrix(); headlight.intensity = 0;
     }
@@ -184,16 +184,16 @@ function simFrame(realDt, draw){
   if (boomT > 0){ boomT -= dt; const t = 1 - boomT / 1.2; boom.scale.setScalar(2 + t * 22); boom.material.opacity = Math.max(0, 1 - t) * 0.9; }
   for (const I of ISLANDS){ if (I.beam) I.beam.rotation.y = time * 0.9; if (I.fallTex) I.fallTex.offset.y = time * 1.2; }
   for (const I of ISLANDS) if (I.smoke) I.smoke.forEach((sm, k) => { const y = (sm.userData.base + time * 6) % 176; sm.position.y = 245 + y; sm.material.opacity = 0.5 * (1 - y / 176); });
-  if (state === 'map' && draw) drawWorldMap();
+  if (game.state === 'map' && draw) drawWorldMap();
   bqTick(realDt); toastTick(realDt);   // the one-at-a-time message queue (group AG; real time, so slow motion doesn't keep a message up)
   if (!draw) return;
   const sf = aaRpFocus || focus() || { x: -300, z: -100 };   // group AA: a replay's shadows follow the replayed car
   // group T: the shadow area sits a little ahead of the camera: nothing behind it is seen, so fewer things need a shadow
-  camera.getWorldDirection(_shF); const shK = state === 'play' && !inPlane ? (GFX_HIGH ? 20 : 12) : 0, shx = sf.x + _shF.x * shK, shz = sf.z + _shF.z * shK;
+  camera.getWorldDirection(_shF); const shK = game.state === 'play' && !inPlane ? (GFX_HIGH ? 20 : 12) : 0, shx = sf.x + _shF.x * shK, shz = sf.z + _shF.z * shK;
   sun.position.set(shx + sunDir.x * 150, Math.max(0.35, sunDir.y) * 150, shz + sunDir.z * 150); sun.target.position.set(shx, 0, shz);
   if (RRUI.draw()){ /* group U: the menu has its own little scene (your car speeding away in a dust cloud) */ }
-  else if (state === 'garage' || state === 'character'){
-    const a = time * 0.3, W = innerWidth, Hh = innerHeight, ch = state === 'character';
+  else if (game.state === 'garage' || game.state === 'character'){
+    const a = time * 0.3, W = innerWidth, Hh = innerHeight, ch = game.state === 'character';
     if (ch && showPerson){ animPerson(showPerson, time * 2, 0.15, (time % 6) < 1.4); showPerson.rotation.y = Math.sin(time * 0.5) * 0.6; }
     const sk = (!ch && showCar && showCar.userData.showK) || 1;   // tall or long cars: step back so they fit
     if (ch) showCam.position.set(0, 1.3, W < Hh ? 10 : 8); else showCam.position.set(Math.sin(a) * 10 * sk, 2.2 * sk, Math.cos(a) * 10 * sk); showCam.aspect = W / Hh; showCam.setViewOffset(W, Hh, 0, Hh * (ch && W < Hh ? 0.17 : 0.28), W, Hh); showCam.lookAt(0, ch ? 1.07 : 0.6 * sk, 0); showCam.updateProjectionMatrix();
@@ -203,7 +203,7 @@ function simFrame(realDt, draw){
   } else {
     post.u.uBloom.value = (floatRT ? 1 : 0.55) * lerp(0.6, 1.15, darkness);
     post.u.uHeatK.value = 0;
-    if (!inSpace || inSurface || state !== 'play') $('lock').hidden = true;
+    if (!inSpace || inSurface || game.state !== 'play') $('lock').hidden = true;
     if (inSurface){ post.u.uLift.value.set(0.01, 0, 0.02); post.u.uBloom.value = floatRT ? 0.9 : 0.5; post.render(surf.scene, spaceCam, 1.3); }
     else if (inSpace){ post.u.uLift.value.set(0, 0, 0.01); post.u.uBloom.value = floatRT ? 1.1 : 0.6; post.render(currentSpaceScene(), spaceCam, 1.0); }
     else {

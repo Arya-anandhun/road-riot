@@ -106,7 +106,7 @@ const OVIS = (() => {
     const rt = pmrem.fromScene(EScn, 0.02); blit(rt); rt.dispose(); refreshes++; refMs = performance.now() - t0;
   }
   onHook('frame', () => {
-    if (state === 'garage' || state === 'character'){ const want = darkness > 0.5 ? 'sN' : 'sD'; if (envMode !== want){ envMode = want; blit(studioRT(want === 'sN')); } return; }
+    if (game.state === 'garage' || game.state === 'character'){ const want = darkness > 0.5 ? 'sN' : 'sD'; if (envMode !== want){ envMode = want; blit(studioRT(want === 'sN')); } return; }
     if (envMode){ envMode = ''; refreshEnv(true); return; }
     if (inSpace || LT.flash > 0) return;
     refreshEnv(false);
@@ -191,9 +191,9 @@ const OVIS = (() => {
     hK = clamp((darkness - 0.22) * 2.4 + rainI * 0.7, 0, 1);
     const cp = camera.position; camX = cp.x; camZ = cp.z; camera.getWorldDirection(_cd); const l = Math.hypot(_cd.x, _cd.z) || 1; cdx = _cd.x / l; cdz = _cd.z / l;
     R2 = hK > 0.05 ? 340 * 340 : 130 * 130; G.n = 0;
-    const playing = state === 'play' || state === 'photo';
+    const playing = game.state === 'play' || game.state === 'photo';
     if (playing && !inSpace){
-      if (player && player.mesh && player.mesh.visible && !onFoot && !inPlane) carGlow(player.x, player.y || 0, player.z, player.h, player.spec, !!keys.brake, 1, player.lampK);
+      if (game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !inPlane) carGlow(game.player.x, game.player.y || 0, game.player.z, game.player.h, game.player.spec, !!keys.brake, 1, game.player.lampK);
       for (const t of traffic) if (t.mesh && !t.crushed) carGlow(t.x, t.y || 0, t.z, t.h, t.spec, t.braking || (t.speed || 0) < 0.4, t.mesh.scale.x, 1);
       for (const p of police) if (p.mesh && p.mesh.visible && !p.dead) carGlow(p.x, p.y || 0, p.z, p.h, p.spec, braking(p, Math.hypot(p.vx || 0, p.vz || 0), dt), 1, 1);
       for (const r of rivals) if (r && r.mesh && r.mesh.visible && r.spec) carGlow(r.x, r.y || 0, r.z, r.h, r.spec, r.braking, 1, 1);
@@ -202,10 +202,10 @@ const OVIS = (() => {
     G.g.instanceCount = G.n; G.m.visible = G.n > 0;
     if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.updateRange.offset = 0; a.updateRange.count = G.n * w; a.needsUpdate = true; } }
     // headlight pool
-    const on = playing && player && player.mesh && player.mesh.visible && !onFoot && !inPlane && !inSpace && hK > 0.02;
+    const on = playing && game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !inPlane && !inSpace && hK > 0.02;
     pool.visible = !!on;
-    if (on){ const w = player.spec.bike ? 0.65 : player.spec.auto ? 0.8 : 1; pool.position.set(player.x, (player.y || 0) + 0.05, player.z); pool.rotation.set(player.mesh.rotation.x || 0, player.h, 0); pool.scale.set(w, 1, 1);
-      poolMat.opacity = hK * 0.34 * (player.lampK == null ? 1 : player.lampK); }
+    if (on){ const w = game.player.spec.bike ? 0.65 : game.player.spec.auto ? 0.8 : 1; pool.position.set(game.player.x, (game.player.y || 0) + 0.05, game.player.z); pool.rotation.set(game.player.mesh.rotation.x || 0, game.player.h, 0); pool.scale.set(w, 1, 1);
+      poolMat.opacity = hK * 0.34 * (game.player.lampK == null ? 1 : game.player.lampK); }
   }
 
   /* ---------- 4. halos on every street light ---------- */

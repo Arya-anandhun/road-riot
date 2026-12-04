@@ -11,8 +11,8 @@ let nearMark = null, hidNow = false, raceNet = null, padSteer = 0, lookYaw = 0, 
 
 // ---------- stats (kept in your save, so they follow your account and your save slots) ----------
 const ST = new Proxy({}, {
-  get: (_, k) => +((save.stats || (save.stats = {}))[k]) || 0,
-  set: (_, k, v) => { (save.stats || (save.stats = {}))[k] = v; return true; }
+  get: (_, k) => +((game.save.stats || (game.save.stats = {}))[k]) || 0,
+  set: (_, k, v) => { (game.save.stats || (game.save.stats = {}))[k] = v; return true; }
 });
 function statEscape(stars, t){ gameEvent('escape', { stars, t, hidden: hidNow }); ST.escapes++; ST.bestChase = Math.max(ST.bestChase, t); ST.maxStars = Math.max(ST.maxStars, stars); if (hidNow) ST.hidden = 1; dailyBest('stars', stars); }
 function statJump(a){ ST.jump = Math.max(ST.jump, a); dailyBest('jump', a); }
@@ -32,11 +32,11 @@ const DAILY_POOL = [
 ];
 const DAILY_BY = Object.fromEntries(DAILY_POOL.map(q => [q.id, q]));
 function daily(){
-  const t = IST(), key = t.y + '-' + (t.mo + 1) + '-' + t.d; let D = save.daily;
+  const t = IST(), key = t.y + '-' + (t.mo + 1) + '-' + t.d; let D = game.save.daily;
   if (!D || D.day !== key || !Array.isArray(D.list)){
     const base = {}; for (const q of DAILY_POOL) if (q.stat) base[q.stat] = ST[q.stat];
     const list = []; for (let n = 0; list.length < 3 && n < 50; n++){ const q = DAILY_POOL[Math.floor(hash3(t.y, t.mo * 31 + t.d, n) * DAILY_POOL.length)]; if (!list.includes(q.id)) list.push(q.id); }
-    D = save.daily = { day: key, base, best: {}, list, done: [] };
+    D = game.save.daily = { day: key, base, best: {}, list, done: [] };
   }
   return D;
 }
@@ -77,14 +77,14 @@ const BADGES = [
   ['ready', 'Mission Ready', 'Pass 10 missions', () => ST.missions >= 10],
   ['coins', 'Coin Collector', 'Collect 100 cash coins', () => ST.coins >= 100],
   ['style', 'Style Master', 'Score 100,000 style points', () => ST.style >= 100000],
-  ['hero', 'Story Hero', 'Beat Vex', () => (save.story || 0) >= 5],
-  ['legend', 'Street Legend', 'Beat Rook too', () => (save.story || 0) >= 8],
-  ['cars', 'Car Collector', 'Own 10 cars', () => save.owned.length >= 10],
-  ['space', 'Sky High', 'Fly a plane to the edge of space', () => !!save.edgeVisit],
+  ['hero', 'Story Hero', 'Beat Vex', () => (game.save.story || 0) >= 5],
+  ['legend', 'Street Legend', 'Beat Rook too', () => (game.save.story || 0) >= 8],
+  ['cars', 'Car Collector', 'Own 10 cars', () => game.save.owned.length >= 10],
+  ['space', 'Sky High', 'Fly a plane to the edge of space', () => !!game.save.edgeVisit],
   ['daily', 'Daily Driver', 'Finish 10 daily challenges', () => ST.dailies >= 10],
 ];
 function checkBadges(){
-  const B = save.badges || (save.badges = {});
+  const B = game.save.badges || (game.save.badges = {});
   for (const [id, name, desc, ok] of BADGES) if (!B[id] && ok()){ B[id] = Date.now(); persist(); banner('BADGE UNLOCKED', name + ' · ' + desc, 'var(--gold)'); blip(1320, .2, 'triangle'); return; }
 }
 function renderStats(...a){ return api.renderStats.apply(this, a); }   // wrappable: wrap('renderStats', next => …)
@@ -92,10 +92,10 @@ function renderStatsBase(){
   const t = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
   const rows = [['Distance driven', (ST.dist / 1000).toFixed(1) + ' km'], ['Police escapes', ST.escapes], ['Longest chase escaped', t(ST.bestChase)], ['Most stars escaped', ST.maxStars + ' ★'],
     ['Police cars wrecked', ST.cops], ['Longest jump', ST.jump.toFixed(1) + ' s'], ['Races won', ST.wins + ' of ' + ST.races], ['Missions passed', ST.missions], ['Cash coins', ST.coins],
-    ['Style points', Math.round(ST.style).toLocaleString('en-IN')], ['Daily challenges', ST.dailies], ['Story', `${Math.min(save.story || 0, STORY.length)} / ${STORY.length} chapters`]];
+    ['Style points', Math.round(ST.style).toLocaleString('en-IN')], ['Daily challenges', ST.dailies], ['Story', `${Math.min(game.save.story || 0, STORY.length)} / ${STORY.length} chapters`]];
   const el = $('statList'); el.textContent = '';
   for (const [a, b] of rows){ const r = document.createElement('div'); r.className = 'srow'; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = b; r.append(x, y); el.append(r); }
-  const bl = $('badgeList'), B = save.badges || {}; bl.textContent = '';
+  const bl = $('badgeList'), B = game.save.badges || {}; bl.textContent = '';
   for (const [id, name, desc] of BADGES){ const d = document.createElement('div'); d.className = 'badge' + (B[id] ? ' got' : ''); const n = document.createElement('b'); n.textContent = (B[id] ? '★ ' : '☆ ') + name; const s = document.createElement('span'); s.textContent = desc; d.append(n, s); bl.append(d); }
   $('badgeCount').textContent = `${Object.keys(B).filter(k => BADGES.some(b => b[0] === k)).length} / ${BADGES.length}`;
 }
@@ -129,23 +129,23 @@ function hideSpotAt(x, z){ for (const H of HIDE_SPOTS){ const a = H.ax === 'z' ?
 // what's next to you that F starts: missions, the garage, the paint shop
 function findMark(...a){ return api.findMark.apply(this, a); }   // wrappable: wrap('findMark', next => …)
 function findMarkBase(speed){
-  if (mission || loopRun || speed > 8 || !player || inPlane) return null;
+  if (mission || loopRun || speed > 8 || !game.player || inPlane) return null;
   const f = focus(), near = o => Math.hypot(f.x - o.x, f.z - o.z) < 11;
-  for (const g of GIVERS) if (g.beacon.visible && g.cd <= 0 && near(g)) return { label: 'Start ' + g.name, go: () => { player.vx = player.vz = 0; startMission(g); } };
-  if (near(garageSpot)) return heat > 0 ? { label: 'Lose the police first', go: () => banner('', 'The garage is shut while the police chase you') } : { label: 'Enter the garage', go: () => { player.vx = player.vz = 0; openGarage('play'); } };
-  for (const P of PAINT_SHOPS) if (near(P)){ const cost = heat > 0 ? 2000 * heat : 500; return { label: heat > 0 ? `Respray · ${fmtR(cost)} · lose the police` : `Respray · ${fmtR(cost)} · new colour`, go: () => respray(cost) }; }
+  for (const g of GIVERS) if (g.beacon.visible && g.cd <= 0 && near(g)) return { label: 'Start ' + g.name, go: () => { game.player.vx = game.player.vz = 0; startMission(g); } };
+  if (near(garageSpot)) return game.heat > 0 ? { label: 'Lose the police first', go: () => banner('', 'The garage is shut while the police chase you') } : { label: 'Enter the garage', go: () => { game.player.vx = game.player.vz = 0; openGarage('play'); } };
+  for (const P of PAINT_SHOPS) if (near(P)){ const cost = game.heat > 0 ? 2000 * game.heat : 500; return { label: game.heat > 0 ? `Respray · ${fmtR(cost)} · lose the police` : `Respray · ${fmtR(cost)} · new colour`, go: () => respray(cost) }; }
   for (const fm of MARK_FINDERS){ const r = fm(speed, f); if (r) return r; }   // feature groups add their own F spots
   return null;
 }
 // MARK_FINDERS.push((speed, f) => near something ? { label: 'Buy the tea shop', go: () => … } : null)   (src/core/registry.ts)
 function respray(cost){
-  if (heat > 0 && police.some(p => Math.hypot(p.x - player.x, p.z - player.z) < 45)){ banner('', 'Too late, they can see you! Get further away first', 'var(--pink)'); return; }
-  if (!infMoney && cash < cost){ banner('', `A respray costs ${fmtR(cost)}`); return; }
-  addCash(-cost); player.vx = player.vz = 0;
-  const M = player.mesh.userData.bodyMat, col = COLORS[(COLORS.indexOf(M ? M.color.getHex() : -1) + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length];
-  if (player.owned){ save.color = COLORS.indexOf(col); persist(); equipCurrent(); } else if (M) M.color.setHex(col);
-  emitSparks(player.x, 1.5, player.z, 24); blip(520, .3, 'sawtooth'); setTimeout(() => blip(780, .2, 'triangle'), 300);
-  if (heat > 0){ ST.hidden = 1; setHeat(0); dispatchMsg('Lost the suspect. Different car, maybe?'); banner('FRESH PAINT', 'The police don\'t recognise you (no bounty this time)', 'var(--cyan)'); }
+  if (game.heat > 0 && police.some(p => Math.hypot(p.x - game.player.x, p.z - game.player.z) < 45)){ banner('', 'Too late, they can see you! Get further away first', 'var(--pink)'); return; }
+  if (!infMoney && game.cash < cost){ banner('', `A respray costs ${fmtR(cost)}`); return; }
+  addCash(-cost); game.player.vx = game.player.vz = 0;
+  const M = game.player.mesh.userData.bodyMat, col = COLORS[(COLORS.indexOf(M ? M.color.getHex() : -1) + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length];
+  if (game.player.owned){ game.save.color = COLORS.indexOf(col); persist(); equipCurrent(); } else if (M) M.color.setHex(col);
+  emitSparks(game.player.x, 1.5, game.player.z, 24); blip(520, .3, 'sawtooth'); setTimeout(() => blip(780, .2, 'triangle'), 300);
+  if (game.heat > 0){ ST.hidden = 1; setHeat(0); dispatchMsg('Lost the suspect. Different car, maybe?'); banner('FRESH PAINT', 'The police don\'t recognise you (no bounty this time)', 'var(--cyan)'); }
   else banner('FRESH PAINT', 'Looking good!', 'var(--cyan)');
 }
 
@@ -194,7 +194,7 @@ const raceBest = id => +(store.get(id === 'coast' ? 'marinaHeat.best' : 'roadRio
 // put you back at the last checkpoint you went through, pointing at the next one
 function raceBack(){
   const p = ROUTE[race.cp - 1], n = ROUTE[race.cp]; if (!p || !n) return;
-  if (player.dmg) repairCar(player);
+  if (game.player.dmg) repairCar(game.player);
   placePlayer(p[0], p[1], Math.atan2(n[0] - p[0], n[1] - p[1])); banner('', 'Back to your last checkpoint');
 }
 let ghost = null;
@@ -211,7 +211,7 @@ function startGhost(){
 }
 function updateGhost(dt){
   if (!ghost) return;
-  if (race.t >= ghost.next){ ghost.next += 0.1; ghost.rec.push(Math.round(player.x * 10) / 10, Math.round((player.y || 0) * 10) / 10, Math.round(player.z * 10) / 10, Math.round(player.h * 100) / 100); }
+  if (race.t >= ghost.next){ ghost.next += 0.1; ghost.rec.push(Math.round(game.player.x * 10) / 10, Math.round((game.player.y || 0) * 10) / 10, Math.round(game.player.z * 10) / 10, Math.round(game.player.h * 100) / 100); }
   const G = ghost.play; if (!G) return;
   const p = G.p, n = p.length / 4, u = race.t / 0.1, i = Math.min(n - 2, Math.floor(u)), k = Math.min(1, u - i), a = i * 4, b = a + 4;
   if (i < 0 || u >= n){ ghost.car.mesh.visible = ghost.label.visible = false; return; }
@@ -222,7 +222,7 @@ function updateGhost(dt){
 function endGhost(t, best){
   if (!ghost) return;
   if (t && ghost.play && t < ghost.play.t) ST.ghostBeat = 1;
-  if (t && best && ghost.rec.length > 8 && !race.online){ try { store.set('roadRiot.ghost.' + raceCfg.track, JSON.stringify({ t, car: player.spec.id, p: ghost.rec })); } catch(e){} }
+  if (t && best && ghost.rec.length > 8 && !race.online){ try { store.set('roadRiot.ghost.' + raceCfg.track, JSON.stringify({ t, car: game.player.spec.id, p: ghost.rec })); } catch(e){} }
   if (ghost.car) freeObj(ghost.car.mesh); if (ghost.label) freeObj(ghost.label);
   ghost = null;
 }
@@ -254,7 +254,7 @@ $('rpOnline').onclick = () => {
 // someone online started a race: offer to join it
 function updateInvite(){
   let inv = null;
-  if (netRoom && !(mode === 'race' && race.online)) for (const R of netRemotes.values()){ const q = R.race; if (q && q.host && q.at - Date.now() > 2500 && q.at - Date.now() < 30000 && TRACKS.some(t => t.id === q.track)){ inv = { R, q }; break; } }
+  if (netRoom && !(game.mode === 'race' && race.online)) for (const R of netRemotes.values()){ const q = R.race; if (q && q.host && q.at - Date.now() > 2500 && q.at - Date.now() < 30000 && TRACKS.some(t => t.id === q.track)){ inv = { R, q }; break; } }
   const el = $('raceInvite');
   if (!inv){ if (!el.hidden) el.hidden = true; return; }
   $('invText').textContent = `${inv.R.name} is starting a ${(TRACKS.find(t => t.id === inv.q.track) || {}).name} race · ${Math.ceil((inv.q.at - Date.now()) / 1000)} s`;
@@ -324,7 +324,7 @@ $('keysReset').onclick = () => { userKeys = {}; store.set('roadRiot.keys', '{}')
 // hold the right mouse button and move the mouse to look around
 let lookDrag = false;
 $('game').addEventListener('contextmenu', e => e.preventDefault());
-$('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2 && state === 'play'){ lookDrag = true; } });
+$('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2 && game.state === 'play'){ lookDrag = true; } });
 addEventListener('pointermove', e => { if (lookDrag) lookYaw = clamp(lookYaw - (e.movementX || 0) * 0.006 * SENS(), -Math.PI * 0.95, Math.PI * 0.95); });
 addEventListener('pointerup', e => { if (e.button === 2) lookDrag = false; });
 addEventListener('gamepadconnected', e => { PAD.on = true; banner('CONTROLLER CONNECTED', 'RT drive · LT brake · A drift · B nitro · X get out', 'var(--cyan)'); if (!$('ctrlSec').hidden) renderKeys(); });
@@ -337,12 +337,12 @@ function pollPad(dt){
   const ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85; };
   const sx = ax(0), hold = { gas: btn(7), brake: btn(6), hand: btn(0), nos: btn(1), left: sx < -0.5, right: sx > 0.5 };
   for (const k in hold) if (hold[k] !== PAD.last[k]){ keys[k] = hold[k]; PAD.last[k] = hold[k]; }
-  padSteer = state === 'play' ? -sx : 0;
+  padSteer = game.state === 'play' ? -sx : 0;
   const lx = ax(2); PAD.look = Math.abs(lx) > 0; if (PAD.look) lookYaw = -lx * 1.6;
   const press = i => { const p = btn(i), was = PAD.btn[i]; PAD.btn[i] = p; return p && !was; };
-  if (press(9)){ if (state === 'play') openMenu(); else if (state === 'menu' && mode) resume(); }
-  if (press(8) && (state === 'play' || state === 'map')) toggleWorldMap();
-  if (state !== 'play'){ for (const i of [2, 3, 4, 5]) press(i); return; }
+  if (press(9)){ if (game.state === 'play') openMenu(); else if (game.state === 'menu' && game.mode) resume(); }
+  if (press(8) && (game.state === 'play' || game.state === 'map')) toggleWorldMap();
+  if (game.state !== 'play'){ for (const i of [2, 3, 4, 5]) press(i); return; }
   if (press(2)) useAction();
   if (press(3)) cycleCam();
   if (press(4)) resetCar();
@@ -371,13 +371,13 @@ function endTutorial(){ TUT.on = false; $('tut').hidden = true; store.set('roadR
 $('tutSkip').onclick = endTutorial;
 function updateTutorial(dt, speed){
   if (!TUT.on) return;
-  if (state === 'map') TUT.map = true;
-  if (state !== 'play' || mode !== 'free'){ $('tut').hidden = true; return; }
+  if (game.state === 'map') TUT.map = true;
+  if (game.state !== 'play' || game.mode !== 'free'){ $('tut').hidden = true; return; }
   $('tut').hidden = false; TUT.t += dt;
   // remember everything the player does, whichever tip is showing
   const lr = !!(keys.left || keys.right || Math.abs(padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;
   const D = TUT.did; if (speed > 8) D.drive = true; if (TUT.steer > 0.6 || TUT.taps >= 3) D.steer = true; if (keys.hand && speed > 8) D.drift = true;
-  if (nosOn) D.nos = true; if (camMode !== TUT.cam) D.cam = true; if (TUT.map) D.map = true; if (onFoot) D.foot = true;
+  if (nosOn) D.nos = true; if (camMode !== TUT.cam) D.cam = true; if (TUT.map) D.map = true; if (game.onFoot) D.foot = true;
   let moved = false; while (TUT.i < TUT_STEPS.length && TUT_STEPS[TUT.i].done({ speed })){ TUT.i++; TUT.t = 0; moved = true; }
   if (moved){ blip(880, .1, 'triangle'); if (TUT.i >= TUT_STEPS.length){ endTutorial(); banner('READY TO ROLL', 'Have fun in Chennai!', 'var(--cyan)'); return; } showTut(); }
 }
@@ -397,7 +397,7 @@ let moreT = 0;
 function updateMore(dt, speed){
   updateTutorial(dt, speed);
   if ((moreT -= dt) > 0) return; moreT = 1;
-  if (mode){ checkDaily(); checkBadges(); }
+  if (game.mode){ checkDaily(); checkBadges(); }
   if (TUT.on && TUT.i < TUT_STEPS.length) showTut();   // keeps the key names right if you plug in a controller
   updateInvite();
 }

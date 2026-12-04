@@ -721,7 +721,7 @@ function planeHits(pl){
 }
 function enterPlane(pl){
   if (pl.crash > 0) return;
-  inPlane = pl; onFoot = false; ped.mesh.visible = false; document.body.classList.add('flying');
+  inPlane = pl; game.onFoot = false; ped.mesh.visible = false; document.body.classList.add('flying');
   banner('STORM HAWK X-9', 'W throttle up · hold ↑ to lift off · A/D turn · Shift afterburner', 'var(--cyan)'); blip(500, .15, 'triangle');
 }
 function exitPlane(...a){ return api.exitPlane.apply(this, a); }   // wrappable: wrap('exitPlane', next => …)
@@ -730,7 +730,7 @@ function exitPlaneBase(){
   if (pl.y > 0.2 || pl.v > 6){ banner('', 'Land and stop to get out'); return; }
   Object.assign(ped, { x: pl.x + Math.cos(pl.h) * 8, z: pl.z - Math.sin(pl.h) * 8, h: pl.h, y: 0, vy: 0, vx: 0, vz: 0 });
   if (!onLand(ped.x, ped.z)){ ped.x = pl.x - Math.cos(pl.h) * 8; ped.z = pl.z + Math.sin(pl.h) * 8; }
-  inPlane = null; onFoot = true; ped.mesh.visible = true; document.body.classList.remove('flying'); nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
+  inPlane = null; game.onFoot = true; ped.mesh.visible = true; document.body.classList.remove('flying'); nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
 }
 function updatePlane(...a){ return api.updatePlane.apply(this, a); }   // wrappable: wrap('updatePlane', next => …)
 function updatePlaneBase(dt){
@@ -748,7 +748,7 @@ function updatePlaneBase(dt){
   if (!pl.out && pl.y > 860){
     pl.out = true; pl.thr = 0; shake = 0.6; blip(90, .5, 'sawtooth'); setTimeout(() => blip(60, .5, 'sawtooth'), 180);
     banner('NO OXYGEN!', 'Edge of space! Jet engines need air to burn fuel, so yours just stopped. Falling back to Earth', 'var(--pink)'); bannerT = 5;
-    if (!save.edgeVisit){ save.edgeVisit = true; addCash(5000); }   // once ever, not once per plane
+    if (!game.save.edgeVisit){ game.save.edgeVisit = true; addCash(5000); }   // once ever, not once per plane
   }
   if (pl.out){
     pl.thr = 0; nosOn = false;
@@ -795,7 +795,7 @@ function updatePlaneBase(dt){
   } else if (pl.y > 3){ if (!pl.air) pl.fromA = nearestAirport(pl.x, pl.z); pl.air += dt; }
   if (planeHits(pl)) return crashPlane(pl, 'CRASHED');
   // flying away from the police works, but only after staying up and far away for a while, and it pays nothing
-  if (heat > 0 && pl.y > 40){ pl.flee = (pl.flee || 0) + dt; if (pl.flee > 25){ pl.flee = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (bannerT <= 0) banner('', `Stay in the air to lose the police · ${Math.ceil(25 - pl.flee)} s`); }
+  if (game.heat > 0 && pl.y > 40){ pl.flee = (pl.flee || 0) + dt; if (pl.flee > 25){ pl.flee = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (bannerT <= 0) banner('', `Stay in the air to lose the police · ${Math.ceil(25 - pl.flee)} s`); }
   else pl.flee = 0;
   const ud = pl.mesh.userData; ud.flame.visible = false; updateAfterburner(pl, ud, dt, boost && !pl.out);
   { const hk = ud.ab ? ud.ab.heat : 0; if (pl.out || pl.thr < 0.05 && hk < 0.05) ud.burner.material.color.setHex(0x3a2a2a); else ud.burner.material.color.setRGB(1, 0.45 + hk * 0.45, 0.15 + hk * 0.55).multiplyScalar(0.7 + pl.thr * 0.5 + hk * (HDR - 0.4)); }

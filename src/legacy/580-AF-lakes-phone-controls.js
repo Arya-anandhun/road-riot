@@ -104,9 +104,9 @@ onHook('frame', (realDt) => {
 const _afV = new THREE.Vector3();
 // wakes sit on the real level of lakes and rivers too (group L keeps its lake and river private)
 override('wtLevel', function(x, z){
-  if (player && player.onWater) return player.mesh.position.y + (player.spec.amphib ? 0.18 : 0.5) - 0.02;
+  if (game.player && game.player.onWater) return game.player.mesh.position.y + (game.player.spec.amphib ? 0.18 : 0.5) - 0.02;
   if (afwWaterAt(x, z)) return afwLevel(x, z) + 0.03;
-  return (player.gy || 0) + 0.7;
+  return (game.player.gy || 0) + 0.7;
 });
 { const _u = refl.update; refl.update = (cam, wet) => { if (AFW.near && WTQ.hi && refl.on && !dyn.noRefl && wet < 0.03){ _u(cam, 0.035); groundUni.uWet.value = wet; } else _u(cam, wet); }; }
 
@@ -141,7 +141,7 @@ override('waterSurf', function(x, z){
 // swan boats on the city lake leave small V wakes as they paddle about
 const AFSW = [];
 function afSwanWake(i, x, z){
-  if (!(gdt > 0) || state !== 'play') return; const p = AFSW[i] || (AFSW[i] = { x, z, t: Math.random() * 0.3 });
+  if (!(gdt > 0) || game.state !== 'play') return; const p = AFSW[i] || (AFSW[i] = { x, z, t: Math.random() * 0.3 });
   const vx = (x - p.x) / gdt, vz = (z - p.z) / gdt; p.x = x; p.z = z;
   if ((p.t -= gdt) > 0) return; p.t = 0.3; const sp = Math.hypot(vx, vz); if (sp < 0.15 || sp > 15) return;
   const sh = vx / sp, ch = vz / sp;
@@ -176,9 +176,9 @@ onHook('frame', (realDt) => {
   if (!AFS.lp){ try { afsBuild(); } catch(e){ AFS.lp = { off: 1 }; return; } }
   if (AFS.lp.off) return;
   if (!AFS.ev && typeof QE !== 'undefined' && QE.evOut){ AFS.ev = true; try { QE.evOut.disconnect(); QE.evOut.connect(AFS.lp); } catch(e){} }
-  const T = actx.currentTime, P = state === 'play' && player && !onFoot && !inPlane && !inSpace && !inRocket, sp = P ? Math.abs(curSpeed) : 0;
-  const fl = P && !!player.onWater, wade = P && !fl && player.surf === SURF.water;
-  AFS.lp.frequency.setTargetAtTime(fl ? (player.spec.amphib ? 1600 : 520) : wade ? 3200 : 20000, T, 0.12);
+  const T = actx.currentTime, P = game.state === 'play' && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket, sp = P ? Math.abs(curSpeed) : 0;
+  const fl = P && !!game.player.onWater, wade = P && !fl && game.player.surf === SURF.water;
+  AFS.lp.frequency.setTargetAtTime(fl ? (game.player.spec.amphib ? 1600 : 520) : wade ? 3200 : 20000, T, 0.12);
   const sw = 0.55 + 0.45 * Math.sin(time * 1.3) * Math.sin(time * 0.47 + 1);
   AFS.sG.gain.setTargetAtTime(muted ? 0 : fl ? (0.05 + Math.min(0.09, sp * 0.004)) * sw : wade && sp > 1 ? Math.min(0.08, 0.02 + sp * 0.003) : 0, T, 0.15);
   AFS.sBP.frequency.setTargetAtTime(300 + sp * 14 + 90 * Math.sin(time * 0.9), T, 0.2);
@@ -260,12 +260,12 @@ function afHorn(on){
   if (!AFT.hornG){ AFT.hornG = A.createGain(); AFT.hornG.gain.value = 0; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; AFT.hornG.connect(lp); toBus(lp, 0.12);
     for (const f of [392, 494]){ const o = A.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(AFT.hornG); o.start(); } }
   AFT.hornG.gain.setTargetAtTime(on ? 0.07 : 0, T, on ? 0.01 : 0.03);
-  if (on) gameEvent('horn', { x: player ? player.x : 0, z: player ? player.z : 0 });
+  if (on) gameEvent('horn', { x: game.player ? game.player.x : 0, z: game.player ? game.player.z : 0 });
 }
 
 onHook('frame', (realDt) => {
   if (!isTouch) return;
-  const play = state === 'play', B = document.body, car = play && player && !onFoot && !inPlane && !inSpace && !inRocket;
+  const play = game.state === 'play', B = document.body, car = play && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket;
   // steering by tilt or wheel turns into the same smooth steering a game controller gives
   const tiltOK = AFC.steer === 'tilt' && AFT.on && time - AFT.seen < 3;
   let st = null; if (play && !(PAD && PAD.on)){ if (tiltOK){ AFT.sm += (afTiltVal() - AFT.sm) * Math.min(1, realDt * 14); st = AFT.sm; } else if (AFC.steer === 'wheel') st = AFT.wheel; }
@@ -284,7 +284,7 @@ onHook('frame', (realDt) => {
   // smart buttons: only the ones that make sense right now, with the right words on them
   if ((AFT.ctxT -= realDt) > 0) return; AFT.ctxT = 0.15;
   const q = id => document.querySelector(`#touch [data-k="${id}"], #touch [data-a="${id}"], #touch [data-af="${id}"]`), sm = AFC.ctx && !B.classList.contains('afEditing');
-  const sp = Math.abs(curSpeed || 0), foot = !!onFoot, fly = !!inPlane;
+  const sp = Math.abs(curSpeed || 0), foot = !!game.onFoot, fly = !!inPlane;
   const vis = { use: !sm || foot || !!nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || nos > 0.25, hand: !sm || !fly, horn: !sm || car, zap: true };
   for (const id in vis){ const el = q(id); if (el) el.classList.toggle('afHide', !vis[id]); }
   const lbl = { gas: foot ? 'GO' : 'GAS', brake: foot ? 'BACK' : 'BRAKE', hand: foot ? 'JUMP' : 'DRIFT', nos: foot ? 'RUN' : fly ? 'BOOST' : 'NOS' };
@@ -292,12 +292,12 @@ onHook('frame', (realDt) => {
   B.classList.toggle('afAuto', !!AFC.auto && !!car);
 });
 // a buzz on crashes (phones that can)
-wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.015 && (AFT.bz || 0) < time){ AFT.bz = time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; });
+wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === game.player && !game.onFoot && amt > 0.015 && (AFT.bz || 0) < time){ AFT.bz = time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; });
 
 // ---------- the button editor: drag buttons, make them bigger or smaller, reset ----------
 const AFE = { sel: null, id: null, drag: null };
 function afEdOpen(){
-  state = 'afedit'; $('menu').hidden = true; $('touch').hidden = false; document.body.classList.add('afEditing'); $('afEd').hidden = false; afcApply(); afEdSel(null);
+  game.state = 'afedit'; $('menu').hidden = true; $('touch').hidden = false; document.body.classList.add('afEditing'); $('afEd').hidden = false; afcApply(); afEdSel(null);
 }
 function afEdClose(){ document.body.classList.remove('afEditing'); $('afEd').hidden = true; afEdSel(null); openMenu(); if (!isTouch){ document.body.classList.remove('afLay'); } }
 function afEdSel(el){ if (AFE.sel) AFE.sel.classList.remove('afSel'); AFE.sel = el; if (el) el.classList.add('afSel'); $('afEdWho').textContent = el ? (AF_LBL[afId(el)] || afId(el).toUpperCase()) : 'Tap a button'; }

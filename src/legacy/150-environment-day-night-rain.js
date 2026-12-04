@@ -1,5 +1,5 @@
 /* ================= environment: day/night, rain, petals ================= */
-let dayT = 0.42, rainI = 0, rainTarget = 0, weatherT = 70;
+game.dayT = 0.42; let rainI = 0, rainTarget = 0, weatherT = 70;
 /* Chennai weather. "Live Chennai" (the default) copies the real sky over Chennai: the game clock is Chennai's own time,
    and the weather comes from Open-Meteo (a free weather service) when the page is allowed online. If it isn't, the game
    uses Chennai's real seasons for today's date: hot and hazy in April and May, evening thunderstorms in the south-west
@@ -59,8 +59,8 @@ const cA = new THREE.Color(), cB = new THREE.Color(), grey = new THREE.Color('#6
 let skyTimer = 0, darkness = 0, wetness = 0;
 const env = { top: new THREE.Color(), mid: new THREE.Color(), bot: new THREE.Color(), fog: new THREE.Color(), sunCol: new THREE.Color() };
 function sampleSky(){
-  let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= dayT) i++;
-  const a = SKY[i], b = SKY[i + 1], t = (dayT - a[0]) / (b[0] - a[0]);
+  let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= game.dayT) i++;
+  const a = SKY[i], b = SKY[i + 1], t = (game.dayT - a[0]) / (b[0] - a[0]);
   const mix = (ia, key) => { cA.set(a[ia]); cB.set(b[ia]); env[key].copy(cA).lerp(cB, t).lerp(grey, rainI * 0.55); };
   mix(1, 'top'); mix(2, 'mid'); mix(3, 'bot'); mix(4, 'fog'); mix(8, 'sunCol');
   env.fog.copy(env.bot).lerp(env.mid, 0.12);   // distant land fades into the hazy band along the horizon const ov = WX.live ? clamp(WX.cloud - 0.5, 0, 0.5) : 0; if (ov){ env.top.lerp(grey, ov * 0.9); env.mid.lerp(grey, ov * 0.8); env.bot.lerp(grey, ov * 0.5); env.fog.lerp(grey, ov * 0.5); }
@@ -116,8 +116,8 @@ let rainSnd = null;
 function rainSound(){
   if (!actx) return;
   if (!rainSnd){ const src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true; const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000; const g = actx.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(g); toBus(g, 0.1); src.start(); rainSnd = { g, lp }; }
-  const v = muted || state !== 'play' ? 0 : rainI * rainI * 0.11 * (camMode === 3 && !onFoot ? 0.55 : 1);
-  rainSnd.g.gain.setTargetAtTime(v, actx.currentTime, 0.4); rainSnd.lp.frequency.setTargetAtTime(camMode === 3 && !onFoot ? 2200 : 7000, actx.currentTime, 0.2);
+  const v = muted || game.state !== 'play' ? 0 : rainI * rainI * 0.11 * (camMode === 3 && !game.onFoot ? 0.55 : 1);
+  rainSnd.g.gain.setTargetAtTime(v, actx.currentTime, 0.4); rainSnd.lp.frequency.setTargetAtTime(camMode === 3 && !game.onFoot ? 2200 : 7000, actx.currentTime, 0.2);
 }
 let roadWet = 0;
 const PET_N = 700, petOff = new Float32Array(PET_N * 3), petPos = new Float32Array(PET_N * 3);
@@ -138,9 +138,9 @@ function updateEnv(dt){
   if (WX.live){
     if (performance.now() > WX.nextT) refreshWeather();
     if (!WX.manual) rainTarget = WX.rain;
-    if (WX.clock) dayT = IST().h / 24; else dayT = (dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
+    if (WX.clock) game.dayT = IST().h / 24; else game.dayT = (game.dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
   } else {
-    dayT = (dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
+    game.dayT = (game.dayT + dt / 600 * (darkness > 0.5 ? 3 : 1)) % 1;
     weatherT -= dt; if (weatherT <= 0){ rainTarget = rainTarget ? 0 : (Math.random() < 0.45 ? 1 : 0); weatherT = 60 + Math.random() * 70; }
   }
   rainI += clamp(rainTarget - rainI, -dt * 0.12, dt * 0.12);
@@ -177,7 +177,7 @@ function updateEnv(dt){
   for (const m of cityGlow) m.emissiveIntensity = s.em * 0.58 * lerp(1, HDR * 0.5, clamp((s.em - 0.4) / 0.8, 0, 1));
   darkness = clamp(s.dark, 0, 1);
   // sun / moon travels across the west sky
-  const ang = (dayT - 0.25) * Math.PI * 2, el = Math.sin(ang);
+  const ang = (game.dayT - 0.25) * Math.PI * 2, el = Math.sin(ang);
   sunDir.set(-Math.max(0.3, Math.abs(Math.cos(ang))), Math.max(0.15, el), 0.25).normalize();
   const sunEl = el > -0.05 ? el : 0.35;
   sunSprite.position.set(camera.position.x - 1800, camera.position.y + Math.max(30, sunEl * 1100) - 60, camera.position.z - 200);
@@ -245,7 +245,7 @@ function updateEnv(dt){
     petPos[i * 3] = cx + petOff[i * 3]; petPos[i * 3 + 1] = Math.max(0.1, cy - 10 + y); petPos[i * 3 + 2] = cz + petOff[i * 3 + 2];
   }
   if (petals.visible) petGeo.attributes.position.needsUpdate = true;
-  const hh = (dayT * 24) % 24, mm = Math.floor((hh % 1) * 60);
+  const hh = (game.dayT * 24) % 24, mm = Math.floor((hh % 1) * 60);
   const txt = `${String(Math.floor(hh)).padStart(2, '0')}:${String(mm - mm % (WX.live && WX.clock ? 1 : 5)).padStart(2, '0')} · ${wxDesc()}${WX.live ? ` · ${WX.temp}°C${WX.src === 'live' ? ' · live' : ''}` : ''}`;
   if ($('clock').textContent !== txt) $('clock').textContent = txt;
 }

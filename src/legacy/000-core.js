@@ -7,6 +7,7 @@
      LAND_TESTS, GROUND_FNS, … MARK_FINDERS, TP  world registries (src/core/registry.ts)
      store, rand, clamp, lerp, wrapA, fmtR, fmt  helpers */
 const { clamp, lerp, wrapA, fmtR, fmt, rand, store } = RR_CORE;
+const { game } = RR_CORE;
 const { HOOKS, onHook, runHooks, gameEvent } = RR_CORE;
 const { api, wrap, override } = RR_CORE;
 const { LAND_TESTS, GROUND_FNS, SURF_FNS, BUILD_TESTS, COLLIDE_FNS, RAISED_TESTS, GROUND_BOXES, MAP_DRAWERS, EXTRA_SPOTS, AREAS, RESET_FNS, MARK_FINDERS, TP } = RR_CORE;

@@ -795,7 +795,7 @@ function makeAuto(spec, color, kind, target, opts){
   add(new THREE.BoxGeometry(1.2, 0.5, 0.25), black, 0, 1.05, -0.95);
   add(new THREE.BoxGeometry(0.7, 0.04, 0.04), trimMat, 0, 1.38, 0.48);
   const tl = fancy ? tailMat.clone() : tailMat; for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.16, 0.1, 0.04), tl, sx * 0.55, 0.75, -1.31);
-  const driver = opts.look ? makePerson(0, opts.look) : fancy ? makePerson(0, cleanLook(save.look)) : makePerson(0xc8b07a); scene.remove(driver); driver.userData.blob.visible = false; bodyG.add(driver);
+  const driver = opts.look ? makePerson(0, opts.look) : fancy ? makePerson(0, cleanLook(game.save.look)) : makePerson(0xc8b07a); scene.remove(driver); driver.userData.blob.visible = false; bodyG.add(driver);
   const du = driver.userData; driver.position.set(0, 0.2, 0.15); driver.scale.setScalar(0.92);
   du.legs.forEach(l => { l.rotation.x = -1.45; l.userData.knee.rotation.x = 1.5; }); du.arms.forEach((a, i) => { a.rotation.x = -0.9; a.rotation.z = (i ? 1 : -1) * 0.2; a.userData.knee.rotation.x = -0.5; });
   const rm = rimMat(fancy ? RIMS.silver : RIMS.black), wheels = [], K = 0.85;
@@ -923,7 +923,7 @@ function makeBike(spec, color, kind, target, opts){
   add(new THREE.BoxGeometry(0.3, 0.05, 0.12), alu, 0, 1.09, 0.64);
   const fender = add(new THREE.TorusGeometry(0.46, 0.06, 6, 16, Math.PI * 0.55), bodyMat, 0, WR * 1.15, 0.95); fender.rotation.set(0, Math.PI / 2, Math.PI * 0.25); fender.scale.set(1, 1, 1.4);
   // ---- the rider, in full racing gear ----
-  const pLook = opts.look || (fancy ? cleanLook(save.look) : null);
+  const pLook = opts.look || (fancy ? cleanLook(game.save.look) : null);
   const suit = new THREE.Color(color).lerp(new THREE.Color(0x111114), 0.25).getHex();
   const riderLook = { skin: pLook ? pLook.skin : 3, hair: 0x1a1018, style: 'bald', hat: 'none', hatCol: 0, glasses: 'none', shirt: suit, pants: suit, shoes: 0x111116, gloves: 0x18181c, boots: true };
   const rider = makePerson(0, riderLook); scene.remove(rider); rider.userData.blob.visible = false; bodyG.add(rider);

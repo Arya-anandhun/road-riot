@@ -3,7 +3,7 @@
 const PH = { open: false, app: 'home', thread: null, offerT: 50, welcomeT: -1, tick: 0, saveT: 0, dirty: false, cd: {}, peak: 0, snapQ: [], noteT: 0, noteGo: null, pics: {} };
 try { PH.pics = JSON.parse(store.get('roadRiot.phonePics') || '{}') || {}; } catch(e){ PH.pics = {}; }
 // everything the phone keeps (texts, posts, followers) lives in save.phone, so it follows your save slot and account
-const phData = () => { const p = save.phone || (save.phone = {}); if (!Array.isArray(p.msgs)) p.msgs = []; if (!Array.isArray(p.posts)) p.posts = []; if (!(p.followers >= 0)) p.followers = 12; return p; };
+const phData = () => { const p = game.save.phone || (game.save.phone = {}); if (!Array.isArray(p.msgs)) p.msgs = []; if (!Array.isArray(p.posts)) p.posts = []; if (!(p.followers >= 0)) p.followers = 12; return p; };
 const phPick = a => a[Math.floor(Math.random() * a.length)];
 const phId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const phEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,13 +52,13 @@ const PH_ICON = { trick: '🔥', escape: '💨', race: '🏆', raceLose: '🏁',
 // ---------- sounds and the little pop-up at the top of the screen ----------
 function phPing(){ blip(1568, .07, 'sine'); setTimeout(() => blip(2093, .1, 'sine'), 90); }
 function phNote(app, title, text, color, ini, go){
-  if (agFew() && state === 'play' && /^Macha!/.test(app)) return;   // Fewer popups: feed posts wait quietly in the phone app (group AG)
+  if (agFew() && game.state === 'play' && /^Macha!/.test(app)) return;   // Fewer popups: feed posts wait quietly in the phone app (group AG)
   const el = $('phNote'), av = el.querySelector('.phAv');
   toast('phone', 1, 3.6, () => { av.textContent = ini; av.style.background = color;
     el.querySelector('small').textContent = app; el.querySelector('b').textContent = title; el.querySelector('.tx span').textContent = text;
     el.classList.add('show'); PH.noteT = 4; PH.noteGo = go; }, () => { el.classList.remove('show'); PH.noteT = 0; });
 }
-$('phNote').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); $('phNote').classList.remove('show'); PH.noteT = 0; if (PH.noteGo && state === 'play') PH.noteGo(); });
+$('phNote').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); $('phNote').classList.remove('show'); PH.noteT = 0; if (PH.noteGo && game.state === 'play') PH.noteGo(); });
 
 // ---------- messages ----------
 function phText(from, text, extra){
@@ -198,7 +198,7 @@ function phRenderBase(soft){
 }
 function phOpen(on){
   if (on === undefined) on = !PH.open;
-  if (on && state !== 'play') return;
+  if (on && game.state !== 'play') return;
   PH.open = on; $('phone').classList.toggle('open', on);
   if (on){ $('phNote').classList.remove('show'); PH.noteT = 0; phRender(); $('phApp').scrollTop = PH.app === 'thread' ? 1e6 : 0; blip(990, .05, 'sine'); }
   else if (document.activeElement && $('phone').contains(document.activeElement)) document.activeElement.blur();
@@ -225,10 +225,10 @@ $('phone').addEventListener('click', e => {
 addEventListener('keydown', e => {
   if (rebinding) return;
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-  if (e.code === 'Tab'){ if (state === 'play' || PH.open){ e.preventDefault(); if (!e.repeat) phOpen(); } return; }
+  if (e.code === 'Tab'){ if (game.state === 'play' || PH.open){ e.preventDefault(); if (!e.repeat) phOpen(); } return; }
   if (e.code === 'Escape' && PH.open){ e.preventDefault(); e.stopImmediatePropagation(); phOpen(false); }
 }, true);
-document.querySelector('#tbar [data-a="phone"]').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play' || PH.open) phOpen(); });
+document.querySelector('#tbar [data-a="phone"]').addEventListener('pointerdown', e => { e.preventDefault(); if (game.state === 'play' || PH.open) phOpen(); });
 
 // ---------- the city reacts to what you do ----------
 function phGiverWho(name){ const g = GIVERS.find(g => g.name === name); return g && PH_GIVER_WHO[g.type]; }
@@ -270,15 +270,15 @@ onHook('event', (type, d) => {
 onHook('start', m => { PH.peak = 0; if (m === 'free' && !phData().welcomed) PH.welcomeT = 8; });
 onHook('play', (dt, speed) => {
   // a big crash: speed falls a lot faster than any brakes can manage
-  const sp = player && !onFoot && !inPlane ? Math.hypot(player.vx, player.vz) : 0;
-  if (mode === 'free' && PH.peak > 24 && sp < PH.peak - 16 && phCool('post-crash', 60)) phPost('crash');
+  const sp = game.player && !game.onFoot && !inPlane ? Math.hypot(game.player.vx, game.player.vz) : 0;
+  if (game.mode === 'free' && PH.peak > 24 && sp < PH.peak - 16 && phCool('post-crash', 60)) phPost('crash');
   PH.peak = Math.max(sp, PH.peak - dt * 25);
   // mission offers arrive as texts every few minutes in Free Roam
-  if (mode === 'free' && !mission){ if ((PH.offerT -= dt) <= 0){ PH.offerT = 150 + Math.random() * 100; phOffer(); } }
+  if (game.mode === 'free' && !mission){ if ((PH.offerT -= dt) <= 0){ PH.offerT = 150 + Math.random() * 100; phOffer(); } }
   if (PH.welcomeT > 0 && (PH.welcomeT -= dt) <= 0){ phData().welcomed = 1; phText('rook', `New phone? ${isTouch ? 'Tap PHONE' : 'Press Tab'} to read texts, see who's posting about you and set routes on the Map 📱`); }
 });
 onHook('frame', realDt => {
-  if (state !== 'play'){ PH.peak = 0; if (PH.open) phOpen(false); }
+  if (game.state !== 'play'){ PH.peak = 0; if (PH.open) phOpen(false); }
   if (PH.noteT > 0 && (PH.noteT -= realDt) <= 0) $('phNote').classList.remove('show');
   if ((PH.tick += realDt) < 1) return; PH.tick = 0;
   // likes, comments and followers keep growing
@@ -314,7 +314,7 @@ RT.el.id = 'radioTick'; RT.el.innerHTML = '<span></span>'; $('radio').after(RT.e
 if (window.speechSynthesis) try { speechSynthesis.getVoices(); } catch(e){}
 function radioHush(){ if (RT.speaking && window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e){} RT.speaking = false; radioDuck = 1; }
 function radioSay(){
-  const S = STATIONS[save.radio], R = S && RADIO_TALK[S.name]; if (!R) return;
+  const S = STATIONS[game.save.radio], R = S && RADIO_TALK[S.name]; if (!R) return;
   const ad = Math.random() < 0.45, list = ad ? R.ads : R.talk, key = S.name + (ad ? ':ad' : ':talk');
   let bag = RT.bags[key]; if (!bag || !bag.length) bag = RT.bags[key] = list.map((_, i) => i).sort(() => Math.random() - 0.5);   // no repeats until all are used
   const line = list[bag.pop()], el = RT.el, sp = el.firstChild, dur = Math.max(7, line.length * 0.075);
@@ -337,12 +337,12 @@ function radioSpeak(text, R, ad){
   } catch(e){ RT.speaking = false; radioDuck = 1; }
 }
 onHook('play', dt => {
-  if (save.radio !== RT.st){ if (RT.st >= 0){ radioHush(); RT.el.classList.remove('on'); RT.show = 0; RT.t = 15 + Math.random() * 15; } RT.st = save.radio; }
-  if (!save.radio || onFoot || inSpace) return;
+  if (game.save.radio !== RT.st){ if (RT.st >= 0){ radioHush(); RT.el.classList.remove('on'); RT.show = 0; RT.t = 15 + Math.random() * 15; } RT.st = game.save.radio; }
+  if (!game.save.radio || game.onFoot || inSpace) return;
   if ((RT.t -= dt) <= 0){ RT.t = 40 + Math.random() * 50; if (document.body.classList.contains('chase') || (typeof cine !== 'undefined' && cine.active)) RT.t = 12; else radioSay(); }
 });
 onHook('frame', realDt => {
-  if (RT.speaking && (muted || state !== 'play' || !save.radio)) radioHush();
+  if (RT.speaking && (muted || game.state !== 'play' || !game.save.radio)) radioHush();
   if (RT.speaking && (RT.safety -= realDt) <= 0) radioHush();
   if (RT.show > 0 && (RT.show -= realDt) <= 0 && !RT.speaking) RT.el.classList.remove('on');
   if (RT.show <= 0 && !RT.speaking && RT.el.classList.contains('on')) RT.el.classList.remove('on');

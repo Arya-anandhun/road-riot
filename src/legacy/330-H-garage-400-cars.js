@@ -209,45 +209,45 @@ function carTag(c, owned){ return carTypeLabel(c) + ' · ' + (owned ? 'Yours' : 
 for (const c of CARS) if (c.gen){ ENGINE_OF[c.id] = c.engine; const E = ENGINE_PROFILES[c.engine]; ENGINE_VOICE[c.id] = [E.cyl, c.turbo, E.style]; }
 // saves: unknown car ids (from an older or newer game) are kept but ignored; the car you drive must exist
 function hgFixSave(){
-  if (!Array.isArray(save.owned)) save.owned = ['hatch'];
-  if (!CARS.some(c => c.id === save.current)){ save.current = save.owned.find(id => CARS.some(c => c.id === id)) || 'hatch'; if (!save.owned.includes(save.current)) save.owned.push(save.current); }
+  if (!Array.isArray(game.save.owned)) game.save.owned = ['hatch'];
+  if (!CARS.some(c => c.id === game.save.current)){ game.save.current = game.save.owned.find(id => CARS.some(c => c.id === id)) || 'hatch'; if (!game.save.owned.includes(game.save.current)) game.save.owned.push(game.save.current); }
 }
 hgFixSave();
 // each new car comes in its own colour: the first time you own it, that colour becomes its paint
-function hgPaint(id){ const c = CARS.find(x => x.id === id); if (c && c.col != null && save.owned.includes(id) && !(save.paint && save.paint[id])){ paintFor(id).col = c.col; persist(); } }
+function hgPaint(id){ const c = CARS.find(x => x.id === id); if (c && c.col != null && game.save.owned.includes(id) && !(game.save.paint && game.save.paint[id])){ paintFor(id).col = c.col; persist(); } }
 {
-  wrap('rebuildShowCar', _rs => function(){ const id = showId || save.current; hgPaint(id); _rs();
-    const spec = CARS.find(c => c.id === id); if (spec && spec.col != null && !save.owned.includes(id) && showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(spec.col);
+  wrap('rebuildShowCar', _rs => function(){ const id = showId || game.save.current; hgPaint(id); _rs();
+    const spec = CARS.find(c => c.id === id); if (spec && spec.col != null && !game.save.owned.includes(id) && showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(spec.col);
     // the showroom camera steps back for tall or long cars (vans, limos, monster trucks) so the whole car fits
     if (showCar){ const ud = showCar.userData, bx = new THREE.Box3(), tmp = new THREE.Box3(); showCar.updateMatrixWorld(true);
       showCar.traverse(o => { if (!o.isMesh || o === ud.blob || o === ud.under || (o.material && o.material.blending === THREE.AdditiveBlending)) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bx.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
       const sz = bx.getSize(new THREE.Vector3()); ud.showK = Math.min(1.7, 1 + (Math.max(1, bx.max.y / 1.6, Math.max(sz.x, sz.z) / 5.0) - 1) * 0.7); } });
-  wrap('equipCurrent', _eq => function(...a){ hgFixSave(); hgPaint(save.current); _eq(...a); });
+  wrap('equipCurrent', _eq => function(...a){ hgFixSave(); hgPaint(game.save.current); _eq(...a); });
 }
 
 // ---------- garage for 400 cars: search, filters, sort and pages (only one page of cards is built at a time) ----------
 var HG;   // var: renderGarage can be asked for before this line runs
 const HG_PRICE = { cheap: [0, 50000], mid: [50000, 500000], rich: [500000, 1e7], crore: [1e7, Infinity] };
 function garageCars(){
-  const all = CARS.filter(c => !c.secret || save.owned.includes(c.id));
+  const all = CARS.filter(c => !c.secret || game.save.owned.includes(c.id));
   if (!HG) return all.slice(0, 24);
   const q = HG.q.trim().toLowerCase(), pis = {}, pi = c => pis[c.id] || (pis[c.id] = carPI(c.id));
   const L = all.filter(c => {
-    const own = save.owned.includes(c.id);
+    const own = game.save.owned.includes(c.id);
     if (q && !(c.name.toLowerCase().includes(q) || carTypeLabel(c).toLowerCase().includes(q) || c.id.includes(q))) return false;
     if (HG.cls && classOf(pi(c))[0] !== HG.cls) return false;
     if (HG.type && carType(c) !== HG.type) return false;
     if (HG.own === 'mine' && !own) return false;
     if (HG.own === 'new' && own) return false;
-    if (HG.own === 'afford' && (own || c.price > cash)) return false;
+    if (HG.own === 'afford' && (own || c.price > game.cash)) return false;
     if (HG.price){ const [a, b] = HG_PRICE[HG.price]; if (c.price < a || c.price >= b) return false; }
     return true;
   });
   const S = { price: (a, b) => a.price - b.price, priceD: (a, b) => b.price - a.price, speed: (a, b) => b.max - a.max, cls: (a, b) => pi(b) - pi(a), name: (a, b) => a.name.localeCompare(b.name) }[HG.sort] || (() => 0);
   L.sort((a, b) => S(a, b) || a.price - b.price || a.name.localeCompare(b.name));
   const pages = Math.max(1, Math.ceil(L.length / HG.per));
-  if (HG.jump){ HG.jump = false; const i = L.findIndex(c => c.id === (showId || save.current)); if (i >= 0) HG.page = Math.floor(i / HG.per); }
+  if (HG.jump){ HG.jump = false; const i = L.findIndex(c => c.id === (showId || game.save.current)); if (i >= 0) HG.page = Math.floor(i / HG.per); }
   HG.page = clamp(HG.page, 0, pages - 1); HG.total = L.length; HG.pages = pages;
   return L.slice(HG.page * HG.per, (HG.page + 1) * HG.per);
 }

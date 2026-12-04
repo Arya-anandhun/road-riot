@@ -21,14 +21,14 @@ function crewCleanCV(v){
 }
 // extra fields in what your crew sees of you: speed (for smooth motion), brake light, real paint, horn and chat counters
 function crewSendExtra(f){
-  const c = player && !onFoot ? player : null, M = c && c.mesh && c.mesh.userData.bodyMat, P = c && c.spec ? paintOf(c.spec.id) : null;
+  const c = game.player && !game.onFoot ? game.player : null, M = c && c.mesh && c.mesh.userData.bodyMat, P = c && c.spec ? paintOf(c.spec.id) : null;
   const o = { vx: c ? Math.round(c.vx * 10) / 10 : 0, vz: c ? Math.round(c.vz * 10) / 10 : 0, br: !!(c && keys.brake), hn: FR.hornN, ch: FR.chatM >= 0 ? { n: FR.chatN, m: FR.chatM } : null,
-    cv: { r: String(save.rim || 'gold'), g: String(save.glow || 'off') }, follow: FR.follow ? { of: FR.follow } : { at: 0 }, uid: FR.myId };
+    cv: { r: String(game.save.rim || 'gold'), g: String(game.save.glow || 'off') }, follow: FR.follow ? { of: FR.follow } : { at: 0 }, uid: FR.myId };
   if (P && P.fin && FINISH[P.fin]) o.cv.f = P.fin;
   if (M) o.col = M.color.getHex();
   return o;
 }
-function frWorld(){ return state === 'menu' && !mode || !player ? 'menu' : inSpace || inSurface || inRocket ? 'space' : mode === 'race' ? 'race' : 'city'; }
+function frWorld(){ return game.state === 'menu' && !game.mode || !game.player ? 'menu' : inSpace || inSurface || inRocket ? 'space' : game.mode === 'race' ? 'race' : 'city'; }
 
 /* ---------- the lobby: who's online and invites ---------- */
 async function crewLobby(room){
@@ -178,14 +178,14 @@ const frOnline = id => [...FR.people.values()].find(o => o.id === id) || null;
 /* ---------- the Friends panel ---------- */
 function frOpen(){
   if (!$('frPanel').hidden) return;
-  FR.from = state === 'play' ? 'play' : 'menu';
-  if (state === 'play'){ state = 'friends'; if (player){ player.vx *= 0.2; player.vz *= 0.2; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true; }
+  FR.from = game.state === 'play' ? 'play' : 'menu';
+  if (game.state === 'play'){ game.state = 'friends'; if (game.player){ game.player.vx *= 0.2; game.player.vz *= 0.2; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true; }
   $('menu').hidden = true; $('frPanel').hidden = false; FR.openT = performance.now(); frRender();
 }
 function frClose(stay){
   if ($('frPanel').hidden) return; $('frPanel').hidden = true;
-  if (FR.from === 'play'){ if (state === 'friends'){ state = 'play'; $('touch').hidden = !isTouch; } }
-  else if (!stay && state === 'menu') $('menu').hidden = false;
+  if (FR.from === 'play'){ if (game.state === 'friends'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
+  else if (!stay && game.state === 'menu') $('menu').hidden = false;
 }
 window.openFriends = () => frOpen();
 $('frBtn').onclick = () => frOpen();
@@ -215,7 +215,7 @@ async function frRender(){
     const mates = [...netRemotes.values()];
     sec(`In your crew · ${mates.length} / ${FR_MAX}`);
     if (!mates.length) note('Nobody else yet. Invite someone below or tell a friend the code.');
-    const f = player ? focus() : null;
+    const f = game.player ? focus() : null;
     for (const R of mates){ const nm = crewShowName(R.id, R.nick), dist = f && R.world === 'city' ? Math.round(Math.hypot(R.x - f.x, R.z - f.z)) + ' m away' : FR_WHERE[R.world] || '';
       row(nm, dist, frB(FR.follow === R.peer ? 'Stop' : 'Follow', 'follow', R.peer, FR.follow !== R.peer && R.world === 'city'), star(R.id)); }
     sec('Race the crew'); { const r = frEl('div', 'frBtns'); for (const T of TRACKS) r.append(frB(T.name, 'race', T.id)); out.push(r); }
@@ -262,7 +262,7 @@ $('frBody').addEventListener('click', e => {
   b.onclick = () => frOpen(); t.onclick = () => { tray.hidden = !tray.hidden; };
   for (const ev of ['pointerdown', 'mousedown', 'touchstart']) hud.addEventListener(ev, e => e.stopPropagation()); }
 function frHud(){
-  const on = !!FR.room && !!mode && state !== 'menu'; $('crewHud').hidden = !on; if (!on) return;
+  const on = !!FR.room && !!game.mode && game.state !== 'menu'; $('crewHud').hidden = !on; if (!on) return;
   const n = netRemotes.size; $('crewHudBtn').textContent = `Crew ${FR.code} · ${n} friend${n === 1 ? '' : 's'}`;
   const lines = FR.feed.filter(l => l.t > 0).map(l => { const d = frEl('div'); d.append(frEl('b', null, l.who + ': '), document.createTextNode(l.text)); d.style.opacity = Math.min(1, l.t / 2); return d; });
   $('crewFeed').replaceChildren(...lines);
@@ -282,21 +282,21 @@ onHook('frame', (realDt) => {
   if (FR.dirty && Date.now() - FR.saveT > 20000){ FR.dirty = false; FR.saveT = Date.now(); frSave(); }
   // follow the leader: the waypoint rides on your friend
   if (FR.follow){
-    const R = netRemotes.get(FR.follow), f = player ? focus() : null;
+    const R = netRemotes.get(FR.follow), f = game.player ? focus() : null;
     if (!R || R.world !== 'city'){ FR.follow = null; setWaypoint(null); netSend(true); }
-    else if (f && mode === 'free' && !mission){ const d = Math.hypot(R.x - f.x, R.z - f.z); if (d > 75) setWaypoint({ x: R.x, z: R.z, name: 'Following ' + crewShowName(R.id, R.nick) }); else if (waypoint) setWaypoint(null); }
+    else if (f && game.mode === 'free' && !mission){ const d = Math.hypot(R.x - f.x, R.z - f.z); if (d > 75) setWaypoint({ x: R.x, z: R.z, name: 'Following ' + crewShowName(R.id, R.nick) }); else if (waypoint) setWaypoint(null); }
   }
   if (!$('frPanel').hidden && FR.room) frSoon();
 });
 // friends' cars are solid, but only bump you: no damage, no wrecks
 onHook('play', () => {
-  if (!FR.room || !player || onFoot || inPlane || inSpace || inRocket) return;
+  if (!FR.room || !game.player || game.onFoot || inPlane || inSpace || inRocket) return;
   for (const R of netRemotes.values()){
-    if (!R.car || !R.shown || !R.mesh || !R.mesh.visible || Math.abs((R.y || 0) - (player.y || 0)) > 2) continue;
-    const dx = player.x - R.x, dz = player.z - R.z, d = Math.hypot(dx, dz), D = 3.3; if (d >= D || d < 0.01) continue;
-    const nx = dx / d, nz = dz / d; player.x += nx * (D - d) * 0.7; player.z += nz * (D - d) * 0.7;
-    const vn = (player.vx - (R.vx || 0)) * nx + (player.vz - (R.vz || 0)) * nz;
-    if (vn < 0){ player.vx -= vn * nx * 1.3; player.vz -= vn * nz * 1.3; if (-vn > 4 && time - (R.bumpT || -9) > 0.4){ R.bumpT = time; blip(110, .12, 'square'); shake = Math.max(shake, Math.min(0.6, -vn / 40)); } }
+    if (!R.car || !R.shown || !R.mesh || !R.mesh.visible || Math.abs((R.y || 0) - (game.player.y || 0)) > 2) continue;
+    const dx = game.player.x - R.x, dz = game.player.z - R.z, d = Math.hypot(dx, dz), D = 3.3; if (d >= D || d < 0.01) continue;
+    const nx = dx / d, nz = dz / d; game.player.x += nx * (D - d) * 0.7; game.player.z += nz * (D - d) * 0.7;
+    const vn = (game.player.vx - (R.vx || 0)) * nx + (game.player.vz - (R.vz || 0)) * nz;
+    if (vn < 0){ game.player.vx -= vn * nx * 1.3; game.player.vz -= vn * nz * 1.3; if (-vn > 4 && time - (R.bumpT || -9) > 0.4){ R.bumpT = time; blip(110, .12, 'square'); shake = Math.max(shake, Math.min(0.6, -vn / 40)); } }
   }
 });
 // your horn (H) is heard by your crew

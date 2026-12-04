@@ -41,7 +41,7 @@ const HFX = (() => {
   const stopSong = () => { if (song){ try { song.stop(); } catch (e){} song.disconnect(); song = null; } };
   wrap('musicTick', _mt => function(){
     if (!actx || !musicGain) return;
-    const S = STATIONS[save.radio], f = S && S.file;
+    const S = STATIONS[game.save.radio], f = S && S.file;
     if (f !== songOf){ stopSong(); songOf = f; }
     if (f){ const b = bufs['song_' + f];
       if (b){ if (!song){ if (!songGain){ songGain = actx.createGain(); songGain.gain.value = 0.5; songGain.connect(musicGain); } song = actx.createBufferSource(); song.buffer = b; song.loop = true; song.connect(songGain); song.start(); } return; }
@@ -49,11 +49,11 @@ const HFX = (() => {
     _mt();
   });
   // sound effects on game moments
-  const near = (x, z, r) => player && Math.hypot(x - player.x, z - player.z) < r;
-  wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.012) sfx(amt > 0.05 ? 'crash_big' : 'crash_small', clamp(0.3 + amt * 5, 0.3, 0.85), 0.3, 0.9 + Math.random() * 0.2); return r; });
+  const near = (x, z, r) => game.player && Math.hypot(x - game.player.x, z - game.player.z) < r;
+  wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === game.player && !game.onFoot && amt > 0.012) sfx(amt > 0.05 ? 'crash_big' : 'crash_small', clamp(0.3 + amt * 5, 0.3, 0.85), 0.3, 0.9 + Math.random() * 0.2); return r; });
   wrap('emitShards', _es => function(x, y, z){ if (near(x, z, 35)) sfx('glass', 0.45, 0.6, 0.9 + Math.random() * 0.25); return _es.apply(this, arguments); });
   wrap('strike', _st => function(){ const r = _st.apply(this, arguments); setTimeout(() => sfx('thunder', 0.55, 1.5, 0.9 + Math.random() * 0.2), 250 + Math.random() * 900); return r; });
-  wrap('addCash', _ac => function(n){ const r = _ac.apply(this, arguments); if (n >= 200 && state === 'play') sfx('cash', 0.4, 0.5); return r; });
+  wrap('addCash', _ac => function(n){ const r = _ac.apply(this, arguments); if (n >= 200 && game.state === 'play') sfx('cash', 0.4, 0.5); return r; });
   onHook('event', (t, d) => {
     d = d || {};
     if (t === 'levelup') sfx('levelup', 0.55, 1);
@@ -64,10 +64,10 @@ const HFX = (() => {
   onHook('frame', () => {
     if (actx && !warm){ warm = true; for (const n in D.snd) if (!n.startsWith('song_')) load(n); }
     if (nosOn && !nos0) sfx('nitro', 0.45, 1.2);
-    const sp = player ? Math.hypot(player.vx, player.vz) : 0;
-    if (drift.on && !drift0 && sp > 12 && !onFoot) sfx('screech', 0.3, 2.5, 0.95 + Math.random() * 0.1);
-    if (heat > 0 && heat0 === 0) sfx('siren', 0.4, 20);
-    nos0 = nosOn; drift0 = drift.on; heat0 = heat;
+    const sp = game.player ? Math.hypot(game.player.vx, game.player.vz) : 0;
+    if (drift.on && !drift0 && sp > 12 && !game.onFoot) sfx('screech', 0.3, 2.5, 0.95 + Math.random() * 0.1);
+    if (game.heat > 0 && heat0 === 0) sfx('siren', 0.4, 20);
+    nos0 = nosOn; drift0 = drift.on; heat0 = game.heat;
   });
   // the loading screen goes once the first frames are drawn
   let shownF = 0; const hideLoad = () => { const L = document.getElementById('hfLoad'); if (L && !L.classList.contains('gone')){ L.classList.add('gone'); setTimeout(() => L.remove(), 600); } };

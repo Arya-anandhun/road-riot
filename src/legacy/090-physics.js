@@ -152,7 +152,7 @@ function collideWorld(c, r){
   }
   for (const B of islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
   if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
-  if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
+  if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
   else { c.onWater = false; c.lx = c.x; c.lz = c.z; }
   return hit;
 }
@@ -195,12 +195,12 @@ function syncMeshBase(c, pitch){
     S.hv += (-S.heave * W.kh / (c.susK || 1) - S.hv * W.ch) * dt; S.heave = clamp(S.heave + S.hv * dt, -0.2 * W.land, 0.12 * W.land);
     S.droop += ((air ? -0.09 : 0) - S.droop) * Math.min(1, dt * 10);
     ud.bodyG.rotation.set(S.pitch, 0, S.roll); ud.bodyG.position.y = S.heave + (ud.ride || 0);   // ride: kit ride height (group W)
-    if (ud.tail && ud.tail !== tailMat) ud.tail.emissiveIntensity = (c === player ? keys.brake && !onFoot && !inPlane : c.braking) ? HDR * 1.9 : tailMat.emissiveIntensity * 1.1;
+    if (ud.tail && ud.tail !== tailMat) ud.tail.emissiveIntensity = (c === game.player ? keys.brake && !game.onFoot && !inPlane : c.braking) ? HDR * 1.9 : tailMat.emissiveIntensity * 1.1;
   }
   S.pvF = vF; S.ph = c.h;
   // hard braking heats the tyres until they glow orange, then they cool down
   if (ws && dt > 0){
-    const hard = c === player && keys.brake && !onFoot && !inPlane && vF > 10 && c.y < 0.3;
+    const hard = c === game.player && keys.brake && !game.onFoot && !inPlane && vF > 10 && c.y < 0.3;
     ud.tyreHeat = clamp((ud.tyreHeat || 0) + (hard ? 1.6 : -0.7) * dt, 0, 1);
     if (ud.tyreHeat > 0 && !ud.hotTire){ ud.hotTire = tireMat.clone(); ud.hotTire.emissive.setHex(0xff5a00); for (const wh of ws) wh.spin.children[0].material = ud.hotTire; }
     if (ud.hotTire){ ud.hotTire.emissiveIntensity = ud.tyreHeat * ud.tyreHeat * HDR * 1.4; ud.hotTire.color.setRGB(1, 1 - ud.tyreHeat * 0.35, 1 - ud.tyreHeat * 0.75); }

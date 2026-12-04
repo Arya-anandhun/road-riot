@@ -819,7 +819,7 @@ function hillWeather(dt){
   const kH = ss(10, 150, Math.max(f.y || 0, cy - 8)), k = HWX.k = kL * (0.35 + 0.65 * kH);
   if (k < 0.002){ cloudSea.visible = false; for (const b of BANKS) b.visible = false; lampPts.visible = false; HWX.drz = 0; return; }
   // the hills make their own weather: mist comes and goes every few minutes, more at night and in the early morning
-  const t = time, morn = 1 - ss(0.04, 0.1, Math.abs(dayT - 0.24)), night = darkness;
+  const t = time, morn = 1 - ss(0.04, 0.1, Math.abs(game.dayT - 0.24)), night = darkness;
   const mistT = HWX.mistForce != null ? HWX.mistForce : clamp(vn(t / 55, 1.7, 21) * 1.25 - 0.25 + morn * 0.55 + night * 0.15 + rainI * 0.3, 0, 1);
   HWX.mist += (mistT - HWX.mist) * Math.min(1, dt * 0.25);
   const drzT = HWX.drzForce != null ? HWX.drzForce : (vn(t / 80, 4.4, 23) > 0.56 ? 0.28 : 0);
@@ -858,7 +858,7 @@ function hillWeather(dt){
   const nk = clamp((darkness - 0.2) / 0.4, 0, 1) + m * 0.25 * (darkness > 0.1 ? 1 : 0);
   lampPts.visible = nk > 0.02 && kL > 0.2; lampPts.material.opacity = Math.min(1, nk); townWin.emissiveIntensity = Math.min(1, nk) * 0.85; winMat.emissiveIntensity = Math.min(1, nk) * 1.1;
   // cold air: your breath puffs when you're on foot up here on a cool, misty day or at night
-  if (onFoot && !MK.riding && k > 0.6 && (m > 0.35 || darkness > 0.4)){ HWX.breath -= dt; if (HWX.breath <= 0){ HWX.breath = 2.4 + Math.random(); const s2 = Math.sin(ped.h), c2 = Math.cos(ped.h);
+  if (game.onFoot && !MK.riding && k > 0.6 && (m > 0.35 || darkness > 0.4)){ HWX.breath -= dt; if (HWX.breath <= 0){ HWX.breath = 2.4 + Math.random(); const s2 = Math.sin(ped.h), c2 = Math.cos(ped.h);
     for (let q = 0; q < 3; q++) PX.emit(ped.x + s2 * 0.35, (ped.y || 0) + 1.68, ped.z + c2 * 0.35, s2 * 0.5 + (Math.random() - 0.5) * 0.2, 0.15, c2 * 0.5, 1.3, 0.06, 0.32, 0.95, 0.96, 1.0, 0.32, 0.12, 1.6); } }
 }
 // rowing boats on the lake, and the tea pickers at work
@@ -921,12 +921,12 @@ MOVERS.push((c, r) => {
   for (const car of TT.cars){ const a = car.rotation.y, fx = Math.sin(a), fz = Math.cos(a), dx = c.x - car.position.x, dz = c.z - car.position.z, al = dx * fx + dz * fz, lat = dx * fz - dz * fx, hl = car.userData.len / 2 + r * 0.6, m = 1.3 + r * 0.7;
     if (Math.abs(al) > hl || Math.abs(lat) > m || Math.abs((c.y || 0) - car.position.y) > 4) continue;
     const sg = Math.sign(lat) || 1, nx = fz * sg, nz = -fx * sg, over = m - Math.abs(lat); c.x += nx * over; c.z += nz * over;
-    if (TT.v > 0.5){ c.vx += nx * 5 + fx * TT.dir * TT.v * 0.4; c.vz += nz * 5 + fz * TT.dir * TT.v * 0.4; if (c === player && !onFoot && (TT.hitCd || 0) <= 0){ TT.hitCd = 1.5; shake = Math.max(shake, 0.5); blip(110, .3, 'sawtooth'); } }
+    if (TT.v > 0.5){ c.vx += nx * 5 + fx * TT.dir * TT.v * 0.4; c.vz += nz * 5 + fz * TT.dir * TT.v * 0.4; if (c === game.player && !game.onFoot && (TT.hitCd || 0) <= 0){ TT.hitCd = 1.5; shake = Math.max(shake, 0.5); blip(110, .3, 'sawtooth'); } }
     hit = Math.max(hit, wallBounce(c, nx, nz) + (TT.v > 0.5 ? 4 : 0));
   }
   return hit;
 });
-onHook('frame', (realDt, dt) => { if (state === 'play' || state === 'map'){ trainStep(dt); TT.hitCd = (TT.hitCd || 0) - dt; } hillWeather(realDt); hillLife(dt); });
+onHook('frame', (realDt, dt) => { if (game.state === 'play' || game.state === 'map'){ trainStep(dt); TT.hitCd = (TT.hitCd || 0) - dt; } hillWeather(realDt); hillLife(dt); });
 
 /* ---------- plugging the land into the game: ground, surfaces, walls, the maps, names and places ---------- */
 function hitSolid(c, o, r){
@@ -976,12 +976,12 @@ SURF_FNS.push((x, z) => {
 });
 // R puts you back on the nearest road up here
 RESET_FNS.push(() => {
-  if (onFoot || inPlane || !player || !inLand(player.x, player.z)) return false;
+  if (game.onFoot || inPlane || !game.player || !inLand(game.player.x, game.player.z)) return false;
   let best = null, bd = 1e18;
-  for (const R of RDS) for (let i = 3; i < R.n - 3; i += 2){ const d = (R.x[i] - player.x) ** 2 + (R.z[i] - player.z) ** 2 + (R.y[i] - player.y) ** 2 * 4; if (d < bd){ bd = d; best = [R, i]; } }
+  for (const R of RDS) for (let i = 3; i < R.n - 3; i += 2){ const d = (R.x[i] - game.player.x) ** 2 + (R.z[i] - game.player.z) ** 2 + (R.y[i] - game.player.y) ** 2 * 4; if (d < bd){ bd = d; best = [R, i]; } }
   if (!best) return false;
-  const [R, i] = best, fwd = Math.cos(player.h - Math.atan2(R.tx[i], R.tz[i])) >= 0, lat = fwd ? -2 : 2;
-  placePlayer(R.x[i] + R.tz[i] * lat, R.z[i] - R.tx[i] * lat, Math.atan2(R.tx[i], R.tz[i]) + (fwd ? 0 : PI)); player.y = player.gy = R.y[i]; syncMesh(player);
+  const [R, i] = best, fwd = Math.cos(game.player.h - Math.atan2(R.tx[i], R.tz[i])) >= 0, lat = fwd ? -2 : 2;
+  placePlayer(R.x[i] + R.tz[i] * lat, R.z[i] - R.tx[i] * lat, Math.atan2(R.tx[i], R.tz[i]) + (fwd ? 0 : PI)); game.player.y = game.player.gy = R.y[i]; syncMesh(game.player);
   return true;
 });
 // names and places for missions and events
@@ -1086,23 +1086,23 @@ function announce(main, sub){ chime(); banner(main, sub, 'var(--cyan)'); const m
 /* the station panel */
 let stnOpen = null;
 function openStation(hit){
-  if (state !== 'play') return; stnOpen = hit; if (!onFoot && player){ player.vx = player.vz = 0; }
-  state = 'station'; $('adStn').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; renderStation(); stnOpen.t0 = performance.now();
+  if (game.state !== 'play') return; stnOpen = hit; if (!game.onFoot && game.player){ game.player.vx = game.player.vz = 0; }
+  game.state = 'station'; $('adStn').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; renderStation(); stnOpen.t0 = performance.now();
 }
-function closeStation(){ $('adStn').hidden = true; if (state === 'station'){ state = 'play'; $('touch').hidden = !isTouch; } stnOpen = null; }
+function closeStation(){ $('adStn').hidden = true; if (game.state === 'station'){ game.state = 'play'; $('touch').hidden = !isTouch; } stnOpen = null; }
 function renderStation(){
   if (!stnOpen) return; const { L, i, S } = stnOpen, at = L.stopped() === i, others = L.st.filter((s, j) => j !== i).map(s => s.name);
   $('adStnKick').textContent = L.name + ' · platform 1'; $('adStnName').textContent = S.name;
   const rows = [];
   if (at) rows.push(`<div class="adRow on"><b>${L.name}</b><span>to ${L.dest()}</span><i>Waiting now · leaves in ${fmtS(L.wait())}</i></div>`);
   else rows.push(`<div class="adRow"><b>${L.name}</b><span>${L.st.length > 2 ? 'stops at ' + others.join(', ') : 'to ' + others[0]}</span><i>Next train in ${fmtS(L.eta(i))}</i></div>`);
-  if (!onFoot) rows.push(`<div class="adNote">Your car comes too, on the goods wagon at the back.</div>`);
-  if (heat > 0) rows.push(`<div class="adNote bad">Police are watching the station. Lose them first!</div>`);
+  if (!game.onFoot) rows.push(`<div class="adNote">Your car comes too, on the goods wagon at the back.</div>`);
+  if (game.heat > 0) rows.push(`<div class="adNote bad">Police are watching the station. Lose them first!</div>`);
   $('adStnList').innerHTML = rows.join('');
   $('adStnBoard').hidden = !at; $('adStnWait').hidden = at;
 }
 function canBoard(){
-  if (heat > 0){ banner('POLICE ARE WATCHING', 'Lose the police before you take the train', 'var(--pink)'); return false; }
+  if (game.heat > 0){ banner('POLICE ARE WATCHING', 'Lose the police before you take the train', 'var(--pink)'); return false; }
   if (mission){ banner('', 'Finish your mission first (X quits it)', 'var(--pink)'); return false; }
   if (MK.busy && MK.busy()){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
   return true;
@@ -1111,9 +1111,9 @@ function board(L, i){
   if (!canBoard()) return;
   const S = L.st[i];
   let car = null;
-  if (!onFoot && player){ // park the car at the station; it travels with you
-    player.vx = player.vz = 0; if (!parked.includes(player)) parked.push(player); onFoot = true; car = player;
-  } else if (player && Math.hypot(player.x - S.x, player.z - S.z) < 140) car = player;
+  if (!game.onFoot && game.player){ // park the car at the station; it travels with you
+    game.player.vx = game.player.vz = 0; if (!parked.includes(game.player)) parked.push(game.player); game.onFoot = true; car = game.player;
+  } else if (game.player && Math.hypot(game.player.x - S.x, game.player.z - S.z) < 140) car = game.player;
   // the window seat looks out over the valley (the toy train circles the mountain with the drop on its right going up)
   MK.riding = { line: L, k: L.k, side: L.id === 'toy' ? -1 : 1, cam: 0, car, from: i, lastStop: i, warned: -1, t: 0, clackS: 0, orbit: 0 };
   ped.mesh.visible = false; ped.vx = ped.vz = 0; camShot = rideCam; setPrompt('');
@@ -1146,7 +1146,7 @@ function getOff(){
   if (i < 0){ banner('', 'Wait for the next station · Skip ⏭ goes there now'); return; }
   const S = L.st[i], car = L.carObj(R.k); car.updateMatrixWorld(true); car.localToWorld(_rv.set(0, 0, L.zOff ? L.zOff(R.k) : 0));
   const al = clamp((_rv.x - S.x) * S.tx + (_rv.z - S.z) * S.tz, -S.L + 4, S.L - 4), x = S.x + S.tx * al + S.lx * 0.6, z = S.z + S.tz * al + S.lz * 0.6;
-  Object.assign(ped, { x, z, y: S.y, gy: S.y, vy: 0, vx: 0, vz: 0, h: Math.atan2(S.lx, S.lz) }); ped.mesh.visible = true; onFoot = true;
+  Object.assign(ped, { x, z, y: S.y, gy: S.y, vy: 0, vx: 0, vz: 0, h: Math.atan2(S.lx, S.lz) }); ped.mesh.visible = true; game.onFoot = true;
   camShot = null; camH = ped.h; camDist = 6; camY = S.y + 2.6; camLookY = S.y + 1.4;
   MK.riding = null; document.body.classList.remove('adRiding'); $('adRide').hidden = true; $('adWin').hidden = true; $('adDoor').hidden = true;
   let msg = 'Thanks for riding the ' + L.name + '!';
@@ -1155,13 +1155,13 @@ function getOff(){
   banner(S.name.toUpperCase(), msg, 'var(--cyan)'); if (i !== R.from) addXP(60, 'Train ride');
   gameEvent('trainride', { line: L.id, to: S.name });
 }
-function endRide(){ if (!MK.riding) return; MK.riding = null; camShot = null; ped.mesh.visible = !!onFoot; document.body.classList.remove('adRiding'); $('adRide').hidden = true; $('adWin').hidden = true; $('adDoor').hidden = true; }
+function endRide(){ if (!MK.riding) return; MK.riding = null; camShot = null; ped.mesh.visible = !!game.onFoot; document.body.classList.remove('adRiding'); $('adRide').hidden = true; $('adWin').hidden = true; $('adDoor').hidden = true; }
 MK.board = board; MK.getOff = getOff; MK.openStation = openStation;
 onHook('play', dt => {
   const R = MK.riding; if (!R) return;
   const L = R.line, car = L.carObj(R.k); car.updateMatrixWorld(true); car.localToWorld(_rv.set(0, 1.2, L.zOff ? L.zOff(R.k) : 0));
   ped.x = _rv.x; ped.z = _rv.z; ped.y = ped.gy = _rv.y - 1.2; ped.h = car.rotation.y + (L.fwdSign() < 0 ? PI : 0); ped.vx = ped.vz = 0;
-  if (!onFoot){ endRide(); return; }
+  if (!game.onFoot){ endRide(); return; }
   camShot = rideCam; R.t += dt;
   const st = L.stopped();
   if (st !== R.lastStop){ if (st >= 0) announce(L.st[st].name.toUpperCase(), 'Doors open · F to get off here'); else { announce('Next station: ' + L.st[L.next()].name, 'Sit back and enjoy the view'); R.warned = -1; } R.lastStop = st; }
@@ -1174,13 +1174,13 @@ onHook('play', dt => {
   $('adRideSpd').textContent = SET.mph ? Math.round(sp * 2.237) + ' mph' : Math.round(sp * 3.6) + ' km/h';
   $('adRideOff').classList.toggle('dim', st < 0);
 });
-onHook('frame', () => { if (stnOpen && state === 'station' && performance.now() % 500 < 40) renderStation(); });
+onHook('frame', () => { if (stnOpen && game.state === 'station' && performance.now() % 500 < 40) renderStation(); });
 onHook('start', () => { endRide(); closeStation(); });
 // F, C, R and moving on foot behave differently while you ride
 {
   wrap('useAction', _use => function(){
     if (MK.riding){ getOff(); return; }
-    if (state === 'play' && onFoot && !inPlane && !inSpace && !inRocket && !inSurface && mode === 'free'){
+    if (game.state === 'play' && game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && game.mode === 'free'){
       const hit = stationNear(ped.x, ped.z); const near = findEnterable();
       if (hit && (!near || Math.hypot(near[0].x - ped.x, near[0].z - ped.z) > 3)){ openStation(hit); return; }
       if (MK.footMark){ const m = MK.footMark(); if (m && !near){ m.go(); return; } }
@@ -1192,20 +1192,20 @@ onHook('start', () => { endRide(); closeStation(); });
   wrap('updatePed', _up => function(dt){
     if (MK.riding){ setPrompt(''); return; }
     _up(dt);
-    if (state === 'play' && mode === 'free' && !findEnterable()){ const hit = stationNear(ped.x, ped.z); if (hit) setPrompt('F · ' + hit.S.name + ' station · ' + hit.L.name); else if (MK.footMark){ const m = MK.footMark(); if (m) setPrompt('F · ' + m.label); } }
+    if (game.state === 'play' && game.mode === 'free' && !findEnterable()){ const hit = stationNear(ped.x, ped.z); if (hit) setPrompt('F · ' + hit.S.name + ' station · ' + hit.L.name); else if (MK.footMark){ const m = MK.footMark(); if (m) setPrompt('F · ' + m.label); } }
   });
 }
-MARK_FINDERS.push((speed, f) => { if (mode !== 'free' || speed > 6 || MK.riding) return null; const hit = stationNear(f.x, f.z, 22); return hit ? { label: 'Take the train · ' + hit.S.name, go: () => openStation(hit) } : null; });
+MARK_FINDERS.push((speed, f) => { if (game.mode !== 'free' || speed > 6 || MK.riding) return null; const hit = stationNear(f.x, f.z, 22); return hit ? { label: 'Take the train · ' + hit.S.name, go: () => openStation(hit) } : null; });
 addEventListener('keydown', e => {
-  if (state === 'station' && stnOpen && !e.repeat && performance.now() - stnOpen.t0 > 250){ const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeStation(); } else if (c === 'Enter' || c === 'Space'){ e.preventDefault(); e.stopImmediatePropagation(); stnPrimary(); } return; }
-  if (MK.riding && state === 'play' && !e.repeat && keyCode(e.code) === 'Space'){ e.preventDefault(); rideSkip(); }
+  if (game.state === 'station' && stnOpen && !e.repeat && performance.now() - stnOpen.t0 > 250){ const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeStation(); } else if (c === 'Enter' || c === 'Space'){ e.preventDefault(); e.stopImmediatePropagation(); stnPrimary(); } return; }
+  if (MK.riding && game.state === 'play' && !e.repeat && keyCode(e.code) === 'Space'){ e.preventDefault(); rideSkip(); }
 }, true);
 function stnPrimary(){ if (!stnOpen) return; const { L, i } = stnOpen; if (L.stopped() === i){ closeStation(); board(L, i); } else { L.bring(i); renderStation(); blip(880, .1, 'triangle'); banner('HERE IT COMES!', L.name + ' pulls in', 'var(--cyan)'); } }
 $('adStnBoard').onclick = () => stnPrimary(); $('adStnWait').onclick = () => stnPrimary(); $('adStnClose').onclick = () => closeStation();
 $('adRideCam').onclick = () => { if (MK.riding) rideCycleCam(); }; $('adRideSkip').onclick = () => rideSkip(); $('adRideOff').onclick = () => getOff();
 
 /* ---------- things to do up here: the Hairpin Climb time trial, the viewpoint photo hunt, and tea deliveries ---------- */
-const mkSave = () => save.mk || (save.mk = { best: 0, medal: 0, photos: [], teaN: 0, teaDone: 0, hunt: 0 });
+const mkSave = () => game.save.mk || (game.save.mk = { best: 0, medal: 0, photos: [], teaN: 0, teaDone: 0, hunt: 0 });
 MK.photoHas = id => mkSave().photos.includes(id);
 const hud = (title, big, sub, small) => { const H = $('adTT'); H.hidden = false; $('adTTt').textContent = title; $('adTTb').textContent = big; $('adTTs').textContent = sub; $('adTTx').textContent = small || ''; };
 const hudOff = () => { $('adTT').hidden = true; };
@@ -1217,7 +1217,7 @@ const TTR = MK.ttr = { run: null, start: { i: MK.sLeg0 - 28 }, finS: GHAT.s[MK.s
   const fl = makeBeacon(0x9dff3a, 'FINISH'); let k = MK.sTop; while (k < GHAT.n - 1 && GHAT.s[k] < TTR.finS) k++; fl.position.set(GHAT.x[k], GHAT.y[k], GHAT.z[k]); fl.visible = false; TTR.finB = fl; }
 const hpDone = s => { let n = 0; for (let k = 1; k <= FACE.n; k++) if (MK['hpS' + k] + 12 <= s) n++; return n; };
 function startTrial(){
-  const S = TTR.start; placePlayer(S.x, S.z, S.h); player.y = player.gy = S.y; syncMesh(player);
+  const S = TTR.start; placePlayer(S.x, S.z, S.h); game.player.y = game.player.gy = S.y; syncMesh(game.player);
   TTR.run = { t: 0, count: 3.5, maxS: GHAT.s[S.i], off: 0 }; TTR.finB.visible = true; banner('HAIRPIN CLIMB', '21 hairpins to the top · get ready!', 'var(--gold)'); blip(660, .2, 'triangle');
 }
 function endTrial(ok){
@@ -1232,7 +1232,7 @@ function endTrial(ok){
 let photoCam = null;
 function takePhoto(V){
   const sv = mkSave(), had = sv.photos.includes(V.id);
-  if (!onFoot && player){ player.vx = player.vz = 0; }
+  if (!game.onFoot && game.player){ game.player.vx = game.player.vz = 0; }
   const t0 = { t: 0, done: false };
   photoCam = realDt => { t0.t += realDt; const y = V.y + 2.2; camera.position.set(V.x - V.ux * 3, y, V.z - V.uz * 3); camera.lookAt(V.x + V.ux * 100, y - 28, V.z + V.uz * 100);
     if (t0.t > 0.7 && !t0.done){ t0.done = true; MK.snapReq = V; }
@@ -1250,7 +1250,7 @@ const photoFn = realDt => photoCam ? photoCam(realDt) : false;
     if (MK.snapReq && sc === scene){ const V = MK.snapReq; MK.snapReq = null;
       try { const src = renderer.domElement, W = 480, H = Math.round(W * src.height / src.width), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(src, 0, 0, W, H);
         const b = Math.round(H * 0.13); g.fillStyle = 'rgba(251,246,238,.92)'; g.fillRect(0, H - b, W, b); g.fillStyle = '#2a4a7a'; g.font = `700 ${Math.round(b * 0.5)}px Teko, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MUKIL MALAI · ' + V.name.toUpperCase(), W / 2, H - b / 2);
-        if (!save.photos) save.photos = []; save.photos.unshift({ d: c.toDataURL('image/jpeg', 0.72), t: Date.now() }); save.photos.length = Math.min(save.photos.length, 8); ST.photos = (ST.photos || 0) + 1; persist(); } catch(e){}
+        if (!game.save.photos) game.save.photos = []; game.save.photos.unshift({ d: c.toDataURL('image/jpeg', 0.72), t: Date.now() }); game.save.photos.length = Math.min(game.save.photos.length, 8); ST.photos = (ST.photos || 0) + 1; persist(); } catch(e){}
       $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 160); blip(2400, .04, 'square'); setTimeout(() => blip(1200, .06, 'square'), 70); }
     return out;
   };
@@ -1275,7 +1275,7 @@ function endTea(ok){
 MK.busy = () => !!(TTR.run || JOB.on);
 // F spots: start line, factory bay, viewpoints (in a car) ...
 MARK_FINDERS.push((speed, f) => {
-  if (mode !== 'free' || MK.riding || !inBox(f.x, f.z) && !JOB.on) return null;
+  if (game.mode !== 'free' || MK.riding || !inBox(f.x, f.z) && !JOB.on) return null;
   const sv = mkSave();
   if (!TTR.run && !JOB.on && Math.hypot(f.x - TTR.start.x, f.z - TTR.start.z) < 14) return { label: 'Hairpin Climb · time trial' + (sv.best ? ' · best ' + secs(sv.best) : ''), go: startTrial };
   if (!TTR.run && !JOB.on && Math.hypot(f.x - FAC.bay.x, f.z - FAC.bay.z) < 16) return { label: 'Tea delivery job', go: startTea };
@@ -1283,14 +1283,14 @@ MARK_FINDERS.push((speed, f) => {
   return null;
 });
 // ... and on foot
-MK.footMark = () => { if (mode !== 'free' || !inBox(ped.x, ped.z)) return null; for (const V of VPS) if (Math.hypot(ped.x - V.x, ped.z - V.z) < 15) return { label: 'Take a photo · ' + V.name + (MK.photoHas(V.id) ? ' ✓' : ''), go: () => takePhoto(V) }; return null; };
+MK.footMark = () => { if (game.mode !== 'free' || !inBox(ped.x, ped.z)) return null; for (const V of VPS) if (Math.hypot(ped.x - V.x, ped.z - V.z) < 15) return { label: 'Take a photo · ' + V.name + (MK.photoHas(V.id) ? ' ✓' : ''), go: () => takePhoto(V) }; return null; };
 onHook('play', dt => {
-  const near = mode === 'free' && !TTR.run && Math.hypot(camera.position.x - TTR.start.x, camera.position.z - TTR.start.z) < 700; TTR.beacon.visible = near;
+  const near = game.mode === 'free' && !TTR.run && Math.hypot(camera.position.x - TTR.start.x, camera.position.z - TTR.start.z) < 700; TTR.beacon.visible = near;
   if (TTR.run){ const R = TTR.run;
-    if (onFoot || mode !== 'free'){ banner('', 'Hairpin Climb stopped', 'var(--pink)'); endTrial(false); return; }
-    if (R.count > 0){ const prev = Math.ceil(R.count); R.count -= dt; player.vx = player.vz = 0; const n = Math.ceil(R.count); if (n !== prev){ if (n > 0){ banner(String(n), 'Hairpin Climb', 'var(--gold)'); blip(440, .15, 'square'); } else { banner('GO!', 'Climb all 21 hairpins!', 'var(--cyan)'); blip(880, .3, 'triangle'); } }
+    if (game.onFoot || game.mode !== 'free'){ banner('', 'Hairpin Climb stopped', 'var(--pink)'); endTrial(false); return; }
+    if (R.count > 0){ const prev = Math.ceil(R.count); R.count -= dt; game.player.vx = game.player.vz = 0; const n = Math.ceil(R.count); if (n !== prev){ if (n > 0){ banner(String(n), 'Hairpin Climb', 'var(--gold)'); blip(440, .15, 'square'); } else { banner('GO!', 'Climb all 21 hairpins!', 'var(--cyan)'); blip(880, .3, 'triangle'); } }
       hud('HAIRPIN CLIMB', secs(0), 'Hairpin 0 / ' + FACE.n, mkSave().best ? 'Best ' + secs(mkSave().best) : 'Gold under ' + secs(TTR.medals[0])); return; }
-    R.t += dt; const q = roadAt(player.x, player.z, player.y + 0.8);
+    R.t += dt; const q = roadAt(game.player.x, game.player.z, game.player.y + 0.8);
     if (q && q.R === GHAT){ R.off = 0; if (q.s > R.maxS && q.s < R.maxS + 60) R.maxS = q.s; } else R.off += dt;
     if (R.off > 7){ banner('OFF THE ROAD', 'Try the Hairpin Climb again', 'var(--pink)'); endTrial(false); return; }
     const n = hpDone(R.maxS); if (n !== R.n){ if (R.n !== undefined && n > R.n) blip(990, .08, 'triangle'); R.n = n; }
@@ -1298,23 +1298,23 @@ onHook('play', dt => {
     if (R.maxS >= TTR.finS) endTrial(true);
   }
   if (JOB.on){ const J = JOB.on; J.t -= dt; J.cool -= dt;
-    if (!onFoot && player){ const sp = Math.hypot(player.vx, player.vz), drop = J.lastSp - sp; if (drop > 6 && J.cool <= 0){ J.hp = Math.max(0, J.hp - drop * 2.2); J.cool = 0.6; banner('', 'Careful! The tea crates rattled · ' + Math.round(J.hp) + '%', 'var(--pink)'); } J.lastSp = sp; }
+    if (!game.onFoot && game.player){ const sp = Math.hypot(game.player.vx, game.player.vz), drop = J.lastSp - sp; if (drop > 6 && J.cool <= 0){ J.hp = Math.max(0, J.hp - drop * 2.2); J.cool = 0.6; banner('', 'Careful! The tea crates rattled · ' + Math.round(J.hp) + '%', 'var(--pink)'); } J.lastSp = sp; }
     const f = focus(), d = Math.hypot(f.x - J.D.x, f.z - J.D.z);
     hud('TEA → ' + J.D.name.toUpperCase(), J.t >= 0 ? secs(J.t) : 'LATE', 'Tea crates ' + Math.round(J.hp) + '%', Math.round(d) + ' m · ' + J.D.sub);
-    if (d < 13 && !onFoot && Math.hypot(player.vx, player.vz) < 6) endTea(true);
+    if (d < 13 && !game.onFoot && Math.hypot(game.player.vx, game.player.vz) < 6) endTea(true);
   }
 });
-addEventListener('keydown', e => { if (state !== 'play' || e.repeat || keyCode(e.code) !== 'KeyX') return; if (JOB.on){ banner('', 'Tea delivery cancelled'); endTea(false); } if (TTR.run){ banner('', 'Hairpin Climb stopped'); endTrial(false); } });
+addEventListener('keydown', e => { if (game.state !== 'play' || e.repeat || keyCode(e.code) !== 'KeyX') return; if (JOB.on){ banner('', 'Tea delivery cancelled'); endTea(false); } if (TTR.run){ banner('', 'Hairpin Climb stopped'); endTrial(false); } });
 onHook('start', () => { if (TTR.run) endTrial(false); if (JOB.on) endTea(false); });
 
 /* ---------- a Places tile in the menu ---------- */
 {
   const b = document.createElement('button'); b.className = 'mt'; b.id = 'adMukil'; b.dataset.ic = 'hills'; b.title = 'Mukil Malai: a cool, misty hill town up 21 hairpin bends, with a toy train, tea gardens and viewpoints'; b.textContent = 'Mukil Malai hills';
   const t = document.querySelector('#menu .mPlaces .mtiles'); if (t) t.append(b);
-  b.onclick = () => { startMode('free'); placePlayer(SQ.x - 4, SQ.z - 34, PI); player.y = player.gy = groundAt(SQ.x - 4, SQ.z - 34); syncMesh(player); banner('MUKIL MALAI', 'Cool hills · toy train · tea gardens · 5 viewpoints', '#bfe3ff'); };
+  b.onclick = () => { startMode('free'); placePlayer(SQ.x - 4, SQ.z - 34, PI); game.player.y = game.player.gy = groundAt(SQ.x - 4, SQ.z - 34); syncMesh(game.player); banner('MUKIL MALAI', 'Cool hills · toy train · tea gardens · 5 viewpoints', '#bfe3ff'); };
   const t2 = document.createElement('button'); t2.className = 'mt'; t2.id = 'adToy'; t2.dataset.ic = 'hills'; t2.title = 'Ride the Mukil toy train up the mountain from Malaiyadi'; t2.textContent = 'Toy train ride';
   if (t) t.append(t2);
-  t2.onclick = () => { startMode('free'); const S = TST[0], P = S.park; placePlayer(P.x, P.z, P.h); player.vx = player.vz = 0; parked.push(player); onFoot = true; const L = LINES[0].st[0];
+  t2.onclick = () => { startMode('free'); const S = TST[0], P = S.park; placePlayer(P.x, P.z, P.h); game.player.vx = game.player.vz = 0; parked.push(game.player); game.onFoot = true; const L = LINES[0].st[0];
     Object.assign(ped, { x: L.x + L.lx * 0.8, z: L.z + L.lz * 0.8, y: L.y, gy: L.y, h: Math.atan2(-L.lx, -L.lz), vx: 0, vz: 0, vy: 0 }); ped.mesh.visible = true; camH = ped.h;
     banner('MALAIYADI STATION', 'Press F on the platform to take the toy train', '#bfe3ff'); };
 }

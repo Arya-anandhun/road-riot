@@ -37,8 +37,8 @@ const WK_FX = {
   'tyre.low': { grip: 0.15, hand: 0.04 }, 'tyre.wide': { grip: 0.3, max: -0.008 }, 'tyre.chunky': { max: -0.005 },
   'ride.slam': { hand: 0.1, grip: 0.05 }, 'ride.low': { hand: 0.05 }, 'ride.up': { hand: -0.04 }, 'ride.rally': { hand: -0.06 },
 };
-const wkOf = id => save.kit && save.kit[id];
-const wkSave = id => { if (!save.kit) save.kit = {}; return save.kit[id] || (save.kit[id] = { f: {}, o: [] }); };
+const wkOf = id => game.save.kit && game.save.kit[id];
+const wkSave = id => { if (!game.save.kit) game.save.kit = {}; return game.save.kit[id] || (game.save.kit[id] = { f: {}, o: [] }); };
 const wkFits = s => !!(s && s.size && s.cabin && !s.bike && !s.auto && !s.monster && !s.amphib && !s.tank);
 const wkOwns = (id, k, v) => v === WK_DEF(k) || !!WK_SLOTS[k].free || !!(wkOf(id) && wkOf(id).o.includes(k + '.' + v));
 let wkPrev = null, wkNext = null, wkOff = false;   // a part you are trying on, the kit for the next car built, stats without the kit
@@ -352,24 +352,24 @@ function wkDress(g, spec, f, opts){
     return g;
   });
 const wkReq = id => { const f = wkFit(id); return Object.keys(f).length ? { id, f } : null; };
-wrap('equipCurrent', _wkEq => function(...a){ wkNext = wkReq(save.current); try { return _wkEq(...a); } finally { wkNext = null; } });
-wrap('rebuildShowCar', _wkRs => function(){ const id = showId || save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
-    wkNext = save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { wkNext = null; } });
+wrap('equipCurrent', _wkEq => function(...a){ wkNext = wkReq(game.save.current); try { return _wkEq(...a); } finally { wkNext = null; } });
+wrap('rebuildShowCar', _wkRs => function(){ const id = showId || game.save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
+    wkNext = game.save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { wkNext = null; } });
 wrap('closeGarage', _wkCg => function(){ wkPrev = null; return _wkCg(); });
 
 // ---------- coloured tyre smoke (your own car's tyres only; wet roads, dirt and sand keep their own spray and dust) ----------
 const wkSmokeC = new THREE.Color(), wkWhite = new THREE.Color(1, 1, 1);
 
   wrap('tyrePuff', _wkPuff => function(x, z, k, hard){
-    const ud = player && player.mesh && player.mesh.userData, sm = hard && player.owned && ud && ud.wkSmoke;
-    const s = sm && (player.surf || SURF.road);
-    if (!sm || s !== SURF.road || player.onWater || wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
+    const ud = game.player && game.player.mesh && game.player.mesh.userData, sm = hard && game.player.owned && ud && ud.wkSmoke;
+    const s = sm && (game.player.surf || SURF.road);
+    if (!sm || s !== SURF.road || game.player.onWater || wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
     const S = WK_SLOTS.smoke.st.find(q => q[0] === sm); if (!S) return _wkPuff(x, z, k, hard);
     if (S[3] === 'rb') wkSmokeC.setHSL((time * 0.9 + Math.random() * 0.12) % 1, 0.95, 0.6);
     else wkSmokeC.setHex(SET.cb && S[0] === 'red' ? 0xffa000 : S[3]);
     wkSmokeC.lerp(wkWhite, 0.28);   // a little milky, like real coloured smoke, so the road behind stays easy to read
-    const j = () => Math.random() - 0.5, gy = player.gy || 0;
-    PX.emit(x, gy + 0.4, z, j() * 1.6 - player.vx * 0.05, 0.4, j() * 1.6 - player.vz * 0.05, 1.7 + Math.random() * 0.5, 0.8, 5.5, wkSmokeC.r, wkSmokeC.g, wkSmokeC.b, 0.48 * k, 1.2, 1);
+    const j = () => Math.random() - 0.5, gy = game.player.gy || 0;
+    PX.emit(x, gy + 0.4, z, j() * 1.6 - game.player.vx * 0.05, 0.4, j() * 1.6 - game.player.vz * 0.05, 1.7 + Math.random() * 0.5, 0.8, 5.5, wkSmokeC.r, wkSmokeC.g, wkSmokeC.b, 0.48 * k, 1.2, 1);
   });
 
 // ---------- saves: parts you own on either device are kept when two saves meet ----------
@@ -397,13 +397,13 @@ function wkStatsHTML(id){
     ${statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
 }
 function wkPanel(){
-  const id = showId || save.current, spec = specOf(id), tab = eTab;
-  if (!save.owned.includes(id)) return `<p class="eNote">Buy the ${spec.name} to fit parts.</p>`;
+  const id = showId || game.save.current, spec = specOf(id), tab = eTab;
+  if (!game.save.owned.includes(id)) return `<p class="eNote">Buy the ${spec.name} to fit parts.</p>`;
   if (!wkFits(spec)) return `<p class="eNote">Body kits and wheels fit cars only. Pick a car in the list.</p>`;
   const saved = (wkOf(id) || { f: {} }).f;
   let h = `<div class="eHead">${tab === 'kit' ? 'Body kit' : 'Wheels'} · ${spec.name}</div>${wkStatsHTML(id)}`;
   if (wkPrev && wkPrev.id === id && WK_SLOTS[wkPrev.k].tab === tab && !wkOwns(id, wkPrev.k, wkPrev.v)){
-    const S = wkSt(wkPrev.k, wkPrev.v), can = cash >= S[2];
+    const S = wkSt(wkPrev.k, wkPrev.v), can = game.cash >= S[2];
     h += `<div class="wkBuy"><b>${WK_SLOTS[wkPrev.k].name}: ${S[1]}</b><button class="btn${can ? ' primary' : ''}" data-wkbuy ${can ? '' : 'disabled'}>${can ? 'Buy ' + fmtR(S[2]) : 'Need ' + fmtR(S[2])}</button><button class="btn" data-wkback>Take off</button></div>`;
   } else h += `<p class="eNote">Tap a part to try it on. You only pay when you buy it.</p>`;
   for (const k in WK_SLOTS){
@@ -423,9 +423,9 @@ function wkPanel(){
     const box = $('eTabBox'); if (!box) return; box.hidden = false; decorateGarage(); box.innerHTML = wkPanel();
   });
 // a fitted part goes on the showroom car and on the car you are driving
-function wkApply(id){ rebuildShowCar(); if (mode && player && player.owned && !onFoot && player.spec.id === id) equipCurrent(); }
+function wkApply(id){ rebuildShowCar(); if (game.mode && game.player && game.player.owned && !game.onFoot && game.player.spec.id === id) equipCurrent(); }
 function wkPick(id, k, v){
-  if (!wkFits(specOf(id)) || !save.owned.includes(id)) return;
+  if (!wkFits(specOf(id)) || !game.save.owned.includes(id)) return;
   if (wkOwns(id, k, v)){
     const K = wkSave(id); if (v === WK_DEF(k)) delete K.f[k]; else K.f[k] = v;
     wkPrev = null; persist(); wkApply(id); blip(880, .06, 'triangle');
@@ -433,13 +433,13 @@ function wkPick(id, k, v){
 }
 function wkBuy(id){
   const p = wkPrev; if (!p || p.id !== id) return; const S = wkSt(p.k, p.v);
-  if (cash < S[2]){ banner('', 'Not enough cash yet'); return; }
+  if (game.cash < S[2]){ banner('', 'Not enough cash yet'); return; }
   addCash(-S[2]); const K = wkSave(id); if (!K.o.includes(p.k + '.' + p.v)) K.o.push(p.k + '.' + p.v); K.f[p.k] = p.v;
   ST.kitParts = (ST.kitParts || 0) + 1; wkPrev = null; persist(); wkApply(id); blip(990, .2, 'triangle');
   gameEvent('kit', { car: id, slot: p.k, style: p.v });
 }
 eGar.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const id = showId || save.current;
+  const b = e.target.closest('button'); if (!b) return; const id = showId || game.save.current;
   if (b.dataset.wk){ wkPick(id, b.dataset.wk, b.dataset.wv); return; }
   if (b.dataset.wkbuy !== undefined){ wkBuy(id); return; }
   if (b.dataset.wkback !== undefined){ wkPrev = null; rebuildShowCar(); blip(500, .05, 'triangle'); }

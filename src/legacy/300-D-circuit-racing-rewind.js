@@ -137,7 +137,7 @@ const lineChev = (() => {
 })();
 const _cm4 = new THREE.Matrix4(), _cq4 = new THREE.Quaternion(), _cv4 = new THREE.Vector3(), _cs4 = new THREE.Vector3(1, 1, 1), _cy = new THREE.Vector3(0, 1, 0);
 function drawLine(v){
-  const show = aidOn.line && DLINE.ok && mode === 'race' && !onFoot && (race.state === 'running' || race.state === 'countdown' || race.state === 'rewind');
+  const show = aidOn.line && DLINE.ok && game.mode === 'race' && !game.onFoot && (race.state === 'running' || race.state === 'countdown' || race.state === 'rewind');
   lineChev.visible = show; if (!show) return;
   const { pts, s } = DLINE; let j = DLINE.seg, k = 0;
   for (let c = 0; c < DLINE_N; c++){
@@ -154,11 +154,11 @@ function drawLine(v){
 
 // ---- your car in a race: worn tyres, the pit stop, stability help and the gentle auto-brake ----
 function raceAidsCar(P, inp, dt){
-  const v = Math.hypot(player.vx, player.vz), running = race.state === 'running';
+  const v = Math.hypot(game.player.vx, game.player.vz), running = race.state === 'running';
   if (!aidOn.stab) P.stabK = 0.15;   // a little is kept so the car can still be caught
   if (TYRES.on){
     if (running && PITB.stop <= 0){
-      const side = Math.abs(Math.sin(wrapA(Math.atan2(player.vx, player.vz) - player.h))) * v;
+      const side = Math.abs(Math.sin(wrapA(Math.atan2(game.player.vx, game.player.vz) - game.player.h))) * v;
       TYRES.wear = Math.min(1, TYRES.wear + dt * (v * 0.00011 + side * 0.0011 + (inp.hand && v > 8 ? 0.01 : 0) + (inp.brake && v > 15 ? 0.006 : 0)));
     }
     P.mu *= tyreGrip(TYRES.wear);
@@ -166,9 +166,9 @@ function raceAidsCar(P, inp, dt){
   PITB.hint = 0;
   if (PITB.on && running){
     if (PITB.stop > 0){
-      PITB.stop -= dt; inp.gas = inp.brake = inp.hand = false; inp.steer = 0; player.vx = player.vz = 0; player.yr = 0;
+      PITB.stop -= dt; inp.gas = inp.brake = inp.hand = false; inp.steer = 0; game.player.vx = game.player.vz = 0; game.player.yr = 0;
       if (PITB.stop <= 0){ TYRES.wear = 0; PITB.n++; PITB.done = true; ST.pits++; banner('FRESH TYRES', 'Go go go!', 'var(--cyan)'); blip(990, .2, 'triangle'); setTimeout(() => blip(1320, .2, 'triangle'), 120); }
-    } else if (!inPitBox(player.x, player.z)) PITB.done = false;   // drive out of the box before the next stop
+    } else if (!inPitBox(game.player.x, game.player.z)) PITB.done = false;   // drive out of the box before the next stop
     else if (!PITB.done){
       if (v < 2.2 && !inp.gas){ PITB.stop = 3; banner('PIT STOP', 'New tyres in 3 seconds', 'var(--gold)'); blip(520, .2, 'square'); }
       else PITB.hint = 1;
@@ -179,7 +179,7 @@ function raceAidsCar(P, inp, dt){
     const lim = allowAt(DLINE.sp + v * 0.3);
     if (v > lim * 1.04){
       inp.gas = false; DLINE.ab = 0.3;
-      if (v > lim * 1.1){ const a = Math.min(driveArcade ? 7 : 4.5, (v - lim) * 1.2), f = Math.max(0, 1 - a * dt / v); player.vx *= f; player.vz *= f; }
+      if (v > lim * 1.1){ const a = Math.min(driveArcade ? 7 : 4.5, (v - lim) * 1.2), f = Math.max(0, 1 - a * dt / v); game.player.vx *= f; game.player.vz *= f; }
     }
   }
 }
@@ -221,18 +221,18 @@ function qualFinish(){
   const box = $('qrList'); box.textContent = '';
   list.forEach((o, i) => { const d = document.createElement('div'); if (o.k < 0) d.className = 'me'; d.textContent = `${ord(i + 1)} · ${o.name} · ${fmt(o.t)}`; box.append(d); });
   blip(880, .25, 'triangle');
-  setTimeout(() => { if (mode !== 'race' || race.state !== 'qual') return; $('qualRes').hidden = false; $('touch').hidden = true; state = 'qualres'; setPrompt(''); }, 900);
+  setTimeout(() => { if (game.mode !== 'race' || race.state !== 'qual') return; $('qualRes').hidden = false; $('touch').hidden = true; game.state = 'qualres'; setPrompt(''); }, 900);
   return true;
 }
 function qualGo(){
-  $('qualRes').hidden = true; if (mode !== 'race' || race.state !== 'qual') return;
+  $('qualRes').hidden = true; if (game.mode !== 'race' || race.state !== 'qual') return;
   ROUTE = QUAL.full; race.laps = QUAL.laps; QUAL.start = QUAL.myIdx;
   Object.assign(race, { cp: 1, t: 0, order: [], state: 'countdown', count: 3.5, hold: true, ahG: null });   // the lights wait for you (group AH)
-  if (player.dmg) repairCar(player);
+  if (game.player.dmg) repairCar(game.player);
   const g = race.grid[QUAL.myIdx]; placePlayer(g[0], g[1], race.h);
   race.slots = QUAL.slots; spawnRivals(); startGhost(); showCheckpoint(); camShot = ahGridCam();   // the grid intro again (group AH)
   arrow.visible = true; $('raceTime').textContent = fmt(0);
-  for (const t of traffic) if (Math.hypot(t.x - player.x, t.z - player.z) < 70) placeTraffic(t, player);
+  for (const t of traffic) if (Math.hypot(t.x - game.player.x, t.z - game.player.z) < 70) placeTraffic(t, game.player);
   raceReset(); resume();
 }
 $('qrGo').onclick = qualGo;
@@ -271,24 +271,24 @@ function shadowStep(r, dt, frozen){
 // ---- rewind: hold B to play your car back up to 10 seconds ----
 const RWD = { buf: [], on: false, pos: 0, acc: 0, car: null, left: 3, used: 0, key: false };
 const RWD_HZ = 15, RWD_MAX = 150;
-const rwdOk = () => state === 'play' && player && !onFoot && !inPlane && !inRocket && !inSpace && !inSurface && !loopRun && !cine.active && (mode === 'free' || (mode === 'race' && race.state === 'running'));
+const rwdOk = () => game.state === 'play' && game.player && !game.onFoot && !inPlane && !inRocket && !inSpace && !inSurface && !loopRun && !cine.active && (game.mode === 'free' || (game.mode === 'race' && race.state === 'running'));
 function startRewind(){
   if (RWD.on || !rwdOk() || PITB.stop > 0) return;
   if (RWD.buf.length < 4){ banner('', 'Nothing to rewind yet'); return; }
-  if (mode === 'race'){
+  if (game.mode === 'race'){
     if (RWD.left <= 0){ banner('', 'No rewinds left this race'); blip(200, .15, 'square'); return; }
     RWD.left--; RWD.used++; race.state = 'rewind';
   }
   RWD.on = true; RWD.pos = RWD.buf.length - 1; document.body.classList.add('rewinding');
-  $('rwdLeft').textContent = mode === 'race' ? (RWD.left ? `${RWD.left} rewind${RWD.left > 1 ? 's' : ''} left this race` : 'Last rewind this race!') : 'Let go to drive on';
+  $('rwdLeft').textContent = game.mode === 'race' ? (RWD.left ? `${RWD.left} rewind${RWD.left > 1 ? 's' : ''} left this race` : 'Last rewind this race!') : 'Let go to drive on';
   blip(700, .12, 'sawtooth'); setTimeout(() => blip(500, .12, 'sawtooth'), 90);
 }
 function stopRewind(){
   if (!RWD.on) return;
   RWD.on = false; document.body.classList.remove('rewinding');
   RWD.buf.length = Math.max(1, Math.floor(RWD.pos) + 1); RWD.acc = 0;
-  const A = RWD.buf[RWD.buf.length - 1]; if (A && player){ player.vx = A.vx; player.vz = A.vz; player.vy = A.vy; player.yr = A.yr; }
-  if (mode === 'race' && race.state === 'rewind'){
+  const A = RWD.buf[RWD.buf.length - 1]; if (A && game.player){ game.player.vx = A.vx; game.player.vz = A.vz; game.player.vy = A.vy; game.player.yr = A.yr; }
+  if (game.mode === 'race' && race.state === 'rewind'){
     race.state = 'running';
     // your ghost recording forgets the bit you rewound
     if (ghost){ const c = Math.floor(race.t / 0.1) + 1; if (ghost.rec.length > c * 4){ ghost.rec.length = c * 4; ghost.next = c * 0.1; } }
@@ -297,21 +297,21 @@ function stopRewind(){
 }
 function rewindCar(dt){
   if (!RWD.on) return false;
-  if (!RWD.key || state !== 'play' || onFoot || !player){ stopRewind(); return false; }
+  if (!RWD.key || game.state !== 'play' || game.onFoot || !game.player){ stopRewind(); return false; }
   RWD.pos = Math.max(0, RWD.pos - dt * RWD_HZ * 2);   // twice as fast as it happened
   const i = Math.floor(RWD.pos), k = RWD.pos - i, A = RWD.buf[i], B = RWD.buf[Math.min(i + 1, RWD.buf.length - 1)];
-  Object.assign(player, { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), h: A.h + wrapA(B.h - A.h) * k, vx: A.vx, vz: A.vz, vy: A.vy, yr: A.yr, gy: A.gy, onRamp: null });
-  player.steerVis *= 0.9; nosOn = false;
-  if (mode === 'race'){
+  Object.assign(game.player, { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), h: A.h + wrapA(B.h - A.h) * k, vx: A.vx, vz: A.vz, vy: A.vy, yr: A.yr, gy: A.gy, onRamp: null });
+  game.player.steerVis *= 0.9; nosOn = false;
+  if (game.mode === 'race'){
     race.t = lerp(A.t, B.t, k); TYRES.wear = A.w; $('raceTime').textContent = fmt(race.t);
     if (A.cp !== race.cp){ race.cp = A.cp; showCheckpoint(); }
   }
-  syncMesh(player, player.slopeP || 0);
+  syncMesh(game.player, game.player.slopeP || 0);
   return true;
 }
 addEventListener('keydown', e => {
   if (rebinding || keyCode(e.code) !== 'KeyB' || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
-  RWD.key = true; if (!e.repeat && state === 'play') startRewind();
+  RWD.key = true; if (!e.repeat && game.state === 'play') startRewind();
 });
 addEventListener('keyup', e => { if (keyCode(e.code) === 'KeyB'){ RWD.key = false; stopRewind(); } });
 addEventListener('blur', () => { RWD.key = false; stopRewind(); });
@@ -320,25 +320,25 @@ addEventListener('blur', () => { RWD.key = false; stopRewind(); });
 const SLIGHT = { lit: -1, goT: 0 };
 function updateLights(dt){
   const el = $('startLights'), lights = el.querySelectorAll('i');
-  if (mode === 'race' && race.state === 'countdown' && state === 'play'){
+  if (game.mode === 'race' && race.state === 'countdown' && game.state === 'play'){
     const lit = clamp(Math.floor((3.0 - race.count) / 0.5) + 1, 0, 5);
     if (lit !== SLIGHT.lit){ if (lit > Math.max(0, SLIGHT.lit)) blip(440, .15, 'triangle'); SLIGHT.lit = lit; lights.forEach((l, i) => l.classList.toggle('on', i < lit)); }
     $('slTxt').textContent = lit ? 'Wait for the lights to go out' : 'Get ready · B = rewind';
     SLIGHT.goT = 0.9; el.className = 'show';
-  } else if (SLIGHT.goT > 0 && mode === 'race'){ SLIGHT.goT -= dt; SLIGHT.lit = -1; el.className = 'show go'; $('slTxt').textContent = 'GO!'; }
+  } else if (SLIGHT.goT > 0 && game.mode === 'race'){ SLIGHT.goT -= dt; SLIGHT.lit = -1; el.className = 'show go'; $('slTxt').textContent = 'GO!'; }
   else if (el.className){ el.className = ''; SLIGHT.goT = 0; SLIGHT.lit = -1; }
 }
 
 // ---- a race (or the qualifying lap) is starting ----
 function raceReset(){
-  TYRES.wear = 0; TYRES.on = mode === 'race' && race.laps > 1 && !QUAL.on; setupPit();
+  TYRES.wear = 0; TYRES.on = game.mode === 'race' && race.laps > 1 && !QUAL.on; setupPit();
   RWD.buf.length = 0; RWD.left = 3; RWD.used = 0; SLIGHT.lit = -1; SLIGHT.goT = 0;
   buildLine();
 }
 onHook('start', m => {
-  RWD.key = false; stopRewind(); RWD.buf.length = 0; RWD.car = player;
+  RWD.key = false; stopRewind(); RWD.buf.length = 0; RWD.car = game.player;
   QUAL.on = false; QUAL.start = null; $('qualRes').hidden = true;
-  if (mode !== 'race'){ TYRES.on = PITB.on = false; pitGroup.visible = false; DLINE.ok = false; return; }
+  if (game.mode !== 'race'){ TYRES.on = PITB.on = false; pitGroup.visible = false; DLINE.ok = false; return; }
   if (raceCfg.qual && race.laps > 1 && !race.online) startQual();
   raceReset();
 });
@@ -356,23 +356,23 @@ function raceResultExtras(){
 let dHudTimer = 0;
 onHook('play', (dt, speed) => {
   if (!RWD.on){
-    if (player !== RWD.car){ RWD.buf.length = 0; RWD.car = player; }
+    if (game.player !== RWD.car){ RWD.buf.length = 0; RWD.car = game.player; }
     if (rwdOk()){
       RWD.acc += dt;
-      if (RWD.acc >= 1 / RWD_HZ){ RWD.acc = 0; RWD.buf.push({ x: player.x, y: player.y || 0, z: player.z, h: player.h, vx: player.vx, vz: player.vz, vy: player.vy || 0, yr: player.yr || 0, gy: player.gy || 0, t: race.t, cp: race.cp, w: TYRES.wear }); if (RWD.buf.length > RWD_MAX) RWD.buf.shift(); }
-    } else if (onFoot || inPlane || inRocket || inSpace || (mode === 'race' && race.state !== 'running')) RWD.buf.length = 0;
+      if (RWD.acc >= 1 / RWD_HZ){ RWD.acc = 0; RWD.buf.push({ x: game.player.x, y: game.player.y || 0, z: game.player.z, h: game.player.h, vx: game.player.vx, vz: game.player.vz, vy: game.player.vy || 0, yr: game.player.yr || 0, gy: game.player.gy || 0, t: race.t, cp: race.cp, w: TYRES.wear }); if (RWD.buf.length > RWD_MAX) RWD.buf.shift(); }
+    } else if (game.onFoot || inPlane || inRocket || inSpace || (game.mode === 'race' && race.state !== 'running')) RWD.buf.length = 0;
   }
   updateLights(dt);
-  if (mode === 'race' && DLINE.ok && !onFoot && race.state !== 'done' && race.state !== 'qual') lineProgress(player.x, player.z);
-  drawLine(onFoot ? 0 : Math.hypot(player.vx, player.vz));
+  if (game.mode === 'race' && DLINE.ok && !game.onFoot && race.state !== 'done' && race.state !== 'qual') lineProgress(game.player.x, game.player.z);
+  drawLine(game.onFoot ? 0 : Math.hypot(game.player.vx, game.player.vz));
   if (DLINE.ab > 0) DLINE.ab -= dt;
 });
 onHook('frame', (realDt) => {
   if (RWD.on) post.u.uSat.value = 0.25;   // washed-out colours while rewinding
-  if (mode !== 'race'){ if (lineChev.visible) lineChev.visible = false; if (pitGroup.visible) pitGroup.visible = false; }
+  if (game.mode !== 'race'){ if (lineChev.visible) lineChev.visible = false; if (pitGroup.visible) pitGroup.visible = false; }
   else if (PITB.on) pitGroup.userData.label.visible = camera.position.distanceTo(pitGroup.position) > 18;
   if ((dHudTimer -= realDt) > 0) return; dHudTimer = 0.1;
-  const inRace = mode === 'race';
+  const inRace = game.mode === 'race';
   qualTagEl.hidden = !(inRace && QUAL.on); $('racePos').style.visibility = qualTagEl.hidden && race.state !== 'qual' ? '' : 'hidden';
   tyreBoxEl.hidden = !(inRace && TYRES.on && race.state !== 'done');
   if (!tyreBoxEl.hidden){
@@ -381,5 +381,5 @@ onHook('frame', (realDt) => {
     $('pitHint').textContent = PITB.stop > 0 ? `Pit stop · ${PITB.stop.toFixed(1)} s` : PITB.hint ? 'Stop in the box' : DLINE.ab > 0 ? 'Auto-brake' : left < 55 ? 'Worn! Stop in the PIT box' : '';
   }
   aidTagEl.hidden = !(inRace && DLINE.ab > 0 && tyreBoxEl.hidden);
-  $('rwdBtn').hidden = !(mode === 'free' || inRace);
+  $('rwdBtn').hidden = !(game.mode === 'free' || inRace);
 });

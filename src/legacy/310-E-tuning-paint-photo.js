@@ -10,7 +10,7 @@ function perfIndex(st){
 }
 const classOf = pi => { let c = CLASSES[0]; for (const k of CLASSES) if (pi >= k[1]) c = k; return c; };
 const specOf = id => CARS.find(c => c.id === id) || CARS[0];
-const carPI = (id, owned) => perfIndex(statsFor({ spec: specOf(id), owned: owned === undefined ? save.owned.includes(id) : owned }));
+const carPI = (id, owned) => perfIndex(statsFor({ spec: specOf(id), owned: owned === undefined ? game.save.owned.includes(id) : owned }));
 const clsBadge = (pi, big) => { const c = classOf(pi); return `<span class="eCls${big ? ' big' : ''}" style="--c:${c[2]}" title="Class ${c[0]} · performance ${pi}"><b>${c[0]}</b>${pi}</span>`; };
 
 // ---------- tuning: saved per car in save.tune[carId], each knob -1..1 (0 = factory) ----------
@@ -26,7 +26,7 @@ const hasWing = s => !!(s.spoiler || s.gtWing || s.duck);
 function tuneStats(...a){ return api.tuneStats.apply(this, a); }   // wrappable: wrap('tuneStats', next => …)
 function tuneStatsBase(o, s){
   o.dfK = 1; o.rollK = 1; o.susp = 0; o.bias = 0; o.handK = 0;
-  const T = save.tune && save.tune[s.id]; if (!T) return o;
+  const T = game.save.tune && game.save.tune[s.id]; if (!T) return o;
   const v = k => clamp(+T[k] || 0, -1, 1), g = v('gear'), p = v('tyre'), su = v('susp'), a = hasWing(s) ? v('aero') : 0;
   o.max *= (1 + g * 0.06) * (1 + p * 0.03) * (1 - a * 0.035);
   o.accel *= 1 - g * 0.14;
@@ -49,11 +49,11 @@ const FINISH = {
   candy: { name: 'Candy Red', col: 0xd0102a, m: 0.9, r: 0.12, cc: 1, prize: 1 }, glow: { name: 'Neon Glow', col: 0x9dff3a, m: 0.2, r: 0.3, cc: 1, em: 0.45, prize: 1 },
   galaxy: { name: 'Galaxy Purple', col: 0x4a1a8a, m: 0.85, r: 0.22, cc: 1, em: 0.07, prize: 1 }, gold: { name: 'Gold Rush', col: 0xd4a640, m: 1, r: 0.2, cc: 0.6, prize: 1 },
 };
-const won = () => save.won || (save.won = { fin: [], stk: [] });
+const won = () => game.save.won || (game.save.won = { fin: [], stk: [] });
 const stkOpen = t => !STK[t].prize || won().stk.includes(t);
 const finOpen = f => !FINISH[f].prize || won().fin.includes(f);
-const paintOf = id => save.paint && save.paint[id];
-const paintFor = id => { if (!save.paint) save.paint = {}; return save.paint[id] || (save.paint[id] = { col: null, fin: null, st: [] }); };
+const paintOf = id => game.save.paint && game.save.paint[id];
+const paintFor = id => { if (!game.save.paint) game.save.paint = {}; return game.save.paint[id] || (game.save.paint[id] = { col: null, fin: null, st: [] }); };
 const hexS = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const lumOf = n => (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
 function applyFinish(M, fin){
@@ -151,14 +151,14 @@ function dressCarBase(g, id){
   };
   for (const s of P.st.slice(0, 8)){ if (s.at === 'sides'){ one(s, 'left'); one(s, 'right'); } else one(s, s.at || 'hood'); }
 }
-const carColor = id => { const P = paintOf(id); return P && P.col != null ? P.col : COLORS[save.color]; };
+const carColor = id => { const P = paintOf(id); return P && P.col != null ? P.col : COLORS[game.save.color]; };
 // the showroom car and your own car get their paint and stickers whenever they are built
 {
-  wrap('equipCurrent', _eq => function(...a){ _eq(...a); if (player && player.owned) dressCar(player.mesh, player.spec.id); });
-  wrap('rebuildShowCar', _rs => function(){ _rs(); const id = showId || save.current; if (save.owned.includes(id)) dressCar(showCar, id);
+  wrap('equipCurrent', _eq => function(...a){ _eq(...a); if (game.player && game.player.owned) dressCar(game.player.mesh, game.player.spec.id); });
+  wrap('rebuildShowCar', _rs => function(){ _rs(); const id = showId || game.save.current; if (game.save.owned.includes(id)) dressCar(showCar, id);
     const n = $('gShowName'); n.insertAdjacentHTML('beforeend', ' ' + clsBadge(carPI(id), true)); renderETab(); });
 }
-function redress(id){ if (showCar && (showId || save.current) === id) dressCar(showCar, id); if (mode && player && player.owned && !onFoot && player.spec.id === id) dressCar(player.mesh, id); }
+function redress(id){ if (showCar && (showId || game.save.current) === id) dressCar(showCar, id); if (game.mode && game.player && game.player.owned && !game.onFoot && game.player.spec.id === id) dressCar(game.player.mesh, id); }
 
 // ---------- garage: class badges, Tune and Paint & stickers tabs ----------
 const eGar = document.createElement('div'); eGar.id = 'eGar';
@@ -173,8 +173,8 @@ wrap('renderGarage', _rg => function(){ _rg(); decorateGarage(); });
 const statRow = (name, v, base, max, unit) => { const a = unit(v), d = Math.round((a - unit(base)) * 10) / 10;
   return `<div class="stat">${name}<span class="track"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i><u style="left:${clamp(base / max * 100, 0, 100)}%"></u></span><em>${a}${d ? `<small class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</small>` : ''}</em></div>`; };
 function tunePreview(id){
-  const spec = specOf(id), now = statsFor({ spec, owned: true }), T = save.tune && save.tune[id]; if (save.tune) delete save.tune[id];
-  const base = statsFor({ spec, owned: true }); if (T) save.tune[id] = T;
+  const spec = specOf(id), now = statsFor({ spec, owned: true }), T = game.save.tune && game.save.tune[id]; if (game.save.tune) delete game.save.tune[id];
+  const base = statsFor({ spec, owned: true }); if (T) game.save.tune[id] = T;
   const hand = st => ((st.grip + (st.handK || 0)) / 11 + st.turn / 2.7) / 2 * 10;
   return `<div class="ePrev"><div>${clsBadge(perfIndex(now), true)}<small>was ${perfIndex(base)}</small></div><div class="eBars">
     ${statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
@@ -182,15 +182,15 @@ function tunePreview(id){
 function renderETab(...a){ return api.renderETab.apply(this, a); }   // wrappable: wrap('renderETab', next => …)
 function renderETabBase(){
   const box = $('eTabBox'); if (!box) return; box.hidden = !eTab; decorateGarage(); if (!eTab) return;
-  const id = showId || save.current, spec = specOf(id), owned = save.owned.includes(id);
+  const id = showId || game.save.current, spec = specOf(id), owned = game.save.owned.includes(id);
   if (!owned){ box.innerHTML = `<p class="eNote">Buy the ${spec.name} to ${eTab === 'tune' ? 'tune' : 'paint'} it.</p>`; return; }
   if (eTab === 'tune'){
-    const T = (save.tune && save.tune[id]) || {};
+    const T = (game.save.tune && game.save.tune[id]) || {};
     box.innerHTML = `<div class="eHead">Tune the ${spec.name}<button class="btn" data-ereset>Reset</button></div><div id="eTunePrev">${tunePreview(id)}</div>` +
       TUNES.filter(t => !t.wing || hasWing(spec)).map(t => `<label class="eSl"><b>${t.name}</b><span>${t.lo}</span><input type="range" min="-5" max="5" step="1" value="${Math.round((T[t.k] || 0) * 5)}" data-etune="${t.k}"><span>${t.hi}</span></label>`).join('') +
       '<p class="eNote">Changes work straight away, in Free Roam and races.</p>';
   } else {
-    const P = paintFor(id), col = P.col != null ? P.col : COLORS[save.color];
+    const P = paintFor(id), col = P.col != null ? P.col : COLORS[game.save.color];
     const fins = Object.keys(FINISH).map(f => finOpen(f) ? `<button class="eChip${(P.fin || 'shiny') === f ? ' on' : ''}" data-efin="${f}">${FINISH[f].name}</button>` : '').join('');
     const locked = Object.keys(FINISH).filter(f => !finOpen(f)).length;
     const add = Object.keys(STK).map(t => `<button class="eStkB${stkOpen(t) ? '' : ' lock'}" data-eadd="${t}" title="${stkOpen(t) ? 'Add ' + STK[t].name : 'Win it on the Wheelspin'}" ${stkOpen(t) ? '' : 'disabled'}><img src="${stkThumb(t, t === 'num' ? 0xff4fa3 : 0xfff3f8, 7)}" alt=""><span>${stkOpen(t) ? STK[t].name : '🔒 ' + STK[t].name}</span></button>`).join('');
@@ -208,9 +208,9 @@ function renderETabBase(){
 }
 eGar.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const id = showId || save.current;
+  const id = showId || game.save.current;
   if (b.dataset.etab){ eTab = eTab === b.dataset.etab ? null : b.dataset.etab; renderETab(); return; }
-  if (b.dataset.ereset !== undefined){ if (save.tune) delete save.tune[id]; persist(); renderETab(); blip(500, .1, 'triangle'); return; }
+  if (b.dataset.ereset !== undefined){ if (game.save.tune) delete game.save.tune[id]; persist(); renderETab(); blip(500, .1, 'triangle'); return; }
   if (b.dataset.efin){ const P = paintFor(id), F = FINISH[b.dataset.efin]; P.fin = b.dataset.efin === 'shiny' ? null : b.dataset.efin; if (F.col !== undefined) P.col = F.col; persist(); redress(id); renderETab(); return; }
   if (b.dataset.eadd){ const P = paintFor(id), t = b.dataset.eadd; if (P.st.length >= 6){ banner('', 'Six stickers is the most'); return; }
     const cur = carColor(id), c = t === 'num' ? (lumOf(cur) > 0.6 ? 0x26203a : 0xfff3f8) : (lumOf(cur) > 0.55 ? 0x26203a : 0xfff3f8);
@@ -218,12 +218,12 @@ eGar.addEventListener('click', e => {
   if (b.dataset.edel){ const P = paintFor(id); P.st.splice(+b.dataset.edel, 1); persist(); redress(id); renderETab(); }
 });
 eGar.addEventListener('input', e => {
-  const el = e.target, id = showId || save.current;
-  if (el.dataset.etune){ if (!save.tune) save.tune = {}; const T = save.tune[id] || (save.tune[id] = {}); T[el.dataset.etune] = +el.value / 5; if (TUNES.every(t => !T[t.k])) delete save.tune[id]; $('eTunePrev').innerHTML = tunePreview(id); decorateGarage(); }
+  const el = e.target, id = showId || game.save.current;
+  if (el.dataset.etune){ if (!game.save.tune) game.save.tune = {}; const T = game.save.tune[id] || (game.save.tune[id] = {}); T[el.dataset.etune] = +el.value / 5; if (TUNES.every(t => !T[t.k])) delete game.save.tune[id]; $('eTunePrev').innerHTML = tunePreview(id); decorateGarage(); }
   if (el.id === 'eCol'){ const c = parseInt(el.value.slice(1), 16); if (showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(c); }
 });
 eGar.addEventListener('change', e => {
-  const el = e.target, id = showId || save.current, P = paintFor(id);
+  const el = e.target, id = showId || game.save.current, P = paintFor(id);
   if (el.dataset.etune){ persist(); document.querySelectorAll('#gCars .eCls').forEach(x => x.remove()); decorateGarage(); const n = $('gShowName').querySelector('.eCls'); if (n) n.outerHTML = clsBadge(carPI(id), true); return; }
   if (el.id === 'eCol'){ P.col = parseInt(el.value.slice(1), 16); persist(); redress(id); return; }
   const i = +(el.dataset.eat || el.dataset.ecol || el.dataset.enum || el.dataset.esz || el.dataset.emv), s = P.st[i]; if (!s) return;
@@ -232,13 +232,13 @@ eGar.addEventListener('change', e => {
   persist(); redress(id); if (el.dataset.ecol || el.dataset.enum) renderETab();
 });
 // the ready-made paint swatches clear this car's own colour, so the swatch shows
-$('swatches').addEventListener('click', e => { if (!e.target.closest('.sw')) return; const id = showId || save.current, P = paintOf(id); if (P && P.col != null){ P.col = null; persist(); }
-  if (player && player.owned && player.spec.id !== id) player.mesh.userData.bodyMat.color.setHex(carColor(player.spec.id)); if (eTab === 'paint') renderETab(); });
+$('swatches').addEventListener('click', e => { if (!e.target.closest('.sw')) return; const id = showId || game.save.current, P = paintOf(id); if (P && P.col != null){ P.col = null; persist(); }
+  if (game.player && game.player.owned && game.player.spec.id !== id) game.player.mesh.userData.bodyMat.color.setHex(carColor(game.player.spec.id)); if (eTab === 'paint') renderETab(); });
 
 // ---------- race picker and races show your class ----------
 wrap('openRacePick', _orp => function(){ _orp(); let el = $('eRpCls'); if (!el){ el = document.createElement('div'); el.id = 'eRpCls'; $('rpDiff').before(el); }
-  const spec = specOf(save.current); el.innerHTML = `Your car: <b>${spec.name}</b> ${clsBadge(carPI(save.current), true)}`; });
-onHook('start', m => { if (m === 'race' && player && player.owned){ const c = classOf(carPI(player.spec.id)); $('modeLabel').textContent += ' · Class ' + c[0]; } });
+  const spec = specOf(game.save.current); el.innerHTML = `Your car: <b>${spec.name}</b> ${clsBadge(carPI(game.save.current), true)}`; });
+onHook('start', m => { if (m === 'race' && game.player && game.player.owned){ const c = classOf(carPI(game.player.spec.id)); $('modeLabel').textContent += ' · Class ' + c[0]; } });
 
 // ---------- wheelspins: one for every level up ----------
 const SPIN_PRIZES = [
@@ -246,11 +246,11 @@ const SPIN_PRIZES = [
   { k: 'cash', v: 25000, w: 12, col: '#ffd166' }, { k: 'sticker', w: 14, col: '#ff7a1a' }, { k: 'cash', v: 50000, w: 5, col: '#5ef2ff' }, { k: 'car', w: 3, col: '#ff4fa3' },
 ];
 const prizeLabel = p => p.k === 'cash' ? fmtR(p.v) : p.k === 'paint' ? 'Paint' : p.k === 'sticker' ? 'Sticker' : p.k === 'xp' ? 'Double XP' : 'A CAR!';
-const xpBoostOn = () => (save.xpBoost || 0) > Date.now();
+const xpBoostOn = () => (game.save.xpBoost || 0) > Date.now();
 wrap('addXP', _ax => function(n, why){ return _ax(xpBoostOn() ? n * 2 : n, why); });
 // one spin per level, even when a big XP win jumps several levels at once
-onHook('event', (t, d) => { if (t !== 'levelup') return; const lv = d.level || playerLevel(), n = Math.max(1, lv - (save.spinLv || lv - 1)); save.spinLv = lv; save.spins = (save.spins || 0) + n; persist(); updateSpinBtn(); setTimeout(() => banner('WHEELSPIN!', 'You won a spin. Open the menu to spin it', 'var(--gold)'), 2600); });
-function updateSpinBtn(){ const b = $('eSpinBtn'), n = save.spins || 0; if (!b) return; const t = 'Wheelspin (' + n + ')'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('primary', n > 0); }
+onHook('event', (t, d) => { if (t !== 'levelup') return; const lv = d.level || playerLevel(), n = Math.max(1, lv - (game.save.spinLv || lv - 1)); game.save.spinLv = lv; game.save.spins = (game.save.spins || 0) + n; persist(); updateSpinBtn(); setTimeout(() => banner('WHEELSPIN!', 'You won a spin. Open the menu to spin it', 'var(--gold)'), 2600); });
+function updateSpinBtn(){ const b = $('eSpinBtn'), n = game.save.spins || 0; if (!b) return; const t = 'Wheelspin (' + n + ')'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('primary', n > 0); }
 const spin = { a: 0, busy: false };
 function drawWheel(){
   const c = $('eWheel'), g = c.getContext('2d'), R = c.width / 2, n = SPIN_PRIZES.length; g.clearRect(0, 0, c.width, c.width);
@@ -264,20 +264,20 @@ function drawWheel(){
   for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 - Math.PI / 2 - Math.PI / n; g.beginPath(); g.arc(Math.cos(a) * (R - 6), Math.sin(a) * (R - 6), 6, 0, 7); g.fillStyle = '#fff3f8'; g.fill(); }
   g.restore(); g.beginPath(); g.arc(R, R, 34, 0, 7); g.fillStyle = '#ff4fa3'; g.fill(); g.fillStyle = '#fff'; g.font = '700 26px "Teko",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RIOT', R, R + 2);
 }
-function openSpin(){ $('menu').hidden = true; $('eSpin').hidden = false; $('eSpinMsg').textContent = (save.spins || 0) ? 'Tap Spin! to win a prize.' : 'Level up to win more spins. Earn XP by racing, doing missions and tricks.'; $('eSpinGo').disabled = !(save.spins > 0); drawWheel(); }
+function openSpin(){ $('menu').hidden = true; $('eSpin').hidden = false; $('eSpinMsg').textContent = (game.save.spins || 0) ? 'Tap Spin! to win a prize.' : 'Level up to win more spins. Earn XP by racing, doing missions and tricks.'; $('eSpinGo').disabled = !(game.save.spins > 0); drawWheel(); }
 function closeSpin(){ if (spin.busy) return; $('eSpin').hidden = true; openMenu(); updateSpinBtn(); }
 function givePrize(p){
   if (p.k === 'cash'){ addCash(p.v); return `You won ${fmtR(p.v)}!`; }
-  if (p.k === 'xp'){ save.xpBoost = Math.max(Date.now(), save.xpBoost || 0) + 10 * 60000; return 'Double XP for 10 minutes!'; }
-  if (p.k === 'car'){ const opts = CARS.filter(c => !c.secret && c.price > 0 && !save.owned.includes(c.id)); if (!opts.length){ addCash(100000); return `You have every car, so here is ${fmtR(100000)}!`; }
-    const c = opts[Math.floor(Math.random() * opts.length)]; save.owned.push(c.id); return `You won a car: the ${c.name}! It is in your garage.`; }
+  if (p.k === 'xp'){ game.save.xpBoost = Math.max(Date.now(), game.save.xpBoost || 0) + 10 * 60000; return 'Double XP for 10 minutes!'; }
+  if (p.k === 'car'){ const opts = CARS.filter(c => !c.secret && c.price > 0 && !game.save.owned.includes(c.id)); if (!opts.length){ addCash(100000); return `You have every car, so here is ${fmtR(100000)}!`; }
+    const c = opts[Math.floor(Math.random() * opts.length)]; game.save.owned.push(c.id); return `You won a car: the ${c.name}! It is in your garage.`; }
   if (p.k === 'paint'){ const opts = Object.keys(FINISH).filter(f => !finOpen(f)); if (!opts.length){ addCash(15000); return `You have every paint, so here is ${fmtR(15000)}!`; }
     const f = opts[Math.floor(Math.random() * opts.length)]; won().fin.push(f); return `New paint: ${FINISH[f].name}! Use it in Garage, Paint & stickers.`; }
   const opts = Object.keys(STK).filter(t => !stkOpen(t)); if (!opts.length){ addCash(15000); return `You have every sticker, so here is ${fmtR(15000)}!`; }
   const t = opts[Math.floor(Math.random() * opts.length)]; won().stk.push(t); return `New sticker: ${STK[t].name}! Use it in Garage, Paint & stickers.`;
 }
 function doSpin(){
-  if (spin.busy || !(save.spins > 0)) return; spin.busy = true; save.spins--; persist(); $('eSpinGo').disabled = true; $('eSpinMsg').textContent = 'Spinning…';
+  if (spin.busy || !(game.save.spins > 0)) return; spin.busy = true; game.save.spins--; persist(); $('eSpinGo').disabled = true; $('eSpinMsg').textContent = 'Spinning…';
   let r = Math.random() * SPIN_PRIZES.reduce((s, p) => s + p.w, 0), k = 0; while ((r -= SPIN_PRIZES[k].w) > 0) k++;
   const n = SPIN_PRIZES.length, from = spin.a, to = from - (from % (Math.PI * 2)) + Math.PI * 2 * 5 - k / n * Math.PI * 2 + (Math.random() - 0.5) * Math.PI / n * 0.8, T0 = performance.now(), D = 4200;
   let tick = Math.floor(from / (Math.PI * 2 / n));
@@ -288,12 +288,12 @@ function doSpin(){
     if (u < 1) return requestAnimationFrame(step);
     spin.a = to % (Math.PI * 2); spin.busy = false; const msg = givePrize(SPIN_PRIZES[k]); persist();
     $('eSpinMsg').textContent = msg; blip(1320, .25, 'triangle'); setTimeout(() => blip(1760, .3, 'triangle'), 140);
-    $('eSpinGo').disabled = !(save.spins > 0); $('eSpinGo').textContent = save.spins > 0 ? `Spin again (${save.spins})` : 'Spin!'; updateSpinBtn();
+    $('eSpinGo').disabled = !(game.save.spins > 0); $('eSpinGo').textContent = game.save.spins > 0 ? `Spin again (${game.save.spins})` : 'Spin!'; updateSpinBtn();
   };
   requestAnimationFrame(step);
 }
 $('eSpinBtn').onclick = openSpin; $('eSpinGo').onclick = doSpin; $('eSpinClose').onclick = closeSpin;
-if (save.spinLv === undefined) save.spinLv = playerLevel();
+if (game.save.spinLv === undefined) game.save.spinLv = playerLevel();
 updateSpinBtn();
 
 // ---------- photo mode: pause, free camera, depth of field, filters, frames, gallery ----------
@@ -365,18 +365,18 @@ function snapPhoto(){
   const src = renderer.domElement, W = 480, H = Math.round(W * src.height / src.width), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.drawImage(src, 0, 0, W, H); drawFrame(g, W, H, PHO.frame);
   const dataURL = c.toDataURL('image/jpeg', 0.72);
-  if (!save.photos) save.photos = []; save.photos.unshift({ d: dataURL, t: Date.now() }); save.photos.length = Math.min(save.photos.length, 8); persist();
+  if (!game.save.photos) game.save.photos = []; game.save.photos.unshift({ d: dataURL, t: Date.now() }); game.save.photos.length = Math.min(game.save.photos.length, 8); persist();
   ST.photos = (ST.photos || 0) + 1;
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 160); blip(2400, .04, 'square'); setTimeout(() => blip(1200, .06, 'square'), 70);
-  $('ePhMsg').textContent = 'Saved to your gallery (' + save.photos.length + ' / 8)';
+  $('ePhMsg').textContent = 'Saved to your gallery (' + game.save.photos.length + ' / 8)';
   gameEvent('photo', { dataURL });
 }
-const canPhoto = () => state === 'play' && mode === 'free' && !inSpace && !inSurface && !cine.active && player;
+const canPhoto = () => game.state === 'play' && game.mode === 'free' && !inSpace && !inSurface && !cine.active && game.player;
 function enterPhoto(){
   if (!canPhoto()) return;
   const f = focus(), tx = f.x, ty = (f.y || 0) + 1, tz = f.z, dx = camera.position.x - tx, dy = camera.position.y - ty, dz = camera.position.z - tz, d = Math.hypot(dx, dy, dz) || 7;
   Object.assign(PHO, { on: true, dKey: null, yaw: Math.atan2(dx, dz), pitch: clamp(Math.asin(clamp(dy / d, -1, 1)), 0.02, 1.3), dist: clamp(d, 2.5, 30), tx, ty, tz, keys: {}, saved: { fov: camera.fov, near: camera.near } });
-  state = 'photo'; timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
+  game.state = 'photo'; timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
   $('ePhMsg').textContent = ''; phSync(); drawFrameOverlay();
 }
 function exitPhoto(stay){
@@ -402,15 +402,15 @@ function phSync(){ for (const el of $('ePhoto').querySelectorAll('[data-ph]')) e
   view.addEventListener('wheel', e => { e.preventDefault(); PHO.dist = clamp(PHO.dist * Math.exp(e.deltaY * 0.0012), 2, 30); $('ePhoto').querySelector('[data-ph="dist"]').value = PHO.dist; }, { passive: false });
 }
 function openGallery(){
-  const list = save.photos || [], g = $('eGalGrid');
+  const list = game.save.photos || [], g = $('eGalGrid');
   g.innerHTML = list.length ? list.map((p, i) => `<figure><img src="${p.d}" alt="Photo ${i + 1}" data-gi="${i}"><button class="btn" data-gdel="${i}">Delete</button></figure>`).join('') : '<p class="eNote">No photos yet. In Free Roam press O (or PHOTO) and take one!</p>';
   $('eGalBig').hidden = true; $('eGal').hidden = false; if (!PHO.on) $('menu').hidden = true;
 }
 function closeGallery(){ $('eGal').hidden = true; if (!PHO.on) openMenu(); }
 $('eGal').addEventListener('click', e => {
   const del = e.target.closest('[data-gdel]'), img = e.target.closest('[data-gi]');
-  if (del){ save.photos.splice(+del.dataset.gdel, 1); persist(); openGallery(); return; }
-  if (img){ $('eGalBig').src = save.photos[+img.dataset.gi].d; $('eGalBig').hidden = false; return; }
+  if (del){ game.save.photos.splice(+del.dataset.gdel, 1); persist(); openGallery(); return; }
+  if (img){ $('eGalBig').src = game.save.photos[+img.dataset.gi].d; $('eGalBig').hidden = false; return; }
   if (e.target.id === 'eGalBig'){ $('eGalBig').hidden = true; return; }
   if (e.target.id === 'eGalClose') closeGallery();
 });
@@ -433,10 +433,10 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { PHO.keys[e.code] = false; });
 onHook('frame', realDt => {
-  if (isTouch) phBtn.hidden = !(state === 'play' && mode === 'free' && !inSpace);
-  if (state === 'menu') updateSpinBtn();
+  if (isTouch) phBtn.hidden = !(game.state === 'play' && game.mode === 'free' && !inSpace);
+  if (game.state === 'menu') updateSpinBtn();
   if (!PHO.on) return;
-  if (state !== 'photo'){ exitPhoto(true); return; }
+  if (game.state !== 'photo'){ exitPhoto(true); return; }
   const K = PHO.keys, r = realDt;
   if (K.ArrowLeft) PHO.yaw += r * 1.6; if (K.ArrowRight) PHO.yaw -= r * 1.6; if (K.ArrowUp) PHO.pitch = Math.min(1.45, PHO.pitch + r * 1.1); if (K.ArrowDown) PHO.pitch = Math.max(-0.15, PHO.pitch - r * 1.1);
   if (K.Equal || K.NumpadAdd) PHO.dist = Math.max(2, PHO.dist * Math.exp(-r * 1.5)); if (K.Minus || K.NumpadSubtract) PHO.dist = Math.min(30, PHO.dist * Math.exp(r * 1.5));

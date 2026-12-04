@@ -1,0 +1,10 @@
+{
+ "source": "http://127.0.0.1:8895/dbg.html",
+ "recorded": "2026-12-04",
+ "localStorage": {
+  "roadRiot.infMoney": "0",
+  "roadRiot.muted": "1",
+  "marinaHeat.save2": "{\"owned\":[\"hatch\",\"auto\",\"sunset\",\"rally\"],\"current\":\"sunset\",\"color\":3,\"up\":{\"engine\":2,\"turbo\":1,\"tyres\":3,\"nitro\":1},\"rim\":\"gold\",\"glow\":\"lime\",\"blossoms\":[],\"traps\":{},\"radio\":1,\"props\":{\"owned\":{},\"stash\":{},\"acc\":0},\"stats\":{\"dist\":0,\"xp\":25000,\"races\":7,\"wins\":3,\"escapes\":4,\"maxStars\":3},\"spinLv\":8,\"daily\":{\"day\":\"2026-12-4\",\"base\":{\"dist\":0,\"cops\":0,\"wins\":0,\"coins\":0,\"missions\":0,\"style\":0,\"escapes\":0},\"best\":{},\"list\":[\"esc\",\"cops\",\"esc3\"],\"done\":[]},\"drag\":{\"b400\":0,\"b800\":0,\"react\":0,\"wins\":0},\"phone\":{\"msgs\":[],\"posts\":[{\"id\":\"pmx8c1994fa00\",\"t\":1796349370648,\"kind\":\"level\",\"by\":\"mylapore_mouse\",\"cap\":\"Level 8 driver! Fan club growing 📈\",\"likes\":0,\"goal\":177,\"cm\":[{\"by\":\"jasmine_jaya\",\"c\":\"Semma!\"},{\"by\":\"kutty_raja\",\"c\":\"Follow back pls 🙏\"},{\"by\":\"nila_vlogs\",\"c\":\"Legend!\"}],\"cs\":0}],\"followers\":15},\"leads\":{\"cur\":0,\"list\":[{\"look\":{\"skin\":2,\"hair\":1708056,\"style\":\"short\",\"hat\":\"none\",\"hatCol\":16732067,\"glasses\":\"none\",\"shirt\":9423103,\"pants\":2767450,\"shoes\":1710626},\"car\":\"hatch\",\"color\":1,\"m\":0},{\"look\":{\"skin\":4,\"hair\":1708056,\"style\":\"short\",\"hat\":\"cap\",\"hatCol\":16765286,\"glasses\":\"shades\",\"shirt\":3107839,\"pants\":1710626,\"shoes\":9202250},\"car\":\"hatch\",\"color\":8,\"m\":0,\"pos\":{\"x\":324.5,\"z\":120,\"h\":0,\"foot\":false}}]},\"jobs\":{\"s\":{}},\"fuel\":{\"hatch\":0.9999863831418897},\"al\":{\"st\":{},\"rep\":0,\"days\":0,\"rv\":{\"r\":0,\"w\":0,\"l\":0,\"ch\":-1,\"met\":0,\"fin\":0}},\"t\":1796349370648,\"srDirt\":{\"hatch\":0},\"zzMud\":{\"hatch\":0.35},\"crews\":{\"b\":{},\"boss\":{},\"fin\":0},\"am\":{\"v\":1,\"placed\":1,\"rank\":2,\"newbie\":0,\"done\":5,\"earned\":250000,\"ct\":{\"ride\":3,\"deliver\":2}},\"spins\":7}",
+  "marinaHeat.cash": "1239567"
+ }
+}

@@ -56,12 +56,12 @@ function updateRocketSmoke(dt){
   for (const p of rocketSmoke){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 3; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += p.vy * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8; p.s.scale.setScalar(4 + a * 16); p.s.material.opacity = (1 - a) * 0.6; }
 }
 function enterRocket(){
-  inRocket = true; onFoot = false; ped.mesh.visible = false; rocket.phase = 'pad'; rocket.t = 0; rocket.y = 0; rocket.vy = 0;
+  inRocket = true; game.onFoot = false; ped.mesh.visible = false; rocket.phase = 'pad'; rocket.t = 0; rocket.y = 0; rocket.vy = 0;
   banner('READY FOR LAUNCH', 'Hold W to fire the engines · F to climb out', 'var(--gold)'); blip(500, .15, 'triangle');
 }
 function exitRocket(){
   if (rocket.phase !== 'pad'){ banner('', 'Land first!'); return; }
-  inRocket = false; onFoot = true; Object.assign(ped, { x: rocket.padX - 18, z: rocket.padZ, h: -Math.PI / 2, y: 0, vy: 0, vx: 0, vz: 0 }); ped.mesh.visible = true;
+  inRocket = false; game.onFoot = true; Object.assign(ped, { x: rocket.padX - 18, z: rocket.padZ, h: -Math.PI / 2, y: 0, vy: 0, vx: 0, vz: 0 }); ped.mesh.visible = true;
 }
 function updateRocket(dt){
   const m = rocket.mesh, ud = m.userData; rocket.t += dt;
@@ -82,7 +82,7 @@ function updateRocket(dt){
     const lean = (keys.left ? 1 : 0) - (keys.right ? 1 : 0); m.rotation.z += (lean * 0.12 - m.rotation.z) * Math.min(1, dt * 2); rocket.x -= m.rotation.z * rocket.vy * 0.3 * dt;
     ud.flame.visible = full > 0; ud.flame.scale.set(1, (0.85 + Math.random() * 0.3 + Math.min(1, rocket.vy / 120) * 0.6) * (0.5 + full * 0.5), 1);
     if (rocket.y < 60) puffRocketSmoke(3, 1); shake = Math.max(shake, 0.25 * Math.max(0, 1 - rocket.y / 300));
-    if (heat > 0 && rocket.y > 60){ const r = 2000 * heat; setHeat(0); addCash(r); banner('ESCAPED TO SPACE', `+${fmtR(r)}`, 'var(--cyan)'); }
+    if (game.heat > 0 && rocket.y > 60){ const r = 2000 * game.heat; setHeat(0); addCash(r); banner('ESCAPED TO SPACE', `+${fmtR(r)}`, 'var(--cyan)'); }
     setPrompt(rocket.y < 900 ? `Altitude ${Math.round(rocket.y)} m · ${Math.round(rocket.vy)} m/s · fuel ${Math.round(rocket.fuel * 100)}% · ${(rocket.g || 0).toFixed(1)} g · space at 900 m` : '');
     if (rocket.y > 900) enterSpace();
   } else if (rocket.phase === 'descent'){

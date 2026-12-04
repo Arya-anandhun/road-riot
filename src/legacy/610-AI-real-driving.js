@@ -67,7 +67,7 @@ function aiSurfGrip(P, s){
 // ---------- 3. the gearbox ----------
 const AI_TOPS = { car: [0.2, 0.34, 0.48, 0.63, 0.8, 1.02], auto: [0.3, 0.55, 0.78, 1.02], ev: [1.02], heavy: [0.13, 0.22, 0.32, 0.44, 0.56, 0.7, 0.85, 1.02] };
 function aiGearbox(P, inp, dt, vF){
-  const c = player, s = c.spec, G = AIG;
+  const c = game.player, s = c.spec, G = AIG;
   if (RX.drag || loopRun || !s || !s.size){ G.ok = false; return; }
   const ev = mfxEV(s), EP = engineProfile(s.id), base = Math.max(8, statsFor(c).max * 1.05), idle = EP.idle / EP.red;
   const T = ev ? AI_TOPS.ev : s.auto ? AI_TOPS.auto : s.lorry || s.swat || (s.kg || 0) > 5000 ? AI_TOPS.heavy : AI_TOPS.car, n = T.length;
@@ -111,7 +111,7 @@ const aiTowKg = tr => AI_TOW[tr.kind] || 14000;
 
 // ---------- the per-step driving changes (run right after group Q's drift helper, before the physics) ----------
 function aiDriveMods(P, inp, dt){
-  const c = player; if (!c || !c.spec || !c.spec.size || c.onWater) { AIG.ok = false; return; }
+  const c = game.player; if (!c || !c.spec || !c.spec.size || c.onWater) { AIG.ok = false; return; }
   const arc = !!P.arcade, sp = Math.hypot(c.vx, c.vz), vF = vFr(c), air = c.y > (c.gy || 0) + 0.02 && !c.onRamp, S = c.sus || {}, W = aiSus(c), bike = !!c.spec.bike;
   aiGearbox(P, inp, dt, vF);
   // grip by surface
@@ -165,11 +165,11 @@ wrap('qDriveMods', _q => function(P, inp, dt){ _q(P, inp, dt); aiDriveMods(P, in
 
 // understeer feedback: front tyre smoke on tarmac / dust off it, and the scrub sound (below)
 onHook('play', (dt, speed) => {
-  if (!player || onFoot || inPlane || inSpace || inRocket || inSurface || !player.spec || !player.spec.size) { AIW.usS = 0; return; }
+  if (!game.player || game.onFoot || inPlane || inSpace || inRocket || inSurface || !game.player.spec || !game.player.spec.size) { AIW.usS = 0; return; }
   if (AIW.usS > 0.6 && speed > 12){
     AIW.smokeAcc += dt * 12 * (AIW.usS - 0.4) * (pHigh() ? 1 : 0.6);
-    const L = player.spec.size[2] / 2 - 0.85, w = player.spec.size[0] / 2 - 0.14, sh = Math.sin(player.h), ch = Math.cos(player.h);
-    while (AIW.smokeAcc > 1){ AIW.smokeAcc--; const side = Math.random() < 0.5 ? -1 : 1; tyrePuff(player.x + sh * L + ch * side * w, player.z + ch * L - sh * side * w, 0.45 * AIW.usS, false); }
+    const L = game.player.spec.size[2] / 2 - 0.85, w = game.player.spec.size[0] / 2 - 0.14, sh = Math.sin(game.player.h), ch = Math.cos(game.player.h);
+    while (AIW.smokeAcc > 1){ AIW.smokeAcc--; const side = Math.random() < 0.5 ? -1 : 1; tyrePuff(game.player.x + sh * L + ch * side * w, game.player.z + ch * L - sh * side * w, 0.45 * AIW.usS, false); }
   }
 });
 
@@ -177,8 +177,8 @@ onHook('play', (dt, speed) => {
 const _aiQ = new THREE.Quaternion(), _aiQ2 = new THREE.Quaternion(), _aiE = new THREE.Euler();
 wrap('povCam', _pc => function(dt, speed){
     const ok = _pc(dt, speed);
-    if (ok && player && player.sus && player.mesh && !player.onWater){
-      const S = player.sus; player.mesh.getWorldQuaternion(_aiQ); _aiE.set(S.pitch * 0.45, 0, S.roll * 0.45);
+    if (ok && game.player && game.player.sus && game.player.mesh && !game.player.onWater){
+      const S = game.player.sus; game.player.mesh.getWorldQuaternion(_aiQ); _aiE.set(S.pitch * 0.45, 0, S.roll * 0.45);
       camera.quaternion.copy(_aiQ.multiply(_aiQ2.setFromEuler(_aiE))).multiply(povFlip); camera.rotateY(povYaw + lookYaw); camera.rotateX(-0.02);
     }
     return ok;
@@ -195,7 +195,7 @@ function aiFovAdd(speed, pmax, dt){
 function aiSounds(dt, speed){
   if (!actx || !ES.o1 || !ES.windG) return;
   const t = actx.currentTime, set = (p, v, tc) => p.setTargetAtTime(v, t, tc || 0.05);
-  const car = !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && player && player.spec && player.spec.size && state === 'play' && !muted;
+  const car = !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && game.player && game.player.spec && game.player.spec.size && game.state === 'play' && !muted;
   if (!AIW.snd){
     const A = actx, nb = engNoise, src = () => { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; s.start(0, Math.random() * 1.5); return s; };
     const scF = A.createBiquadFilter(); scF.type = 'bandpass'; scF.Q.value = 1.3; scF.frequency.value = 800; const scG = A.createGain(); scG.gain.value = 0; src().connect(scF); scF.connect(scG); toBus(scG, 0.05);
@@ -204,18 +204,18 @@ function aiSounds(dt, speed){
   }
   const N = AIW.snd;
   if (!car){ set(N.scG.gain, 0, 0.08); set(N.buG.gain, 0, 0.1); return; }
-  const s = player.spec, pov = camMode === 3, open = s.bike ? 1.9 : s.auto ? 1.4 : s.monster ? 1.1 : 1;
+  const s = game.player.spec, pov = camMode === 3, open = s.bike ? 1.9 : s.auto ? 1.4 : s.monster ? 1.1 : 1;
   // wind: rises with the square of speed, gusts a little, muffled in the cockpit with the windows up
   AIW.gustV += ((Math.random() - 0.5) * 3 - AIW.gustV * 0.8) * dt; AIW.gust = clamp(AIW.gust + AIW.gustV * dt, -0.3, 0.3);
   const wk = clamp((speed - 10) / 50, 0, 1.6), wind = wk * wk * 0.055 * open * (pov ? (s.bike || s.auto ? 0.8 : 0.35) : 1) * (1 + AIW.gust);
   set(ES.windG.gain, wind, 0.12); set(ES.windF.frequency, (pov && !s.bike ? 300 : 420) + speed * (pov ? 7 : 11), 0.2); set(ES.windF.Q, 0.6, 0.3);
   set(N.buG.gain, wk * wk * 0.05 * (open > 1 ? open : pov ? 0.6 : 0.35), 0.12); set(N.buF.frequency, 120 + speed * 1.5 + AIW.gust * 60, 0.1);
   // the front tyres scrubbing in understeer (a lower, rougher sound than a drift squeal)
-  const road = !player.surf || player.surf === SURF.road;
+  const road = !game.player.surf || game.player.surf === SURF.road;
   set(N.scG.gain, AIW.usS > 0.08 && speed > 8 ? Math.min(0.07, AIW.usS * 0.08) * (road ? 1 : 0.35) : 0, 0.05); set(N.scF.frequency, 620 + Math.min(40, speed) * 9 + Math.random() * 120, 0.03);
   // engine load: climbing, towing or flooring it sounds harder and louder; lifting off sounds soft and burbly
   if (!AIG.ok || QE.ev || mfxEV(s)) return;
-  const EP = engineProfile(s.id), r = clamp(ES.rpm / EP.red, 0, 1.05), L = AIG.load, gas = !!(keys.gas || nosOn), empty = mfxFuelActive() && mfxFuel(player) <= 0;
+  const EP = engineProfile(s.id), r = clamp(ES.rpm / EP.red, 0, 1.05), L = AIG.load, gas = !!(keys.gas || nosOn), empty = mfxFuelActive() && mfxFuel(game.player) <= 0;
   const master = (0.13 + L * 0.055 + r * 0.07) * EP.vol * (ES.shiftT > 0 ? 0.42 : 1) * (pov ? 0.85 : 1) * 1.25 * (empty ? 0.2 : 1);
   set(engGain.gain, master);
   const mufK = Math.min(1, 0.08 + r * 0.25 + L * (0.22 + r * 0.45));
@@ -231,14 +231,14 @@ wrap('updateEngineSound', _u => function(dt, speed){ _u(dt, speed); aiSounds(dt,
 // little per second for the engine running; nitro and a trailer drink more
 function aiFuelL(s, speed, dt, gas){
   const per = mfxRate(s) / 1000, r = AIG.ok ? AIG.r : 0.4, L = AIG.ok ? AIG.load : gas ? 0.72 : 0;
-  const hard = clamp(((player.sus && player.sus.aF) || 0) / 4, 0, 1);
+  const hard = clamp(((game.player.sus && game.player.sus.aF) || 0) / 4, 0, 1);
   const k = gas ? 0.42 + 0.85 * r * r + 0.3 * hard + 0.5 * Math.max(0, L - 0.75) : 0.15;
   const idle = (0.0012 + (gas ? 0.006 : 0.0012) * r * r) * mfxCap(s) / 45 * (mfxEV(s) ? 0.3 : 1);
-  return (per * speed * dt * k + idle * dt) * (nosOn ? 1.9 : 1) * (player.aeTr ? 1 + aiTowKg(player.aeTr) / 14000 : 1);
+  return (per * speed * dt * k + idle * dt) * (nosOn ? 1.9 : 1) * (game.player.aeTr ? 1 + aiTowKg(game.player.aeTr) / 14000 : 1);
 }
 // races, drags, rallies, sprints and timed street events don't use fuel (nobody runs dry on the start line)
 function aiEventOn(){
-  return !!(RX.drag || (typeof RLY !== 'undefined' && RLY.run) || sprint || mode === 'race' || (mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(mission.type || '')));
+  return !!(RX.drag || (typeof RLY !== 'undefined' && RLY.run) || sprint || game.mode === 'race' || (mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(mission.type || '')));
 }
 wrap('mfxFuelActive', _fa => function(){ return _fa() && !aiEventOn(); });
 function aiFuelKey(){ return isTouch ? 'Tap ⛽' : 'Press ' + keyName('fuelRoute'); }
@@ -250,7 +250,7 @@ function aiFuelRoute(){
   banner('ROUTE SET', `${N.S.name} · ${N.d > 1000 ? (N.d / 1000).toFixed(1) + ' km' : Math.round(N.d / 10) * 10 + ' m'}${mission ? ' · after your mission' : ''}`, 'var(--cyan)'); blip(990, .08, 'triangle');
 }
 ACTIONS.push(['fuelRoute', 'Route to the nearest petrol bunk', 'KeyU']); ACT_DEF.fuelRoute = 'KeyU'; buildTR();
-addEventListener('keydown', e => { if (state !== 'play' || e.repeat || (e.target && e.target.id === 'adminIn') || rebinding) return; if (keyCode(e.code) === 'KeyU' && mfxFuelActive()) aiFuelRoute(); });
+addEventListener('keydown', e => { if (game.state !== 'play' || e.repeat || (e.target && e.target.id === 'adminIn') || rebinding) return; if (keyCode(e.code) === 'KeyU' && mfxFuelActive()) aiFuelRoute(); });
 // the "nearest bunk" button under the fuel gauge when the tank is low
 {
   const b = document.createElement('button'); b.id = 'aiFuelChip'; b.type = 'button'; b.hidden = true;
@@ -261,8 +261,8 @@ addEventListener('keydown', e => { if (state !== 'play' || e.repeat || (e.target
 }
 onHook('frame', realDt => {
   if ((AIW.chipT -= realDt) > 0 || !AIW.chip) return; AIW.chipT = 0.25;
-  const on = state === 'play' && mfxFuelActive() && mfxFuel(player) < 0.25 && !(waypoint && /Fuels/.test(waypoint.name || ''));
-  if (on){ const t = `⛽ Nearest bunk · ${isTouch ? 'tap' : keyName('fuelRoute')}`; if (AIW.chip.textContent !== t) AIW.chip.textContent = t; AIW.chip.classList.toggle('empty', mfxFuel(player) <= 0); }
+  const on = game.state === 'play' && mfxFuelActive() && mfxFuel(game.player) < 0.25 && !(waypoint && /Fuels/.test(waypoint.name || ''));
+  if (on){ const t = `⛽ Nearest bunk · ${isTouch ? 'tap' : keyName('fuelRoute')}`; if (AIW.chip.textContent !== t) AIW.chip.textContent = t; AIW.chip.classList.toggle('empty', mfxFuel(game.player) <= 0); }
   if (AIW.chip.hidden === on) AIW.chip.hidden = !on;
 });
 onHook('start', () => { AIG.gear = 0; AIG.cutT = 0; AIG.r = 0.15; AIW.fov = 0; AIW.bF = AIW.bR = 0; });

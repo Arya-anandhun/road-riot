@@ -193,13 +193,13 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   });
   // R puts you back on the nearest road out here (or on the stage, where you were, during a rally)
   RESET_FNS.unshift(() => {
-    if (onFoot || inPlane || !player || !inMesh(player.x, player.z)) return false;
+    if (game.onFoot || inPlane || !game.player || !inMesh(game.player.x, game.player.z)) return false;
     let R, i;
     if (R_.run && R_.run.st !== 'done'){ R = R_.run.S.R; i = sIdx(R, R_.run.s); }
-    else { let bd = 1e18; for (const Q of R_.roads) for (let k = 2; k < Q.n - 2; k += 2){ const d = (Q.x[k] - player.x) ** 2 + (Q.z[k] - player.z) ** 2; if (d < bd){ bd = d; R = Q; i = k; } } }
+    else { let bd = 1e18; for (const Q of R_.roads) for (let k = 2; k < Q.n - 2; k += 2){ const d = (Q.x[k] - game.player.x) ** 2 + (Q.z[k] - game.player.z) ** 2; if (d < bd){ bd = d; R = Q; i = k; } } }
     if (!R) return false;
-    const fwd = R_.run ? true : Math.cos(player.h - Math.atan2(R.tx[i], R.tz[i])) >= 0;
-    placePlayer(R.x[i], R.z[i], Math.atan2(R.tx[i], R.tz[i]) + (fwd ? 0 : Math.PI)); player.y = player.gy = R.y[i]; syncMesh(player);
+    const fwd = R_.run ? true : Math.cos(game.player.h - Math.atan2(R.tx[i], R.tz[i])) >= 0;
+    placePlayer(R.x[i], R.z[i], Math.atan2(R.tx[i], R.tz[i]) + (fwd ? 0 : Math.PI)); game.player.y = game.player.gy = R.y[i]; syncMesh(game.player);
     return true;
   });
   AREAS.push({ name: 'Rally Country', x: -3020, z: 1760, r: 560 });
@@ -489,7 +489,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
 // ---- rally: picking a stage, the run itself, the co-driver, dust and gravel, results and the championship ----
 {
   const R_ = RLY, ST4 = RLY.stages;
-  const rallySave = () => save.rally || (save.rally = { best: {}, medal: {}, champ: 0, trophy: 0, voice: 1, runs: 0 });
+  const rallySave = () => game.save.rally || (game.save.rally = { best: {}, medal: {}, champ: 0, trophy: 0, voice: 1, runs: 0 });
   const MEDAL = ['', '🥉', '🥈', '🥇'], MEDAL_N = ['no medal', 'bronze', 'silver', 'gold'];
   const loose = new Set(ST4.map(S => S.surf)); for (const R of R_.roads) loose.add(R.surf);
   const rallyK = spec => { if (!spec) return 0; const t = spec.type || (CAR_GEN && CAR_GEN.HAND[spec.id]) || spec.id; return spec.rain || t === 'rally' ? 1 : ['suv', 'pickup', 'monster', 'amphib', 'van'].includes(t) ? 0.6 : 0; };
@@ -503,13 +503,13 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   const cfg = { k: +(store.get('roadRiot.rallyStage') || 0) || 0, from: 'menu' };
   function openRallyPick(from, k){
     cfg.from = from; if (k !== undefined) cfg.k = k;
-    if (from === 'play'){ if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; } state = 'result'; $('touch').hidden = true; }
+    if (from === 'play'){ if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; } game.state = 'result'; $('touch').hidden = true; }
     else { $('menu').hidden = true; if ($('racePick')) $('racePick').hidden = true; }
     renderPick(); $('rlPick').hidden = false;
   }
   R_.openPick = openRallyPick;
   function renderPick(){
-    const sv = rallySave(), P = statsFor(player || { spec: specOf(save.current), owned: true });
+    const sv = rallySave(), P = statsFor(game.player || { spec: specOf(game.save.current), owned: true });
     $('rlStages').replaceChildren(...ST4.map((S, k) => {
       const b = document.createElement('button'); b.className = 'mode' + (k === cfg.k ? ' on' : ''); b.dataset.k = k;
       const best = sv.best[S.id], md = sv.medal[S.id] || 0;
@@ -528,10 +528,10 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   // from the menu: make sure we're driving in Free Roam first, then go to the stage start
   function rallyGo(k){
     const champ = R_.champ;
-    if (mode === 'free' && !inPlane && !inSpace && !inRocket && !inSurface){
+    if (game.mode === 'free' && !inPlane && !inSpace && !inRocket && !inSurface){
       if (mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); openMenu(); return; }
-      if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); if (cfg.from === 'play') resume(); else openMenu(); return; }
-      if (onFoot) startMode('free'); else resume();
+      if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); if (cfg.from === 'play') resume(); else openMenu(); return; }
+      if (game.onFoot) startMode('free'); else resume();
     } else startMode('free');
     R_.champ = champ; rallyBegin(k);
   }
@@ -546,10 +546,10 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   const gateB = makeBeacon(0xffb08a, 'RALLY COUNTRY'); gateB.position.set(R_.GATE.x + 30, terrAt(R_.GATE.x + 30, R_.GATE.z), R_.GATE.z); gateB.visible = false;
   function terrAt(x, z){ return groundAt(x, z); }
   MARK_FINDERS.push((speed, f) => {
-    if (R_.run || onFoot || inPlane || mode !== 'free' || mission) return null;
+    if (R_.run || game.onFoot || inPlane || game.mode !== 'free' || mission) return null;
     if (Math.abs(f.x + 3000) > 700 || Math.abs(f.z - 1760) > 1300) return null;
     for (let k = 0; k < ST4.length; k++){ const S = ST4[k], P = beacons[k].position; if (Math.hypot(f.x - P.x, f.z - P.z) < 14){
-      if (heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
+      if (game.heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
       return { label: 'Start rally · ' + S.name, go: () => { cfg.from = 'play'; R_.champ = null; rallyBegin(k); } }; } }
     if (Math.hypot(f.x - gateB.position.x, f.z - gateB.position.z) < 16) return { label: 'Rally Country · pick a stage', go: () => openRallyPick('play') };
     return null;
@@ -560,7 +560,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
     const nearAll = !out && Math.abs(dx) < 2300 && Math.abs(dz) < 2700;
     R_.root.visible = nearAll;
     if (nearAll) for (const m of R_.meshes){ const d = Math.hypot(cp.x - m.x, cp.z - m.z) - m.r; m.o.visible = d < (m.o.isInstancedMesh ? 700 : 1500); }
-    const show = mode === 'free' && !mission && !R_.run && !out;
+    const show = game.mode === 'free' && !mission && !R_.run && !out;
     beacons.forEach(b => { b.visible = show && Math.hypot(cp.x - b.position.x, cp.z - b.position.z) < 1300; });
     gateB.visible = show && Math.hypot(cp.x - gateB.position.x, cp.z - gateB.position.z) < 1600;
   });
@@ -606,21 +606,21 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
 
   /* ---------- weather and time for each stage ---------- */
   function skyFor(S){
-    if (!R_.sky) R_.sky = { clock: WX.clock, manual: WX.manual, day: dayT, rainT: rainTarget, rain: rainI };
-    WX.clock = false; WX.manual = true; dayT = S.day; skyTimer = 0; rainTarget = S.rain; if (S.rain) rainI = Math.max(rainI, 0.75); else rainI = Math.min(rainI, 0.05);
+    if (!R_.sky) R_.sky = { clock: WX.clock, manual: WX.manual, day: game.dayT, rainT: rainTarget, rain: rainI };
+    WX.clock = false; WX.manual = true; game.dayT = S.day; skyTimer = 0; rainTarget = S.rain; if (S.rain) rainI = Math.max(rainI, 0.75); else rainI = Math.min(rainI, 0.05);
   }
-  function skyBack(){ const s = R_.sky; if (!s) return; R_.sky = null; WX.clock = s.clock; WX.manual = s.manual; if (!WX.clock) dayT = s.day; rainTarget = s.manual ? s.rainT : (WX.live ? WX.rain : 0); skyTimer = 0; }
+  function skyBack(){ const s = R_.sky; if (!s) return; R_.sky = null; WX.clock = s.clock; WX.manual = s.manual; if (!WX.clock) game.dayT = s.day; rainTarget = s.manual ? s.rainT : (WX.live ? WX.rain : 0); skyTimer = 0; }
 
   /* ---------- a stage run ---------- */
   function rallyBegin(k){
-    if (!player || onFoot) return;
+    if (!game.player || game.onFoot) return;
     rallyClear(true);
-    const S = ST4[k], P = statsFor(player), ref = R_.refTimes(S, P), sv = rallySave();
+    const S = ST4[k], P = statsFor(game.player), ref = R_.refTimes(S, P), sv = rallySave();
     const names = [k % 6, (k + 2) % 6, (k + 4) % 6].map(i => R_.RIVALS[i]), fac = [1.0, 1.13, 1.32];
     const rivals = names.map(([name, col], j) => ({ name, col, t: ref.map((t, q) => t * fac[j] * (1 + Math.sin(k * 7.1 + j * 3.3 + q * 1.9) * 0.025 * (q < ref.length - 1 ? 1 : 0.4))) }));
     for (const r of rivals) for (let q = 1; q < r.t.length; q++) r.t[q] = Math.max(r.t[q], r.t[q - 1] + 3);
     const run = R_.run = { k, S, st: 'count', t: 0, rt: 0, s: S.s0 - 6, i: R_.sIdx(S.R, S.s0 - 6), split: [], noteI: 0, notes: S.notes.map(n => Object.assign({}, n)), callT: 0, offT: 0, warnT: 0, fin: null, rivals, ref, lastS: S.s0 - 6, doneT: 0, dustAcc: 0, stoneAcc: 0, nos: nos, top: 0, air: 0, resets: 0, lamps: lights(S) };
-    const st = R_.atS(S.R, S.s0 - 6, 0); placePlayer(st.x, st.z, st.h); player.y = player.gy = st.y; player.vx = player.vz = 0; player.burst = 0; syncMesh(player);
+    const st = R_.atS(S.R, S.s0 - 6, 0); placePlayer(st.x, st.z, st.h); game.player.y = game.player.gy = st.y; game.player.vx = game.player.vz = 0; game.player.burst = 0; syncMesh(game.player);
     nos = 0; setWaypoint(null); skyFor(S); setHeat(0); R_.where = true;
     $('rlHud').hidden = false; $('rlStage').textContent = (R_.champ ? 'Championship · stage ' + (R_.champ.i + 1) + ' of 4 · ' : 'Rally · ') + S.name;
     $('rlTime').textContent = '0:00.00'; $('rlSplit').hidden = true; $('rlWarn').hidden = true; $('rlCall').hidden = true; $('rlProg').style.width = '0%';
@@ -642,58 +642,58 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   function rallyAbort(msg){ rallyClear(); R_.champ = null; if (msg) banner('RALLY OVER', msg, 'var(--pink)'); }
   R_.abort = rallyAbort;
   onHook('start', () => { $('rlRes').hidden = true; $('rlPick').hidden = true; if (R_.run) rallyClear(true); R_.champ = null; });
-  addEventListener('keydown', e => { if (rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return; if (keyCode(e.code) === 'KeyX' && state === 'play' && R_.run){ e.preventDefault(); rallyAbort('You quit the stage'); } });
+  addEventListener('keydown', e => { if (rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return; if (keyCode(e.code) === 'KeyX' && game.state === 'play' && R_.run){ e.preventDefault(); rallyAbort('You quit the stage'); } });
   // your car on loose ground: less grip from the side and less help straightening up, so it slides; rally cars and 4x4s cope better
   wrap('mfxCarMods', _mods => (P, dt) => {
       _mods(P, dt);
-      if (!player || onFoot) return;
+      if (!game.player || game.onFoot) return;
       const run = R_.run;
       if (run && (run.st === 'count' || run.st === 'done')){ P.accel = 0; }
-      const s = player.surf; if (!s || !loose.has(s) && s.name !== 'mud' && s.name !== 'red soil' && s.name !== 'dry grass') return;
-      const k = rallyK(player.spec), mud = s.name === 'mud' ? 1 : 0;
+      const s = game.player.surf; if (!s || !loose.has(s) && s.name !== 'mud' && s.name !== 'red soil' && s.name !== 'dry grass') return;
+      const k = rallyK(game.player.spec), mud = s.name === 'mud' ? 1 : 0;
       P.stabK = (P.stabK === undefined ? 1 : P.stabK) * lerp(0.32 - mud * 0.08, 0.62, k);
       P.latK = (P.latK || 1) * lerp(0.8 - mud * 0.06, 0.95, k);
       P.mu *= lerp(1, 1.14, k); if (k) P.accel *= 1 + 0.08 * k;
     });
 
-  onHook('frame', () => { if (R_.run && R_.sky){ dayT = R_.run.S.day; if (R_.run.S.rain) rainTarget = 1; } });
+  onHook('frame', () => { if (R_.run && R_.sky){ game.dayT = R_.run.S.day; if (R_.run.S.rain) rainTarget = 1; } });
 
   /* ---------- every step of a run, and the dust / jumps everywhere in Rally Country ---------- */
   const last = { R: null, s: 0 };
   onHook('play', (dt, speed) => {
     const run = R_.run;
-    if (!player || onFoot || inPlane || inSpace || inRocket || inSurface){ if (run) rallyAbort(''); last.R = null; return; }
-    if (!R_.inMesh(player.x, player.z) && !run){ last.R = null; if (R_.where) R_.where = false; return; }
-    if (!run && mode === 'free' && R_.inLand(player.x, player.z) && !R_.where){ R_.where = true;
+    if (!game.player || game.onFoot || inPlane || inSpace || inRocket || inSurface){ if (run) rallyAbort(''); last.R = null; return; }
+    if (!R_.inMesh(game.player.x, game.player.z) && !run){ last.R = null; if (R_.where) R_.where = false; return; }
+    if (!run && game.mode === 'free' && R_.inLand(game.player.x, game.player.z) && !R_.where){ R_.where = true;
       banner('RALLY COUNTRY', 'Four gravel stages · stop at a flag and press ' + keyName('use'), '#ffb08a'); blip(660, .15, 'triangle');
-      const seen = save.areasSeen || (save.areasSeen = []); if (!seen.includes('Rally Country')){ seen.push('Rally Country'); persist(); addXP(150, 'New place: Rally Country'); ST.placesFound = (ST.placesFound || 0) + 1; } }
-    const q = R_.roadAt(player.x, player.z), air = player.y - (player.gy || 0) > 0.05, vF = vFr(player);
+      const seen = game.save.areasSeen || (game.save.areasSeen = []); if (!seen.includes('Rally Country')){ seen.push('Rally Country'); persist(); addXP(150, 'New place: Rally Country'); ST.placesFound = (ST.placesFound || 0) + 1; } }
+    const q = R_.roadAt(game.player.x, game.player.z), air = game.player.y - (game.player.gy || 0) > 0.05, vF = vFr(game.player);
     // jumps and crests: fly off the lip at the ramp's angle
     // (during a stage your progress along it counts, so the edge of the ramp works too)
     const jr = run && run.st !== 'count' ? { S: run.S, a: run.jS === undefined ? run.s : run.jS, b: run.s } : q && q.R.st && last.R === q.R ? { S: q.R.st, a: last.s, b: q.s } : null;
     if (run) run.jS = run.s;
     if (jr && !air && vF > 6){
       const S = jr.S, a = jr.a, b = jr.b;
-      for (const J of S.jump) if (a < J.s && b >= J.s){ player.vy = clamp(vF * J.grade * 1.05, 2.5, 7.5); player.y += 0.06; blip(220, .2, 'triangle'); shake = Math.max(shake, 0.25); if (run) run.air++; }
-      for (const C of S.crest) if (a < C.s && b >= C.s && vF > 17){ player.vy = clamp((vF - 14) * 0.22, 0.5, 3.2); player.y += 0.03; }
+      for (const J of S.jump) if (a < J.s && b >= J.s){ game.player.vy = clamp(vF * J.grade * 1.05, 2.5, 7.5); game.player.y += 0.06; blip(220, .2, 'triangle'); shake = Math.max(shake, 0.25); if (run) run.air++; }
+      for (const C of S.crest) if (a < C.s && b >= C.s && vF > 17){ game.player.vy = clamp((vF - 14) * 0.22, 0.5, 3.2); game.player.y += 0.03; }
     }
     last.R = q ? q.R : null; last.s = q ? q.s : 0;
     // during a stage the keys you hold over a jump don't start flips (group Q's air stunts)
     if (run && air && QA.held){ QA.held.gas = QA.held.brake = QA.held.steer = true; }
     effects(dt, speed, q, air, run);
     if (!run) return;
-    if (mode !== 'free' || mission){ rallyAbort(''); return; }
-    if (heat > 0) setHeat(0);
+    if (game.mode !== 'free' || mission){ rallyAbort(''); return; }
+    if (game.heat > 0) setHeat(0);
     nos = 0;
     const S = run.S, R = S.R;
     if (run.st !== 'count' || ahGate(run, dt)) run.t += dt;   // the countdown waits for you (group AH)
     // where you are along the stage (only forwards, and only near the road)
-    const p = R_.nearOn(R, player.x, player.z, run.i - 8, run.i + 60);
+    const p = R_.nearOn(R, game.player.x, game.player.z, run.i - 8, run.i + 60);
     // (a short cut that skips a big piece of the stage doesn't count: it's "off the stage" until you go back)
-    const onIt = Math.abs(p.lat) < R.half + 12 && Math.abs(player.y - R.y[p.i]) < 6 && p.s - run.s < 80;
+    const onIt = Math.abs(p.lat) < R.half + 12 && Math.abs(game.player.y - R.y[p.i]) < 6 && p.s - run.s < 80;
     if (onIt && p.s > run.s){ run.s = p.s; run.i = p.i; }
     if (run.st === 'count'){
-      const st = R_.atS(R, S.s0 - 6, 0); player.x = st.x; player.z = st.z; player.h = st.h; player.vx = player.vz = 0;
+      const st = R_.atS(R, S.s0 - 6, 0); game.player.x = st.x; game.player.z = st.z; game.player.h = st.h; game.player.vx = game.player.vz = 0;
       const n = Math.ceil(3 - run.t + 0.6);
       const L = run.lamps.L; L.forEach((m, i) => m.material.color.setHex(run.t > 0.6 + i ? 0xff2a3a : 0x331018));
       if (run.t < 0.6) countText('READY'); else if (n > 0){ if (n !== run.lastN){ tick(520, 0.12, 0.09); run.lastN = n; } countText(String(n)); }
@@ -713,12 +713,12 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
       if (run.noteI < run.notes.length){ const n = run.notes[run.noteI], d = n.s - run.s; if (d < ahead && (run.gap <= 0 || d < 30)){ callNote(run, n, run.notes[run.noteI + 1]); run.noteI++; run.gap = 1.1; } }
       // off the stage: warn, then put you back
       if (!onIt || Math.abs(p.lat) > R.half + 10){ run.offT += dt; } else run.offT = Math.max(0, run.offT - dt * 2);
-      const far = Math.hypot(player.x - R.x[run.i], player.z - R.z[run.i]);
+      const far = Math.hypot(game.player.x - R.x[run.i], game.player.z - R.z[run.i]);
       $('rlWarn').hidden = run.offT < 0.8; if (run.offT >= 0.8) $('rlWarn').textContent = 'Back to the stage! ' + (isTouch ? 'RESET puts you back' : keyName('reset') + ' puts you back');
-      if (run.offT > 7 || far > 160){ run.offT = 0; run.resets++; const i = R_.sIdx(R, run.s); placePlayer(R.x[i], R.z[i], Math.atan2(R.tx[i], R.tz[i])); player.y = player.gy = R.y[i]; syncMesh(player); banner('', 'Back on the stage', 'var(--peach)'); }
+      if (run.offT > 7 || far > 160){ run.offT = 0; run.resets++; const i = R_.sIdx(R, run.s); placePlayer(R.x[i], R.z[i], Math.atan2(R.tx[i], R.tz[i])); game.player.y = game.player.gy = R.y[i]; syncMesh(game.player); banner('', 'Back on the stage', 'var(--peach)'); }
       if (run.rt > 600){ rallyAbort('Too slow: the stage closed'); return; }
     } else if (run.st === 'done'){
-      run.doneT += dt; const kk = Math.exp(-1.1 * dt); player.vx *= kk; player.vz *= kk;
+      run.doneT += dt; const kk = Math.exp(-1.1 * dt); game.player.vx *= kk; game.player.vz *= kk;
       if (run.doneT > 2.6){ results(); return; }
     }
     if (run.callT > 0 && (run.callT -= dt) <= 0) $('rlCall').hidden = true;
@@ -741,15 +741,15 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
 
   /* ---------- dust clouds, mud, spray and stones ---------- */
   function effects(dt, speed, q, air, run){
-    const s = player.surf; if (!s || air || speed < 5) return;
+    const s = game.player.surf; if (!s || air || speed < 5) return;
     const S = q && q.R.st, onRoad = !!q, hi = pHigh() ? 1 : 0.55;
     const dust = S ? S.dust : onRoad ? [0.9, 0.86, 0.78] : s.name === 'red soil' ? [0.92, 0.64, 0.5] : s.name === 'dry grass' ? [0.95, 0.85, 0.66] : null;
-    const sh = Math.sin(player.h), ch = Math.cos(player.h), vx = player.vx, vz = player.vz, gy = player.gy || 0;
-    const slide = Math.abs(player.vx * ch - player.vz * sh);
+    const sh = Math.sin(game.player.h), ch = Math.cos(game.player.h), vx = game.player.vx, vz = game.player.vz, gy = game.player.gy || 0;
+    const slide = Math.abs(game.player.vx * ch - game.player.vz * sh);
     if (s.name === 'water'){
       run && (run.wet = 1);
       R_.dustAcc = (R_.dustAcc || 0) + dt * Math.min(40, speed * 1.4) * hi;
-      while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, x = player.x - sh * 1.2 + ch * side * 1.1, z = player.z - ch * 1.2 - sh * side * 1.1, out = 2 + Math.random() * 5;
+      while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, x = game.player.x - sh * 1.2 + ch * side * 1.1, z = game.player.z - ch * 1.2 - sh * side * 1.1, out = 2 + Math.random() * 5;
         PX.emit(x, gy + 0.2, z, ch * side * out + vx * 0.3, 2.5 + Math.random() * 4, -sh * side * out + vz * 0.3, 0.8, 0.35, 1.3, 0.78, 0.82, 0.8, 0.55, -10, 0.6); }
       if (!R_.splashT || time - R_.splashT > 0.6){ R_.splashT = time; if (typeof pSplashSnd === 'function') pSplashSnd(Math.min(1, speed / 25)); else blip(160, .2, 'triangle'); }
       return;
@@ -759,7 +759,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
       while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, [x, z] = rearWheel(side), b = 0.22 + Math.random() * 0.1;
         PX.emit(x, gy + 0.25, z, -vx * 0.12 + (Math.random() - 0.5) * 3 + ch * side * 2, 1.5 + Math.random() * 3.5, -vz * 0.12 + (Math.random() - 0.5) * 3 - sh * side * 2, 0.7, 0.18, 0.35, b * 1.5, b * 1.1, b * 0.7, 0.95, -11, 0.4);
         if (Math.random() < 0.3) PX.emit(x, gy + 0.3, z, -vx * 0.08, 0.5, -vz * 0.08, 1.6, 0.8, 3, 0.4, 0.32, 0.22, 0.35, 0.2, 1.4); }
-      if (player.owned){ const D = save.srDirt || (save.srDirt = {}), id = player.spec.id; D[id] = Math.min(1, (D[id] || 0) + dt * speed * 0.0012); }
+      if (game.player.owned){ const D = game.save.srDirt || (game.save.srDirt = {}), id = game.player.spec.id; D[id] = Math.min(1, (D[id] || 0) + dt * speed * 0.0012); }
       return;
     }
     if (!dust) return;
@@ -798,7 +798,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
     const lastChamp = C && C.i >= 4;
     $('rlResNext').hidden = !(C && !lastChamp) && !(!C && run.k < ST4.length - 1); $('rlResNext').textContent = C ? 'Next stage' : 'Next stage: ' + (ST4[run.k + 1] ? ST4[run.k + 1].name : '');
     R_.last = run.k; rallyClear(true);
-    $('rlRes').hidden = false; $('touch').hidden = true; state = 'result';
+    $('rlRes').hidden = false; $('touch').hidden = true; game.state = 'result';
     if (lastChamp) champEnd();
   }
   function champEnd(){

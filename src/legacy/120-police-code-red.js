@@ -3,7 +3,7 @@ const police = [], policePool = [], swatPool = [];
 function spawnPolice(swat){
   let m = (swat ? swatPool : policePool).pop(); if (!m) m = swat ? makeCar(SWAT, 0x1d2240, 'police') : makeCar(COP, 0, 'police'); m.visible = true;
   const c = newCar(m, swat ? SWAT : COP); c.stuck = 0; c.swat = !!swat; c.ph = Math.random(); const f0 = focus();
-  const f = SLS.on && heat > 0 && mode === 'free' && AHP().fan ? { x: SLS.x, z: SLS.z, y: 0, h: f0.h, vx: 0, vz: 0 } : f0;   // while they search, new cars join the search, not you (group AH)
+  const f = SLS.on && game.heat > 0 && game.mode === 'free' && AHP().fan ? { x: SLS.x, z: SLS.z, y: 0, h: f0.h, vx: 0, vz: 0 } : f0;   // while they search, new cars join the search, not you (group AH)
   c.role = swat ? 'ram' : COP_ROLES[copN++ % COP_ROLES.length]; c.side = Math.random() < 0.5 ? -1 : 1; c.hp = swat ? 2.2 : 1;
   if (m.userData.flash) m.userData.flash.visible = true;
   for (let k = 0; k < 12; k++){
@@ -81,7 +81,7 @@ function spawnRoadblock(){
   // a spike strip on one side of the road just before the block: swerve to the other side, through the gap (group R)
   const f = focus(), ux = Math.sin(p.h), uz = Math.cos(p.h), sg = Math.sign((f.x - p.x) * ux + (f.z - p.z) * uz) || 1, side = Math.random() < 0.5 ? -1 : 1;
   spawnSpike({ x: p.x + ux * sg * 26 + cx * side * 4.4, z: p.z + uz * sg * 26 + cz * side * 4.4, y: p.y || 0, h: p.h }, 4.8);
-  if (mode === 'free') dispatchMsg(RX_LINES.block[Math.floor(Math.random() * RX_LINES.block.length)]);
+  if (game.mode === 'free') dispatchMsg(RX_LINES.block[Math.floor(Math.random() * RX_LINES.block.length)]);
 }
 function rebuildStatics(){
   statics = statics.filter(s => s.perm);
@@ -101,10 +101,10 @@ let copN = 0;
 const chase = { t: 0, takedowns: 0, bounty: 0 };
 const wrecks = [];
 let tdCam = null, tdNext = 0, getaway = null, pitCD = 0;
-const chasePay = () => chase.bounty + 1000 * heat + Math.round(chase.t) * 20 * heat;
+const chasePay = () => chase.bounty + 1000 * game.heat + Math.round(chase.t) * 20 * game.heat;
 // change where a police car is heading depending on its job (only once it can see you and is close)
 function copTactic(p, T, f, dist){
-  if (T.way || dist > 50 || onFoot || inPlane) return T;
+  if (T.way || dist > 50 || game.onFoot || inPlane) return T;
   const fs = Math.sin(f.h), fc = Math.cos(f.h), sp = Math.hypot(f.vx || 0, f.vz || 0);
   if (sp < 8) return T;
   if (p.role === 'box'){ const a = 12 + sp * 0.35; return { x: f.x + fs * a, z: f.z + fc * a, way: false }; }
@@ -112,7 +112,7 @@ function copTactic(p, T, f, dist){
   return T;
 }
 // where a car is compared with the player: lf = metres in front, lr = metres to the side
-function relToPlayer(o){ const dx = o.x - player.x, dz = o.z - player.z, s = Math.sin(player.h), c = Math.cos(player.h); return { lf: dx * s + dz * c, lr: dx * c - dz * s }; }
+function relToPlayer(o){ const dx = o.x - game.player.x, dz = o.z - game.player.z, s = Math.sin(game.player.h), c = Math.cos(game.player.h); return { lf: dx * s + dz * c, lr: dx * c - dz * s }; }
 function hurtCop(c, amt, wx, wz, byPlayer){
   if (c.wreckT !== undefined || amt <= 0) return;
   c.hp -= amt; damageCar(c, Math.min(0.5, amt * 0.5), wx, wz);
@@ -124,14 +124,14 @@ function wreckCop(c, byPlayer){
   const ud = c.mesh.userData; if (ud.bar) ud.bar.forEach(m => m.color.setHex(0x16161c)); if (ud.flash) ud.flash.visible = false;
   emitSparks(c.x, 0.7, c.z, 20); emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
   blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); shake = Math.max(shake, 0.6);
-  if (!byPlayer || mode !== 'free') return;
-  chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, heat); chase.bounty += r;
+  if (!byPlayer || game.mode !== 'free') return;
+  chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, game.heat); chase.bounty += r;
   addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
   banner('TAKEDOWN!', `+${fmtR(r)} · bounty ${fmtR(chase.bounty)}`, 'var(--gold)', 1);
   dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
   // slow-motion replay of the crash (not every single time, or it gets in the way)
   const now = performance.now();
-  if (now > tdNext && !onFoot){ tdNext = now + 7000; tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }
+  if (now > tdNext && !game.onFoot){ tdNext = now + 7000; tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }
 }
 function clearWrecks(){ while (wrecks.length) parkWreck(wrecks.pop()); }
 function parkWreck(c){ repairCar(c); delete c.wreckT; const ud = c.mesh.userData; if (ud.flash) ud.flash.visible = true; c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
@@ -192,7 +192,7 @@ function shotCam(s){
     t += realDt;
     const f = o.at || focus(); if (!f) return false;
     const x = f.x, z = f.z, y = o.at ? (o.at.y !== undefined ? o.at.y : groundAt(x, z)) : (f.y || 0), h = o.at ? (o.at.h || 0) : f.h, fx = Math.sin(h), fz = Math.cos(h);
-    const foot = !o.at && onFoot;
+    const foot = !o.at && game.onFoot;
     // a spot beside the subject that isn't inside a wall or a stunt ramp, and can see it
     const pick = (py, ahead, sd) => { for (const [a, q] of [[ahead, sd], [ahead, -sd], [ahead * 0.6, sd * 0.7], [ahead * 0.6, -sd * 0.7], [-ahead, sd]]){
       const px = x + fx * a + fz * q, pz = z + fz * a - fx * q;

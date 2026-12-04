@@ -129,41 +129,41 @@ const _srU = new THREE.Vector3(), _srT = new THREE.Vector3(), _srX = new THREE.V
 // point the car along t with its roof toward n
 function srPose(x, y, z, tx, ty, tz, nx, ny, nz){
   _srT.set(tx, ty, tz); _srU.set(nx, ny, nz); _srX.crossVectors(_srU, _srT).normalize(); _srU.crossVectors(_srT, _srX);
-  _srMB.makeBasis(_srX, _srU, _srT); player.mesh.position.set(x, y, z); player.mesh.quaternion.setFromRotationMatrix(_srMB);
+  _srMB.makeBasis(_srX, _srU, _srT); game.player.mesh.position.set(x, y, z); game.player.mesh.quaternion.setFromRotationMatrix(_srMB);
 }
 const srSpd = v => SET.mph ? Math.round(v * 2.237) + ' mph' : Math.round(v * 3.6) + ' km/h';
 function srStartLock(E, s0, v){
   const R = { E, P: E.P, s: Math.max(0, s0), v, maxY: 0 };
-  loopRun = { run: dt => srRun(R, dt), sr: R }; player.onRamp = null; blip(300, .2, 'triangle');
+  loopRun = { run: dt => srRun(R, dt), sr: R }; game.player.onRamp = null; blip(300, .2, 'triangle');
 }
 function srRun(R, dt){
   const P = R.P, a = srAt(P, R.s, _srA);
   R.v = Math.max(3, R.v + (-GRAV * 0.6 * a.ty + (keys.gas ? 2 : 0) - 0.4) * dt); if (R.v > 75) R.v = 75;
   if (P.minV(a, R.v)){   // too slow: off you fall
-    loopRun = null; Object.assign(player, { x: a.x, y: a.y, z: a.z, vx: a.tx * R.v, vz: a.tz * R.v, vy: a.ty * R.v, gy: 0, onRamp: null, roll: 0, slopeP: 0, yr: 0 });
-    if (Math.hypot(a.tx, a.tz) > 0.3) player.h = Math.atan2(a.tx, a.tz);
-    banner('TOO SLOW!', 'You fell off · go faster next time', 'var(--pink)'); blip(160, .3, 'sawtooth'); shake = 0.5; syncMesh(player, 0); return R.v;
+    loopRun = null; Object.assign(game.player, { x: a.x, y: a.y, z: a.z, vx: a.tx * R.v, vz: a.tz * R.v, vy: a.ty * R.v, gy: 0, onRamp: null, roll: 0, slopeP: 0, yr: 0 });
+    if (Math.hypot(a.tx, a.tz) > 0.3) game.player.h = Math.atan2(a.tx, a.tz);
+    banner('TOO SLOW!', 'You fell off · go faster next time', 'var(--pink)'); blip(160, .3, 'sawtooth'); shake = 0.5; syncMesh(game.player, 0); return R.v;
   }
   R.s += R.v * dt; R.maxY = Math.max(R.maxY, a.y);
   if (R.s >= P.L){
     const e = srAt(P, P.L, _srA); loopRun = null;
-    Object.assign(player, { x: e.x, z: e.z, y: groundAt(e.x, e.z), vx: e.tx * R.v, vz: e.tz * R.v, vy: 0, h: Math.atan2(e.tx, e.tz), roll: 0, slopeP: 0, yr: 0, onRamp: null }); player.gy = player.y;
-    syncMesh(player, 0); addStyle(P.label, P.pts); srHit(P.id); blip(1100, .3, 'triangle'); setTimeout(() => blip(1480, .2, 'triangle'), 120);
+    Object.assign(game.player, { x: e.x, z: e.z, y: groundAt(e.x, e.z), vx: e.tx * R.v, vz: e.tz * R.v, vy: 0, h: Math.atan2(e.tx, e.tz), roll: 0, slopeP: 0, yr: 0, onRamp: null }); game.player.gy = game.player.y;
+    syncMesh(game.player, 0); addStyle(P.label, P.pts); srHit(P.id); blip(1100, .3, 'triangle'); setTimeout(() => blip(1480, .2, 'triangle'), 120);
     return R.v;
   }
   const b = srAt(P, R.s, _srA);
-  Object.assign(player, { x: b.x, y: b.y, z: b.z, gy: b.y, vx: b.tx * R.v, vz: b.tz * R.v, vy: 0 });
-  player.h = P.keepH != null ? P.keepH : Math.hypot(b.tx, b.tz) > 0.2 ? Math.atan2(b.tx, b.tz) : player.h;
+  Object.assign(game.player, { x: b.x, y: b.y, z: b.z, gy: b.y, vx: b.tx * R.v, vz: b.tz * R.v, vy: 0 });
+  game.player.h = P.keepH != null ? P.keepH : Math.hypot(b.tx, b.tz) > 0.2 ? Math.atan2(b.tx, b.tz) : game.player.h;
   if (P.id === 'wall'){   // on the wall: aim the chase camera a little outward, so it sits inside the bowl instead of in the wall
-    const ox = b.x - SR_WALL.cx, oz = b.z - SR_WALL.cz, sd = Math.sign(Math.cos(player.h) * ox - Math.sin(player.h) * oz); player.h += sd * 0.6 * (1 - b.ny); }
-  syncMesh(player, 1); srPose(b.x, b.y, b.z, b.tx, b.ty, b.tz, b.nx, b.ny, b.nz);
+    const ox = b.x - SR_WALL.cx, oz = b.z - SR_WALL.cz, sd = Math.sign(Math.cos(game.player.h) * ox - Math.sin(game.player.h) * oz); game.player.h += sd * 0.6 * (1 - b.ny); }
+  syncMesh(game.player, 1); srPose(b.x, b.y, b.z, b.tx, b.ty, b.tz, b.nx, b.ny, b.nz);
   return R.v;
 }
 
 /* ---------- half-pipe airs: up the curve, straight up past the lip, spin round, back down ---------- */
 function srStartPipe(Q, v, va){
-  const R = { Q, ph: 'up', a: 0, v, va, x: clamp(player.x, Q.x0 + 2, Q.x1 - 2), y: 0, vy: 0, t: 0, T: 1, spin: 0, extra: 0, top: 0 };
-  loopRun = { run: dt => srPipe(R, dt), sr: R }; player.onRamp = null; blip(300, .2, 'triangle');
+  const R = { Q, ph: 'up', a: 0, v, va, x: clamp(game.player.x, Q.x0 + 2, Q.x1 - 2), y: 0, vy: 0, t: 0, T: 1, spin: 0, extra: 0, top: 0 };
+  loopRun = { run: dt => srPipe(R, dt), sr: R }; game.player.onRamp = null; blip(300, .2, 'triangle');
 }
 const _srQa = new THREE.Quaternion(), _srQb = new THREE.Quaternion(), _srQc = new THREE.Quaternion(), _srAx = new THREE.Vector3();
 function srPipe(R, dt){
@@ -186,22 +186,22 @@ function srPipe(R, dt){
     _srT.set(0, -1, 0); _srX.crossVectors(_srU, _srT); _srMB.makeBasis(_srX, _srU, _srT); _srQb.setFromRotationMatrix(_srMB);
     const k = clamp(R.t / R.T, 0, 1); _srQc.copy(_srQa).slerp(_srQb, k * k * (3 - 2 * k));
     _srQa.setFromAxisAngle(_srAx.set(0, 1, 0), R.extra); _srQc.premultiply(_srQa);
-    Object.assign(player, { x: px, y: py, z: pz, gy: py, vx: R.va, vz: 0, vy: 0 }); player.h = k < 0.5 ? h0 : h0 + Math.PI;
-    syncMesh(player, 1); player.mesh.position.set(px, py, pz); player.mesh.quaternion.copy(_srQc);
+    Object.assign(game.player, { x: px, y: py, z: pz, gy: py, vx: R.va, vz: 0, vy: 0 }); game.player.h = k < 0.5 ? h0 : h0 + Math.PI;
+    syncMesh(game.player, 1); game.player.mesh.position.set(px, py, pz); game.player.mesh.quaternion.copy(_srQc);
     return Math.abs(R.vy);
   }
   if (R.a <= 0 && R.ph !== 'up'){
     loopRun = null; const back = R.ph === 'back';
-    Object.assign(player, { x: R.x, z: Q.zb - w * 0.3, y: 0, gy: 0, vy: 0, vx: R.va, vz: -w * R.v, roll: 0, slopeP: 0, yr: 0, onRamp: null }); player.h = back ? h0 : h0 + Math.PI;
-    syncMesh(player, 0);
+    Object.assign(game.player, { x: R.x, z: Q.zb - w * 0.3, y: 0, gy: 0, vy: 0, vx: R.va, vz: -w * R.v, roll: 0, slopeP: 0, yr: 0, onRamp: null }); game.player.h = back ? h0 : h0 + Math.PI;
+    syncMesh(game.player, 0);
     if (!back){ const pts = Math.round(300 + R.top * 70 + (R.spins || 0) * 500); addStyle(R.spins ? `HALF-PIPE ${R.spins * 360}°` : `HALF-PIPE AIR ${R.top.toFixed(0)} m`, pts); srHit('pipe'); blip(1100, .25, 'triangle'); }
     return R.v;
   }
   R.a = clamp(R.a, 0, Math.PI / 2);
   const sa = Math.sin(R.a), ca = Math.cos(R.a), px = R.x, py = Rq * (1 - ca), pz = Q.zb + w * Rq * sa, dn = R.ph === 'down';
   const fY = dn ? -sa : sa, fZ = dn ? -w * ca : w * ca, sg = R.ph === 'back' ? -1 : 1;   // rolling back: still facing the wall
-  Object.assign(player, { x: px, y: py, z: pz, gy: py, vx: R.va, vz: fZ * R.v * sg, vy: 0 }); player.h = dn ? h0 + Math.PI : h0;
-  syncMesh(player, 1); srPose(px, py, pz, 0, fY, fZ, 0, ca, -w * sa);
+  Object.assign(game.player, { x: px, y: py, z: pz, gy: py, vx: R.va, vz: fZ * R.v * sg, vy: 0 }); game.player.h = dn ? h0 + Math.PI : h0;
+  syncMesh(game.player, 1); srPose(px, py, pz, 0, fY, fZ, 0, ca, -w * sa);
   return R.v;
 }
 
@@ -509,9 +509,9 @@ AREAS.push({ name: SRP.name, x: SRP.cx, z: SRP.cz, r: 260 }, { name: SRM.name, x
 for (const [x, z, h] of [[-795, 740, 0], [-700, 900, Math.PI / 2], [-880, 1000, -Math.PI / 2], [-640, 700, 0]]) EXTRA_SPOTS.push({ x, z, h, area: SRP.name });
 Object.assign(TP, { stuntpark: [-795, 700, 0], pattaasu: [-795, 700, 0], carmeet: [522, -690, Math.PI / 2], meet: [522, -690, Math.PI / 2] });
 RESET_FNS.push(() => {
-  if (!(player.x > SRP.x0 && player.x < SRP.x1 && player.z > SRP.z0 && player.z < SRP.z1)) return false;
-  const busy = srGround(player.x, player.z) > 0.05 || Math.hypot(player.x - SR_WALL.cx, player.z - SR_WALL.cz) < SR_WALL.Rb + 6 || player.y > 1;
-  if (busy) placePlayer(-795, 730, 0); else placePlayer(player.x, player.z, player.h); return true;
+  if (!(game.player.x > SRP.x0 && game.player.x < SRP.x1 && game.player.z > SRP.z0 && game.player.z < SRP.z1)) return false;
+  const busy = srGround(game.player.x, game.player.z) > 0.05 || Math.hypot(game.player.x - SR_WALL.cx, game.player.z - SR_WALL.cz) < SR_WALL.Rb + 6 || game.player.y > 1;
+  if (busy) placePlayer(-795, 730, 0); else placePlayer(game.player.x, game.player.z, game.player.h); return true;
 });
 const srMapC = (() => {
   const c = document.createElement('canvas'), W = SRP.x1 - SRP.x0, H = SRP.z1 - SRP.z0; c.width = Math.round(W / 2); c.height = Math.round(H / 2); const g = c.getContext('2d');
@@ -538,9 +538,9 @@ const srInMeet = (x, z, pad) => x > SRM.x0 - (pad || 0) && x < SRM.x1 + (pad || 
 function srHit(id){ const m = mission; if (m && m.sr){ if (m.sr.id === 'loops' && (id === 'loopA' || id === 'loopB' || id === 'cork')) m.set.add(id); if (m.sr.id === 'pipe'){ if (id === 'pipe') m.count++; if (id === 'wall') m.wall = true; } } ST.srTricks = (ST.srTricks || 0) + 1; }
 function srNote(kind, v){ const m = mission; if (!m || !m.sr || kind !== m.sr.id) return; m.best = Math.max(m.best, v); m.tries = (m.tries || 0) + 1; }
 function srPlay(dt, speed){
-  const c = player, inside = srInPark(c.x, c.z);
+  const c = game.player, inside = srInPark(c.x, c.z);
   SR.warnT -= dt; SR.pipeCD -= dt;
-  if (!inside || loopRun || mode !== 'free' || !inCar()){ if (!loopRun) SR.on = null; return; }
+  if (!inside || loopRun || game.mode !== 'free' || !inCar()){ if (!loopRun) SR.on = null; return; }
   const g = srGround(c.x, c.z), hy = c.y - g, grounded = hy < 0.08 && c.vy <= 0.5;
   // just left a kicker's lip: fly off at the ramp's angle
   const R0 = SR.on && SR.on.R;
@@ -565,7 +565,7 @@ function srPlay(dt, speed){
   }
 }
 function srLanded(J){
-  SR.jump = null; const c = player, R = J.R;
+  SR.jump = null; const c = game.player, R = J.R;
   if (R.id === 'mega'){
     const d = Math.round(c.z - (R.cz + R.L / 2)), ok = c.z >= 940 && Math.abs(c.x - R.cx) < 11;
     if (ok){ addStyle(`MEGA JUMP ${d} m`, 1500 + d * 15); srNote('mega', d); ST.srMega = Math.max(ST.srMega || 0, d); if (d > 100) blip(1500, .3, 'triangle'); }
@@ -592,9 +592,9 @@ const SR_CH = [
   { id: 'pipe', ic: '🔥', name: 'Pipe & Wall', desc: '3 half-pipe airs and a ride round the Wall of Fire', goal: 'Gold under 40 s · Silver under 60 s', limit: 90, at: [-833, 1150, Math.PI],
     medal: m => m.count < 3 || !m.wall ? 0 : m.t <= 40 ? 3 : m.t <= 60 ? 2 : 1, obj: m => `Half-pipe airs ${Math.min(3, m.count)} / 3 · wall ride ${m.wall ? '✓' : '✗'}`, early: m => m.count >= 3 && m.wall },
 ];
-const srStuntSave = () => save.srStunt || (save.srStunt = { m: {} });
+const srStuntSave = () => game.save.srStunt || (game.save.srStunt = { m: {} });
 function srStartCh(C){
-  if (mission) return; srPanelClose(); if (heat > 0) setHeat(0);
+  if (mission) return; srPanelClose(); if (game.heat > 0) setHeat(0);
   placePlayer(C.at[0], C.at[1], C.at[2]);
   mission = { g: SR_G, type: 'sr', sr: C, t: 0, count: 0, best: 0, set: new Set(), wall: false, limit: C.limit, reward: 0, title: C.ic + ' ' + C.name, upd: srChUpd };
   objMarker.visible = false; banner(C.name.toUpperCase(), C.desc, 'var(--gold)'); blip(660, .15, 'triangle');
@@ -617,14 +617,14 @@ function srChUpd(m){
 onHook('event', (type, d) => { if (type === 'trick' && mission && mission.sr && mission.sr.id === 'frenzy') mission.count += d.pts || 0; });
 
 /* ---------- the car meet: rating your car ---------- */
-const srMeetSave = () => { const s = save.srMeet || (save.srMeet = { rep: 0, day: 0, rated: {}, beat: {} }); const d = srDayKey(); if (s.day !== d){ s.day = d; s.rated = {}; s.beat = {}; } return s; };
+const srMeetSave = () => { const s = game.save.srMeet || (game.save.srMeet = { rep: 0, day: 0, rated: {}, beat: {} }); const d = srDayKey(); if (s.day !== d){ s.day = d; s.rated = {}; s.beat = {}; } return s; };
 const SR_REP = [[0, 'New face'], [60, 'Known'], [180, 'Respected'], [400, 'Famous'], [800, 'Meet Legend']];
 const srRepName = r => { let n = SR_REP[0][1]; for (const [v, t] of SR_REP) if (r >= v) n = t; return n; };
-const srDirt = () => { const id = player && player.spec && player.spec.id; return (save.srDirt && save.srDirt[id]) || 0; };
+const srDirt = () => { const id = game.player && game.player.spec && game.player.spec.id; return (game.save.srDirt && game.save.srDirt[id]) || 0; };
 function srRate(){
-  const c = player, sp = c.spec, owned = c.owned && save.owned.includes(sp.id), pi = owned ? carPI(sp.id) : perfIndex(statsFor(c)), cls = classOf(pi)[0];
-  const P = owned ? paintOf(sp.id) : null, fin = P && P.fin && FINISH[P.fin], stk = P && P.st ? P.st.length : 0, tuned = owned && save.tune && save.tune[sp.id] && Object.keys(save.tune[sp.id]).length;
-  const glow = owned && save.glow && save.glow !== 'off', dmg = c.dmg || 0, dirt = srDirt(), price = sp.price || 0, secret = !!(sp.secret || sp.prize);
+  const c = game.player, sp = c.spec, owned = c.owned && game.save.owned.includes(sp.id), pi = owned ? carPI(sp.id) : perfIndex(statsFor(c)), cls = classOf(pi)[0];
+  const P = owned ? paintOf(sp.id) : null, fin = P && P.fin && FINISH[P.fin], stk = P && P.st ? P.st.length : 0, tuned = owned && game.save.tune && game.save.tune[sp.id] && Object.keys(game.save.tune[sp.id]).length;
+  const glow = owned && game.save.glow && game.save.glow !== 'off', dmg = c.dmg || 0, dirt = srDirt(), price = sp.price || 0, secret = !!(sp.secret || sp.prize);
   const F = [];   // [points, comment]
   F.push([{ D: 0, C: 0.4, B: 0.9, A: 1.4, S: 2 }[cls] || 0, { D: 'Cute little car 😄', C: 'Nice and zippy!', B: `Solid ${cls} class, nice!`, A: `A class? That thing flies! 🔥`, S: 'S CLASS?! What a monster! 😱' }[cls]]);
   if (secret) F.push([1.6, 'Never seen one of these in real life! 🤯']); else if (price >= 900000) F.push([1.3, 'That costs more than my house 💸']); else if (price >= 200000) F.push([0.8, 'Rare one. Respect.']); else if (price >= 60000) F.push([0.4, 'Ooh, fancy wheels.']);
@@ -642,11 +642,11 @@ function srRate(){
   return { stars, pi, cls, said: said.slice(0, 3), name: sp.name || 'Your car' };
 }
 function srMeetOpen(){
-  srLineup(); srMeetShow(); const S = srMeetSave(), R = srRate(), id = player.spec.id;
+  srLineup(); srMeetShow(); const S = srMeetSave(), R = srRate(), id = game.player.spec.id;
   const first = !S.rated[id]; if (first){ S.rated[id] = R.stars; S.rep += R.stars * 4; persist(); addXP(R.stars * 30, 'Car meet'); }
   const here = SR.line.filter(D => D.on), rng = srRng(srDayKey() * 7 + (R.stars | 0)), who = () => here[Math.floor(rng() * here.length)].name;
   const n = R.stars >= 4 ? 3 : R.stars >= 2 ? 2 : 1, ch = here.slice().sort((a, b) => a.i * 7 % 5 - b.i * 7 % 5).slice(0, n);
-  for (const D of here){ D.man.rotation.y = Math.atan2(player.x - D.man.position.x, player.z - D.man.position.z); D.cheer = 2.2; }
+  for (const D of here){ D.man.rotation.y = Math.atan2(game.player.x - D.man.position.x, game.player.z - D.man.position.z); D.cheer = 2.2; }
   blip(880, .1, 'triangle'); setTimeout(() => blip(1320, .15, 'triangle'), 120); gameEvent('carmeet', { stars: R.stars, car: id });
   SR.panel = { kind: 'meet', R, first, said: R.said.map(t => [who(), t]), ch };
   srPanelOpen();
@@ -655,7 +655,7 @@ function srMeetOpen(){
 const srPrize = (D, kind) => Math.round(((kind === 'race' ? 2500 : 2000) + D.lvl * 1500 + (SR.panel && SR.panel.R ? SR.panel.R.stars * 300 : 0)) / 50) * 50;
 const srDriftNeed = D => 1800 + D.lvl * 1100;
 function srMeetChallenge(D, kind){
-  if (mission) return; srPanelClose(); if (heat > 0) setHeat(0);
+  if (mission) return; srPanelClose(); if (game.heat > 0) setHeat(0);
   const S = srMeetSave(), again = !!S.beat[D.name], pay = again ? Math.round(srPrize(D, kind) * 0.3 / 50) * 50 : srPrize(D, kind);
   const m = mission = { g: SR_G, type: 'srMeet', meet: D, kind, t: 0, count: 0, last: 0, limit: kind === 'race' ? 120 : 45, reward: pay, title: (kind === 'race' ? '🏁 Sprint vs ' : '💨 Drift battle vs ') + D.name, upd: srMeetUpd };
   $('missionBox').hidden = false; $('mTitle').textContent = m.title; objMarker.visible = false;
@@ -663,7 +663,7 @@ function srMeetChallenge(D, kind){
     m.route = [[506, -610], [490, -500], [482, -380], [482, -160], [482, 80]]; m.wp = 0; m.limit = 120;
     placePlayer(509, -700, 0); m.hold = 3.2;
     const r = newCar(makeCar(D.spec, D.col, 'rival'), D.spec); Object.assign(r, { name: D.name, x: 499, z: -700, h: 0, idx: 0, stuck: 0, done: false, rival: true, steerVis: 0 });
-    r.vmax = Math.max(28, statsFor(player).max * (0.72 + D.lvl * 0.06)); r.label = makeLabel(D.name, '#ffd166', 5); scene.add(r.label); syncMesh(r); rivals.push(r); m.rv = r; SR.rival = r;
+    r.vmax = Math.max(28, statsFor(game.player).max * (0.72 + D.lvl * 0.06)); r.label = makeLabel(D.name, '#ffd166', 5); scene.add(r.label); syncMesh(r); rivals.push(r); m.rv = r; SR.rival = r;
     setObjective({ x: m.route[0][0], z: m.route[0][1] }, 0x5ef2ff); banner('SPRINT!', `Race ${D.name} to Marina Beach`, 'var(--cyan)');
   } else { m.need = srDriftNeed(D); banner('DRIFT BATTLE!', `Beat ${D.name}: ${m.need.toLocaleString('en-IN')} drift points in 45 s`, 'var(--pink)'); }
   blip(660, .15, 'triangle');
@@ -698,7 +698,7 @@ function srMeetUpd(m, dt){
   }
   const r = m.rv; if (!r || !rivals.includes(r)) return { fail: 'The race was cancelled' };
   if (m.hold > 0){ if (ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold); if (n !== m.cnt){ m.cnt = n; if (n > 0){ banner(String(n), 'Get ready…', 'var(--gold)'); blip(660, .15, 'triangle'); } else { banner('GO!', 'Race to Marina Beach', 'var(--cyan)'); blip(990, .3, 'triangle'); } }
-    player.x = 509; player.z = -700; player.vx = player.vz = 0; player.h = 0; syncMesh(player, 0); r.vx = r.vz = 0; syncMesh(r); r.label.position.set(r.x, 3.6, r.z); m.t = 0; return 'Get ready…'; }
+    game.player.x = 509; game.player.z = -700; game.player.vx = game.player.vz = 0; game.player.h = 0; syncMesh(game.player, 0); r.vx = r.vz = 0; syncMesh(r); r.label.position.set(r.x, 3.6, r.z); m.t = 0; return 'Get ready…'; }
   srRivalStep(r, m.route, dt);
   const f = focus(), W = m.route[m.wp], dW = Math.hypot(f.x - W[0], f.z - W[1]);
   if (dW < (m.wp === m.route.length - 1 ? 12 : 26)){
@@ -713,11 +713,11 @@ onHook('event', type => { if (type === 'mission' && SR.rival) srRivalEnd(); });
 
 /* ---------- the panel (stunt challenges, car meet) ---------- */
 function srPanelOpen(){
-  if (state !== 'play') return;
-  state = 'srpanel'; SR.openT = performance.now(); if (player){ player.vx = player.vz = 0; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true;
+  if (game.state !== 'play') return;
+  game.state = 'srpanel'; SR.openT = performance.now(); if (game.player){ game.player.vx = game.player.vz = 0; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true;
   srRender(); $('srPanel').hidden = false;
 }
-function srPanelClose(){ if ($('srPanel').hidden) return; $('srPanel').hidden = true; if (state === 'srpanel'){ state = 'play'; $('touch').hidden = !isTouch; } }
+function srPanelClose(){ if ($('srPanel').hidden) return; $('srPanel').hidden = true; if (game.state === 'srpanel'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
 const srEsc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 function srRender(){
   const P = SR.panel, body = $('srBody');
@@ -750,31 +750,31 @@ document.addEventListener('click', e => {
   const [k, v] = b.dataset.sr.split(':');
   if (k === 'ch'){ srPanelClose(); srStartCh(SR_CH[+v]); }
   else if (k === 'race' || k === 'drift'){ const D = SR.line.find(d => d.i === +v); if (D){ srPanelClose(); srMeetChallenge(D, k); } }
-  else if (k === 'wash'){ if (!infMoney && cash < 150){ banner('', 'A wash costs ' + fmtR(150)); return; } addCash(-150); (save.srDirt || (save.srDirt = {}))[player.spec.id] = 0; persist(); blip(990, .15, 'triangle'); SR.panel.R = srRate(); srRender(); }
+  else if (k === 'wash'){ if (!infMoney && game.cash < 150){ banner('', 'A wash costs ' + fmtR(150)); return; } addCash(-150); (game.save.srDirt || (game.save.srDirt = {}))[game.player.spec.id] = 0; persist(); blip(990, .15, 'triangle'); SR.panel.R = srRate(); srRender(); }
 });
 addEventListener('keydown', e => { if ($('srPanel').hidden || e.repeat || performance.now() - (SR.openT || 0) < 250) return; if (e.code === 'Escape' || e.code === 'KeyF'){ e.preventDefault(); e.stopImmediatePropagation(); srPanelClose(); } }, true);
 
 /* ---------- press F spots, entry banners, dirt, night lights, what's shown ---------- */
 MARK_FINDERS.push((speed, f) => {
-  if (onFoot || speed > 4) return null;
+  if (game.onFoot || speed > 4) return null;
   if (SR.beacon.visible && Math.hypot(f.x - SR.beacon.position.x, f.z - SR.beacon.position.z) < 10) return { label: 'Stunt challenges', go: () => { SR.panel = { kind: 'stunt' }; srPanelOpen(); } };
   if (SR.meetBeacon.visible && Math.hypot(f.x - SR_STAGE.x, f.z - SR_STAGE.z) < SR_STAGE.r + 1) return { label: 'Show off your car', go: srMeetOpen };
   return null;
 });
 onHook('start', () => { SR.on = SR.jump = null; srRivalEnd(); srPanelClose(); SR.where = null; });
 onHook('play', (dt, speed) => {
-  if (!player) return;
+  if (!game.player) return;
   srPlay(dt, speed);
   const f = focus(), where = srInPark(f.x, f.z) ? 'park' : srInMeet(f.x, f.z, 6) ? 'meet' : null;
-  if (where !== SR.where && mode === 'free'){
+  if (where !== SR.where && game.mode === 'free'){
     SR.where = where;
     if (where){ const nm = where === 'park' ? SRP.name : SRM.name; banner(where === 'park' ? 'PATTAASU STUNT PARK' : 'ALAI NIGHT MEET', where === 'park' ? 'பட்டாசு · loops · mega jump · half-pipe · wall ride' : (srBusy() ? 'Park on the pink stage and press F' : 'Quiet now · busy at night'), where === 'park' ? 'var(--pink)' : '#ff9ad0');
-      const seen = save.areasSeen || (save.areasSeen = []); if (!seen.includes(nm)){ seen.push(nm); persist(); addXP(150, 'New place: ' + nm); ST.placesFound = (ST.placesFound || 0) + 1; } }
+      const seen = game.save.areasSeen || (game.save.areasSeen = []); if (!seen.includes(nm)){ seen.push(nm); persist(); addXP(150, 'New place: ' + nm); ST.placesFound = (ST.placesFound || 0) + 1; } }
   }
   // driving off the road gets the car muddy; rain on the road slowly washes it
-  if (inCar() && player.owned && player.surf){
-    const D = save.srDirt || (save.srDirt = {}), id = player.spec.id, d0 = D[id] || 0; let d = d0;
-    if (player.surf !== SURF.road && speed > 3) d += dt * speed * 0.00025; else if (rainI > 0.3 && speed > 3) d -= dt * 0.002 * rainI;
+  if (inCar() && game.player.owned && game.player.surf){
+    const D = game.save.srDirt || (game.save.srDirt = {}), id = game.player.spec.id, d0 = D[id] || 0; let d = d0;
+    if (game.player.surf !== SURF.road && speed > 3) d += dt * speed * 0.00025; else if (rainI > 0.3 && speed > 3) d -= dt * 0.002 * rainI;
     d = clamp(d, 0, 1); if (d !== d0){ D[id] = d; if ((SR.dirtT -= dt) <= 0){ SR.dirtT = 25; persist(); } }   // (no rounding: tiny steps every frame would be rounded away)
   }
 });
@@ -784,7 +784,7 @@ onHook('frame', realDt => {
   srMeet.visible = !SR.forceHide && Math.abs(cp.x - SRM.cx) < 420 && Math.abs(cp.z - SRM.cz) < 420;
   if (!srPark.visible && !srMeet.visible) return;
   srNeonMat.color.setScalar(0.85 + k * (HDR * 1.5 - 0.85)); srPoolMat.opacity = k * 0.85; srSignMat.color.setScalar(0.9 + k * Math.max(0, HDR * 0.6 - 0.9));
-  const show = mode === 'free' && !mission;
+  const show = game.mode === 'free' && !mission;
   SR.beacon.visible = show; SR.meetBeacon.visible = show; if (show){ SR.beacon.userData.ring.rotation.z += realDt; SR.meetBeacon.userData.ring.rotation.z += realDt; }
   if (srMeet.visible){
     srLineup(); if ((SR.visT -= realDt) <= 0){ SR.visT = 1; srMeetShow(); }

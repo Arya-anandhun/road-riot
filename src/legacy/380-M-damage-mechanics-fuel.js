@@ -130,10 +130,10 @@ function mfxZoneAdd(Z, lx, lz, a){
   else Z[x > 0 ? 5 : 4] += a;
 }
 function mfxSaveDmg(c){
-  if (!c || !c.owned || !c.spec || mode !== 'free' || c !== player) return;
-  const id = c.spec.id; if (!save.dmg) save.dmg = {};
-  if (!(c.dmg > 0.005) || !c.mD) delete save.dmg[id];
-  else save.dmg[id] = { d: +c.dmg.toFixed(3), z: c.mD.z.map(v => +v.toFixed(3)), h: c.mD.hits.map(h => h.map(v => +v.toFixed(3))) };
+  if (!c || !c.owned || !c.spec || game.mode !== 'free' || c !== game.player) return;
+  const id = c.spec.id; if (!game.save.dmg) game.save.dmg = {};
+  if (!(c.dmg > 0.005) || !c.mD) delete game.save.dmg[id];
+  else game.save.dmg[id] = { d: +c.dmg.toFixed(3), z: c.mD.z.map(v => +v.toFixed(3)), h: c.mD.hits.map(h => h.map(v => +v.toFixed(3))) };
   MFX.dirty = Math.max(MFX.dirty, 2);
 }
 function mfxOnHit(c, a, wx, wz){
@@ -145,12 +145,12 @@ function mfxOnHit(c, a, wx, wz){
   for (const h of D.hits){ const dd = (h[0] * lx + h[1] * lz) / ((Math.hypot(h[0], h[1]) || 1) * ln); if (dd > bd || (D.hits.length >= 32 && (!best || dd > bd))){ bd = dd; best = h; } }
   if (best) best[2] = Math.min(0.6, best[2] + a); else D.hits.push([lx / ln, lz / ln, a]);
   mfxParts(c); mfxShow(c); mfxSaveDmg(c);
-  if (c === player && mode === 'free') gameEvent('crash', { amt: a, dmg: c.dmg });
+  if (c === game.player && game.mode === 'free') gameEvent('crash', { amt: a, dmg: c.dmg });
 }
 // put a saved car's dents and broken bits back
 function mfxRestore(...a){ return api.mfxRestore.apply(this, a); }   // wrappable: wrap('mfxRestore', next => …)
 function mfxRestoreBase(c){
-  const S = save.dmg && save.dmg[c.spec.id]; if (!S || !(S.d > 0)) return;
+  const S = game.save.dmg && game.save.dmg[c.spec.id]; if (!S || !(S.d > 0)) return;
   mfxParts(c);
   const ud = c.mesh.userData, sh = Math.sin(c.h), ch = Math.cos(c.h); let run = 0;
   if (ud.body) for (const h of S.h || []){ const wx = ch * h[0] + sh * h[1], wz = -sh * h[0] + ch * h[1]; run = Math.min(1, run + h[2]); c.dmg = run; dentCar(c, wx, wz, Math.min(0.5, h[2])); }
@@ -160,11 +160,11 @@ function mfxRestoreBase(c){
 }
 wrap('damageCar', _dc => function(c, amt, wx, wz){
     const was = (c && c.dmg) || 0; _dc(c, amt, wx, wz);
-    if (c && c === player && c.mesh && (c.dmg || 0) > was) mfxOnHit(c, c.dmg - was, wx, wz);
+    if (c && c === game.player && c.mesh && (c.dmg || 0) > was) mfxOnHit(c, c.dmg - was, wx, wz);
   });
 wrap('repairCar', _rc => function(c){
     _rc(c); if (!c) return; const had = !!c.mD; c.mD = null; c.lampK = 1; if (c.mesh && c.mesh.userData.mx) mfxShow(c, true);
-    if (c === player && c.owned && (had || (save.dmg && save.dmg[c.spec.id]))){ if (save.dmg) delete save.dmg[c.spec.id]; MFX.dirty = 0; persist(); }
+    if (c === game.player && c.owned && (had || (game.save.dmg && game.save.dmg[c.spec.id]))){ if (game.save.dmg) delete game.save.dmg[c.spec.id]; MFX.dirty = 0; persist(); }
   });
 // don't lose a dent or the last drop of petrol when the tab closes
 for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => { if (ev !== 'pagehide' && !document.hidden) return; if (MFX.busy && typeof mfxFinish === 'function') mfxFinish(false); if (MFX.dirty){ MFX.dirty = 0; persist(); } });
@@ -172,24 +172,24 @@ const mfxRepairPrice = c => { const d = c.dmg || 0, p = Math.min(2e6, (c.spec &&
 // damage slows a badly hurt car a little; an empty tank stops it; the car stands still at the mechanic or the pump
 function mfxCarMods(...a){ return api.mfxCarMods.apply(this, a); }   // wrappable: wrap('mfxCarMods', next => …)
 function mfxCarModsBase(P, dt){
-  const d = player.dmg || 0;
+  const d = game.player.dmg || 0;
   if (d > 0.35){ const k = (d - 0.35) / 0.65; P.max *= 1 - k * 0.22; P.accel *= 1 - k * 0.25; P.grip *= 1 - k * 0.12; P.turn *= 1 - k * 0.06; }
-  if (MFX.busy){ P.accel = 0.01; P.max = 0.5; player.vx *= 0.5; player.vz *= 0.5; }
-  else if (mfxFuelActive() && mfxFuel(player) <= 0 && MFX.pushT <= 0){ P.accel *= 0.02; P.roll = (P.roll || 0) + 0.9; }   // group AI: the engine dies and the car coasts to a stop
+  if (MFX.busy){ P.accel = 0.01; P.max = 0.5; game.player.vx *= 0.5; game.player.vz *= 0.5; }
+  else if (mfxFuelActive() && mfxFuel(game.player) <= 0 && MFX.pushT <= 0){ P.accel *= 0.02; P.roll = (P.roll || 0) + 0.9; }   // group AI: the engine dies and the car coasts to a stop
 }
 
 // ---------- fuel ----------
 function mfxFuelActive(...a){ return api.mfxFuelActive.apply(this, a); }   // wrappable: wrap('mfxFuelActive', next => …)
-function mfxFuelActiveBase(){ return MFX.fuelOn && mode === 'free' && !!player && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !!player.spec && !!player.spec.size; }
+function mfxFuelActiveBase(){ return MFX.fuelOn && game.mode === 'free' && !!game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !!game.player.spec && !!game.player.spec.size; }
 function mfxCap(s){ if (mfxEV(s)) return Math.round(40 + clamp((s.max - 50) * 0.8, 0, 40)); if (s.bike) return 12; if (s.auto) return 10; return Math.round(30 + clamp((s.max - 50) * 0.8, 0, 40) + (s.mass ? 15 : 0)); }
 // litres (or kWh) per km, game-sized: a full tank lasts about 15 to 25 km; big fast engines drink more
 function mfxRate(s){ return (0.05 + Math.max(0, s.max - 45) * 0.0022 + Math.max(0, s.accel - 15) * 0.002 + (s.mass ? 0.03 : 0)) * 20 * (s.bike ? 0.4 : s.auto ? 0.45 : 1) * (mfxEV(s) ? 0.8 : 1); }
 function mfxFuel(c){
   if (!c || !c.spec) return 1;
-  if (c.owned){ const F = save.fuel || (save.fuel = {}); if (F[c.spec.id] == null) F[c.spec.id] = 1; return F[c.spec.id]; }
+  if (c.owned){ const F = game.save.fuel || (game.save.fuel = {}); if (F[c.spec.id] == null) F[c.spec.id] = 1; return F[c.spec.id]; }
   if (c.mFuel == null) c.mFuel = 0.35 + Math.random() * 0.55; return c.mFuel;
 }
-function mfxSetFuel(c, v){ v = clamp(v, 0, 1); if (c.owned){ (save.fuel || (save.fuel = {}))[c.spec.id] = v; MFX.dirty = Math.max(MFX.dirty, 1); } else c.mFuel = v; }
+function mfxSetFuel(c, v){ v = clamp(v, 0, 1); if (c.owned){ (game.save.fuel || (game.save.fuel = {}))[c.spec.id] = v; MFX.dirty = Math.max(MFX.dirty, 1); } else c.mFuel = v; }
 function mfxFuelWord(c){ return mfxEV(c && c.spec) ? 'charge' : 'petrol'; }
 
 // ---------- the shops: sign atlas and merged geometry ----------
@@ -399,51 +399,51 @@ function mfxSiteNear(f, kinds){
   return best ? { S: best, d: bd } : null;
 }
 MARK_FINDERS.push((speed, f) => {
-  if (onFoot || inPlane || MFX.busy || !player || !player.spec || !player.spec.size) return null;
+  if (game.onFoot || inPlane || MFX.busy || !game.player || !game.player.spec || !game.player.spec.size) return null;
   const N = mfxSiteNear(f);
   if (N && N.d < 11){
     const S = N.S;
     if (S.kind === 'mech'){
-      if (!(player.dmg > 0.01)) return { label: S.name + ' · your car is fine', go: () => banner(S.name.toUpperCase(), 'Your car is in perfect shape. Come back after a crash!', 'var(--gold)') };
-      const cost = mfxRepairPrice(player); return { label: `Repair your car · ${fmtR(cost)}`, go: () => mfxRepair(S, cost) };
+      if (!(game.player.dmg > 0.01)) return { label: S.name + ' · your car is fine', go: () => banner(S.name.toUpperCase(), 'Your car is in perfect shape. Come back after a crash!', 'var(--gold)') };
+      const cost = mfxRepairPrice(game.player); return { label: `Repair your car · ${fmtR(cost)}`, go: () => mfxRepair(S, cost) };
     }
-    if (MFX.fuelOn) return { label: mfxEV(player.spec) ? 'Charge your car' : 'Fill up with petrol', go: () => mfxOpenPump(S) };
+    if (MFX.fuelOn) return { label: mfxEV(game.player.spec) ? 'Charge your car' : 'Fill up with petrol', go: () => mfxOpenPump(S) };
   }
-  if (mfxFuelActive() && mfxFuel(player) <= 0 && MFX.pushT <= 0) return { label: 'Push the car · or phone for a fuel can', go: mfxPush };
+  if (mfxFuelActive() && mfxFuel(game.player) <= 0 && MFX.pushT <= 0) return { label: 'Push the car · or phone for a fuel can', go: mfxPush };
   return null;
 });
 function mfxPush(){ if (MFX.pushT > 0.4) return; MFX.pushT = 1.1; blip(110, .25, 'triangle'); setTimeout(() => blip(80, .2, 'sine'), 120); }
 function mfxRepair(S, cost){
-  if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
-  if (!infMoney && cash < cost){ banner('NOT ENOUGH CASH', `The repair costs ${fmtR(cost)}`, 'var(--pink)'); return; }
-  addCash(-cost); player.vx = player.vz = 0;
-  MFX.busy = { kind: 'mech', S, t: 0, dur: clamp(1.6 + (player.dmg || 0) * 2.6, 1.8, 4.2), cost, fx: 0 };
+  if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
+  if (!infMoney && game.cash < cost){ banner('NOT ENOUGH CASH', `The repair costs ${fmtR(cost)}`, 'var(--pink)'); return; }
+  addCash(-cost); game.player.vx = game.player.vz = 0;
+  MFX.busy = { kind: 'mech', S, t: 0, dur: clamp(1.6 + (game.player.dmg || 0) * 2.6, 1.8, 4.2), cost, fx: 0 };
   mfxBusyUI(true, `🔧 ${S.name} is fixing your car…`);
 }
 function mfxOpenPump(S){
-  if (state !== 'play') return;
-  const ev = mfxEV(player.spec), cap = mfxCap(player.spec), have = mfxFuel(player), need = (1 - have) * cap, price = ev ? MFX_PRICE.power : MFX_PRICE.petrol, unit = ev ? 'kWh' : 'L';
-  player.vx = player.vz = 0;
+  if (game.state !== 'play') return;
+  const ev = mfxEV(game.player.spec), cap = mfxCap(game.player.spec), have = mfxFuel(game.player), need = (1 - have) * cap, price = ev ? MFX_PRICE.power : MFX_PRICE.petrol, unit = ev ? 'kWh' : 'L';
+  game.player.vx = game.player.vz = 0;
   if (need < 0.3){ banner('', ev ? 'Battery is already full' : 'Your tank is already full', 'var(--gold)'); return; }
   const full = Math.ceil(need * price), opts = [{ t: `${ev ? 'Full charge' : 'Full tank'} · ${fmtR(full)}`, amt: full, add: need }];
   for (const r of [50, 100, 200]) if (r < full) opts.push({ t: `${fmtR(r)} · ${(r / price).toFixed(1)} ${unit}`, amt: r, add: r / price });
-  MFX.panel = { S, opts }; MFX.openT = performance.now(); state = 'mfx';
+  MFX.panel = { S, opts }; MFX.openT = performance.now(); game.state = 'mfx';
   $('mfxPTitle').textContent = ev ? 'CHARGING POINT' : 'CHENNAI FUELS'; $('mfxPSub').textContent = `${S.area} · ${fmtR(price)} per ${unit} · ${ev ? 'battery' : 'tank'} ${Math.round(have * 100)}% full`;
   const box = $('mfxOpts'); box.replaceChildren(...opts.map((o, i) => { const b = document.createElement('button'); b.className = 'btn' + (i ? '' : ' primary'); b.textContent = `${i + 1} · ${o.t}`; b.onclick = e => { e.stopPropagation(); mfxPickPump(i); }; return b; }));
   $('mfxPanel').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false;
 }
-function mfxClosePump(){ $('mfxPanel').hidden = true; MFX.panel = null; if (state === 'mfx'){ state = 'play'; $('touch').hidden = !isTouch; } }
+function mfxClosePump(){ $('mfxPanel').hidden = true; MFX.panel = null; if (game.state === 'mfx'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
 function mfxPickPump(i){
   const P = MFX.panel, o = P && P.opts[i]; if (!o) return;
-  if (!infMoney && cash < o.amt){ banner('NOT ENOUGH CASH', `That costs ${fmtR(o.amt)}`, 'var(--pink)'); return; }
+  if (!infMoney && game.cash < o.amt){ banner('NOT ENOUGH CASH', `That costs ${fmtR(o.amt)}`, 'var(--pink)'); return; }
   mfxClosePump(); addCash(-o.amt);
-  const cap = mfxCap(player.spec), from = mfxFuel(player);
+  const cap = mfxCap(game.player.spec), from = mfxFuel(game.player);
   MFX.busy = { kind: 'fuel', S: P.S, t: 0, dur: clamp(1.2 + o.add * 0.06, 1.5, 4.5), from, to: Math.min(1, from + o.add / cap), add: o.add, amt: o.amt, fx: 0 };
-  mfxBusyUI(true, mfxEV(player.spec) ? '⚡ Charging…' : '⛽ Filling up…');
+  mfxBusyUI(true, mfxEV(game.player.spec) ? '⚡ Charging…' : '⛽ Filling up…');
 }
 $('mfxPClose').onclick = e => { e.stopPropagation(); mfxClosePump(); };
 addEventListener('keydown', e => {
-  if (state !== 'mfx' || e.repeat || performance.now() - MFX.openT < 250) return;
+  if (game.state !== 'mfx' || e.repeat || performance.now() - MFX.openT < 250) return;
   const c = keyCode(e.code), n = /^Digit([1-4])$/.exec(e.code);
   if (n){ e.preventDefault(); e.stopImmediatePropagation(); mfxPickPump(+n[1] - 1); }
   else if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); mfxClosePump(); }
@@ -451,23 +451,23 @@ addEventListener('keydown', e => {
 function mfxBusyUI(on, txt){ const el = $('mfxBusy'); el.hidden = !on; if (txt) $('mfxBusyT').textContent = txt; if (on) $('mfxBusyFill').style.width = '0%'; }
 function mfxFuelCan(){
   if (!MFX.fuelOn){ banner('', 'Fuel is switched off (menu)', 'var(--gold)'); return; }
-  if (!player || onFoot || !player.spec || !player.spec.size){ banner('', 'Get in a car first', 'var(--gold)'); return; }
+  if (!game.player || game.onFoot || !game.player.spec || !game.player.spec.size){ banner('', 'Get in a car first', 'var(--gold)'); return; }
   if (MFX.canT > 0){ banner('', 'Your fuel can is on the way!', 'var(--gold)'); return; }
-  if (mfxFuel(player) > 0.9){ banner('', 'Your tank is nearly full', 'var(--gold)'); return; }
-  if (!infMoney && cash < 150){ banner('NOT ENOUGH CASH', 'A fuel can costs ' + fmtR(150), 'var(--pink)'); return; }
-  addCash(-150); MFX.canT = 4; MFX.canCar = player; banner('ON THE WAY!', mfxEV(player.spec) ? 'A charge van is coming' : 'A scooter is bringing a fuel can', 'var(--cyan)'); blip(660, .1, 'triangle');
+  if (mfxFuel(game.player) > 0.9){ banner('', 'Your tank is nearly full', 'var(--gold)'); return; }
+  if (!infMoney && game.cash < 150){ banner('NOT ENOUGH CASH', 'A fuel can costs ' + fmtR(150), 'var(--pink)'); return; }
+  addCash(-150); MFX.canT = 4; MFX.canCar = game.player; banner('ON THE WAY!', mfxEV(game.player.spec) ? 'A charge van is coming' : 'A scooter is bringing a fuel can', 'var(--cyan)'); blip(660, .1, 'triangle');
 }
 
 // ---------- every frame ----------
 onHook('frame', (realDt, dt) => {
   // a car you just got into: put its saved damage back (Free Roam only; races and the stunt park start clean)
-  if (player !== MFX.lastP){ MFX.lastP = player; mfxLast.vx = player ? player.vx : 0; mfxLast.vz = player ? player.vz : 0;
-    if (player && player.owned && mode === 'free' && !player.mD && player.spec && save.dmg && save.dmg[player.spec.id]) mfxRestore(player);
-    if (player && player.mesh && player.mesh.userData.mx) mfxShow(player, true); }
-  if (player && !onFoot && player.mesh && player.mesh.userData.mx) mfxAnimParts(player, dt);
+  if (game.player !== MFX.lastP){ MFX.lastP = game.player; mfxLast.vx = game.player ? game.player.vx : 0; mfxLast.vz = game.player ? game.player.vz : 0;
+    if (game.player && game.player.owned && game.mode === 'free' && !game.player.mD && game.player.spec && game.save.dmg && game.save.dmg[game.player.spec.id]) mfxRestore(game.player);
+    if (game.player && game.player.mesh && game.player.mesh.userData.mx) mfxShow(game.player, true); }
+  if (game.player && !game.onFoot && game.player.mesh && game.player.mesh.userData.mx) mfxAnimParts(game.player, dt);
   if (MFX.dirty && (MFX.saveT -= realDt) <= 0){ MFX.saveT = MFX.dirty > 1 ? 1.5 : 10; MFX.dirty = 0; persist(); }
   // far-away shops are hidden; staff appear when you come close
-  if ((MFX.visT -= realDt) <= 0){ MFX.visT = 0.5; const f = focus() || { x: 0, z: 0 }, show = state !== 'menu' && !inSpace;
+  if ((MFX.visT -= realDt) <= 0){ MFX.visT = 0.5; const f = focus() || { x: 0, z: 0 }, show = game.state !== 'menu' && !inSpace;
     for (const m of MFX.cityMeshes) m.visible = show && Math.abs(f.x) < 900 && Math.abs(f.z) < 900;
     for (const S of MFX.sites){ const d = Math.hypot(f.x - S.cx, f.z - S.cz); for (const m of S.meshes) m.visible = show && d < 550;
       if (d < 140 && show && !S.man){ const col = S.kind === 'fuel' ? 0x3a5a3a : 0x2f6bff, p = makePerson(0, cleanLook({ skin: 1 + (S.ni % 5), hair: 0x1a1018, style: 'short', hat: 'cap', hatCol: S.kind === 'fuel' ? 0xffd166 : 0xc8102e, glasses: 'none', shirt: col, pants: 0x2a3a5a, shoes: 0x1a1a22 })); const [px, pz] = mfxW(S, S.per[0], S.per[1]); p.position.set(px, S.gy, pz); p.rotation.y = S.th - Math.PI / 2; p.userData.home = [px, pz, S.th - Math.PI / 2]; scene.add(p); S.man = p; }
@@ -475,31 +475,31 @@ onHook('frame', (realDt, dt) => {
   mfxHud(realDt);
 });
 onHook('play', (dt, speed) => {
-  if (!player) return;
-  if (MFX.pushT > 0){ MFX.pushT -= dt; if (!onFoot){ const fx = Math.sin(player.h), fz = Math.cos(player.h), vF = player.vx * fx + player.vz * fz; if (vF < 3.2){ player.vx += fx * (3.2 - vF) * Math.min(1, dt * 4); player.vz += fz * (3.2 - vF) * Math.min(1, dt * 4); } } }
+  if (!game.player) return;
+  if (MFX.pushT > 0){ MFX.pushT -= dt; if (!game.onFoot){ const fx = Math.sin(game.player.h), fz = Math.cos(game.player.h), vF = game.player.vx * fx + game.player.vz * fz; if (vF < 3.2){ game.player.vx += fx * (3.2 - vF) * Math.min(1, dt * 4); game.player.vz += fz * (3.2 - vF) * Math.min(1, dt * 4); } } }
   // (a damaged car pulling to one side and the steering wobble are in group AI: aiDriveMods)
   // fuel
   if (mfxFuelActive() && !MFX.busy){
-    const s = player.spec, gas = !!(keys.gas || nosOn), dist = speed * dt;
+    const s = game.player.spec, gas = !!(keys.gas || nosOn), dist = speed * dt;
     const L = typeof aiFuelL === 'function' ? aiFuelL(s, speed, dt, gas) : mfxRate(s) * dist / 1000 * (gas ? 1.15 : 0.35) * (nosOn ? 1.8 : 1) + (gas && speed < 1 ? 0.004 * dt : 0);   // group AI: use depends on revs, load, nitro, towing
-    const was = mfxFuel(player); if (L > 0 && was > 0){ const v = Math.max(0, was - L / mfxCap(s)); mfxSetFuel(player, v);
+    const was = mfxFuel(game.player); if (L > 0 && was > 0){ const v = Math.max(0, was - L / mfxCap(s)); mfxSetFuel(game.player, v);
       if (v < 0.15 && !MFX.lowWarn){ MFX.lowWarn = true; banner(mfxEV(s) ? 'LOW BATTERY' : 'LOW FUEL', typeof aiFuelTip === 'function' ? aiFuelTip() : 'Find a Chennai Fuels bunk on the map', 'var(--gold)'); blip(520, .12, 'square'); setTimeout(() => blip(520, .12, 'square'), 200); }
       if (v <= 0 && !MFX.outWarn){ MFX.outWarn = true; banner(mfxEV(s) ? 'OUT OF CHARGE!' : 'OUT OF PETROL!', `${keyName('use')} to push · Tab ▸ Roadside for a fuel can`, 'var(--pink)'); blip(140, .5, 'sawtooth'); } }
-    if (mfxFuel(player) > 0.2) MFX.lowWarn = false; if (mfxFuel(player) > 0) MFX.outWarn = false;
+    if (mfxFuel(game.player) > 0.2) MFX.lowWarn = false; if (mfxFuel(game.player) > 0) MFX.outWarn = false;
   }
-  if (MFX.canT > 0 && (MFX.canT -= dt) <= 0){ const c = MFX.canCar && MFX.canCar.spec ? MFX.canCar : player; if (c && c.spec && c.spec.size){ const add = mfxEV(c.spec) ? 10 : 8; mfxSetFuel(c, mfxFuel(c) + add / mfxCap(c.spec)); banner('DELIVERED!', `+${add} ${mfxEV(c.spec) ? 'kWh of charge' : 'litres of petrol'}`, 'var(--cyan)'); blip(880, .1, 'triangle'); setTimeout(() => blip(1320, .14, 'triangle'), 110); } MFX.canCar = null; }
+  if (MFX.canT > 0 && (MFX.canT -= dt) <= 0){ const c = MFX.canCar && MFX.canCar.spec ? MFX.canCar : game.player; if (c && c.spec && c.spec.size){ const add = mfxEV(c.spec) ? 10 : 8; mfxSetFuel(c, mfxFuel(c) + add / mfxCap(c.spec)); banner('DELIVERED!', `+${add} ${mfxEV(c.spec) ? 'kWh of charge' : 'litres of petrol'}`, 'var(--cyan)'); blip(880, .1, 'triangle'); setTimeout(() => blip(1320, .14, 'triangle'), 110); } MFX.canCar = null; }
   // the repair or the fill-up in progress
   const B = MFX.busy; if (!B) return;
-  if (onFoot || mode !== 'free'){ mfxFinish(true); return; }
-  B.t += dt; player.vx = player.vz = 0; const k = Math.min(1, B.t / B.dur); $('mfxBusyFill').style.width = (k * 100).toFixed(0) + '%';
+  if (game.onFoot || game.mode !== 'free'){ mfxFinish(true); return; }
+  B.t += dt; game.player.vx = game.player.vz = 0; const k = Math.min(1, B.t / B.dur); $('mfxBusyFill').style.width = (k * 100).toFixed(0) + '%';
   if ((B.fx -= dt) <= 0){
-    if (B.kind === 'mech'){ B.fx = 0.16 + Math.random() * 0.14; const a = Math.random() * 6.28, r = 1.2 + Math.random() * 0.8; emitSparks(player.x + Math.cos(a) * r, 0.4 + Math.random() * 0.8, player.z + Math.sin(a) * r, 6);
+    if (B.kind === 'mech'){ B.fx = 0.16 + Math.random() * 0.14; const a = Math.random() * 6.28, r = 1.2 + Math.random() * 0.8; emitSparks(game.player.x + Math.cos(a) * r, 0.4 + Math.random() * 0.8, game.player.z + Math.sin(a) * r, 6);
       if (Math.random() < 0.6) blip(1500 + Math.random() * 900, .035, 'square'); else { blip(240 + Math.random() * 80, .07, 'triangle'); setTimeout(() => blip(1900, .03, 'square'), 60); } }
-    else { B.fx = 0.13; blip(mfxEV(player.spec) ? 420 + k * 300 : 92 + k * 20, .12, mfxEV(player.spec) ? 'sine' : 'sawtooth'); if (Math.random() < 0.4) blip(1800, .02, 'square'); }
+    else { B.fx = 0.13; blip(mfxEV(game.player.spec) ? 420 + k * 300 : 92 + k * 20, .12, mfxEV(game.player.spec) ? 'sine' : 'sawtooth'); if (Math.random() < 0.4) blip(1800, .02, 'square'); }
   }
-  if (B.kind === 'fuel'){ mfxSetFuel(player, B.from + (B.to - B.from) * k); $('mfxBusyT').textContent = `${mfxEV(player.spec) ? '⚡ Charging' : '⛽ Filling up'} · ${(B.add * k).toFixed(1)} ${mfxEV(player.spec) ? 'kWh' : 'L'} · ${fmtR(B.amt * k)}`; }
+  if (B.kind === 'fuel'){ mfxSetFuel(game.player, B.from + (B.to - B.from) * k); $('mfxBusyT').textContent = `${mfxEV(game.player.spec) ? '⚡ Charging' : '⛽ Filling up'} · ${(B.add * k).toFixed(1)} ${mfxEV(game.player.spec) ? 'kWh' : 'L'} · ${fmtR(B.amt * k)}`; }
   // the mechanic comes over and works on the car
-  const man = B.S.man; if (man && B.kind === 'mech'){ const sx = Math.cos(player.h), sz = -Math.sin(player.h); man.position.set(player.x + sx * 1.7, player.gy || 0, player.z + sz * 1.7); man.rotation.y = player.h - Math.PI / 2 + Math.PI; man.rotation.x = 0.25 + Math.sin(B.t * 9) * 0.08; }
+  const man = B.S.man; if (man && B.kind === 'mech'){ const sx = Math.cos(game.player.h), sz = -Math.sin(game.player.h); man.position.set(game.player.x + sx * 1.7, game.player.gy || 0, game.player.z + sz * 1.7); man.rotation.y = game.player.h - Math.PI / 2 + Math.PI; man.rotation.x = 0.25 + Math.sin(B.t * 9) * 0.08; }
   if (k >= 1) mfxFinish(false);
 });
 function mfxFinish(cancel){
@@ -507,11 +507,11 @@ function mfxFinish(cancel){
   const man = B.S.man; if (man && man.userData.home){ const h = man.userData.home; man.position.set(h[0], B.S.gy, h[1]); man.rotation.set(0, h[2], 0); }
   if (B.kind === 'mech'){
     if (cancel){ if (B.cost) addCash(B.cost); return; }
-    repairCar(player); player.burst = 0; banner('GOOD AS NEW!', `${B.S.name} fixed your car`, 'var(--cyan)'); blip(660, .12, 'triangle'); setTimeout(() => blip(990, .18, 'triangle'), 130);
+    repairCar(game.player); game.player.burst = 0; banner('GOOD AS NEW!', `${B.S.name} fixed your car`, 'var(--cyan)'); blip(660, .12, 'triangle'); setTimeout(() => blip(990, .18, 'triangle'), 130);
     gameEvent('repair', { cost: B.cost, shop: B.S.name });
   } else {
-    if (cancel) return; mfxSetFuel(player, B.to); MFX.dirty = 0; persist();
-    banner(mfxEV(player.spec) ? 'CHARGED!' : 'TANK FILLED!', `${B.add.toFixed(1)} ${mfxEV(player.spec) ? 'kWh' : 'litres'} · ${fmtR(B.amt)}`, 'var(--cyan)'); blip(880, .1, 'triangle'); setTimeout(() => blip(1320, .16, 'triangle'), 120);
+    if (cancel) return; mfxSetFuel(game.player, B.to); MFX.dirty = 0; persist();
+    banner(mfxEV(game.player.spec) ? 'CHARGED!' : 'TANK FILLED!', `${B.add.toFixed(1)} ${mfxEV(game.player.spec) ? 'kWh' : 'litres'} · ${fmtR(B.amt)}`, 'var(--cyan)'); blip(880, .1, 'triangle'); setTimeout(() => blip(1320, .16, 'triangle'), 120);
     gameEvent('refuel', { amt: B.amt });
   }
 }
@@ -527,12 +527,12 @@ onHook('start', () => { if (MFX.busy) mfxFinish(true); mfxClosePump(); MFX.pushT
 }
 function mfxHud(dt){
   if ((MFX.hudT -= dt) > 0) return; MFX.hudT = 0.12;
-  const inCar = state === 'play' && player && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && player.spec && player.spec.size;
+  const inCar = game.state === 'play' && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && game.player.spec && game.player.spec.size;
   $('mfxHud').hidden = !inCar; if (!inCar) return;
-  const hp = Math.round((1 - (player.dmg || 0)) * 100), hc = hp > 70 ? '#7ef29a' : hp > 35 ? 'var(--gold)' : 'var(--pink)';
+  const hp = Math.round((1 - (game.player.dmg || 0)) * 100), hc = hp > 70 ? '#7ef29a' : hp > 35 ? 'var(--gold)' : 'var(--pink)';
   if (MFX.uiHp !== hp){ MFX.uiHp = hp; $('mfxHpFill').style.width = hp + '%'; $('mfxHpFill').style.background = hc; $('mfxHp').style.color = hc; $('mfxHpTxt').textContent = hp + '%'; $('mfxHp').classList.toggle('low', hp <= 35); }
   const fo = mfxFuelActive(); $('mfxFu').hidden = !fo;
-  if (fo){ const v = mfxFuel(player), p = Math.ceil(v * 100), ev = mfxEV(player.spec), key = p + (ev ? 'e' : 'p');
+  if (fo){ const v = mfxFuel(game.player), p = Math.ceil(v * 100), ev = mfxEV(game.player.spec), key = p + (ev ? 'e' : 'p');
     if (MFX.uiFu !== key){ MFX.uiFu = key; const c = p > 25 ? (ev ? 'var(--cyan)' : '#ffd23a') : 'var(--pink)'; $('mfxFuFill').style.width = p + '%'; $('mfxFuFill').style.background = c; $('mfxFu').style.color = c; $('mfxFuTxt').textContent = p + '%';
       $('mfxFu').classList.toggle('low', p <= 15); $('mfxFu').title = ev ? 'Battery charge' : 'Petrol';
       $('mfxFuIc').innerHTML = ev ? MFX.svgBolt : MFX.svgPump; } }
@@ -555,7 +555,7 @@ wrap('cMapDots', _cmd => function(dot){ _cmd(dot);
     const t = mm.getTransform(), s = Math.hypot(t.a, t.b), rot = Math.atan2(t.b, t.a), f = focus(); if (!f || !s) return;
     for (const S of MFX.sites){ if (S.kind === 'fuel' && !MFX.fuelOn) continue; if (Math.abs(S.x - f.x) > 700 || Math.abs(S.z - f.z) > 700) continue;
       mm.save(); mm.translate(S.x, S.z); mm.rotate(-rot); mm.scale(1 / s, 1 / s); mfxIcon(mm, S.kind, 0, 0, 10); mm.restore(); } });
-MAP_DRAWERS.push({ world(g, X, Z){ if (mode !== 'free') return; for (const S of MFX.sites) if (S.kind === 'mech' || MFX.fuelOn) mfxIcon(g, S.kind, X(S.x), Z(S.z), 7); } });
+MAP_DRAWERS.push({ world(g, X, Z){ if (game.mode !== 'free') return; for (const S of MFX.sites) if (S.kind === 'mech' || MFX.fuelOn) mfxIcon(g, S.kind, X(S.x), Z(S.z), 7); } });
 // the phone map lists them too
 wrap('phPlaces', _pp => function(){ const L = _pp();
     MFX.sites.filter(S => S.kind === 'mech').forEach((S, i) => L.push({ sec: i ? null : 'Car help', ic: '🔧', col: '#ffc21a', name: S.name, sub: 'Mechanic · ' + S.area, x: S.x, z: S.z }));
@@ -566,12 +566,12 @@ wrap('phRender', _pr => function(soft){
     if (!PH.open) return;
     if (PH.app !== 'mfx'){ _pr(soft); if (PH.app === 'home'){ const grid = $('phApp').querySelector('.phGrid'); if (grid && !grid.querySelector('[data-go="mfx"]')) grid.insertAdjacentHTML('beforeend', '<button class="phIco" data-go="mfx"><span style="background:linear-gradient(140deg,#ffc21a,#ff6a1a)">🛠️</span>Roadside</button>'); } return; }
     $('phTime').textContent = ($('clock').textContent.split('·')[0] || '').trim();
-    const f = focus() || { x: 0, z: 0 }, inCar = player && !onFoot && player.spec && player.spec.size, m = mfxSiteNear(f, ['mech']), b = mfxSiteNear(f, ['fuel']);
+    const f = focus() || { x: 0, z: 0 }, inCar = game.player && !game.onFoot && game.player.spec && game.player.spec.size, m = mfxSiteNear(f, ['mech']), b = mfxSiteNear(f, ['fuel']);
     let h = phHead('Roadside', 'help for your car');
-    if (inCar){ const hp = Math.round((1 - (player.dmg || 0)) * 100); h += `<div class="phWid"><small>CAR HEALTH</small><b>${hp}%</b><span>${hp < 100 ? 'Repair at a mechanic: ' + fmtR(mfxRepairPrice(player)) : 'Perfect shape'}</span></div>`; }
+    if (inCar){ const hp = Math.round((1 - (game.player.dmg || 0)) * 100); h += `<div class="phWid"><small>CAR HEALTH</small><b>${hp}%</b><span>${hp < 100 ? 'Repair at a mechanic: ' + fmtR(mfxRepairPrice(game.player)) : 'Perfect shape'}</span></div>`; }
     if (m) h += `<button class="phRow" data-mfxr="${MFX.sites.indexOf(m.S)}"><div class="phAv" style="background:#ffc21a">🔧</div><div class="tx"><b>${phEsc(m.S.name)}</b><span>Nearest mechanic · tap for a route</span></div><span class="d">${phDist(m.d)}</span></button>`;
     if (MFX.fuelOn){
-      if (inCar){ const ev = mfxEV(player.spec); h += `<div class="phWid"><small>${ev ? 'BATTERY' : 'PETROL'}</small><b>${Math.ceil(mfxFuel(player) * 100)}%</b><span>${ev ? 'Electric: charge at any bunk' : 'Fill up at Chennai Fuels'}</span></div>`; }
+      if (inCar){ const ev = mfxEV(game.player.spec); h += `<div class="phWid"><small>${ev ? 'BATTERY' : 'PETROL'}</small><b>${Math.ceil(mfxFuel(game.player) * 100)}%</b><span>${ev ? 'Electric: charge at any bunk' : 'Fill up at Chennai Fuels'}</span></div>`; }
       if (b) h += `<button class="phRow" data-mfxr="${MFX.sites.indexOf(b.S)}"><div class="phAv" style="background:#14a06a">⛽</div><div class="tx"><b>${phEsc(b.S.name)}</b><span>Nearest bunk · tap for a route</span></div><span class="d">${phDist(b.d)}</span></button>`;
       h += `<div class="phActs"><button class="btn primary" data-mfxcan="1">${MFX.canT > 0 ? 'On the way…' : '🛵 Fuel can delivery · ' + fmtR(150)}</button></div>`;
     } else h += '<div class="phEmpty">Fuel is switched off. Turn it on in the menu to need petrol.</div>';

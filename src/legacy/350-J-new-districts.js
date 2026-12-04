@@ -916,18 +916,18 @@
   let curZone = null, zoneT = 0;
   onHook('play', () => {
     if ((zoneT -= gdt) > 0) return; zoneT = 0.25;
-    if (inPlane || inSpace || inRocket || mode !== 'free' && mode !== 'race') return;
+    if (inPlane || inSpace || inRocket || game.mode !== 'free' && game.mode !== 'race') return;
     const f = focus(); if (!f) return;
     const Z = zoneAt(f.x, f.z, 8);
     if (Z && Z !== curZone){
       curZone = Z; banner(Z.name, Z.ta + ' · ' + Z.sub, Z.col); blip(660, 0.12, 'triangle'); setTimeout(() => blip(990, 0.14, 'triangle'), 110);
-      const seen = save.areasSeen || (save.areasSeen = []);
+      const seen = game.save.areasSeen || (game.save.areasSeen = []);
       if (!seen.includes(Z.name)){ seen.push(Z.name); persist(); addXP(150, 'New place: ' + AREAS[ZONES.indexOf(Z)].name); ST.placesFound = (ST.placesFound || 0) + 1; }
     } else if (!Z && curZone && !zoneAt(f.x, f.z, -20)) curZone = null;
   });
   // boats on the sea ride the swell; swan boats drift on the lake
   onHook('frame', () => {
-    if (state === 'menu' && !mode) return;
+    if (game.state === 'menu' && !game.mode) return;
     const cp = camera.position;
     lhLamp.color.copy(lampHeadMat.color).multiplyScalar(1.4);
     if (floatIM && Math.abs(cp.x - 660) < 700 && Math.abs(cp.z + 1030) < 700){

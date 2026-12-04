@@ -29,9 +29,9 @@ document.body.classList.toggle('agFew', !!SET.few);
 $('setBtn').onclick = () => menuSec('setSec');
 applyCB();
 // phones: pause when a call comes in, you switch apps, lock the screen or turn the phone upright
-addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') openMenu(); });
-addEventListener('pagehide', () => { if (state === 'play') openMenu(); });
-const checkUpright = () => { if (isTouch && innerHeight > innerWidth && state === 'play' && !AFC.upright) openMenu(); };
+addEventListener('visibilitychange', () => { if (document.hidden && game.state === 'play') openMenu(); });
+addEventListener('pagehide', () => { if (game.state === 'play') openMenu(); });
+const checkUpright = () => { if (isTouch && innerHeight > innerWidth && game.state === 'play' && !AFC.upright) openMenu(); };
 addEventListener('orientationchange', () => setTimeout(checkUpright, 250)); addEventListener('resize', checkUpright);
 /* ================= admin abuse: wild events for everyone online, world chaos, and powers just for the admin =================
    Only the admin can start these (the console needs the secret password). Events also go to everyone who has the game
@@ -50,13 +50,13 @@ const ABUSE_EV = {
 };
 const ABUSE_POW = { fly: 'Flying car', fast: 'Super speed', invis: 'Invisible', tank: 'Drive a tank' };
 const abuseOn = k => (ABUSE.t[k] || 0) > 0;
-const abuseFocus = () => player || onFoot ? focus() : { x: 0, z: 0, y: 0, h: 0 };
+const abuseFocus = () => game.player || game.onFoot ? focus() : { x: 0, z: 0, y: 0, h: 0 };
 // start an event here (and send it to everyone online if that's switched on)
 function abuseStart(ev, from){
   const E = ABUSE_EV[ev]; if (!E) return;
   ABUSE.t[ev] = E.dur;
   if (ev === 'lowgrav') GRAV = 2.6;
-  if (ev === 'disco'){ ABUSE.discoDay = dayT; WX.clock = false; dayT = 0.94; skyTimer = 0; }
+  if (ev === 'disco'){ ABUSE.discoDay = game.dayT; WX.clock = false; game.dayT = 0.94; skyTimer = 0; }
   if (ev === 'flood') ABUSE.floodLv = ABUSE.floodLv || 0;
   if (ev === 'tornado'){ const f = abuseFocus(), a = Math.random() * 6.28; ABUSE.tornado = { x: f.x + Math.sin(a) * 120, z: f.z + Math.cos(a) * 120, h: a + Math.PI, mesh: makeTornado() }; }
   banner('ADMIN ABUSE!', (from ? from + ': ' : '') + E.name.toUpperCase(), 'var(--pink)'); blip(220, .3, 'sawtooth'); setTimeout(() => blip(330, .3, 'sawtooth'), 160);
@@ -68,7 +68,7 @@ function abuseSend(ev){
 function abuseEnd(ev){
   ABUSE.t[ev] = 0;
   if (ev === 'lowgrav') GRAV = 9.81;
-  if (ev === 'giant') for (const c of [player, ...traffic, ...police, ...parked, ...[...netRemotes.values()].map(R => R.car)]) if (c && c.mesh) c.mesh.scale.setScalar(1);
+  if (ev === 'giant') for (const c of [game.player, ...traffic, ...police, ...parked, ...[...netRemotes.values()].map(R => R.car)]) if (c && c.mesh) c.mesh.scale.setScalar(1);
   if (ev === 'disco'){ WX.clock = true; skyTimer = 0; if (ABUSE.disco){ freeObj(ABUSE.disco); ABUSE.disco = null; } }
   if (ev === 'flood' && ABUSE.flood){ freeObj(ABUSE.flood); ABUSE.flood = null; ABUSE.floodLv = 0; }
   if (ev === 'copcars') for (const c of traffic) if (c.abuseBar){ freeObj(c.abuseBar); c.abuseBar = null; }
@@ -80,9 +80,9 @@ const abuseMat = { rock: new THREE.MeshBasicMaterial({ color: 0xffa040 }), fire:
 function abuseThing(geo, mat, x, y, z, extra){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); const o = Object.assign({ m, x, y, z, vx: 0, vy: 0, vz: 0, life: 20 }, extra); ABUSE.list.push(o); return o; }
 // push cars away from a blast
 function abuseBlast(x, z, r, k){
-  for (const c of [player, ...traffic, ...police]){ if (!c || c === player && (onFoot || inPlane)) continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d > r || d < 0.01) continue;
-    const s = (1 - d / r) * k; c.vx += dx / d * s; c.vz += dz / d * s; c.vy = Math.max(c.vy || 0, s * 0.45); c.y = Math.max(c.y || 0, (c.gy || 0) + 0.05); if (c !== player){ c.hit = 3; c.spin = (Math.random() - .5) * 8; } }
-  if (onFoot){ const d = Math.hypot(ped.x - x, ped.z - z); if (d < r){ ped.vy = 7; ped.vx = (ped.x - x) / (d || 1) * 8; ped.vz = (ped.z - z) / (d || 1) * 8; } }
+  for (const c of [game.player, ...traffic, ...police]){ if (!c || c === game.player && (game.onFoot || inPlane)) continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d > r || d < 0.01) continue;
+    const s = (1 - d / r) * k; c.vx += dx / d * s; c.vz += dz / d * s; c.vy = Math.max(c.vy || 0, s * 0.45); c.y = Math.max(c.y || 0, (c.gy || 0) + 0.05); if (c !== game.player){ c.hit = 3; c.spin = (Math.random() - .5) * 8; } }
+  if (game.onFoot){ const d = Math.hypot(ped.x - x, ped.z - z); if (d < r){ ped.vy = 7; ped.vx = (ped.x - x) / (d || 1) * 8; ped.vz = (ped.z - z) / (d || 1) * 8; } }
   const f = abuseFocus(), d = Math.hypot(f.x - x, f.z - z); shake = Math.max(shake, clamp(1 - d / 80, 0, 0.9));
   for (const p of police) if (Math.hypot(p.x - x, p.z - z) < r * 0.6) hurtCop(p, 1.2, p.x - x, p.z - z, false);
 }
@@ -111,32 +111,32 @@ function makeTank(){
 }
 function abusePower(k){
   if (k === 'tank'){
-    if (onFoot || inPlane || inSpace || inRocket || !player){ adminLog('Get in a car on the ground first.', 'bad'); return; }
-    const old = player; parked.push(old); old.vx = old.vz = 0;
-    player = newCar(makeTank(), TANK); player.owned = false; Object.assign(player, { x: old.x + Math.cos(old.h) * 6, z: old.z - Math.sin(old.h) * 6, h: old.h }); syncMesh(player);
+    if (game.onFoot || inPlane || inSpace || inRocket || !game.player){ adminLog('Get in a car on the ground first.', 'bad'); return; }
+    const old = game.player; parked.push(old); old.vx = old.vz = 0;
+    game.player = newCar(makeTank(), TANK); game.player.owned = false; Object.assign(game.player, { x: old.x + Math.cos(old.h) * 6, z: old.z - Math.sin(old.h) * 6, h: old.h }); syncMesh(game.player);
     banner('TANK!', keyName('zap') + ' fires the cannon', 'var(--gold)'); return;
   }
   ABUSE[k] = !ABUSE[k];
-  if (k === 'invis' && player && player.mesh) player.mesh.visible = !ABUSE.invis;
+  if (k === 'invis' && game.player && game.player.mesh) game.player.mesh.visible = !ABUSE.invis;
   banner(ABUSE_POW[k].toUpperCase(), ABUSE[k] ? (k === 'fly' ? 'Hold Space to go up, Ctrl to go down' : 'ON') : 'OFF', 'var(--cyan)');
 }
 function abuseSpawn(id, drive){
   const spec = CARS.find(c => c.id === id || c.name.toLowerCase() === id) || TRAFFIC_SPECS.find(c => c.id === id) || (id === 'tank' ? TANK : null);
   if (!spec){ const near = CARS.filter(c => c.id.includes(id.replace(/\s+/g, '_')) || c.name.toLowerCase().includes(id)).slice(0, 12); adminLog('No car called ' + id + '. ' + (near.length ? 'Did you mean: ' + near.map(c => c.id).join(', ') : CARS.length + ' cars, e.g. ' + CARS.slice(0, 16).map(c => c.id).join(', ') + ', tank'), 'bad'); return false; }
-  if (onFoot || inPlane || inSpace || inRocket || !player){ adminLog('Get in a car on the ground first.', 'bad'); return false; }
+  if (game.onFoot || inPlane || inSpace || inRocket || !game.player){ adminLog('Get in a car on the ground first.', 'bad'); return false; }
   if (spec === TANK){ abusePower('tank'); return true; }
   const c = newCar(makeCar(spec, COLORS[Math.floor(Math.random() * COLORS.length)], 'player'), spec); c.owned = false; c.fixed = true;
-  Object.assign(c, { x: player.x + Math.cos(player.h) * 5, z: player.z - Math.sin(player.h) * 5, h: player.h }); syncMesh(c);
-  if (drive){ const old = player; parked.push(old); old.vx = old.vz = 0; player = c; } else parked.push(c);
+  Object.assign(c, { x: game.player.x + Math.cos(game.player.h) * 5, z: game.player.z - Math.sin(game.player.h) * 5, h: game.player.h }); syncMesh(c);
+  if (drive){ const old = game.player; parked.push(old); old.vx = old.vz = 0; game.player = c; } else parked.push(c);
   return true;
 }
 // the tank's cannon: a shell that blows cars away where it lands
 const shells = [];
 wrap('fireBlaster', _fireBlaster => function(){
-  if (!(player && player.spec && player.spec.tank && !onFoot)) return _fireBlaster();
-  const h = player.h, m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), abuseMat.rock); scene.add(m);
-  shells.push({ m, x: player.x + Math.sin(h) * 4.5, y: (player.y || 0) + 2.1, z: player.z + Math.cos(h) * 4.5, vx: Math.sin(h) * 120 + player.vx, vy: 4, vz: Math.cos(h) * 120 + player.vz, life: 3 });
-  shake = Math.max(shake, 0.35); blip(70, .3, 'sawtooth'); player.vx -= Math.sin(h) * 2; player.vz -= Math.cos(h) * 2;
+  if (!(game.player && game.player.spec && game.player.spec.tank && !game.onFoot)) return _fireBlaster();
+  const h = game.player.h, m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), abuseMat.rock); scene.add(m);
+  shells.push({ m, x: game.player.x + Math.sin(h) * 4.5, y: (game.player.y || 0) + 2.1, z: game.player.z + Math.cos(h) * 4.5, vx: Math.sin(h) * 120 + game.player.vx, vy: 4, vz: Math.cos(h) * 120 + game.player.vz, life: 3 });
+  shake = Math.max(shake, 0.35); blip(70, .3, 'sawtooth'); game.player.vx -= Math.sin(h) * 2; game.player.vz -= Math.cos(h) * 2;
 });
 function updateAbuse(dt){
   // hear events from the admin
@@ -153,7 +153,7 @@ function updateAbuse(dt){
       const c = o.car;
       if (c.y > 0.01){ o.vy -= GRAV * dt; c.y = Math.max(0, c.y + o.vy * dt); c.mesh.position.y = c.y; c.mesh.rotation.x += o.spinX * dt; c.mesh.rotation.z += o.spinZ * dt; c.mesh.position.x = c.x; c.mesh.position.z = c.z;
         if (c.y <= 0){ c.mesh.rotation.x = 0; c.mesh.rotation.z = Math.PI * (Math.random() < 0.3); emitSparks(c.x, 0.6, c.z, 14); blip(90, .25, 'sawtooth'); abuseBlast(c.x, c.z, 9, 10); damageCar(c, 0.6, 0, 1); } }
-      if (player && !onFoot && Math.hypot(player.x - c.x, player.z - c.z) < 3.4 && c.y < 2){ const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz) || 1; player.x = c.x + dx / d * 3.4; player.z = c.z + dz / d * 3.4; }
+      if (game.player && !game.onFoot && Math.hypot(game.player.x - c.x, game.player.z - c.z) < 3.4 && c.y < 2){ const dx = game.player.x - c.x, dz = game.player.z - c.z, d = Math.hypot(dx, dz) || 1; game.player.x = c.x + dx / d * 3.4; game.player.z = c.z + dz / d * 3.4; }
       if (o.life <= 0){ freeObj(c.mesh); ABUSE.list.splice(i, 1); }
       continue;
     }
@@ -175,7 +175,7 @@ function updateAbuse(dt){
   // (your own car stays normal size so the camera still works; everyone else's grows)
   if (abuseOn('giant')) for (const c of [...traffic, ...police, ...[...netRemotes.values()].map(R => R.car)]) if (c && c.mesh && c.mesh.scale.x !== 2.6) c.mesh.scale.setScalar(2.6);
   // disco night: spinning mirror ball and colour lights above you
-  if (abuseOn('disco')){ dayT = 0.94; if (!ABUSE.disco) ABUSE.disco = makeDisco(); const D = ABUSE.disco; D.position.set(f.x, (f.y || 0) + 16, f.z); D.userData.ball.rotation.y += dt * 1.5;
+  if (abuseOn('disco')){ game.dayT = 0.94; if (!ABUSE.disco) ABUSE.disco = makeDisco(); const D = ABUSE.disco; D.position.set(f.x, (f.y || 0) + 16, f.z); D.userData.ball.rotation.y += dt * 1.5;
     D.userData.lights.forEach((L, i) => { const a = time * 2 + L.userData.a; L.position.set(Math.sin(a) * 14, -8 + Math.sin(time * 3 + i) * 3, Math.cos(a) * 14); L.intensity = 0.8 + Math.sin(time * 8 + i * 2) * 0.45; });
     if (actx && !muted && Math.floor(time * 2.2) !== ABUSE.beat){ ABUSE.beat = Math.floor(time * 2.2); blip(ABUSE.beat % 4 === 0 ? 60 : 120, .08, 'square'); } }
   // flood: water rises over the city, cars wade through it
@@ -184,7 +184,7 @@ function updateAbuse(dt){
     if (!ABUSE.flood){ ABUSE.flood = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1f4a5e, transparent: true, opacity: 0.62, roughness: 0.15, metalness: 0.1, depthWrite: false })); scene.add(ABUSE.flood); }
     ABUSE.flood.position.set(0, ABUSE.floodLv - 0.05, 0);
     const wade = clamp(ABUSE.floodLv / 1.3, 0, 1);
-    if (player && !onFoot && !inPlane && Math.abs(player.x) < 550 && Math.abs(player.z) < 550){ player.vx *= Math.exp(-0.9 * wade * dt); player.vz *= Math.exp(-0.9 * wade * dt); if (Math.hypot(player.vx, player.vz) > 8 && Math.random() < wade * dt * 20) emitSparks(player.x, 0.6, player.z, 2); }
+    if (game.player && !game.onFoot && !inPlane && Math.abs(game.player.x) < 550 && Math.abs(game.player.z) < 550){ game.player.vx *= Math.exp(-0.9 * wade * dt); game.player.vz *= Math.exp(-0.9 * wade * dt); if (Math.hypot(game.player.vx, game.player.vz) > 8 && Math.random() < wade * dt * 20) emitSparks(game.player.x, 0.6, game.player.z, 2); }
     if (!abuseOn('flood') && ABUSE.floodLv < 0.03){ freeObj(ABUSE.flood); ABUSE.flood = null; }
   }
   // all traffic turns into police (flashing light bars)
@@ -194,23 +194,23 @@ function updateAbuse(dt){
   const T = ABUSE.tornado;
   if (T){ const dx = f.x - T.x, dz = f.z - T.z, d = Math.hypot(dx, dz); T.h += wrapA(Math.atan2(dx, dz) + Math.sin(time * 0.7) * 0.8 - T.h) * dt * 0.6; T.x += Math.sin(T.h) * 9 * dt; T.z += Math.cos(T.h) * 9 * dt;
     T.mesh.position.set(T.x, 0, T.z); T.mesh.children.forEach(c => { if (c.userData.spin) c.rotation.y += c.userData.spin * dt * 3; });
-    for (const c of [player, ...traffic, ...police]){ if (!c || c === player && (onFoot || inPlane)) continue; const ex = c.x - T.x, ez = c.z - T.z, e = Math.hypot(ex, ez); if (e > 26) continue;
-      const k = 1 - e / 26; c.vx += (-ez / (e || 1) * 26 - ex / (e || 1) * 6) * k * dt; c.vz += (ex / (e || 1) * 26 - ez / (e || 1) * 6) * k * dt; if (Math.random() < k * dt * 3){ c.vy = 10 + k * 14; c.y = (c.gy || 0) + 0.1; if (c !== player){ c.hit = 3; c.spin = 9; } } }
+    for (const c of [game.player, ...traffic, ...police]){ if (!c || c === game.player && (game.onFoot || inPlane)) continue; const ex = c.x - T.x, ez = c.z - T.z, e = Math.hypot(ex, ez); if (e > 26) continue;
+      const k = 1 - e / 26; c.vx += (-ez / (e || 1) * 26 - ex / (e || 1) * 6) * k * dt; c.vz += (ex / (e || 1) * 26 - ez / (e || 1) * 6) * k * dt; if (Math.random() < k * dt * 3){ c.vy = 10 + k * 14; c.y = (c.gy || 0) + 0.1; if (c !== game.player){ c.hit = 3; c.spin = 9; } } }
     if (d < 30) shake = Math.max(shake, 0.25); }
   // powers
-  if (ABUSE.invis && heat > 0) setHeat(0);
-  if (ABUSE.invis && player && player.mesh && player.mesh.visible && !onFoot) player.mesh.visible = false;
+  if (ABUSE.invis && game.heat > 0) setHeat(0);
+  if (ABUSE.invis && game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot) game.player.mesh.visible = false;
 }
 // flying car and super speed act right after the car has moved
 onHook('play', (dt, speed) => {
-  if (!player || onFoot || inPlane || inSpace || inRocket || inSurface) return;
-  if (ABUSE.fast && keys.gas){ const h = player.h, v = Math.hypot(player.vx, player.vz); if (v < 140){ player.vx += Math.sin(h) * 60 * dt; player.vz += Math.cos(h) * 60 * dt; } }
+  if (!game.player || game.onFoot || inPlane || inSpace || inRocket || inSurface) return;
+  if (ABUSE.fast && keys.gas){ const h = game.player.h, v = Math.hypot(game.player.vx, game.player.vz); if (v < 140){ game.player.vx += Math.sin(h) * 60 * dt; game.player.vz += Math.cos(h) * 60 * dt; } }
   if (ABUSE.fly){
-    const up = keys.hand ? 1 : raw.ControlLeft || raw.ControlRight ? -1 : 0, g = groundAt(player.x, player.z);
-    player.vy = up * 14; player.y = Math.max(g, (player.y || 0) + up * 14 * dt + GRAV * dt * dt); player.gy = g;
-    if (player.y > g + 0.5){ const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0) + (padSteer || 0); player.h += steer * 1.6 * dt;
-      const vF = player.vx * Math.sin(player.h) + player.vz * Math.cos(player.h), want = keys.gas ? Math.max(vF, 0) + 30 * dt : keys.brake ? vF - 30 * dt : vF * Math.exp(-0.4 * dt);
-      const V = clamp(want, -20, ABUSE.fast ? 140 : 70); player.vx = Math.sin(player.h) * V; player.vz = Math.cos(player.h) * V; syncMesh(player); }
+    const up = keys.hand ? 1 : raw.ControlLeft || raw.ControlRight ? -1 : 0, g = groundAt(game.player.x, game.player.z);
+    game.player.vy = up * 14; game.player.y = Math.max(g, (game.player.y || 0) + up * 14 * dt + GRAV * dt * dt); game.player.gy = g;
+    if (game.player.y > g + 0.5){ const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0) + (padSteer || 0); game.player.h += steer * 1.6 * dt;
+      const vF = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h), want = keys.gas ? Math.max(vF, 0) + 30 * dt : keys.brake ? vF - 30 * dt : vF * Math.exp(-0.4 * dt);
+      const V = clamp(want, -20, ABUSE.fast ? 140 : 70); game.player.vx = Math.sin(game.player.h) * V; game.player.vz = Math.cos(game.player.h) * V; syncMesh(game.player); }
   }
 });
 onHook('frame', realDt => updateAbuse(realDt));

@@ -6,7 +6,7 @@
 // then race the boss (an intro on their car, a special rule). Winning gives their one-off car and turns the area into your turf.
 // After all eight: Sooravali, the city's top racer, in a long race across four areas. Progress lives in save.crews.
 const CY = { m: null, drag: null, after: null, beacons: [], hang: null, wave: [], waveT: 8, visT: 0, logos: {}, from: 'menu', focus: null };
-const cySave = () => save.crews || (save.crews = { b: {}, boss: {}, fin: 0 });
+const cySave = () => game.save.crews || (game.save.crews = { b: {}, boss: {}, fin: 0 });
 const cyHex = n => '#' + new THREE.Color(n).getHexString();
 const cyRoad = name => LX && LX.roads ? LX.roads.find(R => R.name === name) : null;
 const cyIdx = (R, s) => { let i = 0; while (i < R.n - 1 && R.s[i] < s) i++; return i; };
@@ -189,15 +189,15 @@ function cyReady(){
   // be in Free Roam, in your own car, with no mission or police
   if (mission){ banner('', 'Finish the mission first (or press ' + keyName('quit') + ')', 'var(--pink)'); return false; }
   if (RX.drag) dragClear();
-  if (mode !== 'free' || inPlane || inSpace || inRocket || inSurface || loopRun) startMode('free');
-  else if (onFoot || !player || !player.owned) equipCurrent(focus().x, focus().z, focus().h);
-  if (heat > 0) setHeat(0);
-  if (state !== 'play') resume();
+  if (game.mode !== 'free' || inPlane || inSpace || inRocket || inSurface || loopRun) startMode('free');
+  else if (game.onFoot || !game.player || !game.player.owned) equipCurrent(focus().x, focus().z, focus().h);
+  if (game.heat > 0) setHeat(0);
+  if (game.state !== 'play') resume();
   return true;
 }
 // a crew racer: their own car and paint, the same engine sums as yours (k = how close to your car's speed they get)
 function cyRival(spec, col, name, nameCol, k, at, fin){
-  const P = statsFor(player), dk = 1 + (DIFFS[raceCfg.diff].k - 1) * 0.6;
+  const P = statsFor(game.player), dk = 1 + (DIFFS[raceCfg.diff].k - 1) * 0.6;
   const r = newCar(makeCar(spec, col, 'player', null, { rim: RIMS.black, glow: 0 }), spec);
   if (fin) applyFinish(r.mesh.userData.bodyMat, fin);
   r.spec = Object.assign({}, spec, { accel: Math.max(14, P.accel * k * dk), grip: Math.max(8, P.grip), turn: P.turn });
@@ -230,7 +230,7 @@ function cyStart(C, which){
     m.route = E.route; m.hold = 3.2; m.limit = Math.round(cyLen([[S[0], S[1]], ...E.route]) / 17 + 30);
     setObjective({ x: E.route[0][0], z: E.route[0][1] }, C.col);
   } else if (E.type === 'tag'){
-    const P = statsFor(player), f = focus(), a = Math.random() * 6.28;
+    const P = statsFor(game.player), f = focus(), a = Math.random() * 6.28;
     const c = spawnRunner(spec, C.col, clamp(f.x + Math.sin(a) * 70, -470, 470), clamp(f.z + Math.cos(a) * 70, -470, 470), 'flee', { vmax: Math.min(40, P.max * 0.74), hp: 99, ring: C.col });
     c.label = makeLabel(M.name, hx, 5); scene.add(c.label); m.cars.push(c); m.need = E.hits; m.limit = E.limit;
     m.onHit = (mm, car) => { mm.hits++; car.vmax = Math.min(car.vmax + 1.5, 46); emitSparks(car.x, 1.2, car.z, 16); banner(`TAG ${mm.hits} / ${mm.need}`, mm.hits < mm.need ? 'Again!' : '', hx); };
@@ -245,7 +245,7 @@ function cyStart(C, which){
   const lines = boss ? M.intro.map((t, i) => [M.name.toUpperCase(), t, hx, i === 0 ? shot : low]) : [[M.name.toUpperCase(), M.say, hx, shot]];
   if (boss) lines.push(['YOU', C === CY_FINAL ? 'Let\'s settle this. Whoever wins owns the city.' : 'Your turf is about to be mine.', YOU]);
   if (boss) cyCard(C, M);
-  player.vx = player.vz = 0;
+  game.player.vx = game.player.vz = 0;
   playCine(lines, () => { cyCard(null); if (mission !== m) return; banner(boss ? M.name.toUpperCase() : CY_EV[E.type][1].toUpperCase(), boss && m.rule ? CYR[m.rule].ic + ' ' + CYR[m.rule].name + (M.police ? ' · ' + CYR.police.name : '') : M.name, hx); blip(660, .15, 'triangle'); });
   ST.crewRaces = (ST.crewRaces || 0) + 1;
 }
@@ -270,7 +270,7 @@ function cyRules(m, dt, frac){
 function cyRuleEnd(m){
   if (m.wx !== undefined){ WX.manual = m.wx; if (!WX.manual){ rainTarget = WX.live ? WX.rain : 0; weatherT = 40; } m.wx = undefined; }
   if (m.rule === 'nonos') nos = Math.max(nos, m.nosSave || 0);
-  if (m.copped && heat > 0) setHeat(0);
+  if (m.copped && game.heat > 0) setHeat(0);
 }
 function cyEnd(m){
   if (!m || m.ended) return; m.ended = true;
@@ -301,7 +301,7 @@ function cyUpd(m, dt){
   }
   if (E.type === 'cps'){
     const P = m.pts[m.cp], d = Math.hypot(f.x - P[0], f.z - P[1]);
-    if (!onFoot && d < 13){ m.cp++; blip(900 + m.cp * 90, .12, 'triangle'); if (m.cp >= m.pts.length) return cyWin(m); setObjective({ x: m.pts[m.cp][0], z: m.pts[m.cp][1] }, m.cp === m.pts.length - 1 ? 0xffd166 : C.col); }
+    if (!game.onFoot && d < 13){ m.cp++; blip(900 + m.cp * 90, .12, 'triangle'); if (m.cp >= m.pts.length) return cyWin(m); setObjective({ x: m.pts[m.cp][0], z: m.pts[m.cp][1] }, m.cp === m.pts.length - 1 ? 0xffd166 : C.col); }
     return `Checkpoint ${m.cp + 1} / ${m.pts.length} · ${Math.round(d)} m`;
   }
   // sprint or circuit against the racer
@@ -309,14 +309,14 @@ function cyUpd(m, dt){
   if (m.hold > 0){
     if (ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold);   // waits for you (group AH)
     if (n !== m.cnt){ m.cnt = n; if (n > 0){ banner(String(n), 'Get ready…', 'var(--gold)'); blip(660, .15, 'triangle'); } else { banner('GO!', m.boss ? 'Beat ' + name + '!' : 'Race ' + name + '!', m.hx); blip(990, .3, 'triangle'); } }
-    const p = m.pin, q = m.rpin; player.x = p[0]; player.z = p[1]; player.h = p[2]; player.vx = player.vz = 0; syncMesh(player, 0);
+    const p = m.pin, q = m.rpin; game.player.x = p[0]; game.player.z = p[1]; game.player.h = p[2]; game.player.vx = game.player.vz = 0; syncMesh(game.player, 0);
     r.x = q[0]; r.z = q[1]; r.h = q[2]; r.vx = r.vz = 0; syncMesh(r); r.label.position.set(r.x, 3.6, r.z); m.t = 0;
     if (m.rule === 'nonos') nos = 0;
     return 'Get ready…';
   }
   srRivalStep(r, m.route, dt); r.label.position.y = (r.y || 0) + 3.6;
   const N = m.route.length, W = m.route[m.wp], dW = Math.hypot(f.x - W[0], f.z - W[1]);
-  if (!onFoot && dW < (m.wp === N - 1 ? 13 : 26)){
+  if (!game.onFoot && dW < (m.wp === N - 1 ? 13 : 26)){
     if (m.wp === N - 1) return cyWin(m);
     m.wp++; blip(1000, .1, 'triangle'); setObjective({ x: m.route[m.wp][0], z: m.route[m.wp][1] }, m.wp === N - 1 ? 0xffd166 : C.col);
   }
@@ -333,7 +333,7 @@ function cyWin(m){
     const first = !cyBossBeat(C);
     if (C === CY_FINAL) S.fin = 1; else S.boss[C.id] = 1; persist(); ST.bossWins = (ST.bossWins || 0) + 1;
     endMission(true, `You beat ${m.M.name}!`); gameEvent('crewBoss', { crew: C.id, first });
-    setTimeout(() => { if (state !== 'play' || mission) return cyBossWon(C, first); playCine(m.M.lose.map(t => [m.M.name.toUpperCase(), t, m.hx, { shot: 'orbit' }]), () => cyBossWon(C, first)); }, 1400);
+    setTimeout(() => { if (game.state !== 'play' || mission) return cyBossWon(C, first); playCine(m.M.lose.map(t => [m.M.name.toUpperCase(), t, m.hx, { shot: 'orbit' }]), () => cyBossWon(C, first)); }, 1400);
   } else {
     S.b[C.id + ':' + m.which] = 1; persist();
     endMission(true, `You beat ${m.M.name}!` + (cyBossOpen(C) && !cyBossBeat(C) ? ' · ' + C.boss.name + ' wants to race you!' : ''));
@@ -344,9 +344,9 @@ function cyWin(m){
 // the boss's car comes to your garage, in its own paint, and the area becomes your turf
 function cyBossWon(C, first){
   const B = C.boss, id = B.car.id;
-  if (first){ if (!save.owned.includes(id)) save.owned.push(id); const P = paintFor(id); P.col = B.paint; P.fin = B.fin; persist(); }
+  if (first){ if (!game.save.owned.includes(id)) game.save.owned.push(id); const P = paintFor(id); P.col = B.paint; P.fin = B.fin; persist(); }
   blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160);
-  if (state !== 'play'){ banner(C === CY_FINAL ? 'CHAMPION OF CHENNAI' : 'TURF WON', first ? B.car.name + ' is in your garage' : '', cyHex(C.col)); return; }
+  if (game.state !== 'play'){ banner(C === CY_FINAL ? 'CHAMPION OF CHENNAI' : 'TURF WON', first ? B.car.name + ' is in your garage' : '', cyHex(C.col)); return; }
   CY.won = C; const L = cyLogo(C); $('cyWLogo').src = L.url;
   $('cyWKick').textContent = C === CY_FINAL ? 'Final boss beaten' : `${C.name} · ${C.area}`;
   $('cyWTitle').textContent = C === CY_FINAL ? 'Champion of Chennai!' : first ? 'Turf won!' : 'Boss beaten again!';
@@ -355,7 +355,7 @@ function cyBossWon(C, first){
   $('cyWSay').textContent = C === CY_FINAL ? 'Every crew in Chennai waves at you now.' : first ? `${C.area} is your turf now. ${C.name} will wave when they see you!` : '';
   $('cyWDrive').hidden = !first;
   drawCyWinCar(C);
-  state = 'cypanel'; CY.openT = performance.now(); for (const k in keys) keys[k] = false; $('touch').hidden = true; $('cyWin').hidden = false; $('banner').classList.remove('show');
+  game.state = 'cypanel'; CY.openT = performance.now(); for (const k in keys) keys[k] = false; $('touch').hidden = true; $('cyWin').hidden = false; $('banner').classList.remove('show');
 }
 // a little picture of the prize car's livery band for the win card
 function drawCyWinCar(C){
@@ -366,15 +366,15 @@ function drawCyWinCar(C){
   g.fillStyle = 'rgba(160,220,255,.55)'; g.beginPath(); g.moveTo(W * 0.4, H * 0.25); g.lineTo(W * 0.64, H * 0.25); g.lineTo(W * 0.74, H * 0.42); g.lineTo(W * 0.34, H * 0.42); g.closePath(); g.fill();
   for (const x of [W * 0.22, W * 0.78]){ g.beginPath(); g.arc(x, H * 0.74, H * 0.15, 0, 7); g.fillStyle = '#121016'; g.fill(); g.beginPath(); g.arc(x, H * 0.74, H * 0.07, 0, 7); g.fillStyle = '#9a9aa8'; g.fill(); }
 }
-$('cyWDrive').onclick = () => { const C = CY.won; cyWinClose(); if (C){ save.current = C.boss.car.id; persist(); equipCurrent(); banner(C.boss.car.name.toUpperCase(), 'Your new ride!', cyHex(C.col)); } };
+$('cyWDrive').onclick = () => { const C = CY.won; cyWinClose(); if (C){ game.save.current = C.boss.car.id; persist(); equipCurrent(); banner(C.boss.car.name.toUpperCase(), 'Your new ride!', cyHex(C.col)); } };
 $('cyWOk').onclick = () => cyWinClose();
 $('cyWCrews').onclick = () => { cyWinClose(); cyOpen('play'); };
-function cyWinClose(){ $('cyWin').hidden = true; if (state === 'cypanel'){ state = 'play'; $('touch').hidden = !isTouch; } }
+function cyWinClose(){ $('cyWin').hidden = true; if (game.state === 'cypanel'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
 
 /* ---------- drag races with the Toll Gate Tigers (the real drag strip, with the crew racer in the other lane) ---------- */
 function cyDrag(C, which, M, E){
   dragBegin(E.dist, 1); const D = RX.drag; if (!D || !D.rivals[0]) return;
-  const r = D.rivals[0], spec = CARS.find(c => c.id === M.car) || CARS[0], P = Object.assign({}, statsFor(player));
+  const r = D.rivals[0], spec = CARS.find(c => c.id === M.car) || CARS[0], P = Object.assign({}, statsFor(game.player));
   P.max *= E.k; P.accel *= E.k;
   freeObj(r.car.mesh, r.label); r.car = newCar(makeCar(spec, C.col, 'player', null, { rim: RIMS.black, glow: 0 }), spec);
   Object.assign(r, { name: M.name, spec, P }); r.label = makeLabel(M.name, cyHex(C.col), 3.6); r.label.userData.dy = 4.1; scene.add(r.label);
@@ -394,18 +394,18 @@ onHook('event', (type, d) => {
 
 /* ---------- the Crews panel ---------- */
 function cyOpen(from, focusId){
-  if (from === 'play' && state !== 'play') return;
+  if (from === 'play' && game.state !== 'play') return;
   CY.from = from; CY.focus = focusId || null;
   if (from === 'menu') $('menu').hidden = true;
-  else { if (player){ player.vx = player.vz = 0; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true; }
-  state = 'cypanel'; CY.openT = performance.now();
+  else { if (game.player){ game.player.vx = game.player.vz = 0; } for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; $('touch').hidden = true; }
+  game.state = 'cypanel'; CY.openT = performance.now();
   cyRender(); $('cyPanel').hidden = false; $('banner').classList.remove('show');
   if (focusId){ const el = document.querySelector(`#cyList [data-crew="${focusId}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
 }
 function cyClose(go){
   $('cyPanel').hidden = true;
   if (go) return;
-  if (CY.from === 'menu') openMenu(); else if (state === 'cypanel'){ state = 'play'; $('touch').hidden = !isTouch; }
+  if (CY.from === 'menu') openMenu(); else if (game.state === 'cypanel'){ game.state = 'play'; $('touch').hidden = !isTouch; }
 }
 const cyEsc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 function cyCardHtml(C){
@@ -458,8 +458,8 @@ function cyTurfDraw(g, X, Z, k, big){
   g.restore();
 }
 MAP_DRAWERS.push({
-  world(g, X, Z, k){ if (mode === 'free') cyTurfDraw(g, X, Z, k, false); },
-  mini(mm, s, f){ if (mode !== 'free' || mission) return; for (const C of CREWS){ const H = cyHomeOf(C); if (Math.abs(H[0] - f.x) > 700 || Math.abs(H[1] - f.z) > 700) continue; mm.fillStyle = cyHex(C.col); mm.beginPath(); mm.arc(H[0], H[1], 9 / s, 0, Math.PI * 2); mm.fill(); } }
+  world(g, X, Z, k){ if (game.mode === 'free') cyTurfDraw(g, X, Z, k, false); },
+  mini(mm, s, f){ if (game.mode !== 'free' || mission) return; for (const C of CREWS){ const H = cyHomeOf(C); if (Math.abs(H[0] - f.x) > 700 || Math.abs(H[1] - f.z) > 700) continue; mm.fillStyle = cyHex(C.col); mm.beginPath(); mm.arc(H[0], H[1], 9 / s, 0, Math.PI * 2); mm.fill(); } }
 });
 $('cyMap').addEventListener('click', e => {
   const cv = $('cyMap'), b = cv.getBoundingClientRect(), x = CYM.x0 + (e.clientX - b.left) / b.width * (CYM.x1 - CYM.x0), z = CYM.z0 + (e.clientY - b.top) / b.height * (CYM.z1 - CYM.z0);
@@ -472,10 +472,10 @@ document.addEventListener('click', e => {
   if (b.id === 'cyClose'){ cyClose(); return; }
   const [id, w] = b.dataset.cy.split(':'), C = CY_ALL.find(c => c.id === id); if (!C) return;
   cyClose(true); cyStart(C, w === 'boss' ? 'boss' : +w);
-  if (!mission && !RX.drag){ if (CY.from === 'menu' && !mode) openMenu(); else if (state !== 'play') resume(); }
+  if (!mission && !RX.drag){ if (CY.from === 'menu' && !game.mode) openMenu(); else if (game.state !== 'play') resume(); }
 });
 addEventListener('keydown', e => {
-  if (state !== 'cypanel' || e.repeat || performance.now() - (CY.openT || 0) < 250) return;
+  if (game.state !== 'cypanel' || e.repeat || performance.now() - (CY.openT || 0) < 250) return;
   if (e.code === 'Escape' || e.code === 'KeyF'){ e.preventDefault(); e.stopImmediatePropagation(); if (!$('cyWin').hidden) cyWinClose(); else cyClose(); }
 }, true);
 $('cyMenuBtn').onclick = () => cyOpen('menu');
@@ -486,15 +486,15 @@ $('phApp').addEventListener('click', e => { const b = e.target.closest('[data-cy
 
 /* ---------- crew spots in the world: a beacon at each crew's hangout, F to see the crew ---------- */
 MARK_FINDERS.push((speed, f) => {
-  if (mission || onFoot || inPlane || RX.drag) return null;
+  if (mission || game.onFoot || inPlane || RX.drag) return null;
   for (const C of CREWS){ const H = cyHomeOf(C); if (Math.abs(f.x - H[0]) < 12 && Math.abs(f.z - H[1]) < 12) return { label: `${C.name} · street crew`, go: () => cyOpen('play', C.id) }; }
   return null;
 });
 onHook('frame', realDt => {
   if (CY.drag && !RX.drag) CY.drag = null;   // the drag race was stopped before the finish
-  if (CY.after && state === 'play'){ const a = CY.after; CY.after = null; banner(a[0], a[1], a[2]); blip(880, .2, 'triangle'); }
+  if (CY.after && game.state === 'play'){ const a = CY.after; CY.after = null; banner(a[0], a[1], a[2]); blip(880, .2, 'triangle'); }
   if ((CY.visT -= realDt) > 0) return; CY.visT = 0.4;
-  const f = focus(), on = mode === 'free' && !mission && !inSpace && !inPlane && f;
+  const f = focus(), on = game.mode === 'free' && !mission && !inSpace && !inPlane && f;
   if (!CY.beacons.length && on) CY.beacons = CREWS.map(C => { const H = cyHomeOf(C), b = makeBeacon(C.col, C.name); b.position.set(H[0], groundAt(H[0], H[1]), H[1]); b.visible = false; return b; });
   CY.beacons.forEach((b, i) => { b.visible = !!on && Math.abs(b.position.x - f.x) + Math.abs(b.position.z - f.z) < 700; });
   cyHangout(on ? f : null);
@@ -524,8 +524,8 @@ function cyWaving(dt){
   // friendly crew cars in your turf: a name tag and a toot of the horn as you pass
   for (let i = CY.wave.length - 1; i >= 0; i--){ const W = CY.wave[i]; W.t -= dt; const c = W.car;
     if (W.t <= 0 || !traffic.includes(c)){ freeObj(W.lab); CY.wave.splice(i, 1); continue; }
-    W.lab.position.set(c.x, (c.y || 0) + 3.4, c.z); const d = Math.hypot(c.x - player.x, c.z - player.z); if (!W.tooted && d < 14){ W.tooted = true; blip(520, .12, 'square'); setTimeout(() => blip(620, .14, 'square'), 140); } }
-  if ((CY.waveT -= dt) > 0 || mode !== 'free' || mission || !player || onFoot) return; CY.waveT = 14 + Math.random() * 10;
+    W.lab.position.set(c.x, (c.y || 0) + 3.4, c.z); const d = Math.hypot(c.x - game.player.x, c.z - game.player.z); if (!W.tooted && d < 14){ W.tooted = true; blip(520, .12, 'square'); setTimeout(() => blip(620, .14, 'square'), 140); } }
+  if ((CY.waveT -= dt) > 0 || game.mode !== 'free' || mission || !game.player || game.onFoot) return; CY.waveT = 14 + Math.random() * 10;
   const f = focus(), C = CREWS.find(c => cyBossBeat(c) && cyInTurf(c, f.x, f.z)); if (!C || CY.wave.length >= 2) return;
   const near = traffic.filter(t => !t.hit && t.mesh && t.mesh.visible && Math.hypot(t.x - f.x, t.z - f.z) > 20 && Math.hypot(t.x - f.x, t.z - f.z) < 80);
   if (!near.length) return;

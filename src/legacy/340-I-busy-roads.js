@@ -112,7 +112,7 @@ const CROWD = (() => {
     for (const k of cars) gAdd(k, 1); for (const t of traffic) gAdd(t, 0); for (const p of police) gAdd(p, 0); for (const w of wrecks) gAdd(w, 0);
     if (SL_BLOCK) for (const b of SL_BLOCK) gAdd(b, 0);
     for (const p of parked) gAdd(p, 0);
-    if (player && !onFoot && !inPlane) gAdd(player, 0);
+    if (game.player && !game.onFoot && !inPlane) gAdd(game.player, 0);
   }
   // distance to the closest thing ahead of t in its lane (just crowd cars when onlyCheap)
   function gGap(t, fx, fz, onlyCheap){
@@ -292,7 +292,7 @@ const CROWD = (() => {
         if (t.speed < 0.5){ t.stk = (t.stk || 0) + dt; if (t.stk > 25 && f && Math.hypot(t.x - f.x, t.z - f.z) > 100 && !seenByCam(t.x, t.z)){ placeTraffic(t, f); t.stk = 0; } } else t.stk = 0;
       }
       // you hold a junction too while you drive across it
-      if (player && !onFoot && !inPlane && Math.hypot(player.vx, player.vz) > 2){ const cx = nearestRoad(player.x), cz = nearestRoad(player.z); if (Math.abs(player.x - cx) < 9 && Math.abs(player.z - cz) < 9){ if (Math.abs(player.vx) > Math.abs(player.vz)) claim('x', cz, cx); else claim('z', cx, cz); } }
+      if (game.player && !game.onFoot && !inPlane && Math.hypot(game.player.vx, game.player.vz) > 2){ const cx = nearestRoad(game.player.x), cz = nearestRoad(game.player.z); if (Math.abs(game.player.x - cx) < 9 && Math.abs(game.player.z - cz) < 9){ if (Math.abs(game.player.vx) > Math.abs(game.player.vz)) claim('x', cz, cx); else claim('z', cx, cz); } }
       tick++;
       for (let i = 0; i < cars.length; i++){
         const k = cars[i], d = A ? Math.hypot(k.x - A.x, k.z - A.z) : 0;

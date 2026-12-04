@@ -287,7 +287,7 @@ function glHit(c, lx, ly, lz, amt, quiet){
     G.shat[reg] = 1;
     if (!quiet){ c.mesh.updateMatrixWorld(true); const wp = hit.point.clone().applyMatrix4(cab.matrixWorld); emitShards(wp.x, wp.y, wp.z, 22, c.vx || 0, c.vz || 0);
       if (typeof HFX !== 'undefined') HFX.sfx('glass', 0.55, 0.2, 0.9 + Math.random() * 0.2); }
-  } else if (!quiet && amt > 0.08 && c === player) blip(3200 + Math.random() * 600, .04, 'triangle');
+  } else if (!quiet && amt > 0.08 && c === game.player) blip(3200 + Math.random() * 600, .04, 'triangle');
   const U = G.mat.userData.aaU;
   G.cr.forEach((k, i) => { U.uAACr.value[i].set(k.p.x, k.p.y, k.p.z, k.s); U.uAACn.value[i].set(k.n.x, k.n.y, k.n.z, k.seed); });
   for (let i = G.cr.length; i < 4; i++) U.uAACr.value[i].w = 0;
@@ -310,7 +310,7 @@ wrap('repairCar', _rc => function(c){ const r = _rc(c); try { adReset(c); glRese
 wrap('mfxRestore', _mr => function(c){
     const ud = c && c.mesh && c.mesh.userData, m0 = ud && ud.cabin && ud.cabin.material; const r = _mr(c);
     if (ud && ud.cabin && ud.cabin.material === crackedGlassMat) ud.cabin.material = m0;
-    const S = save.dmg && c && c.spec && save.dmg[c.spec.id];
+    const S = game.save.dmg && c && c.spec && game.save.dmg[c.spec.id];
     if (S && ud && ud.cabin) for (const h of S.h || []) if (h[2] > 0.05) try { glHit(c, h[0], 0, h[1], Math.min(0.2, h[2]), true); } catch (e){}
     return r; });
 onHook('frame', () => {
@@ -333,9 +333,9 @@ const RP_CAMS = ['Auto', 'Chase', 'Trackside', 'Orbit', 'Fly-by', 'Wheel', 'Heli
 ACTIONS.push(['replay', 'Instant replay', 'KeyL']); ACT_DEF.replay = 'KeyL'; buildTR();
 const rpKey = () => isTouch ? 'REPLAY' : keyName('replay');
 function rpClear(){ RP.buf.length = 0; RP.slots.length = 0; RP.objSlot.clear(); RP.marks.length = 0; RP.tip = null; RP.nm.length = 0; }
-const rpCanRec = () => state === 'play' && player && player.mesh && player.mesh.parent && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !(typeof RWD !== 'undefined' && RWD.on);
+const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !(typeof RWD !== 'undefined' && RWD.on);
 function rpCan(){
-  return rpCanRec() && !tdCam && !getaway && !PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(mode === 'race' && race.online && race.state !== 'done');
+  return rpCanRec() && !tdCam && !getaway && !PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(game.mode === 'race' && race.online && race.state !== 'done');
 }
 function rpSlot(o, kind){
   const m = o.mesh, ud = m.userData, col = ud.bodyMat && ud.bodyMat.color ? ud.bodyMat.color.getHex() : 0x8a8a90;
@@ -353,14 +353,14 @@ function rpCompact(){
 }
 // ---- recording: 20 times a second while you drive
 onHook('play', dt => {
-  if (!rpCanRec()){ if (RP.buf.length && (onFoot || inPlane || inSpace || (typeof RWD !== 'undefined' && RWD.on))) rpClear(); return; }
+  if (!rpCanRec()){ if (RP.buf.length && (game.onFoot || inPlane || inSpace || (typeof RWD !== 'undefined' && RWD.on))) rpClear(); return; }
   RP.gt += dt; RP.acc += dt; if (RP.acc < 1 / RP_HZ) return; RP.acc = Math.min(RP.acc - 1 / RP_HZ, 0.05);
-  const m = player.mesh, ud = m.userData, last = RP.buf[RP.buf.length - 1];
+  const m = game.player.mesh, ud = m.userData, last = RP.buf[RP.buf.length - 1];
   if (m !== RP.mesh || (last && Math.abs(m.position.x - last.p[0]) + Math.abs(m.position.z - last.p[2]) > 45)){ rpClear(); RP.mesh = m; }
   const p = new Float32Array(RP_PN), q = m.quaternion, bg = ud.bodyG;
   p[0] = m.position.x; p[1] = m.position.y; p[2] = m.position.z; p[3] = q.x; p[4] = q.y; p[5] = q.z; p[6] = q.w;
   if (bg){ p[7] = bg.rotation.x; p[8] = bg.rotation.z; p[9] = bg.position.y; }
-  p[10] = player.steerVis || 0; p[11] = player.vx * Math.sin(player.h) + player.vz * Math.cos(player.h); p[12] = (nosOn ? 1 : 0) + (keys.brake ? 2 : 0);
+  p[10] = game.player.steerVis || 0; p[11] = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h); p[12] = (nosOn ? 1 : 0) + (keys.brake ? 2 : 0);
   // the cars around you (the nearest 10 within 70 m)
   const C = RP.cand; C.length = 0; const px = p[0], pz = p[2];
   const look = (o, kind) => { if (!o || !o.mesh || !o.mesh.parent || !o.spec || !o.spec.size) return; const dx = o.mesh.position.x - px, dz = o.mesh.position.z - pz, d2 = dx * dx + dz * dz; if (d2 < 4900) C.push([d2, o, kind]); };
@@ -407,9 +407,9 @@ function rpClipLive(){
   });
   const ot = [...tr.values()].filter(T => T.t.length > 2).map(T => ({ slot: T.slot, t: Float32Array.from(T.t), d: Float32Array.from(T.d) }));
   let key = RP.tip && RP.gt - RP.tip.t < 12 ? RP.tip : RP.marks[RP.marks.length - 1]; if (key && key.t < t0) key = null;
-  const S = player.spec, ud = player.mesh.userData;
+  const S = game.player.spec, ud = game.player.mesh.userData;
   return { live: true, dur: pt[n - 1], pl: { t: pt, d: pd }, ot, key: key ? clamp(key.t - t0, 0, pt[n - 1]) : null, label: key ? key.label : 'My drive', kind: key ? key.kind || 'drive' : 'drive',
-    marks: RP.marks.map(m => ({ t: m.t - t0, kind: m.kind, label: m.label })).filter(m => m.t >= 0), car: { id: S.id, col: ud.bodyMat && ud.bodyMat.color ? ud.bodyMat.color.getHex() : COLORS[save.color] }, mesh: player.mesh };
+    marks: RP.marks.map(m => ({ t: m.t - t0, kind: m.kind, label: m.label })).filter(m => m.t >= 0), car: { id: S.id, col: ud.bodyMat && ud.bodyMat.color ? ud.bodyMat.color.getHex() : COLORS[game.save.color] }, mesh: game.player.mesh };
 }
 // interpolated pose on a track (positions straight between samples, turns along the shortest way)
 const RPQ = [0, 0, 0, 0];
@@ -434,9 +434,9 @@ function rpTrackAt(Tr, T, out){
 // ---- the cars in the clip: your own car (the real one for a fresh replay), new ones for the rest
 const rpSpecOf = id => CARS.find(c => c.id === id) || TRAFFIC_SPECS.find(c => c.id === id) || [SEDAN, COP, SWAT].find(c => c.id === id) || SEDAN;
 function rpBuildOwn(id, col){
-  const spec = CARS.find(c => c.id === id) || CARS[0], own = save.owned && save.owned.includes(id);
+  const spec = CARS.find(c => c.id === id) || CARS[0], own = game.save.owned && game.save.owned.includes(id);
   let g; wkNext = own && typeof wkReq === 'function' ? wkReq(id) : null;
-  try { g = makeCar(spec, col, 'player', null, { rim: RIMS[save.rim], glow: GLOWS[save.glow] }); } finally { wkNext = null; }
+  try { g = makeCar(spec, col, 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }); } finally { wkNext = null; }
   if (own) try { dressCar(g, id); } catch (e){}
   if (col != null && g.userData.bodyMat && g.userData.bodyMat.color) g.userData.bodyMat.color.setHex(col);
   return g;
@@ -463,16 +463,16 @@ function rpUnstash(S){
 function rpStart(clip, from){
   if (RP.on || !clip) return;
   const cam = { p: camera.position.clone(), q: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, near: camera.near, far: camera.far };
-  RP.saved = { state, timeScale, cam, lights: [headlight.intensity, headlight.position.clone(), headlight.target.position.clone(), glowLight.intensity, glowLight.position.clone()] };
+  RP.saved = { state: game.state, timeScale, cam, lights: [headlight.intensity, headlight.position.clone(), headlight.target.position.clone(), glowLight.intensity, glowLight.position.clone()] };
   RP.from = from; RP.clip = clip; RP.on = true; RP.hide = []; RP.actors = []; RP.T = 0; RP.paused = false; RP.slow = false; RP.shot = null; RP.endT = 0; RP.cam = 0; RP.yawS = null; RP.pend = null; RP.nextMark = 0; RP.sh = 0; RP.lastT = null;
-  state = 'replay'; timeScale = 0; setPrompt('');
+  game.state = 'replay'; timeScale = 0; setPrompt('');
   $('menu').hidden = true; $('touch').hidden = true; $('aaRpTip').hidden = true;
   const t0 = performance.now();
   try {
     // your car
     if (clip.live && clip.mesh && clip.mesh.parent){ RP.own = rpStash(clip.mesh); RP.pm = clip.mesh; }
     else { RP.own = null; RP.pm = rpBuildOwn(clip.car.id, clip.car.col); RP.actors.push(RP.pm); }
-    for (const S of [player && player.mesh, ped && ped.mesh]) if (S && S !== RP.pm && S.visible) rpHideObj(S);
+    for (const S of [game.player && game.player.mesh, ped && ped.mesh]) if (S && S !== RP.pm && S.visible) rpHideObj(S);
     // the other cars (one model per track)
     for (const Tr of clip.ot){
       const s = Tr.slot, kind = s.kind === 'police' ? 'police' : s.kind === 'rival' ? 'rival' : 'traffic';
@@ -499,7 +499,7 @@ function rpStop(){
   const C = RP.saved.cam; camera.position.copy(C.p); camera.quaternion.copy(C.q); camera.up.copy(C.up); camera.fov = C.fov; camera.near = C.near; camera.far = C.far; camera.updateProjectionMatrix();
   document.body.classList.remove('aaRp'); $('aaRp').hidden = true;
   for (const k in keys) if (typeof keys[k] === 'boolean') keys[k] = false;
-  if (state === 'replay'){
+  if (game.state === 'replay'){
     timeScale = RP.saved.timeScale;
     if (RP.from === 'menu'){ openMenu(); rpPanel(); } else { resume(); }
   }
@@ -587,7 +587,7 @@ function rpPose(T){
 }
 onHook('frame', realDt => {
   if (!RP.on){ rpTipTick(realDt); return; }
-  if (state !== 'replay'){ rpStop(); return; }   // something else took over (it can't, but just in case)
+  if (game.state !== 'replay'){ rpStop(); return; }   // something else took over (it can't, but just in case)
   rpHideAll();
   const C = RP.clip;
   if (!RP.paused){
@@ -610,11 +610,11 @@ function rpUI(){
 // ---- the "Replay" tip after a big moment
 function rpTipTick(realDt){
   const el = $('aaRpTip'), T = RP.tip;
-  const ok = T && state === 'play' && rpCan() && RP.gt - T.t < 8 && !QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
+  const ok = T && game.state === 'play' && rpCan() && RP.gt - T.t < 8 && !QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
   if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; el.hidden = false; agLayout(); }   // put it in a free spot straight away (group AG)
   el.hidden = !ok; if (!ok && T && RP.gt - T.t >= 8) RP.tip = null;
   if (RP.tbtn) RP.tbtn.classList.toggle('agHot', !!ok);   // phones: the REPLAY top button lights up instead (group AG)
-  if (isTouch) RP.tbtn.hidden = !(state === 'play' && rpCan());
+  if (isTouch) RP.tbtn.hidden = !(game.state === 'play' && rpCan());
 }
 function rpGo(){ if (!rpCan()) return; let clip; try { clip = rpClipLive(); } catch (e){ console.warn('aa clip', e); return; } RP.tip = null; rpStart(clip, 'play'); }
 // ---- saving: trimmed to the moment, 20 samples a second for your car and 10 for the others, as 16-bit numbers
@@ -655,12 +655,12 @@ function rpSave(){
 }
 function rpSaved(th){
   const H = RP.pend; RP.pend = null; if (!H) return; H.th = th;
-  if (!save.aaHl) save.aaHl = [];
-  save.aaHl.unshift(H); let dropped = false; while (save.aaHl.length > 10){ save.aaHl.pop(); dropped = true; }
+  if (!game.save.aaHl) game.save.aaHl = [];
+  game.save.aaHl.unshift(H); let dropped = false; while (game.save.aaHl.length > 10){ game.save.aaHl.pop(); dropped = true; }
   try { persist(); } catch (e){ console.warn('aa persist', e); }
   ST.clips = (ST.clips || 0) + 1;
   $('aaSave').disabled = true; $('aaSave').textContent = 'Saved ✓';
-  $('aaRpMsg').textContent = 'In Highlights (' + save.aaHl.length + ' / 10)' + (dropped ? ' · oldest one gone' : ''); RP.msgT = 3.5;
+  $('aaRpMsg').textContent = 'In Highlights (' + game.save.aaHl.length + ' / 10)' + (dropped ? ' · oldest one gone' : ''); RP.msgT = 3.5;
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 140); blip(1500, .06, 'triangle');
 }
 { const _r = post.render; post.render = function(sc, cam, thr){
@@ -674,7 +674,7 @@ function rpSaved(th){
 const rpDate = t => { const d = new Date(t); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
 const RP_IC = { crash: '💥', stunt: '🤸', escape: '🚨', race: '🏁', nearmiss: '😮', takedown: '🚓', drive: '🎬' };
 function rpPanel(){
-  const L = save.aaHl || [], g = $('aaHlGrid');
+  const L = game.save.aaHl || [], g = $('aaHlGrid');
   g.innerHTML = L.length ? L.map((H, i) => { const spec = CARS.find(c => c.id === H.car);
     return `<figure class="aaHlT"><button class="aaHlImg" data-hw="${i}" aria-label="Watch ${H.label}">${H.th ? `<img src="${H.th}" alt="">` : '<i></i>'}<b>▶</b><span>${H.dur.toFixed(0)} s</span></button>
       <figcaption><b>${RP_IC[H.kind] || '🎬'} ${H.label}</b><small>${spec ? spec.name : 'Car'} · ${rpDate(H.t)}</small></figcaption>
@@ -686,8 +686,8 @@ function rpPanel(){
 function rpPanelClose(){ $('aaHl').hidden = true; openMenu(); }
 $('aaHl').addEventListener('click', e => {
   const w = e.target.closest('[data-hw]'), d = e.target.closest('[data-hd]');
-  if (w){ const H = (save.aaHl || [])[+w.dataset.hw]; if (!H) return; let C; try { C = rpDecode(H); } catch (err){ console.warn('aa clip', err); return; } $('aaHl').hidden = true; rpStart(C, 'menu'); return; }
-  if (d){ if (d.dataset.sure){ save.aaHl.splice(+d.dataset.hd, 1); persist(); rpPanel(); } else { d.dataset.sure = 1; d.textContent = 'Sure?'; d.classList.add('primary'); } return; }
+  if (w){ const H = (game.save.aaHl || [])[+w.dataset.hw]; if (!H) return; let C; try { C = rpDecode(H); } catch (err){ console.warn('aa clip', err); return; } $('aaHl').hidden = true; rpStart(C, 'menu'); return; }
+  if (d){ if (d.dataset.sure){ game.save.aaHl.splice(+d.dataset.hd, 1); persist(); rpPanel(); } else { d.dataset.sure = 1; d.textContent = 'Sure?'; d.classList.add('primary'); } return; }
   if (e.target.id === 'aaHlClose') rpPanelClose();
 });
 // the tile in My stuff, next to Photos
@@ -724,6 +724,6 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight'){ RP.T = clamp(RP.T + (e.code === 'ArrowLeft' ? -1 : 1), 0, RP.clip.dur); RP.lastT = null; RP.shot = null; }
     rpUI(); e.preventDefault(); e.stopImmediatePropagation(); return;
   }
-  if (keyCode(e.code) === 'KeyL' && !e.repeat && state === 'play' && rpCan()){ e.preventDefault(); e.stopImmediatePropagation(); rpGo(); }
+  if (keyCode(e.code) === 'KeyL' && !e.repeat && game.state === 'play' && rpCan()){ e.preventDefault(); e.stopImmediatePropagation(); rpGo(); }
 }, true);
 /* ===== /AA ===== */

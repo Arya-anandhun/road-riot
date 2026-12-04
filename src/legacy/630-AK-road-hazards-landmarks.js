@@ -25,7 +25,7 @@ const AKX = (() => {
   const AIB = typeof aiAddBump === 'function';
   const nightK = () => clamp(darkness * 1.5 - 0.15, 0, 1);
   // hazards only in Free Roam, not in any kind of race
-  const hazOff = () => !AK.on || mode !== 'free' || !!(RX && RX.drag) || !!sprint || !!(mission && /race|sprint|drag|rally|chase/i.test(String(mission.type || '')));
+  const hazOff = () => !AK.on || game.mode !== 'free' || !!(RX && RX.drag) || !!sprint || !!(mission && /race|sprint|drag|rally|chase/i.test(String(mission.type || '')));
 
   /* ---------- geometry helpers: quads with colours, merged with typed arrays (no giant spreads) ---------- */
   function GB(){
@@ -186,23 +186,23 @@ const AKX = (() => {
     for (let k = 0; k < n; k++){
       const p = smokePool[smokeIdx++ % smokePool.length], a = Math.random() * TAU, r = Math.random() * (big ? 1.4 : 0.7);
       p.s.position.set(x + Math.cos(a) * r, 0.2 + Math.random() * (big ? 1.4 : 0.6), z + Math.sin(a) * r); p.life = big ? 1.1 : 0.8;
-      p.vx = Math.cos(a) * (big ? 4 : 2) + (player ? player.vx * 0.2 : 0); p.vz = Math.sin(a) * (big ? 4 : 2) + (player ? player.vz * 0.2 : 0);
+      p.vx = Math.cos(a) * (big ? 4 : 2) + (game.player ? game.player.vx * 0.2 : 0); p.vz = Math.sin(a) * (big ? 4 : 2) + (game.player ? game.player.vz * 0.2 : 0);
       p.s.visible = true; p.s.scale.setScalar(big ? 1.2 + Math.random() * 1.2 : 0.6 + Math.random() * 0.5); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.9, 0.96, 1);
     }
   }
 
   // ---- the player's car meets a pothole or a breaker ----
   const wetK = () => Math.max(clamp((rainI - 0.15) * 2.5, 0, 1), FL.k);
-  function wheelPts(){ const sz = player.spec.size || [2, 0.6, 4.4], L = sz[2] / 2 - 0.8, W = sz[0] / 2 - 0.2, s = Math.sin(player.h), c = Math.cos(player.h); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([f, side]) => [player.x + s * L * f + c * W * side, player.z + c * L * f - s * W * side]); }
+  function wheelPts(){ const sz = game.player.spec.size || [2, 0.6, 4.4], L = sz[2] / 2 - 0.8, W = sz[0] / 2 - 0.2, s = Math.sin(game.player.h), c = Math.cos(game.player.h); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([f, side]) => [game.player.x + s * L * f + c * W * side, game.player.z + c * L * f - s * W * side]); }
   function hazardsPlayer(dt, speed){
-    if (!player || onFoot || inPlane || !player.spec || player.y - (player.gy || 0) > 0.15 || Math.abs(player.x) > 497 || Math.abs(player.z) > 497) { AK.lastA = null; return; }
+    if (!game.player || game.onFoot || inPlane || !game.player.spec || game.player.y - (game.player.gy || 0) > 0.15 || Math.abs(game.player.x) > 497 || Math.abs(game.player.z) > 497) { AK.lastA = null; return; }
     for (const H of HOLES) if (H.cd > 0) H.cd -= dt;
     if (speed > 1.5) for (const [x, z] of wheelPts()){
       const H = holeAt(x, z); if (!H || H.cd > 0) continue; H.cd = 0.5;
       const k = clamp(speed / 22, 0.25, 1.3), wet = wetK();
-      if (!AIB){ player.vy = Math.max(player.vy || 0, 0.35 + k * 0.85); shake = Math.max(shake, 0.1 + 0.22 * k); player.h += (Math.random() - .5) * 0.025 * k; }
+      if (!AIB){ game.player.vy = Math.max(game.player.vy || 0, 0.35 + k * 0.85); shake = Math.max(shake, 0.1 + 0.22 * k); game.player.h += (Math.random() - .5) * 0.025 * k; }
       if (AK.bumpCD <= 0){ thud(k, false); AK.bumpCD = 0.12; }
-      if (speed > 25) damageCar(player, Math.min(0.03, 0.006 + (speed - 25) * 0.0012), x - player.x, z - player.z);
+      if (speed > 25) damageCar(game.player, Math.min(0.03, 0.006 + (speed - 25) * 0.0012), x - game.player.x, z - game.player.z);
       if (wet > 0.3){ splashAt(x, z, Math.round(4 + k * 8), speed > 12); if (typeof pSplashSnd === 'function') pSplashSnd(0.5 * k); }
       ST.potholes = (ST.potholes || 0) + 1;
     }
@@ -210,16 +210,16 @@ const AKX = (() => {
     // breakers: crossing the hump line (the middle of the car passing over it)
     for (const B of BRK){
       if (B.cd > 0) { B.cd -= dt; continue; }
-      const along = B.axis === 'z' ? player.z - B.s : player.x - B.s, lat = B.axis === 'z' ? player.x - B.c : player.z - B.c;
+      const along = B.axis === 'z' ? game.player.z - B.s : game.player.x - B.s, lat = B.axis === 'z' ? game.player.x - B.c : game.player.z - B.c;
       if (Math.abs(lat) > 9 || Math.abs(along) > 3) continue;
-      const v = Math.abs(B.axis === 'z' ? player.vz : player.vx); if (Math.abs(along) > 0.6 + v * dt) continue;
+      const v = Math.abs(B.axis === 'z' ? game.player.vz : game.player.vx); if (Math.abs(along) > 0.6 + v * dt) continue;
       B.cd = 0.8;
       if (v > 12){
-        player.vy = Math.max(player.vy || 0, clamp(1.4 + (v - 12) * 0.17, 0, 5.8)); shake = Math.max(shake, 0.35); thud(1.2, true);
-        if (v > 28) damageCar(player, 0.015, 0, -1);
+        game.player.vy = Math.max(game.player.vy || 0, clamp(1.4 + (v - 12) * 0.17, 0, 5.8)); shake = Math.max(shake, 0.35); thud(1.2, true);
+        if (v > 28) damageCar(game.player, 0.015, 0, -1);
         if (v > 19 && typeof addStyle === 'function') addStyle('BREAKER JUMP', Math.round(40 + (v - 19) * 6));
         ST.breakerJumps = (ST.breakerJumps || 0) + 1;
-      } else if (!AIB){ player.vy = Math.max(player.vy || 0, v > 6 ? 1.1 : 0.45); shake = Math.max(shake, v > 6 ? 0.18 : 0.06); thud(v > 6 ? 0.7 : 0.35, true); }
+      } else if (!AIB){ game.player.vy = Math.max(game.player.vy || 0, v > 6 ? 1.1 : 0.45); shake = Math.max(shake, v > 6 ? 0.18 : 0.06); thud(v > 6 ? 0.7 : 0.35, true); }
       else thud(v > 6 ? 0.7 : 0.35, true);
     }
   }
@@ -313,7 +313,7 @@ const AKX = (() => {
       const d = Math.hypot(dx, dz), m = r * 0.55 + 0.95; if (d >= m || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; c.x = C.x + nx * m; c.z = C.z + nz * m;
       if (vn < 0){ c.vx -= nx * vn * 1.15; c.vz -= nz * vn * 1.15; c.vx *= 0.9; c.vz *= 0.9; }
-      if (c === player && C.nudge <= 0){ C.nudge = 2.5; shake = Math.max(shake, 0.06); moo(C.x, C.z); slSay(C, pick(['MOOO!', 'Moo?!', 'Mooo...']), 1.6, '#ffffff', 2.3);
+      if (c === game.player && C.nudge <= 0){ C.nudge = 2.5; shake = Math.max(shake, 0.06); moo(C.x, C.z); slSay(C, pick(['MOOO!', 'Moo?!', 'Mooo...']), 1.6, '#ffffff', 2.3);
         if (C.st !== 'leave'){ C.st = 'leave'; C.t = 6; C.tl = (C.lat >= 0 ? 1 : -1) * 11; C.dir = Math.random() < .5 ? 1 : -1; } ST.cowNudges = (ST.cowNudges || 0) + 1; }
     }
     return 0;
@@ -384,8 +384,8 @@ const AKX = (() => {
     // cones: a car that touches one sends it tumbling; they are put back when nobody is looking
     let dirty = AK.coneDirty; AK.coneDirty = false;
     for (const K of CONES){
-      if (!off && player && !onFoot && K.hit <= 0 && Math.abs(player.x - K.x) < 2.6 && Math.abs(player.z - K.z) < 2.6 && Math.hypot(player.x - K.x, player.z - K.z) < 1.9 && speed > 1.5){
-        const v = Math.max(speed, 4); K.vx = player.vx * 0.9 + (K.x - player.x) * 2; K.vz = player.vz * 0.9 + (K.z - player.z) * 2; K.vy = 2 + v * 0.12; K.hit = 20; blip(520, .05, 'triangle'); ST.conesHit = (ST.conesHit || 0) + 1;
+      if (!off && game.player && !game.onFoot && K.hit <= 0 && Math.abs(game.player.x - K.x) < 2.6 && Math.abs(game.player.z - K.z) < 2.6 && Math.hypot(game.player.x - K.x, game.player.z - K.z) < 1.9 && speed > 1.5){
+        const v = Math.max(speed, 4); K.vx = game.player.vx * 0.9 + (K.x - game.player.x) * 2; K.vz = game.player.vz * 0.9 + (K.z - game.player.z) * 2; K.vy = 2 + v * 0.12; K.hit = 20; blip(520, .05, 'triangle'); ST.conesHit = (ST.conesHit || 0) + 1;
       }
       if (K.hit > 0){
         K.hit -= dt; dirty = true;
@@ -401,12 +401,12 @@ const AKX = (() => {
   const DEEP = { mu: 0.62, roll: 2.4, name: 'flood', bump: 0.15 };
   SURF_FNS.push((x, z) => { if (FL.k < 0.2 || Math.abs(x) > 500 || Math.abs(z) > 500) return undefined; return floodAt(x, z) > 0.35 ? DEEP : undefined; });
   function floodSpray(dt, speed){
-    if (!player || onFoot || FL.k < 0.15 || player.y - (player.gy || 0) > 0.3) return;
-    const w = floodAt(player.x, player.z); if (w < 0.25 || speed < 5) return;
+    if (!game.player || game.onFoot || FL.k < 0.15 || game.player.y - (game.player.gy || 0) > 0.3) return;
+    const w = floodAt(game.player.x, game.player.z); if (w < 0.25 || speed < 5) return;
     AK.sprayAcc = (AK.sprayAcc || 0) + dt * speed * w * 0.9;
-    const sz = player.spec.size || [2, 0.6, 4.4], s = Math.sin(player.h), c = Math.cos(player.h), L = sz[2] / 2 - 0.6, Wd = sz[0] / 2 + 0.2;
-    while (AK.sprayAcc > 1){ AK.sprayAcc--; const side = Math.random() < .5 ? 1 : -1, x = player.x + s * L + c * Wd * side, z = player.z + c * L - s * Wd * side;
-      const p = smokePool[smokeIdx++ % smokePool.length]; p.s.position.set(x, 0.4 + Math.random() * 0.9, z); p.life = 1.0; p.vx = c * side * (2 + speed * 0.12) + player.vx * 0.35; p.vz = -s * side * (2 + speed * 0.12) + player.vz * 0.35;
+    const sz = game.player.spec.size || [2, 0.6, 4.4], s = Math.sin(game.player.h), c = Math.cos(game.player.h), L = sz[2] / 2 - 0.6, Wd = sz[0] / 2 + 0.2;
+    while (AK.sprayAcc > 1){ AK.sprayAcc--; const side = Math.random() < .5 ? 1 : -1, x = game.player.x + s * L + c * Wd * side, z = game.player.z + c * L - s * Wd * side;
+      const p = smokePool[smokeIdx++ % smokePool.length]; p.s.position.set(x, 0.4 + Math.random() * 0.9, z); p.life = 1.0; p.vx = c * side * (2 + speed * 0.12) + game.player.vx * 0.35; p.vz = -s * side * (2 + speed * 0.12) + game.player.vz * 0.35;
       p.s.visible = true; p.s.scale.setScalar(1 + Math.random() * 1.6 * Math.min(1, speed / 25)); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.88, 0.95, 1); }
   }
 
@@ -655,16 +655,16 @@ const AKX = (() => {
     AREAS.push({ name: 'T. Nagar', sub: 'Silk sarees, gold, vendors and crowds', x: 80, z: TN.c, r: 90 });
   }
   function tnStep(dt, f, speed){
-    const d = Math.hypot(f.x - 80, f.z - TN.c), show = d < 260 && !inPlane && (mode === 'free' || mode === 'race');
+    const d = Math.hypot(f.x - 80, f.z - TN.c), show = d < 260 && !inPlane && (game.mode === 'free' || game.mode === 'race');
     TNG.im.visible = TNG.hd.visible = show; if (!show) return;
-    const car = player && !onFoot && speed > 4;
+    const car = game.player && !game.onFoot && speed > 4;
     for (const P of TNG.crowd){
       if (P.dv > 0){ P.dv -= dt; P.z += P.dx * dt * 6; P.y = Math.max(0, Math.sin((1 - P.dv / 0.6) * PI) * 0.5); if (P.dv <= 0){ P.lane = clamp(P.z, TN.c - 12.4, TN.c + 12.4); P.y = 0; } }
       else if (P.stop > 0) P.stop -= dt;
       else { P.x += P.dir * P.sp * dt; P.ph += dt * P.sp * 5; if (P.x < TN.s0 - 4 || P.x > TN.s1 + 4){ P.dir *= -1; } if (Math.random() < dt * 0.04) P.stop = rr(1, 5); P.z += (P.lane - P.z) * Math.min(1, dt); }
       // a car comes at them: a quick jump back to the pavement
-      if (car && P.dv <= 0 && Math.abs(P.x - player.x) < 7 && Math.abs(P.z - player.z) < 4){
-        const ahead = (P.x - player.x) * player.vx + (P.z - player.z) * player.vz; if (ahead > -1){ P.dv = 0.6; P.dx = P.z >= TN.c ? 1 : -1; if (Math.random() < 0.3) slSay(P, pick(['Hey!', 'Paathu po!', 'Aiyyo!', 'Slow!']), 1.4, '#ffd0d8', 2.1); }
+      if (car && P.dv <= 0 && Math.abs(P.x - game.player.x) < 7 && Math.abs(P.z - game.player.z) < 4){
+        const ahead = (P.x - game.player.x) * game.player.vx + (P.z - game.player.z) * game.player.vz; if (ahead > -1){ P.dv = 0.6; P.dx = P.z >= TN.c ? 1 : -1; if (Math.random() < 0.3) slSay(P, pick(['Hey!', 'Paathu po!', 'Aiyyo!', 'Slow!']), 1.4, '#ffd0d8', 2.1); }
       }
       const bob = P.stop > 0 || P.dv > 0 ? 0 : Math.abs(Math.sin(P.ph)) * 0.05, ry = P.stop > 0 ? (P.z > TN.c ? PI : 0) : P.dir > 0 ? PI / 2 : -PI / 2;
       Q.setFromAxisAngle(YA, ry); M4.compose(V.set(P.x, P.y + bob, P.z), Q, S3.set(1, 1, 1)); TNG.im.setMatrixAt(P.i, M4); TNG.hd.setMatrixAt(P.i, M4);
@@ -688,15 +688,15 @@ const AKX = (() => {
   PH_CAP.filmedCrime = ['Caught it all on camera 📹 Sent to the police!', 'Police uncle, see this video! 🚓🎥', 'Filmed the whole thing. Not cool, driver 😠'];
   PH_ICON.filmed = PH_ICON.filmedCrime = '🎥';
   function pedReact(dt, f, speed){
-    if (!player || inPlane) return;
+    if (!game.player || inPlane) return;
     let filming = 0; for (const p of peds) if (p.akFilm && p.slRole === 'film') filming++;
     for (const p of peds){
       if (!p.on || p.ko > 0){ if (p.akR){ p.akR = null; p.m.rotation.x = 0; } continue; }
       const R = p.akR;
       if (!R){
-        if (!onFoot && p.dodge > 1.1 && speed > 9 && p.m.visible){ p.akR = { ph: 'dive', t: 0 }; p.vx *= 1.25; p.vz *= 1.25; p.vy = 3.4; }
+        if (!game.onFoot && p.dodge > 1.1 && speed > 9 && p.m.visible){ p.akR = { ph: 'dive', t: 0 }; p.vx *= 1.25; p.vz *= 1.25; p.vy = 3.4; }
         // a filmer whose clip ended: maybe it goes on the feed
-        if (p.akFilm && p.slRole !== 'film'){ p.akFilm = false; if (AK.postT <= 0 && mode === 'free'){ AK.postT = 150; phPost(AK.crimeFilm ? 'filmedCrime' : 'filmed', { big: 1.2 }); AK.crimeFilm = false; } }
+        if (p.akFilm && p.slRole !== 'film'){ p.akFilm = false; if (AK.postT <= 0 && game.mode === 'free'){ AK.postT = 150; phPost(AK.crimeFilm ? 'filmedCrime' : 'filmed', { big: 1.2 }); AK.crimeFilm = false; } }
         continue;
       }
       R.t += dt; const ud = p.m.userData, A = ud.arms;
@@ -709,7 +709,7 @@ const AKX = (() => {
         if (R.t > 0.6){ R.ph = 'up'; R.t = 0; }
       } else if (R.ph === 'up'){
         p.m.rotation.x = 1.45 * (1 - R.t / 0.45); if (R.t > 0.45){ p.m.rotation.x = 0; const r = Math.random();
-          if (r < 0.48 || mode !== 'free'){ R.ph = 'fist'; R.t = 0; p.stay = 2.4; slSay(p, pick(AK_SHOUT), 1.9, '#ffd0d8'); if (actx) slVoice(p.x, p.z, Math.random() < .5); }
+          if (r < 0.48 || game.mode !== 'free'){ R.ph = 'fist'; R.t = 0; p.stay = 2.4; slSay(p, pick(AK_SHOUT), 1.9, '#ffd0d8'); if (actx) slVoice(p.x, p.z, Math.random() < .5); }
           else if (r < 0.85 && filming < 3 && !p.slRole){ p.akR = null; slRole(p, 'film', 5 + Math.random() * 2.5); slPhoneOn(p, 'film'); p.akFilm = true; slSay(p, pick(AK_FILM), 1.8, '#fff2b0'); filming++; ST.filmedBy = (ST.filmedBy || 0) + 1; }
           else { p.akR = null; p.stay = 0; } }
       } else if (R.ph === 'fist'){
@@ -721,9 +721,9 @@ const AKX = (() => {
   }
   // a crime in front of somebody filming you: the video is the proof, so it is reported straight away
   wrap('slCrime', _slCrime => function(kind, n, x, z, victim){
-    if (mode === 'free' && !(mission && mission.type === 'smash')){
+    if (game.mode === 'free' && !(mission && mission.type === 'smash')){
       const w = peds.find(p => p.on && p.slRole === 'film' && p !== victim && !(p.ko > 0) && Math.hypot(p.x - x, p.z - z) < 60);
-      if (w){ slRaise(n, x, z); slNote('🎥 FILMED! THE VIDEO WENT TO THE POLICE', 'var(--pink)'); AK.crimeFilm = true; if (heat) dispatchMsg('Video sent in: ' + kind); return; }
+      if (w){ slRaise(n, x, z); slNote('🎥 FILMED! THE VIDEO WENT TO THE POLICE', 'var(--pink)'); AK.crimeFilm = true; if (game.heat) dispatchMsg('Video sent in: ' + kind); return; }
     }
     return _slCrime(kind, n, x, z, victim);
   });

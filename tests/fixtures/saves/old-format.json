@@ -1,0 +1,8 @@
+{
+ "source": "hand-written: the oldest save shape (before rims, glow and the newer cars); the game fills in the defaults",
+ "recorded": "2026-12-04",
+ "localStorage": {
+  "marinaHeat.save2": "{\"owned\":[\"hatch\",\"rally\"],\"current\":\"rally\",\"color\":99,\"up\":{\"engine\":1,\"turbo\":0,\"tyres\":2,\"nitro\":0}}",
+  "marinaHeat.cash": "42000"
+ }
+}

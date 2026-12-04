@@ -97,7 +97,7 @@ const RRUI = (() => {
   let lastN = -1, themeT = 0;
   const nightK = t => 1 - sm(0.228, 0.285, t) * (1 - sm(0.735, 0.79, t));
   function theme(force){
-    const n = Math.round(nightK(dayT) * 200) / 200; if (!force && n === lastN) return; lastN = n;
+    const n = Math.round(nightK(game.dayT) * 200) / 200; if (!force && n === lastN) return; lastN = n;
     // text colours switch over a shorter stretch of the blend, so words never sit in a muddy middle colour
     const nt = sm(0.3, 0.7, n);
     for (const k in PAL){ const c = mix(PAL[k][0], PAL[k][1], k === 'uOnA' || k === 'uHi' || k === 'uOnK' ? nt : n); rootS.setProperty(k === 'mute' ? '--mute' : '--' + k, `rgb(${c})`); }
@@ -163,10 +163,10 @@ const RRUI = (() => {
   // ---------- news cards: real things in your game, each with a little picture ----------
   const NEWS = {}; let snapQ = [];
   function newsItems(){
-    const out = [], ownedS = new Set(save.owned);
+    const out = [], ownedS = new Set(game.save.owned);
     const list = CARS.filter(c => !c.secret && !ownedS.has(c.id) && c.price > 0);
-    const can = list.filter(c => c.price <= cash).sort((a, b) => b.price - a.price)[0], next = can || list.filter(c => c.price > cash).sort((a, b) => a.price - b.price)[0];
-    if (next) out.push({ id: 'car', kick: can ? 'Buy it now!' : 'Next car', title: next.name, sub: can ? fmtR(next.price) : 'Save ' + fmtR(next.price - cash) + ' more', car: next,
+    const can = list.filter(c => c.price <= game.cash).sort((a, b) => b.price - a.price)[0], next = can || list.filter(c => c.price > game.cash).sort((a, b) => a.price - b.price)[0];
+    if (next) out.push({ id: 'car', kick: can ? 'Buy it now!' : 'Next car', title: next.name, sub: can ? fmtR(next.price) : 'Save ' + fmtR(next.price - game.cash) + ' more', car: next,
       go: () => { openGarage('menu'); showId = next.id; rebuildShowCar(); } });
     const D = daily(); out.push({ id: 'daily', kick: 'Today', title: 'Daily challenges', sub: D.done.length + ' of ' + D.list.length + ' done', done: D.done.length,
       go: () => { page('stuff'); if ($('dailySec').hidden) $('dailyBtn').click(); } });
@@ -233,7 +233,7 @@ const RRUI = (() => {
       const along = ex * dx + ey * dy; if (along <= 4) continue; const side = Math.abs(ex * dy - ey * dx), d = along + side * 2.2; if (d < bd){ bd = d; best = b; } }
     if (best){ best.focus(); best.scrollIntoView({ block: 'nearest' }); }
   }
-  const menuUp = () => state === 'menu' && !menu.hidden;
+  const menuUp = () => game.state === 'menu' && !menu.hidden;
   addEventListener('keydown', e => {
     if (!menuUp() || rebinding) return;
     const t = e.target, typing = t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
@@ -306,12 +306,12 @@ const RRUI = (() => {
   }
   const IMS = [...new Set(items.map(i => i.im))];
   function buildCar(){
-    const id = save.current, spec = CARS.find(c => c.id === id) || CARS[0], col = carColor(id);
-    const key = [id, col, save.rim, save.glow, JSON.stringify((save.paint || {})[id] || null)].join('|');
+    const id = game.save.current, spec = CARS.find(c => c.id === id) || CARS[0], col = carColor(id);
+    const key = [id, col, game.save.rim, game.save.glow, JSON.stringify((game.save.paint || {})[id] || null)].join('|');
     if (key === S.key && S.car) return; S.key = key;
     if (S.car) freeObj(S.car);
-    S.car = makeCar(spec, col, 'show', G, { rim: RIMS[save.rim], glow: GLOWS[save.glow] });
-    try { if (save.owned.includes(id)) dressCar(S.car, id); } catch(e){}
+    S.car = makeCar(spec, col, 'show', G, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] });
+    try { if (game.save.owned.includes(id)) dressCar(S.car, id); } catch(e){}
     const ud = S.car.userData; if (ud.under) ud.under.material.opacity = ud.glow ? 0.22 : 0;
     glowL.color.setHex(ud.glow || 0xffffff); S.glow = ud.glow ? 1 : 0;
     S.obj = { x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0, mesh: S.car, spec, gy: 0 };
@@ -364,7 +364,7 @@ const RRUI = (() => {
     glowL.intensity = S.glow * (0.5 + darkness); glowL.position.set(x, 0.25, 0);
     sc.fog.color.copy(fog.color); sc.fog.far = Math.min(fog.far * 0.45, 1300); sc.fog.near = Math.min(fog.near * 0.5, sc.fog.far * 0.3);
     sky.position.copy(cam.position); stars.position.copy(cam.position); stars.material.opacity = clamp((darkness - 0.45) * 2, 0, 1) * (1 - rainI);
-    const el = Math.sin((dayT - 0.25) * Math.PI * 2), sunEl = el > -0.05 ? el : 0.35;
+    const el = Math.sin((game.dayT - 0.25) * Math.PI * 2), sunEl = el > -0.05 ? el : 0.35;
     sunS.position.set(cam.position.x - 1800, cam.position.y + Math.max(30, sunEl * 1100) - 60, cam.position.z - 200); sunS.scale.copy(sunSprite.scale);
     cl.position.set(cam.position.x, 650, cam.position.z); cl.visible = HQ;
   }
@@ -398,7 +398,7 @@ const RRUI = (() => {
   let wasUp = false;
   onHook('frame', (realDt, dt) => {
     if ((themeT -= realDt) <= 0){ themeT = 0.3; theme(); }
-    const inMenu = state === 'menu';
+    const inMenu = game.state === 'menu';
     if (inMenu !== S.on){ if (inMenu) start(); else S.on = false; }
     if (S.on) update(Math.min(dt, 0.05));
     if (document.body.classList.contains('uMenu') !== inMenu) document.body.classList.toggle('uMenu', inMenu);

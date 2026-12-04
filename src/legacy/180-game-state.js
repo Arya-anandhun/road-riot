@@ -1,7 +1,7 @@
 /* ================= game state ================= */
 let camH = 0, camRoll = 0, camDist = 11, camY = 5, camLookY = 1.4;
 const wobble = t => Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin(t * 5.1 + 4) * 0.2;
-let state = 'menu', mode = null, camMode = clamp(+store.get('marinaHeat.cam') || 0, 0, 3) | 0, airT = 0, shake = 0, time = 0, loopRun = null, garageFrom = 'menu';
+game.state = 'menu'; game.mode = null; let camMode = clamp(+store.get('marinaHeat.cam') || 0, 0, 3) | 0, airT = 0, shake = 0, time = 0, loopRun = null, garageFrom = 'menu';
 const camPos = new THREE.Vector3(0, 120, 300), camLook = new THREE.Vector3(), _camAim = new THREE.Vector3();
 function inBuilding(x, z, y){
   for (const t of BUILD_TESTS) if (t(x, z, y)) return true;
@@ -214,7 +214,7 @@ function dial(g, cx, cy, r, v, max, step, label, red){
   g.fillStyle = '#2a2b36'; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill();
 }
 function drawDash(S, speed){
-  const g = S.ctx, kmh = Math.round(speed * 3.6), top = statsFor(player).max, f = clamp(speed / top, 0, 1);
+  const g = S.ctx, kmh = Math.round(speed * 3.6), top = statsFor(game.player).max, f = clamp(speed / top, 0, 1);
   g.fillStyle = '#030305'; g.fillRect(0, 0, 512, 192);
   // revs climb through each of six gears
   const gear = speed < 1 ? 0 : Math.min(6, Math.floor(f * 5.2) + 1), rpm = speed < 1 ? 0.9 : 1.8 + 5.6 * ((f * 5.2) % 1);
@@ -227,15 +227,15 @@ function drawDash(S, speed){
   g.fillStyle = '#5ef2ff'; g.font = '600 34px Teko, Chakra Petch, sans-serif'; g.fillText(gear ? gear : 'N', 256, 140);
   g.fillStyle = '#1c1c26'; g.fillRect(216, 156, 80, 7); g.fillStyle = '#ff7a1a'; g.fillRect(216, 156, 80 * nos / nosCap(), 7);
   g.fillStyle = '#8a8a99'; g.font = '600 10px Chakra Petch, sans-serif'; g.fillText('NITRO', 256, 178);
-  if (heat > 0){ g.fillStyle = Math.sin(time * 18) > 0 ? '#ff3b5c' : '#2f6bff'; g.beginPath(); g.arc(256, 26, 7, 0, Math.PI * 2); g.fill(); }
+  if (game.heat > 0){ g.fillStyle = Math.sin(time * 18) > 0 ? '#ff3b5c' : '#2f6bff'; g.beginPath(); g.arc(256, 26, 7, 0, Math.PI * 2); g.fill(); }
   S.tex.needsUpdate = true;
 }
 // the centre screen: a little map that turns with the car, the radio station and the clock
 function drawNav(S){
   const g = S.ctx, W = 256, H = 160;
   g.fillStyle = '#0d1420'; g.fillRect(0, 0, W, H);
-  g.save(); g.translate(W / 2, H * 0.62); g.rotate(player.h);
-  const ox = player.x * 0.6, oz = player.z * 0.6, cell = 60;
+  g.save(); g.translate(W / 2, H * 0.62); g.rotate(game.player.h);
+  const ox = game.player.x * 0.6, oz = game.player.z * 0.6, cell = 60;
   g.strokeStyle = '#2b3a52'; g.lineWidth = 7;
   for (let i = -5; i <= 5; i++){
     const gx = (Math.floor(ox / cell) + i) * cell - ox, gz = (Math.floor(oz / cell) + i) * cell - oz;
@@ -245,33 +245,33 @@ function drawNav(S){
   g.fillStyle = '#5ef2ff'; g.beginPath(); g.moveTo(W / 2, H * 0.62 - 12); g.lineTo(W / 2 + 8, H * 0.62 + 8); g.lineTo(W / 2, H * 0.62 + 3); g.lineTo(W / 2 - 8, H * 0.62 + 8); g.fill();
   g.fillStyle = 'rgba(5,6,10,0.85)'; g.fillRect(0, 0, W, 26);
   g.fillStyle = '#f2f2f7'; g.font = '600 13px Chakra Petch, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const st = STATIONS[save.radio]; g.fillText('♪ ' + (st ? st.name : 'RADIO'), 8, 13);
-  const hr = Math.floor(dayT * 24) % 24, mn = Math.floor((dayT * 24 % 1) * 60);
+  const st = STATIONS[game.save.radio]; g.fillText('♪ ' + (st ? st.name : 'RADIO'), 8, 13);
+  const hr = Math.floor(game.dayT * 24) % 24, mn = Math.floor((game.dayT * 24 % 1) * 60);
   g.textAlign = 'right'; g.fillText(String(hr).padStart(2, '0') + ':' + String(mn).padStart(2, '0'), W - 8, 13);
   S.tex.needsUpdate = true;
 }
 function povCam(...a){ return api.povCam.apply(this, a); }   // wrappable: wrap('povCam', next => …)
 function povCamBase(dt, speed){
-  const P = povRig(player.mesh); if (!P) return false;
-  setPov(player);
-  const ud = player.mesh.userData;
-  player.mesh.updateMatrixWorld(true);
+  const P = povRig(game.player.mesh); if (!P) return false;
+  setPov(game.player);
+  const ud = game.player.mesh.userData;
+  game.player.mesh.updateMatrixWorld(true);
   camera.position.copy(P.eye).applyMatrix4(ud.bodyG.matrixWorld);
-  povClip(player, true);
+  povClip(game.player, true);
   // glance a little into turns and slides, and dip the view slightly to see the road
-  let look = player.steerVis * 0.1;
-  if (speed > 4){ const slip = wrapA(Math.atan2(player.vx, player.vz) - player.h); if (Math.abs(slip) < 1.2) look += slip * 0.35; }
+  let look = game.player.steerVis * 0.1;
+  if (speed > 4){ const slip = wrapA(Math.atan2(game.player.vx, game.player.vz) - game.player.h); if (Math.abs(slip) < 1.2) look += slip * 0.35; }
   povYaw += (look - povYaw) * (1 - Math.exp(-4 * dt));
   ud.bodyG.getWorldQuaternion(povQ); camera.quaternion.copy(povQ).multiply(povFlip);
   camera.rotateY(povYaw + lookYaw); camera.rotateX(-0.02);
   const sh = (shake * 0.5 + Math.min(1, speed / 75) * 0.006 + (nosOn ? 0.01 : 0)) * camShakeK;   // camShakeK: Settings > Camera shake (group P)
   if (sh > 0){ camera.position.x += wobble(time * 23) * sh; camera.position.y += wobble(time * 19 + 7) * sh; shake = Math.max(0, shake - dt * 2.5); }
-  if (P.wheel) P.wheel.rotation.z = -player.steerVis * 1.9;
+  if (P.wheel) P.wheel.rotation.z = -game.player.steerVis * 1.9;
   if (P.screen && (P.screen.t -= dt) <= 0){ P.screen.t = 0.08; drawDash(P.screen, speed); }
   if (P.nav && (P.nav.t -= dt) <= 0){ P.nav.t = 0.25; drawNav(P.nav); }
-  if (moodMat.userData.night !== (dayT < 0.25 || dayT > 0.8)){ moodMat.userData.night = dayT < 0.25 || dayT > 0.8; moodMat.color.setHex(moodMat.userData.night ? 0x5ef2ff : 0x2a7a85); }
+  if (moodMat.userData.night !== (game.dayT < 0.25 || game.dayT > 0.8)){ moodMat.userData.night = game.dayT < 0.25 || game.dayT > 0.8; moodMat.color.setHex(moodMat.userData.night ? 0x5ef2ff : 0x2a7a85); }
   // keep the chase camera in step so switching back doesn't swoop
-  camH = player.h; camPos.copy(camera.position); camLook.set(player.x + Math.sin(player.h) * 6, camera.position.y, player.z + Math.cos(player.h) * 6);
+  camH = game.player.h; camPos.copy(camera.position); camLook.set(game.player.x + Math.sin(game.player.h) * 6, camera.position.y, game.player.z + Math.cos(game.player.h) * 6);
   return true;
 }
 function camClear(x, z, dx, dz, dist, y){
@@ -279,41 +279,41 @@ function camClear(x, z, dx, dz, dist, y){
   return dist;
 }
 function placePlayer(...a){ return api.placePlayer.apply(this, a); }   // wrappable: wrap('placePlayer', next => …)
-function placePlayerBase(x, z, h){ const g = groundAt(x, z); Object.assign(player, { x, z, h, y: g, gy: g, vy: 0, vx: 0, vz: 0, yr: 0, onRamp: null }); syncMesh(player); camH = h; camPos.set(x - Math.sin(h) * 11, 5, z - Math.cos(h) * 11); camLook.set(x, 1, z); }
+function placePlayerBase(x, z, h){ const g = groundAt(x, z); Object.assign(game.player, { x, z, h, y: g, gy: g, vy: 0, vx: 0, vz: 0, yr: 0, onRamp: null }); syncMesh(game.player); camH = h; camPos.set(x - Math.sin(h) * 11, 5, z - Math.cos(h) * 11); camLook.set(x, 1, z); }
 function resetCar(...a){ return api.resetCar.apply(this, a); }   // wrappable: wrap('resetCar', next => …)
 function resetCarBase(){
-  if (mode === 'race' && race.state === 'running'){ raceBack(); return; }
+  if (game.mode === 'race' && race.state === 'running'){ raceBack(); return; }
   if (inPlane){ if (inPlane.crash <= 0) respawnPlane(inPlane, nearestAirport(inPlane.x, inPlane.z)); return; }
-  if (onFoot){ ped.x = nearestRoad(ped.x) + 11; return; }
-  loopRun = null; if (player.dmg && mode !== 'free') repairCar(player); else if (player.dmg > 0.3) banner('', 'R does not fix your car · find a mechanic 🔧 on the map', 'var(--gold)');   // repairs cost money in Free Roam (group M)
-  if (player.z < -500 && player.z > -770 && Math.abs(player.x) < 260){ placePlayer(clamp(player.x, -240, 240), clamp(player.z, -740, -520), player.h); return; }   // the old stunt park (only when you are in it: group T)
-  if (inHillBox(player.x, player.z) && player.z > 500){
+  if (game.onFoot){ ped.x = nearestRoad(ped.x) + 11; return; }
+  loopRun = null; if (game.player.dmg && game.mode !== 'free') repairCar(game.player); else if (game.player.dmg > 0.3) banner('', 'R does not fix your car · find a mechanic 🔧 on the map', 'var(--gold)');   // repairs cost money in Free Roam (group M)
+  if (game.player.z < -500 && game.player.z > -770 && Math.abs(game.player.x) < 260){ placePlayer(clamp(game.player.x, -240, 240), clamp(game.player.z, -740, -520), game.player.h); return; }   // the old stunt park (only when you are in it: group T)
+  if (inHillBox(game.player.x, game.player.z) && game.player.z > 500){
     // back onto the hill road, at the nearest point, facing uphill
-    let bi = 0, bd = 1e9; for (let i = 0; i < hillRoad.n; i++){ const d = Math.hypot(hillRoad.x[i] - player.x, hillRoad.z[i] - player.z) + Math.abs(hillRoad.y[i] - player.y) * 2; if (d < bd){ bd = d; bi = i; } }
+    let bi = 0, bd = 1e9; for (let i = 0; i < hillRoad.n; i++){ const d = Math.hypot(hillRoad.x[i] - game.player.x, hillRoad.z[i] - game.player.z) + Math.abs(hillRoad.y[i] - game.player.y) * 2; if (d < bd){ bd = d; bi = i; } }
     bi = clamp(bi, 2, hillRoad.n - 3); placePlayer(hillRoad.x[bi] - hillRoad.tz[bi] * 2.5, hillRoad.z[bi] + hillRoad.tx[bi] * 2.5, Math.atan2(hillRoad.tx[bi], hillRoad.tz[bi])); return;
   }
   for (const fn of RESET_FNS) if (fn()) return;
   // group T: outside the city grid (beach meet, harbour, north...), go to the nearest road spot there
-  if (Math.abs(player.x) > 500 || Math.abs(player.z) > 500){ let b = null, bd = 450 * 450; for (const q of EXTRA_SPOTS){ const d = (q.x - player.x) ** 2 + (q.z - player.z) ** 2; if (d < bd){ bd = d; b = q; } } if (b){ placePlayer(b.x, b.z, b.h); return; } }
-  const nx = nearestRoad(player.x), nz = nearestRoad(player.z);
-  if (Math.abs(nx - player.x) < Math.abs(nz - player.z)) placePlayer(nx + 4.5, player.z, 0); else placePlayer(player.x, nz - 4.5, Math.PI / 2);
+  if (Math.abs(game.player.x) > 500 || Math.abs(game.player.z) > 500){ let b = null, bd = 450 * 450; for (const q of EXTRA_SPOTS){ const d = (q.x - game.player.x) ** 2 + (q.z - game.player.z) ** 2; if (d < bd){ bd = d; b = q; } } if (b){ placePlayer(b.x, b.z, b.h); return; } }
+  const nx = nearestRoad(game.player.x), nz = nearestRoad(game.player.z);
+  if (Math.abs(nx - game.player.x) < Math.abs(nz - game.player.z)) placePlayer(nx + 4.5, game.player.z, 0); else placePlayer(game.player.x, nz - 4.5, Math.PI / 2);
 }
 function clearParked(){ while (parked.length) disposeCar(parked.pop()); }
 function useAction(...a){ return api.useAction.apply(this, a); }   // wrappable: wrap('useAction', next => …)
 function useActionBase(){
-  if (mode === 'race') return;
-  if (!onFoot && nearMark && !inPlane && !inSpace && !inRocket && !inSurface){ const m = nearMark; nearMark = null; m.go(); return; }
+  if (game.mode === 'race') return;
+  if (!game.onFoot && nearMark && !inPlane && !inSpace && !inRocket && !inSurface){ const m = nearMark; nearMark = null; m.go(); return; }
   if (inSurface){ surfaceAction(); return; }
   if (inSpace) return;
   if (inRocket){ exitRocket(); return; }
   if (inPlane){ exitPlane(); return; }
-  if (!onFoot){
-    const sp = Math.hypot(player.vx, player.vz);
-    if (sp > 8 || player.y - (player.gy || 0) > 0.3 || loopRun){ banner('', 'Slow down to get out'); return; }
-    player.vx = player.vz = 0; parked.push(player); if (player.mesh.userData.flames) updateNitroFx(player.mesh.userData, false, 0.1);
+  if (!game.onFoot){
+    const sp = Math.hypot(game.player.vx, game.player.vz);
+    if (sp > 8 || game.player.y - (game.player.gy || 0) > 0.3 || loopRun){ banner('', 'Slow down to get out'); return; }
+    game.player.vx = game.player.vz = 0; parked.push(game.player); if (game.player.mesh.userData.flames) updateNitroFx(game.player.mesh.userData, false, 0.1);
     while (parked.filter(q => !q.fixed).length > 3){ const i = parked.findIndex(q => !q.fixed); disposeCar(parked[i]); parked.splice(i, 1); }
-    Object.assign(ped, { x: player.x + Math.cos(player.h) * 2.4, z: player.z - Math.sin(player.h) * 2.4, h: player.h, y: player.gy || 0, vy: 0, vx: 0, vz: 0 });
-    onFoot = true; ped.mesh.visible = true; collideWorld(ped, 0.6); blip(300, .08, 'triangle');
+    Object.assign(ped, { x: game.player.x + Math.cos(game.player.h) * 2.4, z: game.player.z - Math.sin(game.player.h) * 2.4, h: game.player.h, y: game.player.gy || 0, vy: 0, vx: 0, vz: 0 });
+    game.onFoot = true; ped.mesh.visible = true; collideWorld(ped, 0.6); blip(300, .08, 'triangle');
     return;
   }
   const near = findEnterable(); if (!near) return;
@@ -321,11 +321,11 @@ function useActionBase(){
   if (kind === 'plane'){ enterPlane(c); return; }
   if (kind === 'rocket'){ enterRocket(); return; }
   if (kind === 'parked'){ parked.splice(parked.indexOf(c), 1); c.fixed = false; }
-  else if (kind === 'traffic' && c.patrol){ traffic.splice(traffic.indexOf(c), 1); c.patrol = false; c.owned = false; if (mode === 'free'){ setHeat(heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); } }   // a patrol car (group R)
-  else if (kind === 'traffic'){ traffic.splice(traffic.indexOf(c), 1); addTraffic(ped); c.owned = false; c.spec = c.spec || SEDAN; if (mode === 'free'){ banner('CAR STOLEN', '', 'var(--pink)'); slCrime('a stolen car', 1, c.x, c.z); } }
-  else if (kind === 'police'){ police.splice(police.indexOf(c), 1); c.owned = false; c.spec = c.spec || COP; setHeat(heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); }
+  else if (kind === 'traffic' && c.patrol){ traffic.splice(traffic.indexOf(c), 1); c.patrol = false; c.owned = false; if (game.mode === 'free'){ setHeat(game.heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); } }   // a patrol car (group R)
+  else if (kind === 'traffic'){ traffic.splice(traffic.indexOf(c), 1); addTraffic(ped); c.owned = false; c.spec = c.spec || SEDAN; if (game.mode === 'free'){ banner('CAR STOLEN', '', 'var(--pink)'); slCrime('a stolen car', 1, c.x, c.z); } }
+  else if (kind === 'police'){ police.splice(police.indexOf(c), 1); c.owned = false; c.spec = c.spec || COP; setHeat(game.heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); }
   c.hit = 0; c.spin = 0; c.onRamp = null; c.vx = c.vz = 0; c.y = 0;
-  player = c; onFoot = false; ped.mesh.visible = false; nos = Math.min(nos, nosCap()); blip(420, .1, 'triangle');
+  game.player = c; game.onFoot = false; ped.mesh.visible = false; nos = Math.min(nos, nosCap()); blip(420, .1, 'triangle');
 }
 function findEnterable(){
   let best = null, bd = 4.8;
@@ -339,19 +339,19 @@ function findEnterable(){
 }
 function startMode(m){ sprint = null;
   initAudio(); clearHeatStuff(); clearWrecks(); setHeat(0); if (mission) endMission(false, ''); $('banner').classList.remove('show');
-  clearParked(); clearRivals(); endGhost(); raceNet = null; onFoot = false; ped.mesh.visible = false; bustT = 0; airT = 0; loopRun = null;
+  clearParked(); clearRivals(); endGhost(); raceNet = null; game.onFoot = false; ped.mesh.visible = false; bustT = 0; airT = 0; loopRun = null;
   restoreEaten(); inSurface = false; spaceTarget = null; hyperT = 0; if (spaceRegion !== 'solar' && spaceScene){ spaceScene.add(ship); } spaceRegion = 'solar';
   inRocket = false; inSpace = false; Object.assign(rocket, { phase: 'pad', x: rocket.padX, z: rocket.padZ, y: 0, vy: 0 }); rocket.mesh.position.set(rocket.padX, 0.3, rocket.padZ); rocket.mesh.rotation.z = 0; rocket.mesh.userData.flame.visible = false;
   inPlane = null; document.body.classList.remove('flying'); planes.forEach(pl => respawnPlane(pl, pl.home)); setWaypoint(null); toggleWorldMap(false); $('worldmap').hidden = true;
   for (const id of ['tl', 'tr', 'tc', 'br', 'bl']) $(id).hidden = false;
   $('result').hidden = true; $('missionBox').hidden = true;
-  mode = m === 'race' ? 'race' : 'free';
+  game.mode = m === 'race' ? 'race' : 'free';
   equipCurrent(0, 0, 0);
-  if (mode === 'free'){
+  if (game.mode === 'free'){
     spawnIslandCars();
     if (m === 'park'){ placePlayer(-150, -505, Math.PI); banner('STUNT PARK', 'Loop · mega ramp · air rings', 'var(--peach)'); }
-    else if (m === 'space'){ placePlayer(rocket.padX - 30, rocket.padZ, Math.PI / 2); player.vx = player.vz = 0; parked.push(player); enterRocket(); }
-    else if (m === 'fly'){ placePlayer(660, -380, Math.PI); player.vx = player.vz = 0; parked.push(player); enterPlane(planes[0]); setWaypoint(AIRPORTS[1]); }
+    else if (m === 'space'){ placePlayer(rocket.padX - 30, rocket.padZ, Math.PI / 2); game.player.vx = game.player.vz = 0; parked.push(game.player); enterRocket(); }
+    else if (m === 'fly'){ placePlayer(660, -380, Math.PI); game.player.vx = game.player.vz = 0; parked.push(game.player); enterPlane(planes[0]); setWaypoint(AIRPORTS[1]); }
     else { placePlayer(4.5, 40, 0); banner('CHENNAI', 'Find mission markers · press F to get out', 'var(--sakura)'); startTutorial(); }
     $('modeLabel').textContent = m === 'space' ? 'Space Center · Dune Isle' : m === 'park' ? 'Stunt Park' : m === 'fly' ? 'World · Chennai Intl' : 'Free Roam · Chennai';
     $('cash').hidden = false; $('stars').hidden = false; $('raceBox').hidden = true;
@@ -367,17 +367,17 @@ function startMode(m){ sprint = null;
     startGhost();
     arrow.visible = true; arrowMat.color.setHex(0x5ef2ff); $('raceTime').textContent = fmt(0);
     spawnRivals();
-    for (const t of traffic) if (Math.hypot(t.x - player.x, t.z - player.z) < 70) placeTraffic(t, player);
+    for (const t of traffic) if (Math.hypot(t.x - game.player.x, t.z - game.player.z) < 70) placeTraffic(t, game.player);
   }
-  for (const g of GIVERS) g.beacon.visible = mode === 'free';
-  garageSpot.beacon.visible = mode === 'free'; garageSpot.lock = true;
+  for (const g of GIVERS) g.beacon.visible = game.mode === 'free';
+  garageSpot.beacon.visible = game.mode === 'free'; garageSpot.lock = true;
   resume();
   runHooks('start', m);
 }
-function openMenu(){ setPrompt(''); bannerClear(); state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !mode; $('touch').hidden = true; addCash(0); }
-function resume(){ initAudio(); state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
+function openMenu(){ setPrompt(''); bannerClear(); game.state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !game.mode; $('touch').hidden = true; addCash(0); }
+function resume(){ initAudio(); game.state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
 function openGarage(...a){ return api.openGarage.apply(this, a); }   // wrappable: wrap('openGarage', next => …)
-function openGarageBase(from){ document.body.classList.add('inGarage'); garageFrom = from; showId = save.current; rebuildShowCar(); state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
+function openGarageBase(from){ document.body.classList.add('inGarage'); garageFrom = from; showId = game.save.current; rebuildShowCar(); game.state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
 function closeGarage(...a){ return api.closeGarage.apply(this, a); }   // wrappable: wrap('closeGarage', next => …)
 function closeGarageBase(){ document.body.classList.remove('inGarage'); $('garage').hidden = true; if (garageFrom === 'play'){ garageSpot.lock = true; resume(); } else openMenu(); }
 $('mFree').onclick = () => startMode('free');
@@ -389,5 +389,5 @@ $('mGarage').onclick = () => openGarage('menu');
 $('resumeBtn').onclick = () => resume();
 $('gClose').onclick = () => closeGarage();
 $('againBtn').onclick = () => { raceCfg.online = null; startMode('race'); };
-$('menuBtn').onclick = () => { $('result').hidden = true; mode = null; openMenu(); for (const id of ['tl', 'tr', 'tc', 'br', 'bl']) $(id).hidden = true; clearRivals(); endGhost(); raceNet = null; };
+$('menuBtn').onclick = () => { $('result').hidden = true; game.mode = null; openMenu(); for (const id of ['tl', 'tr', 'tc', 'br', 'bl']) $(id).hidden = true; clearRivals(); endGhost(); raceNet = null; };
 

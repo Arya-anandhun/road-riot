@@ -2,11 +2,11 @@
 /*@@JS_F@@*/
 /* ================= group F: levels & skill chains, Marina Rush Fest, speed cameras & danger signs, monsoon floods, golden hour ================= */
 const FX = { ev: null, hudT: 0, lvTxt: '', chainTxt: '', bigT: 0 };
-const T2 = () => { const t = save.traps2 || (save.traps2 = {}); if (!t.s) t.s = {}; if (!t.d) t.d = {}; return t; };   // best speed (km/h) per camera, best jump (m) per danger sign
-const FSAVE = () => save.fest || (save.fest = { stars: {} });
+const T2 = () => { const t = game.save.traps2 || (game.save.traps2 = {}); if (!t.s) t.s = {}; if (!t.d) t.d = {}; return t; };   // best speed (km/h) per camera, best jump (m) per danger sign
+const FSAVE = () => game.save.fest || (game.save.fest = { stars: {} });
 const starStr = n => '★'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
 const starsOf = (v, th) => th.reduce((n, t) => n + (v >= t ? 1 : 0), 0);
-const inCar = () => player && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface;
+const inCar = () => game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface;
 
 // ---------- XP from everything you do ----------
 onHook('event', (type, d) => {
@@ -53,44 +53,44 @@ function updChainHud(){
 }
 // new tricks, spotted while you drive in Free Roam
 function detectTricks(dt, speed){
-  const kmh = speed * 3.6, hy = player.y - (player.gy || 0), air = hy > 0.02 && !player.onRamp;
-  const fx = Math.sin(player.h), fz = Math.cos(player.h);
+  const kmh = speed * 3.6, hy = game.player.y - (game.player.gy || 0), air = hy > 0.02 && !game.player.onRamp;
+  const fx = Math.sin(game.player.h), fz = Math.cos(game.player.h);
   // Speed Demon: hold 200+ km/h
   SK.sdCd -= dt;
   if (kmh > 200 && !air){ SK.sd += dt; if (SK.sd > 1.5 && SK.sdCd <= 0){ addStyle('SPEED DEMON', Math.round(kmh * 2)); SK.sdCd = 5; SK.sd = 0; } } else SK.sd = 0;
   // Slipstream: tuck in close behind a car going your way (and get a little tow)
   let draft = false; SK.slipCd -= dt; SK.passCd -= dt;
   if (speed > 12 && !air) for (const t of traffic){
-    const dx = t.x - player.x, dz = t.z - player.z; if (Math.abs(dx) > 22 || Math.abs(dz) > 22){ t.fAh = undefined; continue; }
-    const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx), same = Math.cos(wrapA(t.h - player.h)) > 0.75;
+    const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 22 || Math.abs(dz) > 22){ t.fAh = undefined; continue; }
+    const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx), same = Math.cos(wrapA(t.h - game.player.h)) > 0.75;
     if (!t.hit && same && ahead > 3.5 && ahead < 16 && side < 1.8) draft = true;
     // Clean Pass: overtake a car close by without touching it
     if (t.fAh !== undefined && t.fAh > 0.5 && ahead <= 0.5 && side > 3 && side < 6.5 && same && !t.hit && speed > (t.speed || 0) + 3 && SK.passCd <= 0){ addStyle('CLEAN PASS', 220); SK.passCd = 0.8; }
     t.fAh = ahead;
   }
-  if (draft){ SK.slip += dt; player.vx += fx * 2.4 * dt; player.vz += fz * 2.4 * dt; if (SK.slip > 0.9 && SK.slipCd <= 0){ addStyle('SLIPSTREAM', 260); SK.slipCd = 4; } } else SK.slip = Math.max(0, SK.slip - dt * 2);
+  if (draft){ SK.slip += dt; game.player.vx += fx * 2.4 * dt; game.player.vz += fz * 2.4 * dt; if (SK.slip > 0.9 && SK.slipCd <= 0){ addStyle('SLIPSTREAM', 260); SK.slipCd = 4; } } else SK.slip = Math.max(0, SK.slip - dt * 2);
   // Wrong Way: fast down the other side of a city road
   let wrong = false, junction = false; SK.wrongCd -= dt;
-  if (!air && speed > 14 && Math.abs(player.x) < 490 && Math.abs(player.z) < 490){
-    const ox = player.x - nearestRoad(player.x), oz = player.z - nearestRoad(player.z);
-    if (Math.abs(ox) < 8.5 && Math.abs(oz) > 11 && Math.abs(player.vz) > Math.abs(player.vx) * 2) wrong = ox * Math.sign(player.vz) < -1.5;
-    else if (Math.abs(oz) < 8.5 && Math.abs(ox) > 11 && Math.abs(player.vx) > Math.abs(player.vz) * 2) wrong = oz * Math.sign(player.vx) > 1.5;
+  if (!air && speed > 14 && Math.abs(game.player.x) < 490 && Math.abs(game.player.z) < 490){
+    const ox = game.player.x - nearestRoad(game.player.x), oz = game.player.z - nearestRoad(game.player.z);
+    if (Math.abs(ox) < 8.5 && Math.abs(oz) > 11 && Math.abs(game.player.vz) > Math.abs(game.player.vx) * 2) wrong = ox * Math.sign(game.player.vz) < -1.5;
+    else if (Math.abs(oz) < 8.5 && Math.abs(ox) > 11 && Math.abs(game.player.vx) > Math.abs(game.player.vz) * 2) wrong = oz * Math.sign(game.player.vx) > 1.5;
     else junction = Math.abs(ox) < 11 && Math.abs(oz) < 11;   // crossing a junction doesn't break the run
   }
   if (junction && SK.wrong > 0) SK.wrong += dt;
   else if (wrong){ SK.wrong += dt; if (SK.wrong > 1.6 && SK.wrongCd <= 0){ addStyle('WRONG WAY', 120 + Math.round(speed * 4)); SK.wrongCd = 2.5; SK.wrong = 0; } } else SK.wrong = 0;
   // Two-Wheeler: a tight turn at speed lifts the inside wheels
-  const dh = wrapA(player.h - SK.ph) / Math.max(dt, 1e-3); SK.ph = player.h; SK.twoCd -= dt;
-  const vR = Math.abs(player.vx * fz - player.vz * fx), lat = Math.abs(dh) * speed;
-  if (!air && speed > 20 && lat > 11 && vR < 4 && !player.spec.bike){ SK.two += dt; player.roll = (player.roll || 0) + (Math.sign(dh) * clamp(SK.two * 0.5, 0, 0.32) - (player.roll || 0)) * Math.min(1, dt * 10); if (SK.two > 0.7 && SK.twoCd <= 0){ addStyle('TWO-WHEELER', 300); SK.twoCd = 3; } }
+  const dh = wrapA(game.player.h - SK.ph) / Math.max(dt, 1e-3); SK.ph = game.player.h; SK.twoCd -= dt;
+  const vR = Math.abs(game.player.vx * fz - game.player.vz * fx), lat = Math.abs(dh) * speed;
+  if (!air && speed > 20 && lat > 11 && vR < 4 && !game.player.spec.bike){ SK.two += dt; game.player.roll = (game.player.roll || 0) + (Math.sign(dh) * clamp(SK.two * 0.5, 0, 0.32) - (game.player.roll || 0)) * Math.min(1, dt * 10); if (SK.two > 0.7 && SK.twoCd <= 0){ addStyle('TWO-WHEELER', 300); SK.twoCd = 3; } }
   else SK.two = 0;
   // Burnout: gas and brake together, standing still
   SK.burnCd -= dt;
   if (keys.gas && keys.brake && speed < 8 && !air){
     // hold the car on the spot while the tyres spin and smoke; let go of the brake to launch
-    player.vx *= 0.75; player.vz *= 0.75; SK.burn += dt; if (SK.burn > 1.5 && !SK.burnDone && SK.burnCd <= 0){ addStyle('BURNOUT', 200); SK.burnCd = 4; SK.burnDone = true; }
+    game.player.vx *= 0.75; game.player.vz *= 0.75; SK.burn += dt; if (SK.burn > 1.5 && !SK.burnDone && SK.burnCd <= 0){ addStyle('BURNOUT', 200); SK.burnCd = 4; SK.burnDone = true; }
   } else {
-    if (SK.burn > 1 && keys.gas && !keys.brake){ player.vx += fx * 9; player.vz += fz * 9; emitSmoke(0.2, 4); blip(240, .2, 'sawtooth'); }
+    if (SK.burn > 1 && keys.gas && !keys.brake){ game.player.vx += fx * 9; game.player.vz += fz * 9; emitSmoke(0.2, 4); blip(240, .2, 'sawtooth'); }
     SK.burn = 0; SK.burnDone = false;
   }
   // Air + Drift combos: leave the ground in a drift, or drift the moment you land
@@ -158,8 +158,8 @@ const signTex = (() => { const c = document.createElement('canvas'); c.width = c
 const JMP = { sign: -1, armT: 0, sx: 0, sz: 0, flying: false };
 function camsAndSigns(dt, speed){
   const flash = (time * 2 | 0) % 2 === 0; for (const C of SCAMS) C.light.visible = flash || C.cd > time;
-  if (!inCar() || mode !== 'free') return;
-  const p = player;
+  if (!inCar() || game.mode !== 'free') return;
+  const p = game.player;
   for (let i = 0; i < SCAMS.length; i++){
     const C = SCAMS[i], dx = p.x - C.x, dz = p.z - C.z; if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
     const along = dx * C.ux + dz * C.uz, across = -dx * C.uz + dz * C.ux;
@@ -250,7 +250,7 @@ monsoonLabel();
 function updMonsoon(dt){
   if ((MS.t -= dt) <= 0){ MS.t = 1;
     const on = monsoonOnNow();
-    if (on !== MS.on){ MS.on = on; if (on && state === 'play' && mode === 'free') banner('MONSOON SEASON', 'Heavy rain · low roads flood', 'var(--cyan)');
+    if (on !== MS.on){ MS.on = on; if (on && game.state === 'play' && game.mode === 'free') banner('MONSOON SEASON', 'Heavy rain · low roads flood', 'var(--cyan)');
       if (!on && MS.touched){ MS.touched = false; WX.nextT = 0; weatherT = 0; } }
     $('monsoonTag').hidden = !MS.on;
   }
@@ -267,13 +267,13 @@ function updMonsoon(dt){
 }
 // driving through flood water: spray, drag, and the tyres skim on the water (aquaplaning, in updatePlayerCar)
 function floodDrive(dt, speed){
-  const f = inCar() ? floodAt(player.x, player.z) : 0; SK.splashCd -= dt;
-  if (f > 0.15 && speed > 3 && player.y - (player.gy || 0) < 0.3){
+  const f = inCar() ? floodAt(game.player.x, game.player.z) : 0; SK.splashCd -= dt;
+  if (f > 0.15 && speed > 3 && game.player.y - (game.player.gy || 0) < 0.3){
     if (FL.was < 0.15){ for (let k = 0; k < 16; k++) emitSpray(1); blip(170, .25, 'triangle'); if (speed > 18 && SK.splashCd <= 0){ addStyle('SPLASH', 80); SK.splashCd = 3; } }
     emitSpray(dt * speed * 1.4 * f);
-    const drag = Math.exp(-dt * 0.6 * f * Math.min(1, speed / 18)); player.vx *= drag; player.vz *= drag;
+    const drag = Math.exp(-dt * 0.6 * f * Math.min(1, speed / 18)); game.player.vx *= drag; game.player.vz *= drag;
     // a little sideways wander while skimming
-    if (speed > 22){ const w = Math.sin(time * 3.1) * f * 0.6 * dt; player.h += w * Math.min(1, speed / 40); }
+    if (speed > 22){ const w = Math.sin(time * 3.1) * f * 0.6 * dt; game.player.h += w * Math.min(1, speed / 40); }
   }
   FL.was = f;
 }
@@ -387,7 +387,7 @@ function festStep(st, t){
 }
 function festMusic(d){
   if (!actx) return;
-  const want = muted || !(state === 'play' || state === 'fest') || inSpace ? 0 : Math.pow(clamp(1 - d / 330, 0, 1), 2) * 0.55;
+  const want = muted || !(game.state === 'play' || game.state === 'fest') || inSpace ? 0 : Math.pow(clamp(1 - d / 330, 0, 1), 2) * 0.55;
   if (!FM.g){ if (want <= 0) return; FM.g = actx.createGain(); FM.g.gain.value = 0; toBus(FM.g, 0.2); }
   FM.g.gain.setTargetAtTime(want, actx.currentTime, 0.3);
   if (want <= 0.001){ FM.next = 0; return; }
@@ -430,16 +430,16 @@ function setGate(E){
 }
 function startFestEvent(...a){ return api.startFestEvent.apply(this, a); }   // wrappable: wrap('startFestEvent', next => …)
 function startFestEventBase(def){
-  if (FX.ev || mission || mode !== 'free' || !inCar()) return;
-  const E = FX.ev = { def, t: 0, sum: 0, hit: new Set(), cp: 0, cps: null, lastDrift: 0, from: [player.x, player.z] };
+  if (FX.ev || mission || game.mode !== 'free' || !inCar()) return;
+  const E = FX.ev = { def, t: 0, sum: 0, hit: new Set(), cp: 0, cps: null, lastDrift: 0, from: [game.player.x, game.player.z] };
   if (def.id === 'trap') E.onCam = (i, kmh) => { if (kmh >= 120 && !E.hit.has(i)){ E.hit.add(i); E.sum += kmh; blip(1320, .15, 'triangle'); if (E.hit.size >= 3) festDone(true); } };
   if (def.id === 'danger') E.onJump = (i, m) => { if (m >= 25 && !E.hit.has(i)){ E.hit.add(i); E.sum += m; blip(1320, .15, 'triangle'); if (E.hit.size >= 2) festDone(true); } };
   if (def.id === 'flood'){
     E.prevManual = WX.manual; FX.forceRain = true; WX.manual = true; rainTarget = 1; rainI = Math.max(rainI, 0.75); FL.k = Math.max(FL.k, 0.85);
-    const left = FLOOD_SPOTS.slice(); let px = player.x, pz = player.z; E.cps = [];
+    const left = FLOOD_SPOTS.slice(); let px = game.player.x, pz = game.player.z; E.cps = [];
     while (E.cps.length < 6){ left.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); const s = left.shift(); E.cps.push([s.x, s.z]); px = s.x; pz = s.z; }
   }
-  if (def.id === 'neon'){ E.prevClock = WX.clock; E.prevDay = dayT; WX.clock = false; dayT = 0.93; skyTimer = 0; E.cps = NEON_ROUTE.slice(); }
+  if (def.id === 'neon'){ E.prevClock = WX.clock; E.prevDay = game.dayT; WX.clock = false; game.dayT = 0.93; skyTimer = 0; E.cps = NEON_ROUTE.slice(); }
   if (E.cps) setGate(E);
   $('festBox').hidden = false; $('fbT').textContent = def.name;
   banner(def.name.toUpperCase(), def.desc, 'var(--pink)'); blip(660, .15, 'triangle'); setTimeout(() => blip(990, .2, 'triangle'), 120);
@@ -447,7 +447,7 @@ function startFestEventBase(def){
 function festCleanup(){
   const E = FX.ev; if (!E) return;
   if (E.def.id === 'flood'){ FX.forceRain = false; WX.manual = E.prevManual; if (!WX.manual){ rainTarget = WX.live ? WX.rain : 0; weatherT = 40; } }
-  if (E.def.id === 'neon'){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) dayT = E.prevDay; skyTimer = 0; }
+  if (E.def.id === 'neon'){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) game.dayT = E.prevDay; skyTimer = 0; }
   gate.visible = false; fArrow.visible = false; $('festBox').hidden = true; FX.ev = null;
 }
 function festDone(ok){
@@ -463,15 +463,15 @@ function festDone(ok){
 }
 function festTick(dt, speed){
   const E = FX.ev; if (!E) return;
-  if (mode !== 'free' || mission || inPlane || inSpace || inRocket){ festCleanup(); return; }
+  if (game.mode !== 'free' || mission || inPlane || inSpace || inRocket){ festCleanup(); return; }
   E.t += dt; const left = E.def.time - E.t, d = E.def;
   if (d.id === 'flood'){ rainTarget = 1; FL.k = Math.max(FL.k, 0.85); }
-  if (d.id === 'neon'){ dayT = 0.93; }
+  if (d.id === 'neon'){ game.dayT = 0.93; }
   let obj = '';
   if (d.id === 'trap') obj = `Cameras ${E.hit.size} / 3 · go 120+ km/h`;
   if (d.id === 'danger') obj = `Big jumps ${E.hit.size} / 2 · 25 m or more`;
   if (d.id === 'drift'){
-    const zone = player.x > 400 && Math.abs(player.z) < 500;
+    const zone = game.player.x > 400 && Math.abs(game.player.z) < 500;
     if (drift.on && zone && inCar()){ if (drift.pts > E.lastDrift) E.sum += drift.pts - E.lastDrift; }
     E.lastDrift = drift.on ? drift.pts : 0;
     obj = `${Math.round(E.sum).toLocaleString('en-IN')} / 8,000 drift points${zone ? '' : ' · go to the beach road!'}`;
@@ -480,7 +480,7 @@ function festTick(dt, speed){
   if (E.cps){
     const p = E.cps[E.cp], f = focus();
     obj = `Gate ${E.cp + 1} / ${E.cps.length}`;
-    gate.userData.ring.rotation.z = time; fArrow.visible = true; fArrow.position.set(f.x, (f.y || 0) + (onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); fArrow.rotation.y = Math.atan2(p[0] - f.x, p[1] - f.z);
+    gate.userData.ring.rotation.z = time; fArrow.visible = true; fArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); fArrow.rotation.y = Math.atan2(p[0] - f.x, p[1] - f.z);
     if (Math.hypot(f.x - p[0], f.z - p[1]) < 13){ E.cp++; blip(1000 + E.cp * 60, .1, 'triangle'); if (E.cp >= E.cps.length){ festDone(true); return; } setGate(E); }
   }
   $('fbO').textContent = obj; $('fbTime').textContent = fmt(Math.max(0, left)); $('fbTime').classList.toggle('low', left < 10);
@@ -501,10 +501,10 @@ function renderFestBoard(){
   const T = T2(); let cs = 0, ds = 0; SCAMS.forEach((C, i) => cs += starsOf(T.s[i] || 0, C.th)); DSIGNS.forEach((D, i) => ds += starsOf(T.d[i] || 0, D.th));
   $('fbRec').textContent = `Speed cameras ${cs} / ${SCAMS.length * 3} ★ · Danger signs ${ds} / ${DSIGNS.length * 3} ★`;
 }
-function openFestBoard(){ if (state !== 'play') return; player.vx = player.vz = 0; state = 'fest'; FX.openT = performance.now(); renderFestBoard(); $('festBoard').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; }
-function closeFestBoard(){ $('festBoard').hidden = true; if (state === 'fest'){ state = 'play'; $('touch').hidden = !isTouch; } }
+function openFestBoard(){ if (game.state !== 'play') return; game.player.vx = game.player.vz = 0; game.state = 'fest'; FX.openT = performance.now(); renderFestBoard(); $('festBoard').hidden = false; $('touch').hidden = true; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; }
+function closeFestBoard(){ $('festBoard').hidden = true; if (game.state === 'fest'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
 $('fbClose').onclick = closeFestBoard;
-addEventListener('keydown', e => { if (state !== 'fest' || e.repeat || performance.now() - (FX.openT || 0) < 300) return; const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeFestBoard(); } }, true);
+addEventListener('keydown', e => { if (game.state !== 'fest' || e.repeat || performance.now() - (FX.openT || 0) < 300) return; const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeFestBoard(); } }, true);
 onHook('start', () => { festCleanup(); closeFestBoard(); JMP.sign = -1; });
 
 // ---------- minimap and world map marks ----------
@@ -524,11 +524,11 @@ function festWorld(g, label, k){
 // ---------- golden hour and midday heat haze ----------
 const _warm = new THREE.Color(1, 0.8, 0.56), _hz = new THREE.Vector3(), _hd = new THREE.Vector3();
 function lookTweaks(){
-  const bump = (c, w) => { const t = clamp(1 - Math.abs(dayT - c) / w, 0, 1); return t * t * (3 - 2 * t); };
+  const bump = (c, w) => { const t = clamp(1 - Math.abs(game.dayT - c) / w, 0, 1); return t * t * (3 - 2 * t); };
   const gold = (bump(0.735, 0.085) + bump(0.29, 0.04) * 0.5) * (1 - rainI) * (inSpace ? 0 : 1);
   if (gold > 0){ post.u.uSat.value += 0.14 * gold; post.u.uLift.value.x += 0.016 * gold; post.u.uLift.value.y += 0.006 * gold; hemi.color.lerp(_warm, 0.28 * gold); sun.intensity *= 1 + 0.12 * gold; }
   let hz = 0;
-  if (GFX_HIGH && state === 'play' && !inSpace && !inSurface && !inRocket && camera.position.y < 70){
+  if (GFX_HIGH && game.state === 'play' && !inSpace && !inSurface && !inRocket && camera.position.y < 70){
     const clouds = WX.live ? clamp((WX.cloud - 0.35) / 0.5, 0, 1) : 0, hot = WX.live ? clamp((WX.temp - 25) / 8, 0.35, 1) : 0.8;
     hz = bump(0.54, 0.14) * (1 - clouds) * hot * (1 - clamp(rainI * 3, 0, 1)) * (1 - clamp(roadWet * 2, 0, 1));
   }
@@ -540,13 +540,13 @@ function lookTweaks(){
 onHook('frame', (realDt, dt) => {
   updMonsoon(dt); lookTweaks();
   const f = focus(), d = f ? Math.hypot(f.x - FEST.x, f.z - FEST.z) : 1e9;
-  festAnim(dt, mode ? d : 1e9); festMusic(mode ? d : 1e9);
+  festAnim(dt, game.mode ? d : 1e9); festMusic(game.mode ? d : 1e9);
   if (FX.bigT > 0 && (FX.bigT -= realDt) <= 0) $('banner').classList.remove('chainBig');
   if ((FX.hudT -= realDt) <= 0){ FX.hudT = 0.25; updLevelHud(); }
   updChainHud();
 });
 onHook('play', (dt, speed) => {
   camsAndSigns(dt, speed); floodDrive(dt, speed); festTick(dt, speed);
-  if (mode === 'free' && inCar() && !loopRun) detectTricks(dt, speed);
+  if (game.mode === 'free' && inCar() && !loopRun) detectTricks(dt, speed);
 });
 updLevelHud();

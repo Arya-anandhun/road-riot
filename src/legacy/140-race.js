@@ -16,7 +16,7 @@ const nextGroup = new THREE.Group(); { const m = new THREE.Mesh(new THREE.Cylind
 const arrow = new THREE.Group(); const arrowMat = new THREE.MeshBasicMaterial({ color: 0x5ef2ff });
 { const cone = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2.2, 4), arrowMat); cone.rotation.x = Math.PI / 2; arrow.add(cone); }
 scene.add(arrow); arrow.visible = false;
-function pointArrow(tx, tz){ const f = focus(); arrow.position.set(f.x, (f.y || 0) + (onFoot ? 3 : inPlane ? 7 : 4.2) + Math.sin(time * 4) * .15, f.z); arrow.rotation.y = Math.atan2(tx - f.x, tz - f.z); }
+function pointArrow(tx, tz){ const f = focus(); arrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : inPlane ? 7 : 4.2) + Math.sin(time * 4) * .15, f.z); arrow.rotation.y = Math.atan2(tx - f.x, tz - f.z); }
 const race = { state: 'off', t: 0, cp: 1, count: 0, order: [] };
 function showCheckpoint(){
   const [x, z] = ROUTE[race.cp], [px, pz] = ROUTE[race.cp - 1];
@@ -41,7 +41,7 @@ function spawnRivals(){
 }
 const progOf = (cp, x, z) => cp * 10000 - Math.hypot(x - ROUTE[cp][0], z - ROUTE[cp][1]);
 function updateRivals(dt, frozen){
-  const pProg = race.state === 'done' ? 1e9 : progOf(race.cp, player.x, player.z);
+  const pProg = race.state === 'done' ? 1e9 : progOf(race.cp, game.player.x, game.player.z);
   for (const r of rivals){
     if (r.shadow){ shadowStep(r, dt, frozen); continue; }
     if (r.done || frozen){ if (r.done){ r.vx *= Math.exp(-2 * dt); r.vz *= Math.exp(-2 * dt); r.x += r.vx * dt; r.z += r.vz * dt; collideWorld(r); } syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
@@ -86,7 +86,7 @@ function updateRivals(dt, frozen){
 }
 function racePosition(){
   if (race.state === 'done') return race.order.findIndex(o => o.name === 'You') + 1;
-  const p = progOf(race.cp, player.x, player.z); let pos = 1;
+  const p = progOf(race.cp, game.player.x, game.player.z); let pos = 1;
   for (const r of rivals) if (r.done || progOf(RW[Math.min(r.idx, RW.length - 1)].cp, r.x, r.z) > p) pos++;
   for (const R of netRemotes.values()) if (R.race && race.online && R.race.id === race.online && (R.race.fin || (R.race.prog || 0) > p)) pos++;
   return pos;

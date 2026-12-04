@@ -5,14 +5,14 @@ addEventListener('keydown', e => {
   if (e.target && e.target.id === 'adminIn') return;
   if (rebinding) return;
   const code = keyCode(e.code);   // your own key choices (Controls) turn into the game's keys here
-  if (cine.active && state === 'play' && (code === 'Space' || code === 'Enter') && !e.repeat){ e.preventDefault(); nextCine(); return; }
+  if (cine.active && game.state === 'play' && (code === 'Space' || code === 'Enter') && !e.repeat){ e.preventDefault(); nextCine(); return; }
   if (code === 'Backquote'){ e.preventDefault(); toggleAdmin(); return; }
   raw[code] = true;
-  if (code === 'KeyV' && !e.repeat && (state === 'play' || state === 'map')){ toggleWorldMap(); return; }
-  if (K[code]){ keys[K[code]] = true; if (state === 'play') e.preventDefault(); }
+  if (code === 'KeyV' && !e.repeat && (game.state === 'play' || game.state === 'map')){ toggleWorldMap(); return; }
+  if (K[code]){ keys[K[code]] = true; if (game.state === 'play') e.preventDefault(); }
   if (e.repeat) return;
-  if (code === 'Escape'){ if (state === 'map') toggleWorldMap(false); else if (state === 'play') openMenu(); else if (state === 'garage') closeGarage(); else if (state === 'character') closeChar(); else if (state === 'menu' && mode) resume(); }
-  if (state !== 'play') return;
+  if (code === 'Escape'){ if (game.state === 'map') toggleWorldMap(false); else if (game.state === 'play') openMenu(); else if (game.state === 'garage') closeGarage(); else if (game.state === 'character') closeChar(); else if (game.state === 'menu' && game.mode) resume(); }
+  if (game.state !== 'play') return;
   if (code === 'KeyC') cycleCam();
   if (code === 'KeyM'){ setMuted(!muted); banner('', muted ? 'Sound off' : 'Sound on'); }
   if (code === 'KeyQ') cycleRadio();
@@ -20,19 +20,19 @@ addEventListener('keydown', e => {
   if ((code === 'KeyF' || code === 'KeyE') && inSpace && !inSurface && earthEaten()){ leaveSpace(); return; }
   if (code === 'KeyF' || code === 'KeyE') useAction();
   if (code === 'KeyX' && mission) endMission(false, 'Mission quit');
-  if (code === 'KeyT'){ WX.clock = false; dayT = (dayT + 1 / 12) % 1; skyTimer = 0; }
+  if (code === 'KeyT'){ WX.clock = false; game.dayT = (game.dayT + 1 / 12) % 1; skyTimer = 0; }
   if (code === 'KeyH' && inSpace && !inSurface) hyperdrive();
   if (code === 'KeyP' && inSpace && !inSurface && hyperT <= 0) summonBlackHole();
   if (code === 'KeyG' && inSpace && !inSurface) cycleTarget(e.shiftKey);
   if (code === 'KeyY'){ WX.manual = true; rainTarget = rainTarget ? 0 : 1; weatherT = 120; banner(rainTarget ? 'RAIN' : 'CLEAR SKIES', rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
 });
 addEventListener('keyup', e => { const code = keyCode(e.code); raw[code] = false; if (K[code]) keys[K[code]] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play') openMenu(); });   // clicking another window pauses the game
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.state === 'play') openMenu(); });   // clicking another window pauses the game
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 document.querySelectorAll('#touch button').forEach(b => {
   const k = b.dataset.k, a = b.dataset.a;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (a){ if (state === 'play') tapAction(a); return; } keys[k] = true; try { b.setPointerCapture(e.pointerId); } catch(_){} });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (a){ if (game.state === 'play') tapAction(a); return; } keys[k] = true; try { b.setPointerCapture(e.pointerId); } catch(_){} });
   const off = () => { if (k) keys[k] = false; b.classList.remove('on'); };
   b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
 });
@@ -46,8 +46,8 @@ function tapAction(a){
 }
 document.querySelectorAll('#tbar button').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault(); const a = b.dataset.a;
-  if (a === 'map'){ if (state === 'play' || state === 'map') toggleWorldMap(); return; }
-  if (state !== 'play') return;
+  if (a === 'map'){ if (game.state === 'play' || game.state === 'map') toggleWorldMap(); return; }
+  if (game.state !== 'play') return;
   if (a === 'menu') openMenu(); else if (a === 'cam') cycleCam(); else if (a === 'reset') resetCar();
 }));
 
@@ -251,17 +251,17 @@ function updateEngineSound(...a){ return api.updateEngineSound.apply(this, a); }
 function updateEngineSoundBase(dt, speed){
   if (!actx || !ES.o1) return;
   const t = actx.currentTime, set = (param, v, tc) => param.setTargetAtTime(v, t, tc || 0.04);
-  const kind = onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car';
+  const kind = game.onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car';
   let master = 0, nG = 0, nF = 600, twG = 0, twF = 1000, scG = 0, tone = 0, cycVol = 0, rum = 0, rumF = 120, roar = 0, roarF = 600, abv = 0, wG = 0, wind = 0, windF = 900;
   const JS = ES.jet;
-  if (kind === 'car' && player){
-    const id = player.spec.id, [, turbo] = ENGINE_VOICE[id] || [4, 0], P = statsFor(player), gas = !!(keys.gas || nosOn) && mode !== null, EP = engineProfile(id), cyl = EP.cyl;
+  if (kind === 'car' && game.player){
+    const id = game.player.spec.id, [, turbo] = ENGINE_VOICE[id] || [4, 0], P = statsFor(game.player), gas = !!(keys.gas || nosOn) && game.mode !== null, EP = engineProfile(id), cyl = EP.cyl;
     setEngineVoice(id);
     const frac = clamp(speed / Math.max(10, P.max * 1.05), 0, 1), gears = (RX.drag && RX.drag.gears) || [0, 0.14, 0.28, 0.44, 0.6, 0.78, 1.01];
     let gear = 0; while (gear < 5 && frac > gears[gear + 1]) gear++;
     if (RX.drag) gear = RX.drag.gear;   // drag race: you change gear yourself (group R)
     else if (AIG && AIG.ok) gear = AIG.gear;   // the gearbox that also drives the speedometer and the power cut (group AI)
-    const isTurbo = !!(turbo || save.up.turbo), sporty = cyl >= 6 || isTurbo;
+    const isTurbo = !!(turbo || game.save.up.turbo), sporty = cyl >= 6 || isTurbo;
     if (gear > ES.gear && gas && speed > 3){ ES.shiftT = 0.16; gearClunk(sporty); }
     // changing down while braking: a quick blip of revs and a pop
     if (gear < ES.gear && !gas && speed > 8){ ES.rpm += EP.red * 0.2; if (sporty && Math.random() < 0.7) setTimeout(() => exhaustPop(cyl >= 8), 60); }
@@ -305,16 +305,16 @@ function updateEngineSoundBase(dt, speed){
       const f = sfxNoise('bandpass', 400, 1.2, t0, 0.7, 0.12, out, 0.05); f.frequency.setValueAtTime(400, t0); f.frequency.exponentialRampToValueAtTime(3200, t0 + 0.6); }
     ES.wasNos = nosOn;
     ES.wasGas = gas;
-    const sh = Math.sin(player.h), ch = Math.cos(player.h), vR = Math.abs(player.vx * ch - player.vz * sh);
+    const sh = Math.sin(game.player.h), ch = Math.cos(game.player.h), vR = Math.abs(game.player.vx * ch - game.player.vz * sh);
     // tyres: squeal when sliding (higher and louder the more you slide), and skid under very hard braking
-    const onRoad = !player.surf || player.surf === SURF.road || player.surf === SURF.ice, ground = player.y < 0.1;
+    const onRoad = !game.player.surf || game.player.surf === SURF.road || game.player.surf === SURF.ice, ground = game.player.y < 0.1;
     const slide = ground && speed > 8 && vR > 3 ? Math.min(0.12, (vR - 3) * 0.014) : 0, skid = ground && keys.brake && !gas && speed > 14 ? clamp((speed - 14) / 40, 0, 1) * 0.06 : 0;
     scG = onRoad ? Math.max(slide, skid) : slide * 0.25;
     if (scG > 0){ set(ES.sbp.frequency, 1750 + Math.min(vR, 16) * 55 + Math.random() * 400, 0.02); set(ES.sbp2.frequency, 900 + Math.min(vR, 16) * 25 + Math.random() * 200, 0.02); }
     // road hum, and crunching on gravel, grass, sand or snow
     set(ES.roadG.gain, ground && onRoad ? Math.min(0.06, speed * 0.0012) : 0, 0.1); set(ES.roadF.frequency, 220 + speed * 5, 0.1);
-    const rough = ground && !onRoad && !player.onWater ? Math.min(0.14, speed * 0.004 + (slide ? 0.04 : 0)) : 0;
-    set(ES.gravG.gain, rough, 0.08); set(ES.gravF.frequency, player.surf === SURF.sand || player.surf === SURF.snow ? 650 : 1300, 0.2); if (rough) set(ES.gravAM.gain, 0.5 + Math.random() * 0.9, 0.01);
+    const rough = ground && !onRoad && !game.player.onWater ? Math.min(0.14, speed * 0.004 + (slide ? 0.04 : 0)) : 0;
+    set(ES.gravG.gain, rough, 0.08); set(ES.gravF.frequency, game.player.surf === SURF.sand || game.player.surf === SURF.snow ? 650 : 1300, 0.2); if (rough) set(ES.gravAM.gain, 0.5 + Math.random() * 0.9, 0.01);
     // wind gets loud at high speed
     const wk = clamp((speed - 12) / 55, 0, 1.4); wind = wk * wk * 0.06 * (camMode === 3 ? 0.55 : 1); windF = 500 + speed * 9;
   } else if (kind === 'jet' && inPlane){
@@ -341,7 +341,7 @@ function updateEngineSoundBase(dt, speed){
     master = 0.9; twG = 0.014 + Math.min(0.02, speed * 0.001); twF = 180 + speed * 45; nG = speed > 3 ? 0.006 : 0; nF = 900;
   }
   // in space there is no air, so there is no sound — a real fact!
-  const mute = muted || state !== 'play';
+  const mute = muted || game.state !== 'play';
   set(engGain.gain, mute ? 0 : kind === 'car' || (kind === 'rocket' && rocket.phase !== 'pad') ? master : kind === 'off' || kind === 'space' ? 0 : 0.9, 0.08);
   set(ES.am.gain, tone * 0.75, 0.05); if (ES.cycOut) set(ES.cycOut.gain, cycVol, 0.05);
   if (JS){ set(JS.rumG.gain, rum, 0.08); set(JS.rumLP.frequency, rumF, 0.1); set(JS.roarG.gain, roar, 0.08); set(JS.roarF.frequency, roarF, 0.1); set(JS.abG.gain, abv, abv > JS.abG.gain.value ? 0.03 : 0.12); set(JS.wG.gain, wG, 0.1); }

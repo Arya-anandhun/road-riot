@@ -78,7 +78,7 @@ function apWallHQ(sh, mat){
   const hc = new THREE.Color(), blueGrey = new THREE.Color(0.6, 0.67, 0.78);
   onHook('frame', () => {
     // stronger in the hot afternoon, in humid or wet air; a little at night (city glow in the damp air)
-    const hr = dayT * 24, aft = clamp(1 - Math.abs(hr - 15) / 4, 0, 1), wet = window.AO_WET !== undefined ? +window.AO_WET || 0 : rainI;
+    const hr = game.dayT * 24, aft = clamp(1 - Math.abs(hr - 15) / 4, 0, 1), wet = window.AO_WET !== undefined ? +window.AO_WET || 0 : rainI;
     const hum = WX.live ? clamp(WX.haze || 0, 0, 1) : 0.35, day = 1 - darkness;
     const air = typeof inPlane !== 'undefined' && inPlane ? 0.5 : 1;   // flying already gets a long fog
     AP_HZP.x = clamp((0.3 + aft * 0.14 + hum * 0.16 + wet * 0.12) * lerp(0.55, 1, day) * air, 0, 0.6);

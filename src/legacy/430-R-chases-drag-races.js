@@ -51,14 +51,14 @@ function patrolToChase(t){
 // far away a patrol car is just a blue dot on the minimap (saves drawing it)
 onHook('frame', () => { const cp = camera.position; for (const t of traffic) if (t.patrol) t.mesh.visible = Math.abs(t.x - cp.x) + Math.abs(t.z - cp.z) < 190; });
 onHook('play', dt => {
-  if (mode !== 'free' || !player) return;
+  if (game.mode !== 'free' || !game.player) return;
   let n = 0, near = null, nd = 220; const f = focus();
-  for (const t of traffic) if (t.patrol){ n++; if (heat > 0 && !(t.hit > 0)){ const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < nd){ nd = d; near = t; } } }
-  if (heat === 0){ if (n < PATROL_N && (RX.patT -= dt) <= 0){ RX.patT = 2.5; addPatrol(f); } }
-  else if (near && police.length < Math.min(1 + Math.floor(heat * 1.1), 6)) patrolToChase(near);
+  for (const t of traffic) if (t.patrol){ n++; if (game.heat > 0 && !(t.hit > 0)){ const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < nd){ nd = d; near = t; } } }
+  if (game.heat === 0){ if (n < PATROL_N && (RX.patT -= dt) <= 0){ RX.patT = 2.5; addPatrol(f); } }
+  else if (near && police.length < Math.min(1 + Math.floor(game.heat * 1.1), 6)) patrolToChase(near);
   // police radio chatter during a chase, a new line every few seconds
-  if (heat > 0){
-    if ((RX.chatT -= dt) <= 0){ RX.chatT = 9 + Math.random() * 6; rxSay(rxPick(RX_LINES[heat])); }
+  if (game.heat > 0){
+    if ((RX.chatT -= dt) <= 0){ RX.chatT = 9 + Math.random() * 6; rxSay(rxPick(RX_LINES[game.heat])); }
     let sw = 0; for (const p of police) if (p.swat) sw++;
     if (sw > RX.swatN){ rxSay(rxPick(RX_LINES.swat)); RX.chatT = Math.max(RX.chatT, 5); }
     RX.swatN = sw;
@@ -66,12 +66,12 @@ onHook('play', dt => {
 });
 // patrol cars see you jump a red light too
 wrap('jumpedRed', _jr => (x, z) => {
-    if (mode === 'free' && heat === 0 && !(mission && mission.type === 'smash')){
+    if (game.mode === 'free' && game.heat === 0 && !(mission && mission.type === 'smash')){
       const pc = traffic.find(t => t.patrol && !(t.hit > 0) && Math.hypot(t.x - x, t.z - z) < 85 && lineClear(t.x, t.z, x, z));
       if (pc){
         RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1; blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);
         slRaise(1, x, z); slNote('🚦 A PATROL CAR SAW YOU!', 'var(--pink)'); rxSay(rxPick(RX_LINES.patrol));
-        if (heat) banner('JUMPED A RED LIGHT!', 'The patrol car saw you', 'var(--pink)');
+        if (game.heat) banner('JUMPED A RED LIGHT!', 'The patrol car saw you', 'var(--pink)');
         return;
       }
     }
@@ -88,7 +88,7 @@ function copAtRed(p, pvF){
   if (a > -8 && a < 22 && pvF > 2) S.copT = time;             // crossing now: everybody else holds
   if (a < 9 || a > 42 || SIG.light(S, ax) === 0) return false;
   const slow = pvF > 10 + (a - 9) * 0.6;                      // about 36 km/h at the line, siren on
-  if (slow && time > RX.redMsgT && Math.hypot(p.x - player.x, p.z - player.z) < 110){ RX.redMsgT = time + 25; rxSay(rxPick(RX_LINES.red)); }
+  if (slow && time > RX.redMsgT && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 110){ RX.redMsgT = time + 25; rxSay(rxPick(RX_LINES.red)); }
   return slow;
 }
 { const _rule = SIG.rule; SIG.rule = (t, R, a) => {
@@ -178,7 +178,7 @@ onHook('frame', () => {
   const H = RX.heli;
   if (!heli.active){ if (H.cone.visible || H.disc.visible) H.cone.visible = H.disc.visible = false; if (RX.hsOn){ RX.hsOn = false; heliSound(false, 0); } return; }
   RX.hsOn = true;
-  heliSound(state === 'play' && !inSpace, Math.hypot(heli.x - camera.position.x, H.y - camera.position.y, heli.z - camera.position.z));
+  heliSound(game.state === 'play' && !inSpace, Math.hypot(heli.x - camera.position.x, H.y - camera.position.y, heli.z - camera.position.z));
 });
 // minimap: the helicopter (spinning rotor over a flashing dot) and the patch of ground its light is on
 function heliMini(mm, s){
@@ -203,7 +203,7 @@ const DRAG = (() => {
 const gearU = (v, vmax, g) => (v / vmax - DRAG.gears[g]) / (DRAG.gears[g + 1] * 0.995 - DRAG.gears[g]);   // 0 = bottom of this gear, 1 = rev limiter
 const DRAG_NAMES = ['Turbo Thambi', 'Vroom Vani', 'Kick-start Kumar', 'Nitro Nandini', 'Speedy Selvi', 'Rocket Raju', 'Zoom Zarina', 'Gear-shift Guru'];
 const DRAG_COLS = [0xff4fa3, 0x5ef2ff, 0xffd166, 0x9dff3a, 0xff8a3a, 0xb48cff];
-const dragBest = () => save.drag || (save.drag = { b400: 0, b800: 0, react: 0, wins: 0 });
+const dragBest = () => game.save.drag || (game.save.drag = { b400: 0, b800: 0, react: 0, wins: 0 });
 const dSpd = v => SET.mph ? Math.round(v * 2.23694) + ' mph' : Math.round(v * 3.6) + ' km/h';
 const dSec = t => t.toFixed(3) + ' s';
 
@@ -249,17 +249,17 @@ function dragLamps(on){
 // show the strip only when you're near it; F starts a drag race at the start line
 onHook('frame', realDt => {
   if (!DRAG || (DRAG.visT -= realDt) > 0) return; DRAG.visT = 0.4;
-  const cp = camera.position, near = (mode === 'free' || !!RX.drag) && !inSpace && Math.hypot(cp.x - DRAG.mid.x, cp.z - DRAG.mid.z) < 1500;
-  DRAG.grp.visible = near; DRAG.beacon.visible = near && !RX.drag && !mission && mode === 'free';
+  const cp = camera.position, near = (game.mode === 'free' || !!RX.drag) && !inSpace && Math.hypot(cp.x - DRAG.mid.x, cp.z - DRAG.mid.z) < 1500;
+  DRAG.grp.visible = near; DRAG.beacon.visible = near && !RX.drag && !mission && game.mode === 'free';
 });
 MARK_FINDERS.push((speed, f) => {
-  if (!DRAG || RX.drag || onFoot || inPlane || Math.hypot(f.x - DRAG.spot.x, f.z - DRAG.spot.z) > 16) return null;
-  if (heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
+  if (!DRAG || RX.drag || game.onFoot || inPlane || Math.hypot(f.x - DRAG.spot.x, f.z - DRAG.spot.z) > 16) return null;
+  if (game.heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
   return { label: 'Drag race · 400 m or 800 m', go: () => openDragPick('play') };
 });
 MAP_DRAWERS.push({
-  mini(mm, s){ if (!DRAG || mode !== 'free' || RX.drag) return; mm.fillStyle = '#ffd166'; mm.beginPath(); mm.arc(DRAG.spot.x, DRAG.spot.z, 8 / s, 0, Math.PI * 2); mm.fill(); },
-  world(g, X, Z, k, label){ if (!DRAG || mode !== 'free') return; const A = DRAG.at(0, 8), E = DRAG.at(800, 8);
+  mini(mm, s){ if (!DRAG || game.mode !== 'free' || RX.drag) return; mm.fillStyle = '#ffd166'; mm.beginPath(); mm.arc(DRAG.spot.x, DRAG.spot.z, 8 / s, 0, Math.PI * 2); mm.fill(); },
+  world(g, X, Z, k, label){ if (!DRAG || game.mode !== 'free') return; const A = DRAG.at(0, 8), E = DRAG.at(800, 8);
     g.strokeStyle = '#ffd166'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(A.x), Z(A.z)); g.lineTo(X(E.x), Z(E.z)); g.stroke();
     g.fillStyle = '#ffd166'; g.beginPath(); g.arc(X(A.x), Z(A.z), 7, 0, Math.PI * 2); g.fill(); if (label) label('DRAG STRIP', X(A.x) + 40, Z(A.z) + 30, 14, '#ffd166'); }
 });
@@ -269,15 +269,15 @@ const dragCfg = { dist: +(store.get('roadRiot.dragDist') || 400), n: +(store.get
 function openDragPick(from){
   if (!DRAG) return;
   dragCfg.from = from;
-  if (from === 'play'){ if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; } state = 'result'; $('touch').hidden = true; }
+  if (from === 'play'){ if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; } game.state = 'result'; $('touch').hidden = true; }
   else { $('menu').hidden = true; $('racePick').hidden = true; }
   renderDragPick(); $('dragPick').hidden = false;
 }
 function renderDragPick(){
   document.querySelectorAll('#dpDist button').forEach(b => b.classList.toggle('primary', +b.dataset.dd === dragCfg.dist));
   document.querySelectorAll('#dpRiv button').forEach(b => b.classList.toggle('primary', +b.dataset.dr === dragCfg.n));
-  const B = dragBest(), pi = carPI(save.current), c = classOf(pi);
-  $('dpBest').textContent = `Your car: class ${c[0]} ${pi} · rivals drive the same class · Best 400 m: ${B.b400 ? dSec(B.b400) : 'none yet'} · Best 800 m: ${B.b800 ? dSec(B.b800) : 'none yet'}` + (player && (player.dmg || 0) > 0.35 ? ' · Your car is damaged and slower: a mechanic 🔧 can fix it' : '');
+  const B = dragBest(), pi = carPI(game.save.current), c = classOf(pi);
+  $('dpBest').textContent = `Your car: class ${c[0]} ${pi} · rivals drive the same class · Best 400 m: ${B.b400 ? dSec(B.b400) : 'none yet'} · Best 800 m: ${B.b800 ? dSec(B.b800) : 'none yet'}` + (game.player && (game.player.dmg || 0) > 0.35 ? ' · Your car is damaged and slower: a mechanic 🔧 can fix it' : '');
   $('dpKeys').textContent = rxTouch() ? 'Press GAS when the light turns GREEN. Tap SHIFT when the shift light glows!' : `Press ${keyName('gas')} when the light turns GREEN. Press ${keyLabel(userKeys.gearup || 'KeyK')} to change gear when the shift light glows!`;
 }
 document.querySelectorAll('#dpDist button').forEach(b => b.onclick = () => { dragCfg.dist = +b.dataset.dd; store.set('roadRiot.dragDist', String(dragCfg.dist)); renderDragPick(); });
@@ -287,10 +287,10 @@ $('dpGo').onclick = () => { $('dragPick').hidden = true; dragGo(); };
 $('mDrag').onclick = () => openDragPick('menu');
 function dragGo(){
   // from the menu: make sure we're driving a car in Free Roam first
-  if (mode === 'free' && !inPlane && !inSpace && !inRocket && !inSurface){
+  if (game.mode === 'free' && !inPlane && !inSpace && !inRocket && !inSurface){
     if (mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); openMenu(); return; }
-    if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); if (dragCfg.from === 'play') resume(); else openMenu(); return; }
-    if (onFoot){ if (dragCfg.from !== 'play'){ startMode('free'); } else { resume(); banner('', 'Get in a car first', 'var(--pink)'); return; } }
+    if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); if (dragCfg.from === 'play') resume(); else openMenu(); return; }
+    if (game.onFoot){ if (dragCfg.from !== 'play'){ startMode('free'); } else { resume(); banner('', 'Get in a car first', 'var(--pink)'); return; } }
     else resume();
   } else startMode('free');
   dragBegin(dragCfg.dist, dragCfg.n);
@@ -298,9 +298,9 @@ function dragGo(){
 // ---- the race itself ----
 function dragBegin(...a){ return api.dragBegin.apply(this, a); }   // wrappable: wrap('dragBegin', next => …)
 function dragBeginBase(dist, n){
-  if (!DRAG || !player || onFoot) return;
+  if (!DRAG || !game.player || game.onFoot) return;
   dragClear();
-  const P = statsFor(player), pi = perfIndex(P), mine = save.current;
+  const P = statsFor(game.player), pi = perfIndex(P), mine = game.save.current;
   // rivals: cars from the same class, as close to your car's performance number as possible
   const pool = CARS.filter(c => c.id !== mine && !c.plane && !c.monster && !c.bike && c.size && c.max).map(c => ({ c, d: Math.abs(carPI(c.id, false) - pi) })).sort((a, b) => a.d - b.d).slice(0, 14);
   for (let k = pool.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
@@ -315,7 +315,7 @@ function dragBeginBase(dist, n){
       lat: DRAG.lanes[k + 1], prog: 0, v: 0, gear: 0, cutT: 0, bogT: 0, react: 0.17 + Math.random() * 0.3, shiftAt: 0.86 + Math.random() * 0.12, fin: null });
   }
   DRAG.setArch(dist);
-  const S = DRAG.at(0, D.lat); placePlayer(S.x, S.z, S.h); player.vx = player.vz = 0; player.burst = 0;
+  const S = DRAG.at(0, D.lat); placePlayer(S.x, S.z, S.h); game.player.vx = game.player.vz = 0; game.player.burst = 0;
   nos = 0; setWaypoint(null); dragRivalsStep(0);
   $('dragHud').hidden = false; $('dragHud').classList.toggle('cb', !!SET.cb); $('dragShift').hidden = !rxTouch();
   $('dhDist').textContent = dist + ' m'; dragLamps([0, 0, 0, 0, 0, 0, 0]); dragTree([0, 0, 0, 0, 0, 0, 0], 'Line up…');
@@ -371,49 +371,49 @@ function dragShift(){
   const D = RX.drag; if (!D || D.st !== 'run' || D.react === null) return;
   if (D.gear >= D.gears.length - 2){ dragRate('TOP GEAR', 'var(--mute)'); return; }
   const q = D.limT > 0.45 ? 'LATE' : D.u >= 0.86 && D.limT <= 0.18 ? 'PERFECT' : D.u >= 0.7 ? 'GOOD' : 'EARLY';
-  D.gear++; D.limT = 0; D.shifts.push(q); player.shiftCut = 0.12;
-  const sh = Math.sin(player.h), ch = Math.cos(player.h), kick = q === 'PERFECT' ? 1.6 : q === 'GOOD' ? 0.6 : 0;
-  player.vx += sh * kick; player.vz += ch * kick;
+  D.gear++; D.limT = 0; D.shifts.push(q); game.player.shiftCut = 0.12;
+  const sh = Math.sin(game.player.h), ch = Math.cos(game.player.h), kick = q === 'PERFECT' ? 1.6 : q === 'GOOD' ? 0.6 : 0;
+  game.player.vx += sh * kick; game.player.vz += ch * kick;
   if (q === 'PERFECT'){ D.boostT = 0.7; blip(1500, .07, 'triangle'); setTimeout(() => blip(1900, .09, 'triangle'), 70); }
   if (q === 'EARLY') D.bogT = 0.6;
   dragRate(q, RATE_COL[q]);
 }
 addEventListener('keydown', e => {
   if (rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return;
-  if (keyCode(e.code) === 'KeyK' && state === 'play' && RX.drag){ e.preventDefault(); dragShift(); }
+  if (keyCode(e.code) === 'KeyK' && game.state === 'play' && RX.drag){ e.preventDefault(); dragShift(); }
 });
 $('dragShift').addEventListener('pointerdown', e => { e.preventDefault(); dragShift(); });
 ACTIONS.push(['gearup', 'Gear up (drag race)', 'KeyK']); ACT_DEF.gearup = 'KeyK'; buildTR();
 // your car during a drag race: held at the line, the rev limiter, launch and shift boosts, a bog after an early shift
 wrap('mfxCarMods', _mods => (P, dt) => {
     _mods(P, dt);
-    const D = RX.drag; if (!D || !player || onFoot) return;
+    const D = RX.drag; if (!D || !game.player || game.onFoot) return;
     if (D.st === 'stage' || D.st === 'tree' || D.holdT > 0 || D.st === 'done'){ P.accel = 0; return; }
-    if (gearU(vFr(player), D.vmax, D.gear) >= 1 && D.gear < D.gears.length - 2){ P.accel = 0; return; }   // the rev limiter: change up!
+    if (gearU(vFr(game.player), D.vmax, D.gear) >= 1 && D.gear < D.gears.length - 2){ P.accel = 0; return; }   // the rev limiter: change up!
     if (D.boostT > 0) P.accel *= 1.15;
     if (D.bogT > 0) P.accel *= 0.55;
   });
 onHook('play', dt => {
   const D = RX.drag; if (!D) return;
-  if (mode !== 'free' || !player || onFoot || inPlane || inSpace || inRocket){ dragAbort(''); return; }
-  if (heat > 0) setHeat(0); nos = 0;
+  if (game.mode !== 'free' || !game.player || game.onFoot || inPlane || inSpace || inRocket){ dragAbort(''); return; }
+  if (game.heat > 0) setHeat(0); nos = 0;
   // keep the strip clear of the expressway's own traffic going our way
   for (const c of LX.cars) if (c.dir < 0 && c.s > DRAG.S0 - D.dist - 380 && c.s < DRAG.S0 + 160){ c.s = DRAG.S0 - D.dist - 520 - Math.random() * 300; c.mesh.visible = false; }
-  const pos = dragPos(player, D.lat), vF = vFr(player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
+  const pos = dragPos(game.player, D.lat), vF = vFr(game.player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
   if (Math.abs(pos.e) > 24 || pos.prog < -40 || pos.prog > D.dist + 700){ dragAbort('You left the drag strip'); return; }
   // lane keeping: hands off the steering and the car stays in its lane
   if (!keys.left && !keys.right && !padSteer && (D.st === 'run' || D.st === 'done')){
-    const k = Math.min(1, dt * 2.2); player.h += wrapA(pos.h - player.h) * Math.min(1, dt * 4);
-    player.x -= Math.cos(pos.h) * pos.e * k; player.z += Math.sin(pos.h) * pos.e * k;
+    const k = Math.min(1, dt * 2.2); game.player.h += wrapA(pos.h - game.player.h) * Math.min(1, dt * 4);
+    game.player.x -= Math.cos(pos.h) * pos.e * k; game.player.z += Math.sin(pos.h) * pos.e * k;
   }
   // rivals are solid
   for (const r of D.rivals){
-    const dx = player.x - r.car.x, dz = player.z - r.car.z, al = dx * Math.sin(pos.h) + dz * Math.cos(pos.h), ac = dx * Math.cos(pos.h) - dz * Math.sin(pos.h);
-    if (Math.abs(al) < 4.6 && Math.abs(ac) < 2.2){ const pu = (Math.sign(ac) || 1) * (2.2 - Math.abs(ac)); player.x += Math.cos(pos.h) * pu; player.z -= Math.sin(pos.h) * pu; player.vx *= 0.985; player.vz *= 0.985; }
+    const dx = game.player.x - r.car.x, dz = game.player.z - r.car.z, al = dx * Math.sin(pos.h) + dz * Math.cos(pos.h), ac = dx * Math.cos(pos.h) - dz * Math.sin(pos.h);
+    if (Math.abs(al) < 4.6 && Math.abs(ac) < 2.2){ const pu = (Math.sign(ac) || 1) * (2.2 - Math.abs(ac)); game.player.x += Math.cos(pos.h) * pu; game.player.z -= Math.sin(pos.h) * pu; game.player.vx *= 0.985; game.player.vz *= 0.985; }
   }
   const G = D.gears; D.u = gearU(vF, D.vmax, D.gear);
   if (D.st === 'stage' || D.st === 'tree'){
-    const S = DRAG.at(0, D.lat); player.x = S.x; player.z = S.z; player.h = S.h; player.vx = player.vz = 0;
+    const S = DRAG.at(0, D.lat); game.player.x = S.x; game.player.z = S.z; game.player.h = S.h; game.player.vx = game.player.vz = 0;
   }
   if (D.st === 'stage'){
     const pre = D.t > 0.5, stg = D.t > 1.0;
@@ -438,7 +438,7 @@ onHook('play', dt => {
         D.react = D.tg; const r = D.react;
         if (D.jump){ D.launch = 'RED LIGHT'; dragRate('GO!', 'var(--mute)'); }
         else { D.launch = r < 0.2 ? 'PERFECT' : r < 0.4 ? 'GOOD' : 'SLOW';
-          const kick = r < 0.2 ? 2.5 : r < 0.4 ? 1 : 0; player.vx += Math.sin(player.h) * kick; player.vz += Math.cos(player.h) * kick; if (r < 0.2) D.boostT = 0.8;
+          const kick = r < 0.2 ? 2.5 : r < 0.4 ? 1 : 0; game.player.vx += Math.sin(game.player.h) * kick; game.player.vz += Math.cos(game.player.h) * kick; if (r < 0.2) D.boostT = 0.8;
           dragRate(D.launch === 'SLOW' ? 'SLOW START' : D.launch + ' LAUNCH', D.launch === 'PERFECT' ? 'var(--gold)' : D.launch === 'GOOD' ? 'var(--cyan)' : 'var(--peach)'); }
         dragTree([0, 0, 0, 0, 0, 1, D.jump ? 1 : 0], 'Reaction ' + r.toFixed(3) + ' s');
       }
@@ -450,13 +450,13 @@ onHook('play', dt => {
       if (D.tg > 90){ dragAbort('Too slow'); return; }
     } else {
       // over the line: ease off and slow down by yourself
-      const k = Math.exp(-0.9 * dt); player.vx *= k; player.vz *= k;
+      const k = Math.exp(-0.9 * dt); game.player.vx *= k; game.player.vz *= k;
       if (D.t > 2.4){ dragResults(); return; }
     }
   }
   dragRivalsStep(dt);
   // the dashboard: gear, revs, shift light, distance left and your place
-  if (state !== 'play' || !RX.drag) return;
+  if (game.state !== 'play' || !RX.drag) return;
   const rpm = D.st === 'run' && D.react !== null ? clamp(0.2 + D.u * 0.78, 0, 1) : keys.gas && D.st !== 'done' ? 0.5 + Math.sin(time * 30) * 0.05 : 0.15;
   $('dhRpm').style.width = (rpm * 100).toFixed(1) + '%';
   const shiftNow = D.st === 'run' && D.react !== null && D.u >= 0.86 && D.gear < G.length - 2;
@@ -498,7 +498,7 @@ function dragResultsBase(){
   $('drList').replaceChildren(...all.map((o, i) => { const r = document.createElement('div'); if (o.me) r.className = 'me'; r.textContent = `${ord(i + 1)} · ${o.name} · ${o.t >= 99 ? 'did not finish' : dSec(o.t)}`; return r; }));
   $('drCash').textContent = `+${fmtR(prize)} · +${xp} XP`;
   const dist = D.dist, n2 = D.rivals.length; dragClear(); RX.last = { dist, n: n2 };
-  $('dragRes').hidden = false; $('touch').hidden = true; state = 'result';
+  $('dragRes').hidden = false; $('touch').hidden = true; game.state = 'result';
 }
 $('drAgain').onclick = () => { $('dragRes').hidden = true; resume(); const L = RX.last || dragCfg; dragBegin(L.dist, L.n); };
 $('drOn').onclick = () => { $('dragRes').hidden = true; resume(); };

@@ -7,7 +7,7 @@
    4. wet shine in the rain (darker, glossier surfaces; see GFX_ULTRA at the top), sky light on shiny materials, a sheen on the roads.
    window.AO_WET (0..1) is how wet things are right now, for other materials (group AP's bumpy textures) to use. ===== */
 const AOX = (() => {
-  const wetNow = () => state === 'play' && !inSpace ? clamp(Math.max(rainI, roadWet * 0.85), 0, 1) : 0;
+  const wetNow = () => game.state === 'play' && !inSpace ? clamp(Math.max(rainI, roadWet * 0.85), 0, 1) : 0;
   window.AO_WET = 0;
   if (!GFX_ULTRA){ onHook('frame', () => { window.AO_WET = wetNow(); }); return { on: false }; }
   const probe = new THREE.LightProbe(); scene.add(probe);   // the wetness rides in its last number to every lit material
@@ -131,9 +131,9 @@ const AOX = (() => {
     draw(aoMat, aoA);
     aoBlur.uniforms.tSrc.value = aoA.texture; aoBlur.uniforms.uDir.value.set(1 / hw, 0); draw(aoBlur, aoB);
     aoBlur.uniforms.tSrc.value = aoB.texture; aoBlur.uniforms.uDir.value.set(0, 1 / hh); draw(aoBlur, aoA);
-    U.tAO.value = aoA.texture; U.uAOK.value = (state === 'play' || PHO.on ? 0.9 : 0.75) * lerp(1, 0.75, darkness);
+    U.tAO.value = aoA.texture; U.uAOK.value = (game.state === 'play' || PHO.on ? 0.9 : 0.75) * lerp(1, 0.75, darkness);
     // sun (by day) or moon (at night): where it is on screen, and how strong rays, flare and glare are
-    const el = Math.sin((dayT - 0.25) * Math.PI * 2), night = el <= -0.05;
+    const el = Math.sin((game.dayT - 0.25) * Math.PI * 2), night = el <= -0.05;
     cam.getWorldDirection(fw); ts.copy(sunSprite.position).sub(cam.position).normalize();
     const face = clamp((fw.dot(ts) - 0.1) / 0.5, 0, 1);
     sp.copy(sunSprite.position).project(cam);
@@ -143,7 +143,7 @@ const AOX = (() => {
     let rays, flare, glare;
     if (night){ tint.copy(MOON); rays = 0.25 * face; flare = 0; glare = 0.35 * face; }
     else { tint.copy(env.sunCol).lerp(sunSprite.material.color, 0.3); rays = (0.55 + 0.75 * low) * face; flare = 0.9 * face; glare = (0.7 + 0.5 * low) * face; }
-    const sunK = weather * (state === 'play' || PHO.on ? 1 : 0.6) * (inPlane && inPlane.y > 900 ? 0.5 : 1);
+    const sunK = weather * (game.state === 'play' || PHO.on ? 1 : 0.6) * (inPlane && inPlane.y > 900 ? 0.5 : 1);
     A.k.rays = rays *= sunK; A.k.flare = flare *= sunK; A.k.glare = glare *= sunK;
     if (rays > 0.01 || glare > 0.01){
       U.uSunUV.value.set(sx, sy);
@@ -160,7 +160,7 @@ const AOX = (() => {
   // film look: golden-hour warmth and deep nights follow the clock; everything is set just before each picture
   { const _r = post.render; post.render = function(sc, cam, thr){
       if (sc === scene){
-        const el = Math.sin((dayT - 0.25) * Math.PI * 2);
+        const el = Math.sin((game.dayT - 0.25) * Math.PI * 2);
         U.uWarm.value = (1 - clamp(Math.abs(el - 0.12) / 0.25, 0, 1)) * (1 - darkness) * (1 - rainI * 0.7);
         U.uNightK.value = clamp((darkness - 0.4) / 0.5, 0, 1) * 0.6; U.uTeal.value = lerp(1, 0.7, darkness); U.uFilm.value = 0.55;
         U.uVig.value = lerp(0.28, 0.4, darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;

@@ -4,11 +4,11 @@
    a different engine voice for every car (electric whine, harmonics, backfire flames) and flips and rolls off jumps ===== */
 const Q_TAU = Math.PI * 2;
 const qSteerIn = () => padSteer || (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-const qOnline = () => mode === 'race' && !!race.online;
+const qOnline = () => game.mode === 'race' && !!race.online;
 // how much the game helps you: Arcade more than Real; in races the Stability help switch and Easy add more
 function qAssist(){
   let a = driveArcade ? 1 : 0.6;
-  if (mode === 'race'){ a *= aidOn.stab ? 1.1 : 0.55; if (raceCfg.diff === 'easy') a *= 1.25; }
+  if (game.mode === 'race'){ a *= aidOn.stab ? 1.1 : 0.55; if (raceCfg.diff === 'easy') a *= 1.25; }
   return a;
 }
 
@@ -16,7 +16,7 @@ function qAssist(){
 const QD = { on: false, t: 0, lowT: 0, offT: 0, exitT: 0, ang: 0, dir: 1, spinT: 0, A: 1, max: 40, st: 0, chain: 0, lastEnd: -99, flickS: 0, flickT: 0, hudT: 0, lostT: 0, shown: false };
 function qDriveMods(...a){ return api.qDriveMods.apply(this, a); }   // wrappable: wrap('qDriveMods', next => …)
 function qDriveModsBase(P, inp, dt){
-  const c = player; if (!c || !c.spec || c.spec.bike || c.onWater) { QD.on = false; return; }
+  const c = game.player; if (!c || !c.spec || c.spec.bike || c.onWater) { QD.on = false; return; }
   const sp = Math.hypot(c.vx, c.vz), air = c.y > (c.gy || 0) + 0.02 && !c.onRamp;
   const slip = sp > 3 ? wrapA(Math.atan2(c.vx, c.vz) - c.h) : 0, a = Math.abs(slip);
   QD.ang = a; QD.A = qAssist(); QD.max = P.max; if (QD.spinT > 0) QD.spinT -= dt;
@@ -37,7 +37,7 @@ function qDriveModsBase(P, inp, dt){
     P.post = qDriftPost;
   } else if (QD.exitT > 0){ QD.exitT -= dt; P.stabK = stab * (1 - Math.max(0, QD.exitT) / 0.6 * 0.85); }   // ease back into grip, no snap
 }
-const qFrozen = () => (mode === 'race' && race.state === 'countdown') || cine.active;
+const qFrozen = () => (game.mode === 'race' && race.state === 'countdown') || cine.active;
 // runs inside each physics step: steers the car's angle toward the slide you're asking for
 function qDriftPost(c, inp, dt, arc){
   if (!QD.on || QD.spinT > 0) return;
@@ -71,11 +71,11 @@ function qDriftEnd(pts){
 }
 function qDriftLost(){
   if (!drift.on) return;
-  if (drift.pts > 40 && mode === 'free'){ combo.feed.unshift({ label: 'DRIFT LOST', pts: 0, t: 2, cls: 'bad' }); combo.feed.length = Math.min(4, combo.feed.length); renderCombo(); QD.lostT = 1; $('qdPts').textContent = Math.round(drift.pts).toLocaleString('en-IN'); }
+  if (drift.pts > 40 && game.mode === 'free'){ combo.feed.unshift({ label: 'DRIFT LOST', pts: 0, t: 2, cls: 'bad' }); combo.feed.length = Math.min(4, combo.feed.length); renderCombo(); QD.lostT = 1; $('qdPts').textContent = Math.round(drift.pts).toLocaleString('en-IN'); }
   drift.on = false; drift.pts = 0; QD.chain = 0; QD.on = false;
 }
 function qDriftHud(dt){
-  const show = (state === 'play' && mode === 'free' && !onFoot && !inPlane && drift.on && drift.pts > 25) || QD.lostT > 0;
+  const show = (game.state === 'play' && game.mode === 'free' && !game.onFoot && !inPlane && drift.on && drift.pts > 25) || QD.lostT > 0;
   if (QD.lostT > 0) QD.lostT -= dt;
   if (show !== QD.shown){ QD.shown = show; $('qDrift').hidden = !show; }
   $('qDrift').classList.toggle('lost', QD.lostT > 0);
@@ -138,8 +138,8 @@ wrap('damageCar', _dq => function(c, amt, wx, wz){
 const QT = { on: false, car: null, roll: 0, pitch: 0, wr: 0, wp: 0, t: 0, rest: 0, righting: false, hc: 0.7, said: false, camCD: 0, slideA: 0 };
 const qHalf = c => { const s = c.spec.size, lift = c.spec.lift || 0.42; return { w: s[0] / 2, hh: Math.max(0.45, (s[1] + lift + ((c.spec.cabin && c.spec.cabin[1]) || 0.5)) / 2 - 0.05), L: s[2] / 2 }; };
 function qStartTumble(dv, nx, nz, o){
-  const c = player; o = o || {};
-  if (!c || QT.on || onFoot || c.onWater || loopRun || inPlane || state !== 'play') return;
+  const c = game.player; o = o || {};
+  if (!c || QT.on || game.onFoot || c.onWater || loopRun || inPlane || game.state !== 'play') return;
   const sh = Math.sin(c.h), ch = Math.cos(c.h), side = nx * ch - nz * sh, fwd = nx * sh + nz * ch;
   const mag = clamp((dv - 12) * 0.45, 3.5, 11);
   QT.on = true; QT.car = c; QT.t = 0; QT.rest = 0; QT.righting = false; QT.said = false; QT.slideA = 0;
@@ -151,7 +151,7 @@ function qStartTumble(dv, nx, nz, o){
   c.vy = o.vy !== undefined ? o.vy : clamp(dv * 0.2, 3.5, 7.2); c.y += 0.05; c.onRamp = null; c.yr = (c.yr || 0) * 0.5;
   QD.on = false; qDriftLost(); comboBreak(); nosOn = false;
   shake = Math.max(shake, Math.min(1, dv / 25)); blip(80, .35, 'sawtooth'); emitShards(c.x, 1.2, c.z, 14, c.vx, c.vz);
-  if (mode === 'free') gameEvent('flip', { dv });
+  if (game.mode === 'free') gameEvent('flip', { dv });
   // the slow-mo crash cam for very big crashes (a Settings switch; never in online races)
   if ((dv > 27 || o.cam) && SET.crashSlow !== false && !qOnline() && !tdCam && !getaway && QT.camCD <= 0){ QT.camCD = 6; tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1, q: true }; }
 }
@@ -169,7 +169,7 @@ function qPose(c, roll, pitch, hc){
   m.position.x -= lx * ch + lz * sh; m.position.y += hc - ly; m.position.z -= -lx * sh + lz * ch;
 }
 function qTumbleStep(dt){
-  const c = player, H = qHalf(c); QT.t += dt; QT.camCD -= dt;
+  const c = game.player, H = qHalf(c); QT.t += dt; QT.camCD -= dt;
   c.x += c.vx * dt; c.z += c.vz * dt; c.vy -= GRAV * dt; c.y += c.vy * dt;
   const wall = collideWorld(c);
   if (wall > 6){ emitSparks(c.x, c.y + 0.6, c.z, 6); blip(110, .15, 'sawtooth'); QT.wr *= 0.7; }
@@ -241,7 +241,7 @@ function qRight(){
   if ((kr + kp) & 1){ if (kr & 1) QT.wr = (Math.random() < 0.5 ? -1 : 1) * Math.PI / air; else QT.wp = Math.PI / air; } else { QT.wr = QT.wp = 0; }
   blip(300, .15, 'triangle');
 }
-RESET_FNS.unshift(() => { if (!QT.on || QT.car !== player) return false; if (QT.righting) return true; qRight(); return true; });
+RESET_FNS.unshift(() => { if (!QT.on || QT.car !== game.player) return false; if (QT.righting) return true; qRight(); return true; });
 wrap('placePlayer', _pp => function(x, z, h){ qEndTumble(true); QA.air = false; QA.p = QA.r = 0; return _pp(x, z, h); });
 
 // ---------- 4. stunts: flips and rolls in the air off ramps and jumps ----------
@@ -249,7 +249,7 @@ const QA = { air: false, ok: false, p: 0, r: 0, wp: 0, wr: 0, yaw: 0, ph: 0, t: 
 function qAirStep(dt){
   // the admin flying-car power: Space lifts and the arrows steer, so no flips or spins (they made the car spin while flying)
   if (typeof ABUSE !== 'undefined' && ABUSE.fly){ QA.air = false; QA.p = QA.r = QA.wp = QA.wr = QA.landP = QA.landR = 0; return; }
-  const c = player, gy = c.gy || 0, air = c.y - gy > 0.02 && !c.onRamp;
+  const c = game.player, gy = c.gy || 0, air = c.y - gy > 0.02 && !c.onRamp;
   const st = qSteerIn();
   if (air && !QA.air){
     QA.air = true; QA.ok = c.vy > 3.5 && !loopRun; QA.p = QA.r = QA.wp = QA.wr = QA.yaw = 0; QA.t = 0; QA.ph = c.h; QA.x0 = c.x; QA.z0 = c.z;
@@ -284,7 +284,7 @@ function qAirStep(dt){
   if (ex[0] || ex[1]){ c.mesh.rotation.x += ex[0]; c.mesh.rotation.z += ex[1]; qPose(c, ex[1], ex[0], qHalf(c).hh); const b = c.mesh.userData.blob; if (b) b.visible = Math.abs(wrapA(ex[0])) < 0.6 && Math.abs(wrapA(ex[1])) < 0.6; }
 }
 function qLand(){
-  const c = player, kp = Math.round(QA.p / Q_TAU), kr = Math.round(QA.r / Q_TAU), ep = QA.p - kp * Q_TAU, er = QA.r - kr * Q_TAU;
+  const c = game.player, kp = Math.round(QA.p / Q_TAU), kr = Math.round(QA.r / Q_TAU), ep = QA.p - kp * Q_TAU, er = QA.r - kr * Q_TAU;
   if (Math.abs(ep) > 0.8 || Math.abs(er) > 0.8){
     // landed on the nose, the roof or a side: crash!
     qTrickPop([['CRASH LANDING', 0]], true);
@@ -305,7 +305,7 @@ function qLand(){
   QA.landP = ep; QA.landR = er; QA.p = QA.r = 0;
   if (!T.length) return;
   qTrickPop(T);
-  if (mode === 'free') for (const [l, p] of T) addStyle(l, p);
+  if (game.mode === 'free') for (const [l, p] of T) addStyle(l, p);
   ST.flips = (ST.flips || 0) + Math.abs(kp) + Math.abs(kr);
   if (rot){ blip(1320, .12, 'triangle'); setTimeout(() => blip(1760, .16, 'triangle'), 90); }
 }
@@ -318,19 +318,19 @@ function qTrickPop(list, bad){   // group AG: through the one-at-a-time message 
 
 // ---------- the player's car each frame: crash check, tumble, stunts ----------
 wrap('updatePlayerCar', _upc => function(dt){
-    const c = player;
+    const c = game.player;
     if (QT.on && (QT.car !== c || (typeof RWD !== 'undefined' && RWD.on))) qEndTumble(true);
     if (QT.on) return qTumbleStep(dt);
     const vx0 = c.vx, vz0 = c.vz, x0 = c.x, z0 = c.z, sp0 = Math.hypot(vx0, vz0), loop0 = !!loopRun, rw = typeof RWD !== 'undefined' && RWD.on, d0 = drift.on;
     const speed = _upc(dt);
-    if (player !== c || state !== 'play') return speed;
+    if (game.player !== c || game.state !== 'play') return speed;
     QT.camCD -= dt;
     // a sudden big change of speed in one step = you hit something hard
     const dvx = c.vx - vx0, dvz = c.vz - vz0, dv = Math.hypot(dvx, dvz), moved = Math.hypot(c.x - x0, c.z - z0);
     if (!rw && !loop0 && !loopRun && !c.onWater && !(c.pit > 0) && moved < sp0 * dt * 2 + 4 && !(typeof ABUSE !== 'undefined' && ABUSE.fly)){
       if (dv > 9 && d0) qDriftLost();
       // the harder the hit, the likelier a flip (heavy trucks hardly ever; races flip less so a wall doesn't ruin them)
-      const race1 = mode === 'race', need = (c.spec.monster || c.spec.swat ? 32 : 22) + (race1 ? 8 : 0);
+      const race1 = game.mode === 'race', need = (c.spec.monster || c.spec.swat ? 32 : 22) + (race1 ? 8 : 0);
       if (sp0 > 16 && dv > need && Math.random() < Math.min(0.9, (dv - need) / (race1 ? 20 : 12) + 0.15)){ qStartTumble(dv, dvx / dv, dvz / dv); QA.air = false; return speed; }
     }
     qAirStep(dt);
@@ -344,14 +344,14 @@ const QTR = [];
 function qTrafficStep(dt){
   for (const t of traffic){
     const h = t.hit || 0;
-    if (h > (t._qh || 0) + 0.5 && !t.qT && !t.crushed && t.mesh.visible !== false && player && !onFoot && Math.hypot(t.x - player.x, t.z - player.z) < 8){
+    if (h > (t._qh || 0) + 0.5 && !t.qT && !t.crushed && t.mesh.visible !== false && game.player && !game.onFoot && Math.hypot(t.x - game.player.x, t.z - game.player.z) < 8){
       const hs = Math.hypot(t.vx - (t._qvx || 0), t.vz - (t._qvz || 0));   // how hard your car shoved it
       if (hs > 11 && Math.random() < clamp((hs - 11) / 10, 0.3, 0.9)){
         const s = Math.random() < 0.5 ? -1 : 1;
         t.qT = { roll: 0, pitch: 0, wr: s * clamp(hs * 0.5, 4, 10), wp: (Math.random() - 0.5) * 3, rest: 0, right: false, x: t.x, z: t.z };
         t.vy = clamp(hs * 0.24, 3, 7); t.y = Math.max(t.y || 0, 0.05); t.hit = Math.max(t.hit, 6); QTR.push(t);
         qDebris(t, 2 + (Math.random() * 2 | 0), -Math.sin(t.h), -Math.cos(t.h)); emitShards(t.x, 1.2, t.z, 10, t.vx, t.vz);
-        if (mode === 'free') addStyle('FLIPPED IT!', 300);
+        if (game.mode === 'free') addStyle('FLIPPED IT!', 300);
       }
     }
     t._qh = t.hit || 0; t._qvx = t.vx || 0; t._qvz = t.vz || 0;
@@ -395,20 +395,20 @@ function qBuildAudio(){
 wrap('setEngineVoice', _sv => function(id){
     const was = ES.voice; _sv(id);
     if (ES.voice !== id || was === id || !ES.pipe) return;
-    const P = engineProfile(id), spec = CARS.find(c => c.id === id) || (player && player.spec) || {}, h = qHash(id), t = actx.currentTime;
+    const P = engineProfile(id), spec = CARS.find(c => c.id === id) || (game.player && game.player.spec) || {}, h = qHash(id), t = actx.currentTime;
     QE.var = 0.9 + h * 0.2 + clamp(((spec.max || 50) - 50) / 60, -0.1, 0.12);   // faster cars sit a little higher
     P.f.forEach(([hz, q, g], i) => ES.pipe[i].frequency.setValueAtTime(hz * QE.var * (1 + (i - 1) * (h - 0.5) * 0.08), t));
     const name = ENGINE_OF[id] || 'four'; QE.mix = Q_MIX[name] || Q_MIX.four; QE.ev = name === 'electric';
   });
 // gear changes cut the power for a moment; backfires pop out of the pipes with a flash of flame (not on electric cars)
-wrap('exhaustPop', _ep => function(big){ if (QE.ev && !onFoot && !inPlane) return; _ep(big); if (!onFoot && !inPlane && player && state === 'play') qFlame(big); });
+wrap('exhaustPop', _ep => function(big){ if (QE.ev && !game.onFoot && !inPlane) return; _ep(big); if (!game.onFoot && !inPlane && game.player && game.state === 'play') qFlame(big); });
 wrap('blowOff', _bo => function(){ if (QE.ev) return; _bo(); });
 wrap('gearClunk', _gc => function(s){ if (QE.ev) return; _gc(s); });
 const qFlameMat = () => new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.38, 0.06).multiplyScalar(HDR * 0.85), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 for (let i = 0; i < 6; i++){ const s = new THREE.Sprite(qFlameMat()); s.visible = false; scene.add(s); QE.flames.push({ s, life: 0, max: 0.1 }); }
 const _qv = new THREE.Vector3(), _qd = new THREE.Vector3();
 function qFlame(big){
-  const ud = player.mesh && player.mesh.userData, N = ud && ud.nitroFx; if (!N || !N.tips || !N.tips.length || camMode === 3) return;
+  const ud = game.player.mesh && game.player.mesh.userData, N = ud && ud.nitroFx; if (!N || !N.tips || !N.tips.length || camMode === 3) return;
   ud.bodyG.updateWorldMatrix(true, false);
   N.tips.forEach((T, i) => {
     const F = QE.flames[(QE.fi = (QE.fi || 0) + 1) % QE.flames.length];
@@ -422,7 +422,7 @@ function qFlame(big){
 function qPopsQuiet(dt, speed){
   const gas = !!(keys.gas || nosOn);
   if (actx && !muted){ QE.gasT = 0; QE.qPop = 0; return; }
-  const id = player.spec.id, sporty = (engineProfile(id).cyl >= 6 || !!(ENGINE_VOICE[id] || [])[1] || (player.owned && save.up.turbo)) && !mfxEV(player.spec);
+  const id = game.player.spec.id, sporty = (engineProfile(id).cyl >= 6 || !!(ENGINE_VOICE[id] || [])[1] || (game.player.owned && game.save.up.turbo)) && !mfxEV(game.player.spec);
   if (QE.wasGasQ && !gas && speed > 14 && QE.gasT > 0.6 && sporty) QE.qPop = 1;
   QE.gasT = gas ? (QE.gasT || 0) + dt : 0; QE.wasGasQ = gas;
   if (QE.qPop > 0){ QE.qPop -= dt; if (Math.random() < dt * 5) qFlame(Math.random() < 0.3); }
@@ -436,10 +436,10 @@ wrap('updateEngineSound', _ues => function(dt, speed){
     if (!actx || !ES.o1) return;
     qBuildAudio(); if (!QE.h) return;
     const t = actx.currentTime, set = (p, v, tc) => p.setTargetAtTime(v, t, tc || 0.04);
-    const kind = onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car', mute = muted || state !== 'play';
-    const car = kind === 'car' && player && !mute;
+    const kind = game.onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car', mute = muted || game.state !== 'play';
+    const car = kind === 'car' && game.player && !mute;
     if (car && !QE.ev){
-      const EP = engineProfile(player.spec.id), gas = !!(keys.gas || nosOn) && mode !== null, r = clamp(ES.rpm / EP.red, 0, 1.05), f = ES.rpm / 60 * EP.cyl / 2;
+      const EP = engineProfile(game.player.spec.id), gas = !!(keys.gas || nosOn) && game.mode !== null, r = clamp(ES.rpm / EP.red, 0, 1.05), f = ES.rpm / 60 * EP.cyl / 2;
       const M = QE.mix, load = gas ? 1 : 0.3, cut = ES.shiftT > 0 ? 0.25 : 1;
       set(QE.h[0].o.frequency, Math.max(18, f * 0.5)); set(QE.h[1].o.frequency, f); set(QE.h[2].o.frequency, f * 2);
       for (let i = 0; i < 3; i++) set(QE.h[i].g.gain, M[i] * 0.33);
@@ -464,11 +464,11 @@ const qSkip = e => { if (tdCam && tdCam.q && tdCam.t > 0.25 && !(e.code && /^(Sh
 addEventListener('keydown', qSkip); addEventListener('pointerdown', qSkip);
 onHook('frame', (realDt, dt) => {
   qDebrisStep(dt);
-  if (QTR.length || state === 'play') qTrafficStep(dt);
-  if (QE.flameT > 0 && (state !== 'play' || onFoot)) qFlameStep(dt);
+  if (QTR.length || game.state === 'play') qTrafficStep(dt);
+  if (QE.flameT > 0 && (game.state !== 'play' || game.onFoot)) qFlameStep(dt);
   qDriftHud(realDt);
-  if (qTrickT > 0){ qTrickT -= realDt; if (qTrickT <= 0 || state !== 'play') $('qTrick').hidden = true; }
-  if (tdCam && tdCam.q && state === 'play' && (qOnline() || SET.crashSlow === false)) tdCam.t = tdCam.dur;
+  if (qTrickT > 0){ qTrickT -= realDt; if (qTrickT <= 0 || game.state !== 'play') $('qTrick').hidden = true; }
+  if (tdCam && tdCam.q && game.state === 'play' && (qOnline() || SET.crashSlow === false)) tdCam.t = tdCam.dur;
 });
 onHook('start', () => { QT.on = false; QA.air = false; QA.p = QA.r = QA.landP = QA.landR = 0; QD.on = false; QD.chain = 0; });
 // Settings: switch the slow-mo crash cam on or off

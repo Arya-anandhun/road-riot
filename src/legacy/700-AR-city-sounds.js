@@ -318,16 +318,16 @@ const ARS = (() => {
   }
   const nearest = (P, x, z) => { let b = null, bd = 1e9; for (const p of P){ const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd){ bd = d; b = p; } } return [b, bd]; };
   const around = (x, z, r0, r1) => { const a = rnd() * TAU, r = r0 + rnd() * (r1 - r0); return [x + Math.cos(a) * r, z + Math.sin(a) * r]; };
-  const racing = () => mode !== 'free' || (typeof RX !== 'undefined' && RX && RX.drag) || (typeof RLY !== 'undefined' && RLY && RLY.run) || (typeof race !== 'undefined' && race && (race.state === 'running' || race.state === 'countdown'));
+  const racing = () => game.mode !== 'free' || (typeof RX !== 'undefined' && RX && RX.drag) || (typeof RLY !== 'undefined' && RLY && RLY.run) || (typeof race !== 'undefined' && race && (race.state === 'running' || race.state === 'countdown'));
 
   /* ---------- every quarter second: where am I, what time is it, what should I hear ---------- */
   let seaT = 0, gustT = 0, gust = 1, wave = { t: 99, P: 8 }, lastHr = -1, aqN = 0, trainHorn = {};
   function zone(dt){
     const t = A.currentTime;
-    const play = state === 'play' && !muted && !inSpace && !inRocket && S.vol > 0;
+    const play = game.state === 'play' && !muted && !inSpace && !inRocket && S.vol > 0;
     if (!play){ if (K.on){ K.on = false; OUT.gain.setTargetAtTime(0, t, 0.3); } for (const k in L) lSet(L[k], 0, 0.3); rv(false); return; }
     K.on = true; lists();
-    const f = focus(), x = f.x, z = f.z, y = f.y || 0, h = K.hour = ((dayT * 24) % 24 + 24) % 24;
+    const f = focus(), x = f.x, z = f.z, y = f.y || 0, h = K.hour = ((game.dayT * 24) % 24 + 24) % 24;
     K.race = racing();
     K.alt = inPlane ? clamp(1 - (y - 8) / 150, 0, 1) : 1;
     // the city, towns and villages
@@ -353,14 +353,14 @@ const ARS = (() => {
     // weather
     K.rain = rainI; K.wet = Math.max(rainI, roadWet);
     // inside: closed car in cockpit view, or under a roof / flyover / bridge, or the container maze
-    const car = !onFoot && !inPlane && player && player.spec ? player.spec : null;
+    const car = !game.onFoot && !inPlane && game.player && game.player.spec ? game.player.spec : null;
     K.open = !car || !!(car.bike || car.auto || car.monster);
-    K.seal = (camMode === 3 && !onFoot && !K.open) || !!inPlane;
+    K.seal = (camMode === 3 && !game.onFoot && !K.open) || !!inPlane;
     const cov = !inPlane && (!!(typeof hideSpotAt === 'function' && hideSpotAt(x, z)) || groundAt(x, z, y + 80) > y + 3.5);
     K.cover = cov ? 1 : 0;
     const maze = x > -330 && x < 328 && z > -2092 && z < -1858 ? 0.55 : 0;
     K.encl += ((cov ? 1 : maze) - K.encl) * 0.35;
-    K.speed = car ? Math.hypot(player.vx || 0, player.vz || 0) : 0;
+    K.speed = car ? Math.hypot(game.player.vx || 0, game.player.vz || 0) : 0;
     const busy = S.busy ? (K.race ? 0.5 : 1) : 0;
     // mixer: ambience volume, fade with height in a plane, muffled in a closed car
     OUT.gain.setTargetAtTime(S.vol * K.alt, t, 0.5);
@@ -431,7 +431,7 @@ const ARS = (() => {
     try { if (typeof AKX !== 'undefined' && AKX.COWS) for (const C of AKX.COWS){ if (C.on !== false && C.x !== undefined && Math.abs(C.x - x) < 60 && Math.abs(C.z - z) < 60){ R('moo', 0.03, dt, () => [C.x, C.z]); break; } } } catch (e){}
     // drips after rain or from a shelter while it rains; spray from the tyres on a wet road
     R('drip', (K.rain < 0.08 && roadWet > 0.12 ? 1.2 * roadWet : 0) + (K.cover && K.rain > 0.1 ? 2 * K.rain : 0), dt, near(2, 12));
-    if (K.wet > 0.3 && K.speed > 8 && !K.seal) R('spray', 1.5 * K.wet, dt, () => [player.x + (rnd() - 0.5) * 3, player.z + (rnd() - 0.5) * 3]);
+    if (K.wet > 0.3 && K.speed > 8 && !K.seal) R('spray', 1.5 * K.wet, dt, () => [game.player.x + (rnd() - 0.5) * 3, game.player.z + (rnd() - 0.5) * 3]);
   }
 
   /* ---------- vehicles near you (ten times a second) ---------- */
@@ -443,7 +443,7 @@ const ARS = (() => {
       if (kind === 'car'){ if (sp < 0.7){ if (d < i1d){ i2 = i1; i2d = i1d; i1 = o; i1d = d; } else if (d < i2d){ i2 = o; i2d = d; } } }
       else if (kind === 'auto'){ if (d < aud){ au = o; aud = d; } } else if (kind === 'bike'){ if (d < bkd){ bk = o; bkd = d; } } else if (d < hvd){ hv = o; hvd = d; } };
     if (!quiet){
-      for (const t of traffic) if (t !== player && !t.gone) see(t, t.spec && t.spec.auto ? 'auto' : t.isBus ? 'heavy' : 'car', Math.abs(t.speed || 0));
+      for (const t of traffic) if (t !== game.player && !t.gone) see(t, t.spec && t.spec.auto ? 'auto' : t.isBus ? 'heavy' : 'car', Math.abs(t.speed || 0));
       if (typeof CROWD !== 'undefined' && !CROWD.asleep) for (const c of CROWD.cars) see(c, c.ty === 0 ? 'auto' : 'car', Math.abs(c.speed || 0));
       if (typeof AJ !== 'undefined' && AJ.C && AJ.C.on) for (const a of AJ.AG) if (a.on) see(a, a.kind === 'bike' ? 'bike' : a.kind === 'auto' ? 'auto' : a.kind === 'truck' || a.kind === 'bus' ? 'heavy' : 'car', Math.abs(a.speed || 0));
       if (typeof ABX !== 'undefined' && ABX.buses) for (const Bu of ABX.buses) if (Bu.on){ see(Bu, 'heavy', Math.abs(Bu.speed || 0));

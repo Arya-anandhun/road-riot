@@ -1,47 +1,47 @@
 /* ================= garage UI ================= */
-COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.onclick = () => { save.color = i; persist(); if (player && player.owned) player.mesh.userData.bodyMat.color.setHex(c); if (showCar) showCar.userData.bodyMat.color.setHex(c); renderGarage(); }; $('swatches').appendChild(b); });
+COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.onclick = () => { game.save.color = i; persist(); if (game.player && game.player.owned) game.player.mesh.userData.bodyMat.color.setHex(c); if (showCar) showCar.userData.bodyMat.color.setHex(c); renderGarage(); }; $('swatches').appendChild(b); });
 for (const [id, obj, key] of [['rims', RIMS, 'rim'], ['glows', GLOWS, 'glow']]) for (const k in obj){ const b = document.createElement('button'); b.className = 'pill'; b.textContent = k; b.dataset[key] = k; $(id).appendChild(b); }
 function rebuildShowCar(...a){ return api.rebuildShowCar.apply(this, a); }   // wrappable: wrap('rebuildShowCar', next => …)
 function rebuildShowCarBase(){
   if (showCar) freeObj(showCar);
-  const spec = CARS.find(c => c.id === (showId || save.current)) || CARS[0], owned = save.owned.includes(spec.id);
-  showCar = makeCar(spec, COLORS[!owned && spec.paint !== undefined ? spec.paint : save.color], 'show', showScene, { rim: RIMS[save.rim], glow: GLOWS[save.glow] });
+  const spec = CARS.find(c => c.id === (showId || game.save.current)) || CARS[0], owned = game.save.owned.includes(spec.id);
+  showCar = makeCar(spec, COLORS[!owned && spec.paint !== undefined ? spec.paint : game.save.color], 'show', showScene, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] });
   const ud = showCar.userData; if (ud.under) ud.under.material.opacity = ud.glow ? 0.22 : 0;
   showGlow.color.setHex(ud.glow || 0xffffff); showGlow.intensity = ud.glow ? 0.5 : 0;
   $('gShowName').textContent = spec.name + (owned ? '' : ' · ' + fmtR(spec.price));
 }
 function renderGarage(...a){ return api.renderGarage.apply(this, a); }   // wrappable: wrap('renderGarage', next => …)
 function renderGarageBase(){
-  document.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.rim ? b.dataset.rim === save.rim : b.dataset.glow === save.glow));
+  document.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.rim ? b.dataset.rim === game.save.rim : b.dataset.glow === game.save.glow));
   $('gCash').textContent = fmtCash();
-  document.querySelectorAll('.sw').forEach((b, k) => b.setAttribute('aria-pressed', k === save.color));
+  document.querySelectorAll('.sw').forEach((b, k) => b.setAttribute('aria-pressed', k === game.save.color));
   const html = garageCars().map(c => {
-    const owned = save.owned.includes(c.id), cur = save.current === c.id, hand = Math.min(1, (c.grip / 12 + c.turn / 2.9) / 2);
-    const btn = cur ? '<button class="btn" disabled>Driving</button>' : owned ? `<button class="btn primary" data-sel="${c.id}">Drive this</button>` : `<button class="btn${cash >= c.price ? ' primary' : ''}" data-buy="${c.id}" ${cash >= c.price ? '' : 'disabled'}>Buy ${fmtR(c.price)}</button>`;
+    const owned = game.save.owned.includes(c.id), cur = game.save.current === c.id, hand = Math.min(1, (c.grip / 12 + c.turn / 2.9) / 2);
+    const btn = cur ? '<button class="btn" disabled>Driving</button>' : owned ? `<button class="btn primary" data-sel="${c.id}">Drive this</button>` : `<button class="btn${game.cash >= c.price ? ' primary' : ''}" data-buy="${c.id}" ${game.cash >= c.price ? '' : 'disabled'}>Buy ${fmtR(c.price)}</button>`;
     return `<div class="carCard${cur ? ' cur' : ''}" data-id="${c.id}"><b>${c.name}</b><small class="hgTag">${carTag(c, owned)}</small><p>${c.desc}</p>
       <div class="stat">Top speed<span class="track"><i style="width:${Math.min(100, c.max / 120 * 100)}%"></i></span><em>${Math.round(c.max * 3.6)}</em></div>
       <div class="stat">Acceleration<span class="track"><i style="width:${Math.min(100, c.accel / 44 * 100)}%"></i></span><em>${Math.min(10, Math.round(c.accel / 44 * 10))}/10</em></div>
       <div class="stat">Handling<span class="track"><i style="width:${hand * 100}%"></i></span><em>${Math.round(hand * 10)}/10</em></div>${btn}</div>`;
   }).join('');
   $('gCars').innerHTML = html;
-  $('gUps').innerHTML = UPGRADES.map(u => { const lv = save.up[u.key], cost = UP_COST[lv];
-    return `<div class="up"><b>${u.name}</b><p>${u.desc}</p><div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>${lv >= 3 ? '<button class="btn" disabled>Maxed</button>' : `<button class="btn${cash >= cost ? ' primary' : ''}" data-up="${u.key}" ${cash >= cost ? '' : 'disabled'}>Level ${lv + 1} · ${fmtR(cost)}</button>`}</div>`; }).join('');
+  $('gUps').innerHTML = UPGRADES.map(u => { const lv = game.save.up[u.key], cost = UP_COST[lv];
+    return `<div class="up"><b>${u.name}</b><p>${u.desc}</p><div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>${lv >= 3 ? '<button class="btn" disabled>Maxed</button>' : `<button class="btn${game.cash >= cost ? ' primary' : ''}" data-up="${u.key}" ${game.cash >= cost ? '' : 'disabled'}>Level ${lv + 1} · ${fmtR(cost)}</button>`}</div>`; }).join('');
 }
 $('garage').addEventListener('click', e => {
   const card = e.target.closest('.carCard');
   if (card && !e.target.closest('button')){ showId = card.dataset.id; rebuildShowCar(); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.rim || b.dataset.glow){ if (b.dataset.rim) save.rim = b.dataset.rim; else save.glow = b.dataset.glow; persist(); rebuildShowCar(); if (mode && player && player.owned && !onFoot) equipCurrent(); renderGarage(); return; }
-  if (b.dataset.buy){ const c = CARS.find(x => x.id === b.dataset.buy); if (cash >= c.price){ addCash(-c.price); save.owned.push(c.id); save.current = c.id; if (c.paint !== undefined) save.color = c.paint; persist(); if (state === 'garage' && mode) equipCurrent(); blip(990, .2, 'triangle'); } }
+  if (b.dataset.rim || b.dataset.glow){ if (b.dataset.rim) game.save.rim = b.dataset.rim; else game.save.glow = b.dataset.glow; persist(); rebuildShowCar(); if (game.mode && game.player && game.player.owned && !game.onFoot) equipCurrent(); renderGarage(); return; }
+  if (b.dataset.buy){ const c = CARS.find(x => x.id === b.dataset.buy); if (game.cash >= c.price){ addCash(-c.price); game.save.owned.push(c.id); game.save.current = c.id; if (c.paint !== undefined) game.save.color = c.paint; persist(); if (game.state === 'garage' && game.mode) equipCurrent(); blip(990, .2, 'triangle'); } }
   if (b.dataset.buy || b.dataset.sel){ showId = b.dataset.buy || b.dataset.sel; setTimeout(rebuildShowCar, 0); }
-  if (b.dataset.sel){ save.current = b.dataset.sel; persist(); if (mode) equipCurrent(); blip(700, .1, 'triangle'); }
-  if (b.dataset.up){ const lv = save.up[b.dataset.up], cost = UP_COST[lv]; if (cash >= cost){ addCash(-cost); save.up[b.dataset.up]++; persist(); nos = nosCap(); blip(1200, .15, 'triangle'); } }
+  if (b.dataset.sel){ game.save.current = b.dataset.sel; persist(); if (game.mode) equipCurrent(); blip(700, .1, 'triangle'); }
+  if (b.dataset.up){ const lv = game.save.up[b.dataset.up], cost = UP_COST[lv]; if (game.cash >= cost){ addCash(-cost); game.save.up[b.dataset.up]++; persist(); nos = nosCap(); blip(1200, .15, 'triangle'); } }
   renderGarage();
 });
 
 /* ================= character screen ================= */
 let showPerson = null;
-function rebuildShowPerson(){ if (showPerson) freeObj(showPerson); showPerson = makePerson(0, cleanLook(save.look)); scene.remove(showPerson); showScene.add(showPerson); showPerson.userData.blob.visible = false; }
+function rebuildShowPerson(){ if (showPerson) freeObj(showPerson); showPerson = makePerson(0, cleanLook(game.save.look)); scene.remove(showPerson); showScene.add(showPerson); showPerson.userData.blob.visible = false; }
 const hex6 = c => '#' + c.toString(16).padStart(6, '0');
 const C_GROUPS = [
   ['Skin', 'skin', LOOK.skin.map((c, i) => [i, hex6(c)])],
@@ -55,7 +55,7 @@ const C_GROUPS = [
   ['Shoes', 'shoes', LOOK.cloth.map(c => [c, hex6(c)])],
 ];
 function renderChar(){
-  const L = cleanLook(save.look);
+  const L = cleanLook(game.save.look);
   $('cName').textContent = netName;
   $('cOpts').replaceChildren(...C_GROUPS.map(([label, key, opts]) => {
     const row = document.createElement('div'); row.className = 'swatches';
@@ -64,25 +64,25 @@ function renderChar(){
       const b = document.createElement('button'); b.type = 'button';
       if (col){ b.className = 'csw'; b.style.background = col; b.setAttribute('aria-label', label + ' ' + col); } else { b.className = 'cpill'; b.textContent = v; }
       b.setAttribute('aria-pressed', L[key] === v);
-      b.onclick = () => { save.look = Object.assign(cleanLook(save.look), { [key]: v }); persist(); rebuildShowPerson(); renderChar(); blip(880, .05, 'triangle'); };
+      b.onclick = () => { game.save.look = Object.assign(cleanLook(game.save.look), { [key]: v }); persist(); rebuildShowPerson(); renderChar(); blip(880, .05, 'triangle'); };
       row.appendChild(b);
     }
     return row;
   }));
 }
-function openChar(){ document.body.classList.add('inGarage'); state = 'character'; if (showCar) showCar.visible = false; rebuildShowPerson(); $('menu').hidden = true; $('charEd').hidden = false; $('touch').hidden = true; renderChar(); }
+function openChar(){ document.body.classList.add('inGarage'); game.state = 'character'; if (showCar) showCar.visible = false; rebuildShowPerson(); $('menu').hidden = true; $('charEd').hidden = false; $('touch').hidden = true; renderChar(); }
 function closeChar(){ document.body.classList.remove('inGarage'); $('charEd').hidden = true; if (showPerson){ showScene.remove(showPerson); showPerson = null; } if (showCar) showCar.visible = true; applyLook(); openMenu(); }
 $('mChar').onclick = () => openChar();
 $('cClose').onclick = () => closeChar();
 $('cRandom').onclick = () => {
   const pk = a => a[Math.floor(Math.random() * a.length)];
-  save.look = { skin: Math.floor(Math.random() * LOOK.skin.length), hair: pk(LOOK.hair), style: pk(LOOK.style), hat: pk(LOOK.hat), hatCol: pk(LOOK.cloth), glasses: pk(LOOK.glasses), shirt: pk(LOOK.cloth), pants: pk(LOOK.cloth), shoes: pk(LOOK.cloth) };
+  game.save.look = { skin: Math.floor(Math.random() * LOOK.skin.length), hair: pk(LOOK.hair), style: pk(LOOK.style), hat: pk(LOOK.hat), hatCol: pk(LOOK.cloth), glasses: pk(LOOK.glasses), shirt: pk(LOOK.cloth), pants: pk(LOOK.cloth), shoes: pk(LOOK.cloth) };
   persist(); rebuildShowPerson(); renderChar(); blip(990, .08, 'triangle');
 };
 
 /* ================= admin console ================= */
 const admin = { god: false, infNitro: false, speed: 1 };
-function setInfMoney(on){ infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (state === 'garage') renderGarage(); }
+function setInfMoney(on){ infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (game.state === 'garage') renderGarage(); }
 function adminLog(msg, cls){ const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls; const L = $('adminLog'); L.appendChild(d); while (L.children.length > 30) L.firstChild.remove(); L.scrollTop = L.scrollHeight; }
 // the console only opens up after the secret password (kept as a hash so it can't be read in the code);
 // once unlocked it stays unlocked in this browser
@@ -92,7 +92,7 @@ function toggleAdmin(force){
   const el = $('admin'), open = force !== undefined ? force : el.hidden; el.hidden = !open;
   for (const k in keys) keys[k] = false;
   // the game pauses while the console is open, so nothing happens to you while you type
-  if (open && state === 'play') state = 'admin'; else if (!open && state === 'admin') state = 'play';
+  if (open && game.state === 'play') game.state = 'admin'; else if (!open && game.state === 'admin') game.state = 'play';
   if (open) renderAbuse();
   if (open){ if (!$('adminLog').children.length) adminLog(adminOk ? 'Admin console. Type help to see every command.' : 'Admin console is locked. Type the secret password.', 'dim'); $('adminIn').focus(); setTimeout(() => $('adminIn').focus(), 0); } else $('adminIn').blur();
 }
@@ -114,10 +114,10 @@ function runAdminBase(line){
   const ok = m => adminLog(m, 'ok'), bad = m => adminLog(m, 'bad');
   switch (cmd.toLowerCase()){
     case 'help': HELP.forEach(h => adminLog(h)); break;
-    case 'money': case 'cash': { const n = parseAmount(arg); if (!isFinite(n) || n < 0) return bad('Try: money 20000 trillion'); cash = n; addCash(0); ok(`Cash set to ${fmtR(cash)}`); break; }
+    case 'money': case 'cash': { const n = parseAmount(arg); if (!isFinite(n) || n < 0) return bad('Try: money 20000 trillion'); game.cash = n; addCash(0); ok(`Cash set to ${fmtR(game.cash)}`); break; }
     case 'infinite': case 'inf': setInfMoney(!infMoney); ok('Infinite money ' + (infMoney ? 'ON' : 'OFF')); break;
-    case 'unlock': save.owned = CARS.map(c => c.id); persist(); ok('Every car unlocked. Pick one in the garage.'); break;
-    case 'maxup': for (const u of UPGRADES) save.up[u.key] = 3; persist(); nos = nosCap(); ok('Every upgrade maxed.'); break;
+    case 'unlock': game.save.owned = CARS.map(c => c.id); persist(); ok('Every car unlocked. Pick one in the garage.'); break;
+    case 'maxup': for (const u of UPGRADES) game.save.up[u.key] = 3; persist(); nos = nosCap(); ok('Every upgrade maxed.'); break;
     case 'abuse': { const k = Object.keys(ABUSE_EV).find(e => e === arg.toLowerCase() || ABUSE_EV[e].name.toLowerCase() === arg.toLowerCase()); if (!k) return bad('Events: ' + Object.keys(ABUSE_EV).join(', ')); abuseSend(k); ok(ABUSE_EV[k].name + ' started' + (ABUSE.all && netRoom ? ' for everyone' : '')); break; }
     case 'stop': for (const k in ABUSE.t) if (ABUSE.t[k] > 0) abuseEnd(k); ok('All events stopped'); break;
     case 'fly': case 'fast': case 'invis': case 'tank': abusePower(cmd.toLowerCase()); ok(ABUSE_POW[cmd.toLowerCase()] + (cmd.toLowerCase() === 'tank' ? '' : ABUSE[cmd.toLowerCase()] ? ' ON' : ' OFF')); break;
@@ -125,11 +125,11 @@ function runAdminBase(line){
     case 'god': admin.god = !admin.god; ok('God mode ' + (admin.god ? 'ON' : 'OFF')); break;
     case 'nitro': admin.infNitro = !admin.infNitro; ok('Infinite nitro ' + (admin.infNitro ? 'ON' : 'OFF')); break;
     case 'speed': { const n = parseFloat(arg); if (!(n >= 1 && n <= 3)) return bad('Use a number from 1 to 3, e.g. speed 2'); admin.speed = n; ok(`Speed x${n}`); break; }
-    case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (mode !== 'free') return bad('Only works in Free Roam'); if (mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
-    case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); dayT = (n / 24) % 1; skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
+    case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (game.mode !== 'free') return bad('Only works in Free Roam'); if (mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
+    case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); game.dayT = (n / 24) % 1; skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
     case 'rain': WX.manual = true; if (arg === 'on'){ rainTarget = 1; rainI = 1; weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ rainTarget = 0; rainI = 0; weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
-    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!mode || !player) return bad('Start Free Roam first'); if (mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
-    case 'heal': if (player){ repairCar(player); player.burst = 0; player.y = 0; player.vy = 0; loopRun = null; } ok('Car fixed'); break;
+    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!game.mode || !game.player) return bad('Start Free Roam first'); if (game.mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (game.onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
+    case 'heal': if (game.player){ repairCar(game.player); game.player.burst = 0; game.player.y = 0; game.player.vy = 0; loopRun = null; } ok('Car fixed'); break;
     case 'clear': $('adminLog').innerHTML = ''; break;
     default: bad(`Unknown command "${cmd}". Type help.`);
   }
@@ -360,7 +360,7 @@ function renderSlots(){
 function flashSlot(i, m){ SLOTS.msg[i] = m; renderSlots(); setTimeout(() => { SLOTS.msg[i] = ''; renderSlots(); }, 1800); }
 function saveSlot(i){
   SLOTS.sure = -1;
-  SLOTS.list[i] = { at: Date.now(), cash: Math.min(cash, 1e300), save: JSON.parse(JSON.stringify(save)) };
+  SLOTS.list[i] = { at: Date.now(), cash: Math.min(game.cash, 1e300), save: JSON.parse(JSON.stringify(game.save)) };
   slotsKeep(); flashSlot(i, '✓ Saved!');
 }
 function loadSlot(i){
@@ -368,14 +368,14 @@ function loadSlot(i){
   // ask once before loading, because it swaps your game for the saved one
   if (SLOTS.sure !== i){ SLOTS.sure = i; renderSlots(); return; }
   SLOTS.sure = -1;
-  const oldCur = save.current;
-  save = JSON.parse(JSON.stringify(d.save)); cash = +d.cash || 0;
-  if (!save.up) save.up = { engine: 0, turbo: 0, tyres: 0, nitro: 0 };
+  const oldCur = game.save.current;
+  game.save = JSON.parse(JSON.stringify(d.save)); game.cash = +d.cash || 0;
+  if (!game.save.up) game.save.up = { engine: 0, turbo: 0, tyres: 0, nitro: 0 };
   persist();
   // write the account save straight away, so the next visit doesn't mix the old game back in
   if (acct.mode === 'cloud' && acct.doc){ clearTimeout(acct.timer); acct.timer = 0; const body = cloudBody(); acct.doc.set(body).then(() => { acct.last = JSON.stringify(body); }, () => {}); }
   addCash(0); applyLook(); updateBlossomHud();
-  if (player && player.owned && !onFoot && save.current !== oldCur) equipCurrent();
+  if (game.player && game.player.owned && !game.onFoot && game.save.current !== oldCur) equipCurrent();
   flashSlot(i, '✓ Loaded!');
 }
 async function slotsCloud(){
@@ -420,15 +420,15 @@ function finishRace(){
   const order = race.order;
   const show = () => {
     // a new race, or you left the race: forget these results. Paused: wait until you're back in the game
-    if (race.order !== order || race.state !== 'done' || mode !== 'race') return;
-    if (state !== 'play'){ setTimeout(show, 300); return; }
+    if (race.order !== order || race.state !== 'done' || game.mode !== 'race') return;
+    if (game.state !== 'play'){ setTimeout(show, 300); return; }
     const all = race.order.slice(); if (race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === race.online && R.race.fin) all.push({ name: R.name, t: R.race.fin });
     all.sort((a, b) => a.t - b.t);
     const list = all.map((o, i) => `${ord(i + 1)} · ${o.name} · ${fmt(o.t)}`);
     rivals.filter(r => !r.done).forEach(r => list.push(`— · ${r.name} · still racing`));
     if (race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === race.online && !R.race.fin) list.push(`— · ${R.name} · still racing`);
     $('resList').innerHTML = list.join('<br>');
-    $('result').hidden = false; $('touch').hidden = true; state = 'result';
+    $('result').hidden = false; $('touch').hidden = true; game.state = 'result';
   };
   setTimeout(show, 1500);
   blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 150);

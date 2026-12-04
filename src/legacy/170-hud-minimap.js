@@ -49,19 +49,19 @@ function banner(main, sub, color, pri){
   bqSync(BQ.q.includes(m) || BQ.cur === m ? m : null);
 }
 function addCash(...a){ return api.addCash.apply(this, a); }   // wrappable: wrap('addCash', next => …)
-function addCashBase(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
-const fmtCash = () => infMoney ? '₹∞' : fmtR(cash);
+function addCashBase(n){ if (infMoney){ game.cash = Math.max(game.cash, 1e18); n = Math.max(0, n); } game.cash = Math.max(0, game.cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
+const fmtCash = () => infMoney ? '₹∞' : fmtR(game.cash);
 addCash(0);
-let heat = 0, heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
+game.heat = 0; let heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
 function setHeat(h){
   if (mission && (mission.type === 'smash' || mission.type === 'taxi' || mission.type === 'delivery' || mission.noHeat) && h > 0) h = 0;
-  const was = heat; heat = clamp(h, 0, 5);
-  document.querySelectorAll('#stars span').forEach((s, i) => s.classList.toggle('on', i < heat));
-  evadeT = 0; if (!heat){ clearHeatStuff(); $('evade').hidden = true; }
-  if (heat && !was){ chase.t = 0; chase.takedowns = 0; chase.bounty = 0; copN = 0; }
-  document.body.classList.toggle('chase', heat > 0);
-  if (heat >= 3 && heat > was && mode === 'free') banner(...HEAT_TIER[heat], SET.cb ? 'var(--gold)' : 'var(--pink)');   // each new star brings something bigger (group R)
-  if (heat > was && mode === 'free') dispatchMsg(heat === 1 && player && !onFoot && !inPlane ? `${RADIO[1]} in a ${player.spec.name || 'car'}` : RADIO[heat]);
+  const was = game.heat; game.heat = clamp(h, 0, 5);
+  document.querySelectorAll('#stars span').forEach((s, i) => s.classList.toggle('on', i < game.heat));
+  evadeT = 0; if (!game.heat){ clearHeatStuff(); $('evade').hidden = true; }
+  if (game.heat && !was){ chase.t = 0; chase.takedowns = 0; chase.bounty = 0; copN = 0; }
+  document.body.classList.toggle('chase', game.heat > 0);
+  if (game.heat >= 3 && game.heat > was && game.mode === 'free') banner(...HEAT_TIER[game.heat], SET.cb ? 'var(--gold)' : 'var(--pink)');   // each new star brings something bigger (group R)
+  if (game.heat > was && game.mode === 'free') dispatchMsg(game.heat === 1 && game.player && !game.onFoot && !inPlane ? `${RADIO[1]} in a ${game.player.spec.name || 'car'}` : RADIO[game.heat]);
 }
 let radioTO = 0;
 /* group AG: side toasts (police radio, witness warnings, phone pop-ups) take turns: one at a time, a short gap between them,
@@ -122,7 +122,7 @@ function drawMinimapBase(){
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r / s, 0, Math.PI * 2); mm.fill(); };
   for (const pl of planes) if (pl !== inPlane && pl.mesh.visible) dot(pl.x, pl.z, 6, '#5ef2ff');
   if (waypoint) dot(waypoint.x, waypoint.z, 10, '#5ef2ff');
-  if (mode === 'free'){
+  if (game.mode === 'free'){
     for (const c of coins) dot(c.x, c.z, 3.5, '#ffd166');
     if (!mission) for (const g of GIVERS) dot(g.x, g.z, 9, '#' + new THREE.Color(g.color).getHexString());
     dot(garageSpot.x, garageSpot.z, 9, '#8a6cff');
@@ -138,7 +138,7 @@ function drawMinimapBase(){
   if (mission && mission.cars) for (const c of mission.cars) if (!c.dead) dot(c.x, c.z, 8, c.ring ? '#ff2a6a' : '#5ef2ff');
   for (const s of spikes) dot(s.x, s.z, 5, '#ff8a3a');
   for (const rb of roadblocks) dot(rb.x, rb.z, 8, SET.cb ? '#ffa000' : '#ff2040');
-  if (mode === 'race' && race.state !== 'off'){
+  if (game.mode === 'race' && race.state !== 'off'){
     for (const r of rivals) dot(r.x, r.z, 5, '#ffd166');
     if (race.cp < ROUTE.length - 1) dot(ROUTE[race.cp + 1][0], ROUTE[race.cp + 1][1], 6, 'rgba(255,255,255,.5)');
     dot(ROUTE[race.cp][0], ROUTE[race.cp][1], 9, race.cp === ROUTE.length - 1 ? '#ffd166' : '#5ef2ff');
@@ -150,7 +150,7 @@ function drawMinimapBase(){
   mm.restore();
   mm.fillStyle = '#fff3f8'; mm.beginPath(); mm.moveTo(R, R - 14); mm.lineTo(R + 9, R + 10); mm.lineTo(R, R + 5); mm.lineTo(R - 9, R + 10); mm.closePath(); mm.fill();
   let tgt = null;
-  if (mode === 'race' && race.state !== 'off' && race.state !== 'done') tgt = [ROUTE[race.cp][0], ROUTE[race.cp][1], '#5ef2ff'];
+  if (game.mode === 'race' && race.state !== 'off' && race.state !== 'done') tgt = [ROUTE[race.cp][0], ROUTE[race.cp][1], '#5ef2ff'];
   else if (mission && objMarker.visible) tgt = [mission.target.x, mission.target.z, '#ffd166'];
   if (!tgt) tgt = slTgt();
   if (tgt){ const dx = tgt[0] - f.x, dz = tgt[1] - f.z; if (Math.hypot(dx, dz) * s > R - 10){ const a = Math.atan2(dz, dx) + f.h - Math.PI; mm.fillStyle = tgt[2]; mm.beginPath(); mm.arc(R + Math.cos(a) * (R - 12), R + Math.sin(a) * (R - 12), 9, 0, Math.PI * 2); mm.fill(); } }

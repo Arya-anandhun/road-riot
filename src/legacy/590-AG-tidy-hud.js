@@ -15,13 +15,13 @@ function aglVis(e){
   const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && (+cs.opacity > 0.05 || e.getAnimations().length > 0);   // fading in counts as shown
 }
 function agLayout(){
-  if (state !== 'play') return;
+  if (game.state !== 'play') return;
   const W = innerWidth, H = innerHeight, boxes = [], mm = $('minimap').getBoundingClientRect();
   for (const e of document.querySelectorAll(AGL_FIXED)){ if (!aglVis(e)) continue; const r = e.getBoundingClientRect(); boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
   // keep the banner's spot free (under the top-middle stack), and the road in the middle of the screen
   let tcB = 12; for (const c of $('tc').children) if (aglVis(c)) tcB = Math.max(tcB, c.getBoundingClientRect().bottom + 8);
   const tb = $('tbar'); if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.width > r.height && r.left < W / 2 + 140 && r.right > W / 2 - 140) tcB = Math.max(tcB, r.bottom + 8); }
-  if (!onFoot) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
+  if (!game.onFoot) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
   const bw = Math.min(560, Math.max(240, W - 470)), bnr = () => { const bt = parseFloat($('banner').style.top) || tcB; return [W / 2 - bw / 2, bt, W / 2 + bw / 2, bt + 58]; };
   let bnrIn = false;
   let tlB = 0; for (const c of $('tl').children) if (aglVis(c)) tlB = Math.max(tlB, c.getBoundingClientRect().bottom);

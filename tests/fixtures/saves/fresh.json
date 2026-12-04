@@ -1,0 +1,10 @@
+{
+ "source": "http://127.0.0.1:8895/dbg.html",
+ "recorded": "2026-12-04",
+ "localStorage": {
+  "roadRiot.infMoney": "0",
+  "roadRiot.muted": "1",
+  "marinaHeat.save2": "{\"owned\":[\"hatch\"],\"current\":\"hatch\",\"color\":1,\"up\":{\"engine\":0,\"turbo\":0,\"tyres\":0,\"nitro\":0},\"rim\":\"gold\",\"glow\":\"lime\"}",
+  "marinaHeat.cash": "5000"
+ }
+}

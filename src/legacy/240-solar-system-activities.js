@@ -5,7 +5,7 @@
    SATURN RING RACE: twelve gates weave round Saturn's rings. Fly through the first gate to start the clock. */
 const SF = { built: false, crystals: [], comets: [], gates: [], station: null, cargo: null, race: null, hintT: 0 };
 // your space scores live in the save (made on first use, so older saves and account syncs keep working)
-const SS = () => save.space || (save.space = { crystals: 0, comets: 0, jobs: 0, raceBest: 0 });
+const SS = () => game.save.space || (game.save.space = { crystals: 0, comets: 0, jobs: 0, raceBest: 0 });
 const fmtSecs = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 function buildSpaceFun(){
   if (SF.built) return; SF.built = true;
@@ -603,7 +603,7 @@ function cycleTarget(back){
 const _lp = new THREE.Vector3();
 function updateLockReticle(){
   const el = $('lock');
-  if (!spaceTarget || hyperT > 0 || inSurface || state !== 'play' || regionOf(spaceTarget) !== spaceRegion){ el.hidden = true; return; }
+  if (!spaceTarget || hyperT > 0 || inSurface || game.state !== 'play' || regionOf(spaceTarget) !== spaceRegion){ el.hidden = true; return; }
   _lp.copy(spaceTarget.pos).project(spaceCam);
   let x = _lp.x, y = _lp.y; const behind = _lp.z > 1;
   if (behind){ x = -x; y = -y; }
