@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 8891;
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
-  timeout: 15 * 60 * 1000,
+  timeout: (process.env.CI ? 120 : 15) * 60 * 1000,
   workers: 1,
   fullyParallel: false,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',

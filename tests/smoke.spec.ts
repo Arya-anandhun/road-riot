@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 // @ts-ignore (plain JS so the steps run in the page as written)
 import stepList from './smoke-steps.js';
 const steps = stepList as Array<() => Promise<unknown>>;
+// CI renders on the CPU (no GPU), so each step gets much longer there
+const STEP_MS = process.env.CI ? 600000 : 120000;
 // @ts-ignore
 import { openGame } from './browser.js';
 
@@ -25,7 +27,7 @@ test('smoke: every mode and feature group starts without errors', async ({ page 
   for (let i = 0; i < steps.length; i++){
     const value = await Promise.race([
       page.evaluate(steps[i]),
-      new Promise((_, no) => setTimeout(() => no(new Error(`step ${i + 1} timed out (120 s)`)), 120000)),
+      new Promise((_, no) => setTimeout(() => no(new Error(`step ${i + 1} timed out (${STEP_MS / 1000} s)`)), STEP_MS)),
     ]);
     results.push(value);
     console.log(JSON.stringify(value ?? null).slice(0, 2000));
