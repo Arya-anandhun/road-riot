@@ -23,7 +23,6 @@ export function init(): void {
     window.AO_WET = 0;
     if (!GFX_ULTRA){ onHook('frame', () => { window.AO_WET = wetNow(); }); return { on: false }; }
     const probe = new THREE.LightProbe(); scene.add(probe);   // the wetness rides in its last number to every lit material
-    scene.environment = game.envMap;
     const U = post.u, HF = floatRT ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const rtOpt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: HF, depthBuffer: false };
     const aoA = new THREE.WebGLRenderTarget(1, 1, rtOpt), aoB = new THREE.WebGLRenderTarget(1, 1, rtOpt);
@@ -130,7 +129,7 @@ export function init(): void {
     }
 
     const sp = new THREE.Vector3(), fw = new THREE.Vector3(), ts = new THREE.Vector3(), tint = new THREE.Color(), MOON = new THREE.Color(0.7, 0.8, 1);
-    const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envT: 0 };
+    const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envT: 0, envOn: true, envMats: new Set() };
     const off = () => { U.uAOK.value = 0; U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; };
     post.mid = (sc, cam, main) => {
       if (sc !== scene || game.inSpace || dyn.ultraLow || !main.depthTexture){ off(); return; }
@@ -177,9 +176,12 @@ export function init(): void {
           U.uNightK.value = clamp((game.darkness - 0.4) / 0.5, 0, 1) * 0.6; U.uTeal.value = lerp(1, 0.7, game.darkness); U.uFilm.value = 0.55;
           U.uVig.value = lerp(0.28, 0.4, game.darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;
           const w = wetNow(); window.AO_WET = w; probe.sh.coefficients[8].set(A.noWet ? 0 : w * 0.001, 0, 0);
-          const ev = A.noEnv ? null : game.envMap; if (scene.environment !== ev) scene.environment = ev;
-          // the sky light is gentle on things that had no reflection map before (so walls don't wash out); checked every few seconds for new things
-          const now = performance.now(); if (now > A.envT){ A.envT = now + 4000; scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined){ m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; } }); }
+          // the sky light: standard (shiny) materials without their own reflection map reflect the sky too, gently (so walls don't
+          // wash out); checked every few seconds for new things. r128 did this with scene.environment, but since r163 that also
+          // lights Lambert / Phong and ignores the material's envMapIntensity, so each material gets the map itself.
+          const ev = A.noEnv ? null : game.envMap;
+          if (!ev !== !A.envOn){ A.envOn = !!ev; for (const m of A.envMats){ m.envMap = ev; m.needsUpdate = true; } }
+          const now = performance.now(); if (now > A.envT){ A.envT = now + 4000; scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined){ m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; A.envMats.add(m); if (ev){ m.envMap = ev; m.needsUpdate = true; } } }); }
           if (A.noGrade){ U.uFilm.value = 0; U.uTeal.value = 0; U.uWarm.value = 0; U.uNightK.value = 0; }
           groundMat.specular.setScalar(Math.max(groundMat.specular.r, 0.16)); groundMat.shininess = Math.max(groundMat.shininess, 42);
         } else { U.uWarm.value = 0; U.uNightK.value = 0; U.uTeal.value = 0.5; U.uGrain.value = 0.012; U.uCA.value = 0.001; U.uFilm.value = 0.3; }

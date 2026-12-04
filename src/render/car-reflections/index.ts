@@ -108,10 +108,24 @@ export function init(): void {
       for (const [w, h, x, y, z, col, k] of panels){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k || 1), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }
       return (studio[night] = pmrem.fromScene(s, 0.03));
     }
-    const V0 = new THREE.Vector2();
-    // three r135+ only copies the framebuffer into textures flagged as framebuffer textures; the env maps are PMREM render-target textures
-    envDay.isFramebufferTexture = envNight.isFramebufferTexture = true;
-    function blit(rt){ const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.copyFramebufferToTexture(V0, envDay); renderer.copyFramebufferToTexture(V0, envNight); renderer.setRenderTarget(prev); }
+    /* the reflection maps keep their texture objects (hundreds of materials point at envDay / envNight); a new map is copied
+       into them. Since r18x a PMREM is a cube render target with one mip level per roughness step, so the copy goes face
+       by face and level by level (three's copy helpers only do 2D textures). */
+    let copyFB = null;
+    function copyCube(src, dst){
+      const gl = renderer.getContext(), P = renderer.properties, st = P.get(src).__webglTexture, dt = P.get(dst).__webglTexture;
+      if (!st || !dt || src === dst) return;
+      copyFB = copyFB || gl.createFramebuffer();
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, copyFB); gl.bindTexture(gl.TEXTURE_CUBE_MAP, dt);
+      const levels = src.mipmaps && src.mipmaps.length ? src.mipmaps : [src.image[0]];
+      for (let lod = 0; lod < levels.length; lod++) for (let f = 0; f < 6; f++){
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, st, lod);
+        gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, lod, 0, 0, 0, 0, levels[lod].width, levels[lod].height);
+      }
+      gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+      renderer.resetState();   // three caches GL bindings: tell it they changed
+    }
+    function blit(rt){ const prev = renderer.getRenderTarget(); copyCube(rt.texture, envDay); copyCube(rt.texture, envNight); renderer.setRenderTarget(prev); }
     let oEnvTown = 1, lastRef = -99, envMode = '', refreshes = 0, refMs = 0;
     const sig = new Float32Array(15), sig2 = new Float32Array(15);
     function readSig(o){ o[0] = env.top.r; o[1] = env.top.g; o[2] = env.top.b; o[3] = env.mid.r; o[4] = env.mid.g; o[5] = env.mid.b; o[6] = env.bot.r; o[7] = env.bot.g; o[8] = env.bot.b;
@@ -426,7 +440,7 @@ export function init(): void {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(ph, 1));
       const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
       const U = { uT: { value: 0 } }, mat = new THREE.PointsMaterial({ size: 0.42, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-      mat.onBeforeCompile = sh => { sh.uniforms.uT = U.uT; sh.vertexShader = 'attribute float aPh;\nuniform float uT;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor *= 0.3 + 0.7 * step(0.45, fract(aPh - uT));'); };
+      mat.onBeforeCompile = sh => { sh.uniforms.uT = U.uT; sh.vertexShader = 'attribute float aPh;\nuniform float uT;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 0.3 + 0.7 * step(0.45, fract(aPh - uT));'); };
       mat.customProgramCacheKey = () => 'oFest';
       const P = noRay(new THREE.Points(g, mat)); P.frustumCulled = false; P.visible = false; scene.add(P); return { P, U, mat, n: pos.length / 3 };
     })();

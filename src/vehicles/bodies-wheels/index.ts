@@ -324,7 +324,7 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (zzK.x > 0.5) objectNormal = zzRot(objectNormal, uZZS);')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (zzK.x > 0.5) transformed = uZZC + zzRot(transformed - uZZC, uZZS);\nif (zzK.y > 0.5 && uZZDrv < 0.5) transformed = vec3(0.0);\nvZZg = zzK.z;');
     sh.fragmentShader = 'uniform float uZZNight;\nvarying float vZZg;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - vZZg * 0.8;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor * vZZg * (0.15 + uZZNight * 2.4);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vZZg * (0.15 + uZZNight * 2.4);');
   }
   const zzM4 = new THREE.Matrix4(), zzQ = new THREE.Quaternion(), zzE = new THREE.Euler(), zzV1 = new THREE.Vector3(), zzV2 = new THREE.Vector3(), zzUp = new THREE.Vector3(0, 1, 0);
   const ZZ_SKIN = [0x8d5a3b, 0x6b4128, 0xa8714a, 0xc48a5c, 0x5a3622, 0x7a4a30];

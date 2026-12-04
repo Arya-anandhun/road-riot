@@ -41,7 +41,7 @@ export function init(): void {
   })();
   const WTU = { tWN: { value: wtNormTex }, uDark: { value: 0 }, uRefOn: { value: 0 }, uRefY: { value: 0 },
     // group AF: a map of how far each bit of inland water is from its shore, worked out around the camera (lakes, rivers, ponds)
-    tSh: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat); t.needsUpdate = true; return t; })() }, uShB: { value: new THREE.Vector4(0, 0, 0, 0) } };
+    tSh: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat); t.needsUpdate = true; return t; })() }, uShB: { value: new THREE.Vector4(0, 0, 0, 0) } };
   const WT_FRAG = `uniform vec3 uSun, uSunCol, uZen, uHor, uShal; uniform float uLight, uRain, uPool, uTime, uAmp, uDark, uRefOn, uRefY; uniform sampler2D tN, tWN, tRefl, tSh; uniform mat4 uTexMat; uniform vec4 uShB, uShK;
   varying vec3 vW; varying float vShore0; varying vec2 vD;
   ${WATER_SHORE}

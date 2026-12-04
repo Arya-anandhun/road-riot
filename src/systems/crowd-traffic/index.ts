@@ -42,7 +42,7 @@ export function init(): void {
     mat.onBeforeCompile = sh => {
       sh.uniforms.uGlowK = U.uGlowK;
       sh.vertexShader = 'attribute float aKind;\nuniform float uGlowK;\nvarying vec3 vGlow;\n' + sh.vertexShader.replace('#include <color_vertex>',
-        'vColor = color;\n#ifdef USE_INSTANCING_COLOR\nif (aKind > 0.5 && aKind < 1.5) vColor *= instanceColor;\n#endif\nvGlow = vec3(0.0);\nif (aKind > 1.5){ vGlow = color * uGlowK; vColor = vec3(0.0); }');
+        'vColor = vec4(color, 1.0);\n#ifdef USE_INSTANCING_COLOR\nif (aKind > 0.5 && aKind < 1.5) vColor.rgb *= instanceColor;\n#endif\nvGlow = vec3(0.0);\nif (aKind > 1.5){ vGlow = color * uGlowK; vColor.rgb = vec3(0.0); }');
       sh.fragmentShader = 'varying vec3 vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
     };
     mat.customProgramCacheKey = () => 'crowdCar';

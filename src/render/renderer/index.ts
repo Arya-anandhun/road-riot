@@ -44,7 +44,7 @@ export function init(): void {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   /* three.js upgrade (refactor Step 5): keep the look the game was designed with on r128. Each patch says so in the
      console if its anchor is gone after another upgrade (tools/shader-anchors.mjs lists those warnings). */
   const chunkPatch = (name, from, to) => {
@@ -66,25 +66,21 @@ export function init(): void {
 	return 1.0;
 }
 `);
-  // r141+ takes the multi-scattering energy out of the diffuse colour by its strongest channel; r128 did it per channel.
-  // Per channel keeps the paints the colour they were made in (by-the-strongest turns yellow cabs orange).
-  chunkPatch('lights_physical_pars_fragment', 'vec3 diffuse = material.diffuseColor * ( 1.0 - max( max( totalScattering.r, totalScattering.g ), totalScattering.b ) );',
-    'vec3 diffuse = material.diffuseColor * ( 1.0 - totalScattering );');
+  /* shadows: r181+ has no PCFSoftShadowMap; its PCFShadowMap reads the depth with hardware compare (each read already
+     bilinear). The game's r128 PCFSoft was a 3x3 bilinear grid: the same thing is 3x3 hardware reads one texel apart
+     (exactly the same weights), so that replaces three's 5 noisy reads. Ultra (group AO) instead reads 16 taps on a
+     spiral turned a little per pixel, 2.4 texels wide: softer edges at the same cost. */
+  const ULTRA_WANTED = GFX_HIGH && store.get('roadRiot.gfx') === 'ultra';
+  chunkPatch('shadowmap_pars_fragment', /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/, ULTRA_WANTED ? `float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+				shadow = 0.0;
+				for ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * texelSize * 2.4, shadowCoord.z ) );
+				shadow *= 1.0 / 16.0;` : `shadow = 0.0;
+				for ( int i = - 1; i <= 1; i ++ ) for ( int j = - 1; j <= 1; j ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vec2( float( i ), float( j ) ) * texelSize, shadowCoord.z ) );
+				shadow *= 1.0 / 9.0;`);
   // group AO: Graphics "Ultra" (above High): soft shadows, ambient occlusion, sun rays, film colour, wet shine. Needs WebGL2.
-  const GFX_ULTRA = GFX_HIGH && store.get('roadRiot.gfx') === 'ultra' && renderer.capabilities.isWebGL2;
+  const GFX_ULTRA = ULTRA_WANTED;   // three r162+ is WebGL2 only, so Ultra no longer needs a check
   if (GFX_ULTRA){
     const C = THREE.ShaderChunk;
-    // softer sun shadows: 16 taps on a spiral (turned a little per pixel) instead of the 3x3 bilinear grid; same number of reads
-    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-      vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-      float aoA = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
-      shadow = 0.0;
-      for ( int i = 0; i < 16; i ++ ) {
-        float rr = sqrt( ( float( i ) + 0.5 ) / 16.0 ), a = float( i ) * 2.3999632 + aoA;
-        shadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * rr * texelSize * 2.4, shadowCoord.z );
-      }
-      shadow *= 1.0 / 16.0;
-    $1`);
     // wet surfaces in the rain: the wetness rides in the (otherwise unused) last light-probe number, so every lit material
     // gets it without its own uniform. Darker colour (more on things facing up), glossier Phong/Standard surfaces.
     C.lights_pars_begin += `\n#define AO_WET_LIT 1\n#ifdef USE_LIGHT_PROBES\nfloat aoWet(){ return clamp( lightProbe[ 8 ].x * 1000.0, 0.0, 1.0 ); }\n#else\nfloat aoWet(){ return 0.0; }\n#endif\n`;   // r159+ declares lightProbe only in scenes with a probe

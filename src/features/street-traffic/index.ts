@@ -298,7 +298,7 @@ export function init(): void {
     MAT.onBeforeCompile = sh => {
       sh.uniforms.uGlow = U.uGlow;
       sh.vertexShader = 'attribute float aKind;\nattribute vec3 aShirt;\nattribute vec3 aHelm;\nuniform float uGlow;\nvarying vec3 vGlow;\n' + sh.vertexShader.replace('#include <color_vertex>',
-        'vColor = color;\n#ifdef USE_INSTANCING_COLOR\nif (aKind > 0.5 && aKind < 1.5) vColor *= instanceColor;\n#endif\nif (aKind > 2.5 && aKind < 3.5) vColor *= aHelm;\nif (aKind > 3.5) vColor *= aShirt;\nvGlow = vec3(0.0);\nif (aKind > 1.5 && aKind < 2.5){ vGlow = color * uGlow; vColor = vec3(0.0); }');
+        'vColor = vec4(color, 1.0);\n#ifdef USE_INSTANCING_COLOR\nif (aKind > 0.5 && aKind < 1.5) vColor.rgb *= instanceColor;\n#endif\nif (aKind > 2.5 && aKind < 3.5) vColor.rgb *= aHelm;\nif (aKind > 3.5) vColor.rgb *= aShirt;\nvGlow = vec3(0.0);\nif (aKind > 1.5 && aKind < 2.5){ vGlow = color * uGlow; vColor.rgb = vec3(0.0); }');
       sh.fragmentShader = 'varying vec3 vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
     };
     MAT.customProgramCacheKey = () => 'ajTW';
