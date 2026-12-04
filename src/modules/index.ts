@@ -11,9 +11,15 @@
 export interface RRModule { slot: string; init(): void }
 
 import * as menuHelpers from '../ui/menu-helpers';
+import * as tidyHud from '../features/tidy-hud';
 
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers
+  tidyHud,        // 590  group AG: a tidy HUD
+  ultraShaders,   // 670  group AO: the Ultra shaders pack
+  citySounds,     // 700  group AR: a city you can hear
+  frame,          // 720  the speedometer and the frame loop (frame, simFrame)
+  start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 
 const booted = new Set<RRModule>();

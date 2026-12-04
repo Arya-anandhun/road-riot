@@ -611,7 +611,7 @@ function rpUI(){
 function rpTipTick(realDt){
   const el = $('aaRpTip'), T = RP.tip;
   const ok = T && game.state === 'play' && rpCan() && RP.gt - T.t < 8 && !game.QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
-  if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; el.hidden = false; agLayout(); }   // put it in a free spot straight away (group AG)
+  if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; el.hidden = false; L.agLayout(); }   // put it in a free spot straight away (group AG)
   el.hidden = !ok; if (!ok && T && RP.gt - T.t >= 8) RP.tip = null;
   if (RP.tbtn) RP.tbtn.classList.toggle('agHot', !!ok);   // phones: the REPLAY top button lights up instead (group AG)
   if (isTouch) RP.tbtn.hidden = !(game.state === 'play' && rpCan());

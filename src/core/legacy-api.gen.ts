@@ -2276,13 +2276,6 @@ export interface LegacyApi {
   afEdSel(el?: any): any;
   afEdSize(k?: any): any;
   afcRender(): any;
-  // 590-AG-tidy-hud.js
-  readonly AGL: any;   // const
-  readonly AGL_FIXED: any;   // const
-  readonly AGL_MOVE: any;   // const
-  aglVis(e?: any): any;
-  agLayout(): any;
-  agLayoutSoon(): any;
   // 600-AH-fair-race-starts.js
   readonly AH_POL: any;   // const
   AHP(): any;

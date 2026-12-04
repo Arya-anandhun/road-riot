@@ -2275,13 +2275,6 @@ RR_CORE.provideLegacy({
   afEdSel,
   afEdSize,
   afcRender,
-  // 590-AG-tidy-hud.js
-  get AGL(){ return AGL; },
-  get AGL_FIXED(){ return AGL_FIXED; },
-  get AGL_MOVE(){ return AGL_MOVE; },
-  aglVis,
-  agLayout,
-  agLayoutSoon,
   // 600-AH-fair-race-starts.js
   get AH_POL(){ return AH_POL; },
   AHP,

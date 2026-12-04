@@ -63,7 +63,7 @@ const ALX = (() => {
     toast('alsay', 2, 3.8, () => { sayEl.querySelector('b').textContent = who; sayEl.querySelector('b').style.color = col || 'var(--gold)'; sayEl.querySelector('span').textContent = text; sayEl.hidden = false; },
       () => { sayEl.hidden = true; });
   }
-  try { AGL_MOVE.push(['#alSay', 'toast']); } catch (e){}
+  try { L.AGL_MOVE.push(['#alSay', 'toast']); } catch (e){}
 
   // ---------- places on the city grid ----------
   // the road you are driving on, and a point dMin..dMax ahead of you on it (null if you're not on a grid road)

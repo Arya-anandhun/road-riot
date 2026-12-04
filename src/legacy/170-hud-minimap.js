@@ -69,12 +69,12 @@ let radioTO = 0;
 const TQ = { cur: null, t: 0, shown: 0, gap: 0, pend: [] };
 function toast(kind, pri, dur, show, hide){
   const c = TQ.cur, p = { kind, pri, dur, show, hide, at: bqNow() };
-  if (c && c.kind === kind && TQ.shown > 1.2 || !c && TQ.gap <= 0 || c && pri > c.pri){ if (c && c.kind !== kind) c.hide(); TQ.pend = TQ.pend.filter(o => o.kind !== kind); TQ.cur = p; TQ.t = dur; TQ.shown = 0; show(); try { agLayoutSoon(); } catch (e){} return; }
+  if (c && c.kind === kind && TQ.shown > 1.2 || !c && TQ.gap <= 0 || c && pri > c.pri){ if (c && c.kind !== kind) c.hide(); TQ.pend = TQ.pend.filter(o => o.kind !== kind); TQ.cur = p; TQ.t = dur; TQ.shown = 0; show(); try { L.agLayoutSoon(); } catch (e){} return; }
   TQ.pend = TQ.pend.filter(o => o.kind !== kind); TQ.pend.push(p); TQ.pend.sort((a, b) => b.pri - a.pri); if (TQ.pend.length > 2) TQ.pend.length = 2;
 }
 function toastTick(realDt){
   if (TQ.cur){ TQ.shown += realDt; if ((TQ.t -= realDt) <= 0){ TQ.cur.hide(); TQ.cur = null; TQ.gap = 0.6; } }
-  else if ((TQ.gap -= realDt) <= 0 && TQ.pend.length){ const now = bqNow(); TQ.pend = TQ.pend.filter(o => now - o.at < 6); const p = TQ.pend.shift(); if (p){ TQ.cur = p; TQ.t = p.dur; TQ.shown = 0; p.show(); try { agLayoutSoon(); } catch (e){} } }
+  else if ((TQ.gap -= realDt) <= 0 && TQ.pend.length){ const now = bqNow(); TQ.pend = TQ.pend.filter(o => now - o.at < 6); const p = TQ.pend.shift(); if (p){ TQ.cur = p; TQ.t = p.dur; TQ.shown = 0; p.show(); try { L.agLayoutSoon(); } catch (e){} } }
 }
 // police radio: imp = a line that matters (busted, got away); with Fewer popups only those are shown
 function dispatchMsg(msg, imp){
