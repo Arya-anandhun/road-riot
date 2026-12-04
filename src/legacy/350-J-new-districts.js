@@ -936,7 +936,7 @@
     }
     if (swanIM && Math.abs(cp.x - LAKE.x) < 600 && Math.abs(cp.z - LAKE.z) < 600){
       SWANS.forEach((S, i) => { S[2] += game.gdt * 0.06; const x = LAKE.x + (S[0] - LAKE.x) * 0.98 + Math.sin(game.time * 0.05 + i) * 20, z = LAKE.z + (S[1] - LAKE.z) * 0.98 + Math.cos(game.time * 0.04 + i * 2) * 14;
-        Q4.setFromAxisAngle(UPV, Math.atan2(Math.cos(game.time * 0.05 + i) * 20 * 0.05, -Math.sin(game.time * 0.04 + i * 2) * 14 * 0.04)); M4.compose(V3.set(x, 0.08 + Math.sin(game.time * 1.3 + i) * 0.03, z), Q4, S3.set(1, 1, 1)); swanIM.setMatrixAt(i, M4); afSwanWake(i, x, z); });
+        Q4.setFromAxisAngle(UPV, Math.atan2(Math.cos(game.time * 0.05 + i) * 20 * 0.05, -Math.sin(game.time * 0.04 + i * 2) * 14 * 0.04)); M4.compose(V3.set(x, 0.08 + Math.sin(game.time * 1.3 + i) * 0.03, z), Q4, S3.set(1, 1, 1)); swanIM.setMatrixAt(i, M4); L.afSwanWake(i, x, z); });
       swanIM.instanceMatrix.needsUpdate = true;
     }
   });

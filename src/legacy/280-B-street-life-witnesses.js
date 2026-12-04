@@ -191,14 +191,14 @@ function slCalls(dt, f){
 const SLS = { on: false, live: false, x: 0, z: 0, r: 70, t: 0, lx: 0, lz: 0, gen: 0, in: false };
 // can this police car see you? close up always; further away only with no building in the way
 function slSeenBy(p, f, dist, dt){
-  const AP = AHP(); if (dist > AP.seeR) return false; if (dist < AP.closeR) return true;   // sharper eyes on Normal / Hard (group AH)
+  const AP = L.AHP(); if (dist > AP.seeR) return false; if (dist < AP.closeR) return true;   // sharper eyes on Normal / Hard (group AH)
   p.losT = (p.losT || 0) - dt; if (p.losT <= 0){ p.losT = 0.3; p.los = lineClear(p.x, p.z, f.x, f.z); } return !!p.los;
 }
 // where a police car drives while searching: random spots on the roads inside the circle
 function slSearchTarget(p, dt){
   p.sT = (p.sT || 0) - dt;
   if (p.sGen !== SLS.gen || p.sT <= 0 || Math.hypot(p.x - p.sx, p.z - p.sz) < 16){
-    const AP = AHP(), n = Math.max(1, game.police.length), slot = game.police.indexOf(p);   // group AH: on Normal / Hard each car takes its own slice of the circle
+    const AP = L.AHP(), n = Math.max(1, game.police.length), slot = game.police.indexOf(p);   // group AH: on Normal / Hard each car takes its own slice of the circle
     const a = AP.fan && slot >= 0 ? (slot + 0.15 + Math.random() * 0.7) / n * Math.PI * 2 + SLS.gen : Math.random() * Math.PI * 2, rr = (AP.fan ? 0.35 + Math.random() * 0.6 : Math.sqrt(Math.random())) * SLS.r * 0.85; let x = SLS.x + Math.sin(a) * rr, z = SLS.z + Math.cos(a) * rr;
     if (Math.abs(SLS.x) < 480 && Math.abs(SLS.z) < 480){ x = clamp(x, -470, 470); z = clamp(z, -470, 470); if (Math.random() < .5) x = nearestRoad(x); else z = nearestRoad(z); }
     p.sx = x; p.sz = z; p.sT = 12; p.sGen = SLS.gen;
@@ -212,7 +212,7 @@ function slSearch(dt, f, seen, need){
   for (const rb of roadblocks) if (Math.hypot(f.x - rb.x, f.z - rb.z) < 65) seen = true;
   if (game.hidNow) seen = false;
   // group AH: on Normal / Hard the police keep track of you for a moment after losing sight (radio chatter, guesses)
-  const AP = AHP(); if (seen) SLS.ahSeen = game.time; else if (AP.keep && !game.hidNow && game.time - (SLS.ahSeen === undefined ? -99 : SLS.ahSeen) < AP.keep && game.police.some(p => Math.abs(p.x - f.x) + Math.abs(p.z - f.z) < AP.seeR * 1.3)) seen = true;   // (only while a car is still close behind you)
+  const AP = L.AHP(); if (seen) SLS.ahSeen = game.time; else if (AP.keep && !game.hidNow && game.time - (SLS.ahSeen === undefined ? -99 : SLS.ahSeen) < AP.keep && game.police.some(p => Math.abs(p.x - f.x) + Math.abs(p.z - f.z) < AP.seeR * 1.3)) seen = true;   // (only while a car is still close behind you)
   if (seen){
     SLS.lx = f.x; SLS.lz = f.z; SLS.vx = f.vx || 0; SLS.vz = f.vz || 0;
     if (SLS.on){ SLS.on = false; if (SLS.t > 1.5){ dispatchMsg('Suspect spotted! All units, move in'); slNote('SPOTTED!', 'var(--pink)'); } }

@@ -416,7 +416,7 @@ SP.cyclone = (() => {
 function anStart(id, opt){
   opt = opt || {};
   const d = AN_DEFS.find(x => x.id === id); if (!d || !game.player) return false;
-  if (ahRaceOn() || (game.mission && !opt.story) || (typeof RX !== 'undefined' && RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
+  if (L.ahRaceOn() || (game.mission && !opt.story) || (typeof RX !== 'undefined' && RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
   if (AN.cur) anEnd(false, '', true);
   if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
   resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; }
@@ -456,7 +456,7 @@ COLLIDE_FNS.push((c, r) => { const E = AN.cur; if (!E || !SP[E.id].collide) retu
 onHook('start', () => { if (AN.cur) anEnd(false, '', true); });
 onHook('frame', (realDt, dt) => {
   const E = AN.cur; if (!E) return;
-  if (game.mode !== 'free' || ahRaceOn() || game.inPlane || game.inSpace || game.inRocket || (game.mission && !E.story)){ anEnd(false, '', true); return; }
+  if (game.mode !== 'free' || L.ahRaceOn() || game.inPlane || game.inSpace || game.inRocket || (game.mission && !E.story)){ anEnd(false, '', true); return; }
   // keep the event's sky (the live clock and weather would pull it back)
   if (E.sky){ game.WX.clock = false; game.WX.manual = true; game.dayT = E.sky.day; game.rainTarget = E.sky.rain; if (E.sky.wind) setWind(E.sky.wind[0], E.sky.wind[1]); }
   if (SP[E.id].after) SP[E.id].after();

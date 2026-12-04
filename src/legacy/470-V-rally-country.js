@@ -686,7 +686,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
     if (game.heat > 0) setHeat(0);
     game.nos = 0;
     const S = run.S, R = S.R;
-    if (run.st !== 'count' || ahGate(run, dt)) run.t += dt;   // the countdown waits for you (group AH)
+    if (run.st !== 'count' || L.ahGate(run, dt)) run.t += dt;   // the countdown waits for you (group AH)
     // where you are along the stage (only forwards, and only near the road)
     const p = R_.nearOn(R, game.player.x, game.player.z, run.i - 8, run.i + 60);
     // (a short cut that skips a big piece of the stage doesn't count: it's "off the stage" until you go back)

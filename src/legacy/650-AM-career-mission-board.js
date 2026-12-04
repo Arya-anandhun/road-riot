@@ -399,7 +399,7 @@ function amWelcome(){
 // ---------- the goal card, top left ----------
 function amCard(){
   const el = $('amGoal'); if (!el) return;
-  const show = game.state === 'play' && game.mode === 'free' && !game.mission && !ahRaceOn() && !cine.active && !game.inSpace && !game.inRocket && !game.inPlane && !(typeof PHO !== 'undefined' && PHO.on) && !document.body.classList.contains('aaRp');
+  const show = game.state === 'play' && game.mode === 'free' && !game.mission && !L.ahRaceOn() && !cine.active && !game.inSpace && !game.inRocket && !game.inPlane && !(typeof PHO !== 'undefined' && PHO.on) && !document.body.classList.contains('aaRp');
   if (el.hidden === show) el.hidden = !show; if (!show) return;
   const P = amProgress(), R = P.R, nx = RANKS[P.s.rank + 1];
   const key = [P.s.rank, Math.round(P.frac * 100), P.nx ? amMsShow(P.nx[0], P.nx[1]) : ''].join('|'); if (el.dataset.k === key) return; el.dataset.k = key;
@@ -486,7 +486,7 @@ $('tl').appendChild($('amGoal'));
 // ---------- every step: garage on and off, crew help in chases, rank checks ----------
 onHook('start', () => { $('amMods').hidden = true; AM.crewT = 0; AM.crewDone = false; });
 onHook('play', dt => {
-  if (game.mode !== 'free' || game.heat <= 0 || amS().rank < 3 || ahRaceOn() || (game.mission && game.mission.job && game.mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
+  if (game.mode !== 'free' || game.heat <= 0 || amS().rank < 3 || L.ahRaceOn() || (game.mission && game.mission.job && game.mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
   AM.crewT += dt;
   if (AM.crewT > 14 && !AM.crewDone){ AM.crewDone = true; setHeat(game.heat - 1); banner('', 'Your crew blocked a police car! One star less', 'var(--cyan)', 1); blip(880, .12, 'triangle'); }
 });
@@ -495,10 +495,10 @@ onHook('frame', realDt => {
   if ((AM.visT -= realDt) <= 0){ AM.visT = 0.4;
     if (!AM.ready && game.state === 'play' && game.mode === 'free' && game.player){ AM.ready = true; amPlace(); amGarage(); }
     const B = AM.g;
-    if (B){ const f = focus(), d = f ? Math.hypot(f.x - B.G.x, f.z - B.G.z) : 1e9, on = game.mode === 'free' && !ahRaceOn() && !game.inSpace && !game.inRocket && d < 1100;
+    if (B){ const f = focus(), d = f ? Math.hypot(f.x - B.G.x, f.z - B.G.z) : 1e9, on = game.mode === 'free' && !L.ahRaceOn() && !game.inSpace && !game.inRocket && d < 1100;
       B.grp.visible = on; B.beacon.visible = on && !game.mission;
       const pOn = on && d < 90; if (pOn) amPeople(B); for (const p of B.people) p.visible = pOn; B.pOn = pOn; }
-    if (AM.ready && game.state === 'play' && game.mode === 'free' && !game.mission && !cine.active && !AM.wait && !ahRaceOn() && !game.inPlane && !game.inSpace && !game.inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
+    if (AM.ready && game.state === 'play' && game.mode === 'free' && !game.mission && !cine.active && !AM.wait && !L.ahRaceOn() && !game.inPlane && !game.inSpace && !game.inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
       const s = amS();
       if (s.rank !== AM.gi) amGarage();
       if (s.newbie === 1){ if ((AM.introT = (AM.introT || 0) + 0.4) > 2) amIntro(); }

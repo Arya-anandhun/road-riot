@@ -1205,7 +1205,7 @@ onHook('frame', (realDt, dt) => {
   if (dt > 0){
     TOLL_OPEN(dt, f); trainStep(dt, f);
     if (Math.hypot(cam.x - WIND.x, cam.z - WIND.z) < 3200){ const R = WIND.rotors; R.a += dt * 1.1; R.at.forEach(([x, y, z], k) => { _Q.setFromEuler(_E.set(0, 0, R.a + k * 0.7)); _M.compose(_V.set(x, y, z), _Q, _S.set(1, 1, 1)); R.m.setMatrixAt(k, _M); }); R.m.instanceMatrix.needsUpdate = true; WIND.sails.rotation.z += dt * 0.5; }
-    if ((game.mode === 'free' || game.mode === 'fly') && !ahRaceOn()) htStep(dt, f); else if (HT.on){ HT.on = false; for (const c of HT.cars) c.mesh.visible = false; }
+    if ((game.mode === 'free' || game.mode === 'fly') && !RR_CORE.L.ahRaceOn()) htStep(dt, f); else if (HT.on){ HT.on = false; for (const c of HT.cars) c.mesh.visible = false; }
   }
   for (const A of ACTL){ A.g.cd -= dt; A.beacon.visible = game.mode === 'free' && !game.mission; if (A.beacon.visible) A.beacon.userData.ring.rotation.z += dt; }
   if (!game.mission || game.mission.type !== 'L_act') L.cleanupActs();

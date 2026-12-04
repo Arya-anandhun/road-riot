@@ -14,7 +14,10 @@ import * as menuHelpers from '../ui/menu-helpers';
 import * as festivalsTraffic from '../features/festivals-traffic';
 import * as airport from '../features/airport';
 import * as hillStation from '../features/hill-station';
+import * as portLorries from '../features/port-lorries';
+import * as waterPhoneControls from '../features/water-phone-controls';
 import * as tidyHud from '../features/tidy-hud';
+import * as raceStartPolice from '../systems/race-start-police';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as citySounds from '../features/city-sounds';
 import * as frame from '../systems/frame';
@@ -25,7 +28,10 @@ export const MODULES: RRModule[] = [
   festivalsTraffic, // 540  group AB: festival nights + traffic
   airport,        // 550  group AC: airport + helicopters
   hillStation,    // 560  group AD: Mukil hills + toy train
+  portLorries,    // 570  group AE: container port + lorry jobs
+  waterPhoneControls, // 580  group AF: lakes + phone controls
   tidyHud,        // 590  group AG: a tidy HUD
+  raceStartPolice, // 600  group AH: fair race starts + police difficulty
   ultraShaders,   // 670  group AO: the Ultra shaders pack
   citySounds,     // 700  group AR: a city you can hear
   frame,          // 720  the speedometer and the frame loop (frame, simFrame)

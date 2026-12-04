@@ -133,10 +133,10 @@ function heliStep(dt, f){
   heli.rotor.rotation.y += dt * 30; heli.tail.rotation.x += dt * 30; heli.light.visible = (game.time * 3 | 0) % 2 === 0;
   heli.light.material.color.setHex(SET.cb ? 0xffa000 : 0xff2040);
   // the searchlight swings onto you when you're close enough, otherwise it sweeps the ground
-  const hd = Math.hypot(f.x - heli.x, f.z - heli.z), lock = !cov && hd < (SLS.on ? AHP().heliS : 75);   // searching: it spots you if it flies close
+  const hd = Math.hypot(f.x - heli.x, f.z - heli.z), lock = !cov && hd < (SLS.on ? RR_CORE.L.AHP().heliS : 75);   // searching: it spots you if it flies close
   const wx = lock ? f.x : heli.x + Math.sin(game.time * 0.7) * 20, wz = lock ? f.z : heli.z + Math.cos(game.time * 0.9) * 20, k = Math.min(1, dt * (lock ? 6 : 2));
   H.tx += (wx - H.tx) * k; H.tz += (wz - H.tz) * k; H.ty += ((lock ? f.y || 0 : groundAt(H.tx, H.tz)) - H.ty) * k;
-  const sees = !cov && hd < 75 && Math.hypot(f.x - H.tx, f.z - H.tz) < AHP().heliR;
+  const sees = !cov && hd < 75 && Math.hypot(f.x - H.tx, f.z - H.tz) < RR_CORE.L.AHP().heliR;
   if (RX.heliSaw !== null && sees !== RX.heliSaw && game.time > RX.heliMsgT){ RX.heliMsgT = game.time + 8; rxSay(rxPick(sees ? RX_LINES.heliSee : RX_LINES.heliLost)); }
   if (cov && RX.heliSaw && game.bannerT <= 0) banner('', 'Hidden from the helicopter!', 'var(--cyan)');
   RX.heliSaw = sees;
@@ -399,7 +399,7 @@ onHook('play', dt => {
   if (game.heat > 0) setHeat(0); game.nos = 0;
   // keep the strip clear of the expressway's own traffic going our way
   for (const c of LX.cars) if (c.dir < 0 && c.s > DRAG.S0 - D.dist - 380 && c.s < DRAG.S0 + 160){ c.s = DRAG.S0 - D.dist - 520 - Math.random() * 300; c.mesh.visible = false; }
-  const pos = dragPos(game.player, D.lat), vF = vFr(game.player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
+  const pos = dragPos(game.player, D.lat), vF = vFr(game.player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || L.ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
   if (Math.abs(pos.e) > 24 || pos.prog < -40 || pos.prog > D.dist + 700){ dragAbort('You left the drag strip'); return; }
   // lane keeping: hands off the steering and the car stays in its lane
   if (!keys.left && !keys.right && !game.padSteer && (D.st === 'run' || D.st === 'done')){

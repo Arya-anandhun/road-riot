@@ -180,7 +180,7 @@ function setupTrack(id){
   // the starting grid: two by two, behind the start line
   const [x0, z0] = game.ROUTE[0], [x1, z1] = T.id === 'hill' ? [hillRoad.x[12], hillRoad.z[12]] : game.ROUTE[1];
   // group AH: the gaps come from the biggest car on the grid (yours too), so no two cars ever start inside each other
-  const GD = ahGridDims(), single = T.id === 'hill' && GD.w > 2.5;   // a wide car on the narrow hill road: one car per row
+  const GD = L.ahGridDims(), single = T.id === 'hill' && GD.w > 2.5;   // a wide car on the narrow hill road: one car per row
   const h = Math.atan2(x1 - x0, z1 - z0), fx = Math.sin(h), fz = Math.cos(h), lat = single ? 0 : Math.max(T.id === 'hill' ? 2.2 : T.id === 'dune' ? 3.5 : 4.5, GD.w / 2 + 0.9), gap = Math.max(T.id === 'hill' ? 6.5 : 9, GD.l + (single ? 2.5 : 3));
   game.race.h = h; game.race.grid = [];
   for (let k = 0; k < 6; k++){ const row = single ? k : k >> 1, side = single ? 0 : k & 1 ? 1 : -1; game.race.grid.push([x0 - fx * gap * row + fz * side * lat, z0 - fz * gap * row - fx * side * lat]); }

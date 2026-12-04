@@ -377,7 +377,7 @@ function copTarget(p, f){
     if (a && b && Math.abs(b.i - a.i) > 8){ const k = clamp(a.i + Math.sign(b.i - a.i) * 8, 0, hillRoad.n - 1); return { x: hillRoad.x[k], z: hillRoad.z[k], way: true }; }
     return { x: f.x, z: f.z, way: false };
   }
-  const pk = game.mode === 'free' ? AHP().pred : 0.5, px = f.x + (f.vx || 0) * pk, pz = f.z + (f.vz || 0) * pk;   // Hard police guess where you're going (group AH)
+  const pk = game.mode === 'free' ? L.AHP().pred : 0.5, px = f.x + (f.vx || 0) * pk, pz = f.z + (f.vz || 0) * pk;   // Hard police guess where you're going (group AH)
   if (Math.abs(p.x) > 495 || Math.abs(p.z) > 495 || Math.hypot(f.x - p.x, f.z - p.z) < 14 || lineClear(p.x, p.z, f.x, f.z)) return { x: px, z: pz, way: false };
   const rx = nearestRoad(p.x), rz = nearestRoad(p.z), onNS = Math.abs(p.x - rx) < 9, onEW = Math.abs(p.z - rz) < 9;
   const fxr = nearestRoad(clamp(f.x, -480, 480)), fzr = nearestRoad(clamp(f.z, -480, 480));
@@ -395,7 +395,7 @@ function updateHeat(dt, speed){
   updateWrecks(dt); game.pitCD -= dt;
   if (game.mode !== 'free' || game.heat <= 0){ if (game.actx) game.sirenGain.gain.setTargetAtTime(0, game.actx.currentTime, .1); copGlow(null); return; }
   const f = focus();
-  const AP = AHP(), want = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units);   // more units on Normal / Hard (group AH)
+  const AP = L.AHP(), want = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units);   // more units on Normal / Hard (group AH)
   if (game.police.length < want) spawnPolice();
   swatT -= dt; if (game.heat >= 5 && swatT <= 0 && game.police.filter(p => p.swat).length < 2){ spawnPolice(true); swatT = 8; }
   chase.t += dt;
@@ -448,16 +448,16 @@ function updateHeat(dt, speed){
   const ring = game.police.filter(p => Math.hypot(p.x - f.x, p.z - f.z) < 7.5).length;
   if (nearest < 8 && (game.onFoot || speed < 5)) game.bustT += dt; else if (ring >= 3 && speed < 11) game.bustT += dt * 0.8; else game.bustT = Math.max(0, game.bustT - dt);
   if (admin.god) game.bustT = 0;
-  if (game.bustT > bustNeed){ ahBusted(); return; }   // caught: pay the fine or talk your way out (group AH)
+  if (game.bustT > bustNeed){ L.ahBusted(); return; }   // caught: pay the fine or talk your way out (group AH)
   const need = (game.heat >= 4 ? 10 : 8) * AP.need;
   const escaped = slSearch(dt, f, copSeen || heliSees, need);   // out of sight: the police search a circle where they last saw you
   const busting = game.bustT > 0.05, ef = $('evadeFill');
   $('evade').hidden = false; ef.style.width = (busting ? game.bustT / bustNeed : game.evadeT / need) * 100 + '%'; ef.classList.toggle('bust', busting);
-  const lab = busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : game.hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && AP.cool ? ahCoolLabel(AP) : slEvadeLabel(need), el = $('evade').querySelector('b');
+  const lab = busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : game.hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && AP.cool ? L.ahCoolLabel(AP) : slEvadeLabel(need), el = $('evade').querySelector('b');
   if (el.textContent !== lab) el.textContent = lab;
   const bt = 'BOUNTY ' + fmtR(chasePay()); if ($('evBounty').textContent !== bt) $('evBounty').textContent = bt;
-  if (ahCoolStep(escaped, dt, AP, need)){   // stars drop one at a time while you stay hidden (group AH)
-    statEscape(Math.max(game.heat, AHC.peak), chase.t);
+  if (L.ahCoolStep(escaped, dt, AP, need)){   // stars drop one at a time while you stay hidden (group AH)
+    statEscape(Math.max(game.heat, L.AHC.peak), chase.t);
     const r = chasePay(), tk = chase.takedowns, secs = Math.round(chase.t);
     setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down', true);
     banner('GOT AWAY!', `+${fmtR(r)} · ${tk} takedown${tk === 1 ? '' : 's'} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} chase`, 'var(--cyan)');

@@ -30,7 +30,7 @@ applyCB();
 // phones: pause when a call comes in, you switch apps, lock the screen or turn the phone upright
 addEventListener('visibilitychange', () => { if (document.hidden && game.state === 'play') openMenu(); });
 addEventListener('pagehide', () => { if (game.state === 'play') openMenu(); });
-const checkUpright = () => { if (isTouch && innerHeight > innerWidth && game.state === 'play' && !AFC.upright) openMenu(); };
+const checkUpright = () => { if (isTouch && innerHeight > innerWidth && game.state === 'play' && !L.AFC.upright) openMenu(); };
 addEventListener('orientationchange', () => setTimeout(checkUpright, 250)); addEventListener('resize', checkUpright);
 /* ================= admin abuse: wild events for everyone online, world chaos, and powers just for the admin =================
    Only the admin can start these (the console needs the secret password). Events also go to everyone who has the game

@@ -16,7 +16,7 @@ export function init(): void {
     makeBeacon, blobTex, paintGeo, mergeColored, animPerson, collideBox, wallBounce, persist, laneOf, seenByCam,
     syncTraffic, planJunction, focus, peds, PED_PLACERS, arrow, IST, hash3, noiseBuffer, isTouch, toBus, blip,
     banner, addCash, inBuilding, resume, adminLog, HELP, mergeGeos, setWaypoint, keyCode, addXP, SL_BLOCK, FX,
-    starStr, starsOf, inCar, chainBanner, CROWD, SIG, OV_TYPES, ahRaceOn } = LG;
+    starStr, starsOf, inCar, chainBanner, CROWD, SIG, OV_TYPES } = LG;
   provide({ get ABX(){ return ABX; } });
   // ---
   /*@@JS_AB@@*/
@@ -1046,7 +1046,7 @@ export function init(): void {
     let wasLive = false;
     function trafficStep(dt){
       const f = focus(); nBlk = 0;
-      const live = f && game.mode === 'free' && !game.inSpace && !game.inPlane && !game.inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
+      const live = f && game.mode === 'free' && !game.inSpace && !game.inPlane && !game.inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !LG.ahRaceOn();   // no buses during a race (group AH)
       if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of game.traffic) t.abN = false; for (const k of CROWD.cars) k.abN = false; } return; }
       wasLive = true;
       const N2 = NEAR * NEAR;

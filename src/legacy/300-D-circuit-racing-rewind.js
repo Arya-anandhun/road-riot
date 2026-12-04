@@ -230,7 +230,7 @@ function qualGo(){
   Object.assign(game.race, { cp: 1, t: 0, order: [], state: 'countdown', count: 3.5, hold: true, ahG: null });   // the lights wait for you (group AH)
   if (game.player.dmg) repairCar(game.player);
   const g = game.race.grid[QUAL.myIdx]; placePlayer(g[0], g[1], game.race.h);
-  game.race.slots = QUAL.slots; spawnRivals(); startGhost(); showCheckpoint(); game.camShot = ahGridCam();   // the grid intro again (group AH)
+  game.race.slots = QUAL.slots; spawnRivals(); startGhost(); showCheckpoint(); game.camShot = L.ahGridCam();   // the grid intro again (group AH)
   arrow.visible = true; $('raceTime').textContent = fmt(0);
   for (const t of game.traffic) if (Math.hypot(t.x - game.player.x, t.z - game.player.z) < 70) placeTraffic(t, game.player);
   raceReset(); resume();

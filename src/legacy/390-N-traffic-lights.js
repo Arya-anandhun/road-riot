@@ -238,12 +238,12 @@ const RL = { S: null, ax: '', a: 0, cd: 0 };
 function jumpedRed(...a){ return api.jumpedRed.apply(this, a); }   // wrappable: wrap('jumpedRed', next => …)
 function jumpedRedBase(x, z){
   RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1;
-  if (game.mode !== 'free' || game.heat > 0 || (game.mission && game.mission.type === 'smash') || ahRaceOn()) return;   // in a chase (or a race) nobody cares about the lights
+  if (game.mode !== 'free' || game.heat > 0 || (game.mission && game.mission.type === 'smash') || L.ahRaceOn()) return;   // in a chase (or a race) nobody cares about the lights
   const was = game.heat, cop = TCOPS.find(c => c.m.visible && Math.hypot(c.x - x, c.z - z) < 70 && lineClear(c.x, c.z, x, z)) || game.police.find(p => Math.hypot(p.x - x, p.z - z) < 95 && lineClear(p.x, p.z, x, z));
   if (cop){
     if (cop.m){ cop.waveT = 2.5; slSay(cop, 'STOP!', 1.8, '#ffe9a8', 2.8); }
     blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);   // the whistle
-    ahRedFine(); if (AHP().redStar){ slRaise(1, x, z); slNote('🚦 JUMPED A RED LIGHT!', 'var(--pink)'); dispatchMsg('A car jumped a red light. All units!'); }   // a fine, and a star on Normal / Hard (group AH)
+    L.ahRedFine(); if (L.AHP().redStar){ slRaise(1, x, z); slNote('🚦 JUMPED A RED LIGHT!', 'var(--pink)'); dispatchMsg('A car jumped a red light. All units!'); }   // a fine, and a star on Normal / Hard (group AH)
   } else slCrime('a car jumping a red light', 1, x, z);
   if (game.heat > was) banner('JUMPED A RED LIGHT!', 'The police saw you', 'var(--pink)');
 }

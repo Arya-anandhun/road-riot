@@ -3,7 +3,7 @@ game.police = []; const policePool = [], swatPool = [];
 function spawnPolice(swat){
   let m = (swat ? swatPool : policePool).pop(); if (!m) m = swat ? makeCar(SWAT, 0x1d2240, 'police') : makeCar(COP, 0, 'police'); m.visible = true;
   const c = newCar(m, swat ? SWAT : COP); c.stuck = 0; c.swat = !!swat; c.ph = Math.random(); const f0 = focus();
-  const f = SLS.on && game.heat > 0 && game.mode === 'free' && AHP().fan ? { x: SLS.x, z: SLS.z, y: 0, h: f0.h, vx: 0, vz: 0 } : f0;   // while they search, new cars join the search, not you (group AH)
+  const f = SLS.on && game.heat > 0 && game.mode === 'free' && L.AHP().fan ? { x: SLS.x, z: SLS.z, y: 0, h: f0.h, vx: 0, vz: 0 } : f0;   // while they search, new cars join the search, not you (group AH)
   c.role = swat ? 'ram' : COP_ROLES[game.copN++ % COP_ROLES.length]; c.side = Math.random() < 0.5 ? -1 : 1; c.hp = swat ? 2.2 : 1;
   if (m.userData.flash) m.userData.flash.visible = true;
   for (let k = 0; k < 12; k++){
