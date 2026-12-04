@@ -181,7 +181,7 @@ function syncMeshBase(c, pitch){
     let tr = 0, tp = 0;
     // group AI: each car has its own springs and dampers (aiSus): a low sports car barely leans, an SUV leans and
     // bobs more, a lorry or the monster truck wallows. S.aF / S.aY keep the smoothed g-forces for the tyre-load sums
-    const W = aiSus(c);
+    const W = L.aiSus(c);
     if (!air && !looping){
       const dh = wrapA(c.h - S.ph), yaw = Math.abs(dh) < 0.5 ? dh / dt : 0, aF = clamp((vF - S.pvF) / dt, -40, 40), k = 1 - Math.exp(-dt * 14);
       S.aF = (S.aF || 0) + (aF - (S.aF || 0)) * k; S.aY = (S.aY || 0) + (vF * yaw - (S.aY || 0)) * k;

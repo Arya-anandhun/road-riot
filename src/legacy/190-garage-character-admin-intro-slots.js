@@ -93,7 +93,7 @@ function toggleAdmin(force){
   for (const k in keys) keys[k] = false;
   // the game pauses while the console is open, so nothing happens to you while you type
   if (open && game.state === 'play') game.state = 'admin'; else if (!open && game.state === 'admin') game.state = 'play';
-  if (open) renderAbuse();
+  if (open) L.renderAbuse();
   if (open){ if (!$('adminLog').children.length) adminLog(game.adminOk ? 'Admin console. Type help to see every command.' : 'Admin console is locked. Type the secret password.', 'dim'); $('adminIn').focus(); setTimeout(() => $('adminIn').focus(), 0); } else $('adminIn').blur();
 }
 const MULT = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
@@ -106,7 +106,7 @@ function runAdminBase(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   if (!game.adminOk){
     adminLog('› ' + '•'.repeat(Math.min(12, line.length)), 'dim');
-    if (adminHash(line.trim()) === ADMIN_KEY){ game.adminOk = true; setTimeout(renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
+    if (adminHash(line.trim()) === ADMIN_KEY){ game.adminOk = true; setTimeout(L.renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
     else adminLog('Wrong password.', 'bad');
     return;
   }
@@ -118,10 +118,10 @@ function runAdminBase(line){
     case 'infinite': case 'inf': setInfMoney(!game.infMoney); ok('Infinite money ' + (game.infMoney ? 'ON' : 'OFF')); break;
     case 'unlock': game.save.owned = CARS.map(c => c.id); persist(); ok('Every car unlocked. Pick one in the garage.'); break;
     case 'maxup': for (const u of UPGRADES) game.save.up[u.key] = 3; persist(); game.nos = nosCap(); ok('Every upgrade maxed.'); break;
-    case 'abuse': { const k = Object.keys(ABUSE_EV).find(e => e === arg.toLowerCase() || ABUSE_EV[e].name.toLowerCase() === arg.toLowerCase()); if (!k) return bad('Events: ' + Object.keys(ABUSE_EV).join(', ')); abuseSend(k); ok(ABUSE_EV[k].name + ' started' + (ABUSE.all && game.netRoom ? ' for everyone' : '')); break; }
-    case 'stop': for (const k in ABUSE.t) if (ABUSE.t[k] > 0) abuseEnd(k); ok('All events stopped'); break;
-    case 'fly': case 'fast': case 'invis': case 'tank': abusePower(cmd.toLowerCase()); ok(ABUSE_POW[cmd.toLowerCase()] + (cmd.toLowerCase() === 'tank' ? '' : ABUSE[cmd.toLowerCase()] ? ' ON' : ' OFF')); break;
-    case 'spawn': case 'drive': if (abuseSpawn(arg.toLowerCase(), cmd.toLowerCase() === 'drive')) ok((cmd.toLowerCase() === 'drive' ? 'Driving ' : 'Spawned ') + arg); break;
+    case 'abuse': { const k = Object.keys(L.ABUSE_EV).find(e => e === arg.toLowerCase() || L.ABUSE_EV[e].name.toLowerCase() === arg.toLowerCase()); if (!k) return bad('Events: ' + Object.keys(L.ABUSE_EV).join(', ')); L.abuseSend(k); ok(L.ABUSE_EV[k].name + ' started' + (L.ABUSE.all && game.netRoom ? ' for everyone' : '')); break; }
+    case 'stop': for (const k in L.ABUSE.t) if (L.ABUSE.t[k] > 0) L.abuseEnd(k); ok('All events stopped'); break;
+    case 'fly': case 'fast': case 'invis': case 'tank': L.abusePower(cmd.toLowerCase()); ok(L.ABUSE_POW[cmd.toLowerCase()] + (cmd.toLowerCase() === 'tank' ? '' : L.ABUSE[cmd.toLowerCase()] ? ' ON' : ' OFF')); break;
+    case 'spawn': case 'drive': if (L.abuseSpawn(arg.toLowerCase(), cmd.toLowerCase() === 'drive')) ok((cmd.toLowerCase() === 'drive' ? 'Driving ' : 'Spawned ') + arg); break;
     case 'god': admin.god = !admin.god; ok('God mode ' + (admin.god ? 'ON' : 'OFF')); break;
     case 'nitro': admin.infNitro = !admin.infNitro; ok('Infinite nitro ' + (admin.infNitro ? 'ON' : 'OFF')); break;
     case 'speed': { const n = parseFloat(arg); if (!(n >= 1 && n <= 3)) return bad('Use a number from 1 to 3, e.g. speed 2'); admin.speed = n; ok(`Speed x${n}`); break; }

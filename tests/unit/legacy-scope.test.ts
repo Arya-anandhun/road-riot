@@ -7,29 +7,27 @@ import { STATE_KEYS } from '../../src/core/state';
 
 // Guards for the refactor-Step-3 rules, checked on the whole legacy scope (src/legacy/*.js as one IIFE).
 const P = parseLegacy();
-/** the real modules' .ts files (refactor Step 4) */
-function moduleSources(): string[] {
-  const out: string[] = [];
-  const walkDir = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })){
-    const p = path.join(d, e.name); if (e.isDirectory()) walkDir(p); else if (p.endsWith('.ts')) out.push(p); } };
-  for (const d of ['render', 'world', 'vehicles', 'systems', 'ui', 'features']) if (fs.existsSync('src/' + d)) walkDir('src/' + d);
+/** the converted modules (refactor Step 4): file, slot and source */
+function moduleSources(): { file: string; slot: string; text: string }[] {
+  const out: { file: string; slot: string; text: string }[] = [];
+  const scan = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })){
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) scan(p);
+    else if (p.endsWith('.ts')){
+      const text = fs.readFileSync(p, 'utf8'), slot = /export const slot = '([^']+)'/.exec(text)?.[1];
+      if (slot) out.push({ file: p, slot, text });
+    }
+  } };
+  for (const a of ['render', 'world', 'vehicles', 'systems', 'ui', 'features']) if (fs.existsSync(path.join('src', a))) scan(path.join('src', a));
   return out;
 }
 
-/** wrappable functions a converted module registers itself (`define({ F: FBase, … })` in its init, see to-module.mjs) */
-function moduleDefined(): Set<string> {
-  const names = new Set<string>(), root = path.resolve(__dirname, '../../src');
-  const scan = (dir: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })){
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()){ if (p !== path.join(root, 'core') && p !== path.join(root, 'legacy')) scan(p); continue; }
-      if (!/\.ts$/.test(e.name)) continue;
-      for (const m of fs.readFileSync(p, 'utf8').matchAll(/\bdefine\(\{([^}]*)\}\)/g))
-        for (const k of m[1].matchAll(/(\w+)\s*:/g)) names.add(k[1]);
-    }
-  };
-  scan(root);
-  return names;
+/** wrappable functions that modules define (name -> the module's slot) */
+function moduleDefines(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of moduleSources()) for (const d of m.text.matchAll(/\bdefine\(\{([^}]*)\}\)/g))
+    for (const k of d[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) out.set(k[1], m.slot);
+  return out;
 }
 
 describe('legacy scope rules', () => {
@@ -55,7 +53,21 @@ describe('legacy scope rules', () => {
       if (c.type === 'Identifier' && (c.name === 'wrap' || c.name === 'override') && n.arguments[0]?.type === 'Literal') used.push(n.arguments[0].value);
     });
     expect(defined.size).toBeGreaterThan(50);
-    expect(used.filter(u => !defined.has(u) && !moduleDefined().has(u))).toEqual([]);
+    // a module may define a wrappable function (define({ F: FBase }) in its init()) that legacy files or other modules
+    // wrap: allowed when the module boots before every file / module that wraps it (its slot sorts first; the defining
+    // module itself may wrap it after its define())
+    const inModule = moduleDefines();
+    expect(used.filter(u => !defined.has(u) && !inModule.has(u))).toEqual([]);
+    const early: string[] = [];
+    for (const [name, slot] of inModule){
+      const re = new RegExp(`\\b(?:wrap|override)\\('${name}'`);
+      for (const f of P.files) if (re.test(f.text) && !(f.name > slot)) early.push(`${name}: wrapped in ${f.name} before ${slot}`);
+      for (const m of moduleSources()) if (re.test(m.text) && m.slot < slot) early.push(`${name}: wrapped in ${m.file} (${m.slot}) before ${slot}`);
+    }
+    // and every wrap in a module names a function that is defined somewhere
+    const inModulesUsed = moduleSources().flatMap(m => [...m.text.matchAll(/\b(?:wrap|override)\('([A-Za-z_$][\w$]*)'/g)].map(x => x[1]));
+    expect(inModulesUsed.filter(u => !defined.has(u) && !inModule.has(u))).toEqual([]);
+    expect(early).toEqual([]);
     for (const name of defined){
       const v = P.top.set.get(name), b = P.top.set.get(name + 'Base');
       expect(v?.defs[0]?.type, name).toBe('FunctionName');

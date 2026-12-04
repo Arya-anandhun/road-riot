@@ -71,6 +71,5 @@ RR_CORE.define({
   findMark: findMarkBase,
   openRacePick: openRacePickBase,
   addXP: addXPBase,
-  renderSettings: renderSettingsBase,
 });
 // @wrappable-end
