@@ -19,10 +19,5 @@ const { LAND_TESTS, GROUND_FNS, SURF_FNS, BUILD_TESTS, COLLIDE_FNS, RAISED_TESTS
 // @wrappable-start (tools/codemods/wraps.mjs; keep one per line)
 // the original implementations of the wrappable functions (hoisted function declarations, so this runs first)
 RR_CORE.define({
-  buildFar: buildFarBase,
-  makeCar: makeCarBase,
-  freeObj: freeObjBase,
-  puddleAt: puddleAtBase,
-  syncMesh: syncMeshBase,
 });
 // @wrappable-end

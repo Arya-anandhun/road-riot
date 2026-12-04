@@ -12,7 +12,11 @@ export interface RRModule { slot: string; init(): void }
 
 import { bootFinished } from '@core';
 import * as worldHelpers from '../world/helpers';
+import * as cars from '../vehicles/cars';
 import * as carCatalogue from '../vehicles/car-catalogue';
+import * as carBodies from '../vehicles/car-bodies';
+import * as showroomPerson from '../vehicles/showroom-person';
+import * as physics from '../vehicles/physics';
 import * as saveAccounts from '../systems/save-accounts';
 import * as trafficPeds from '../systems/traffic-peds';
 import * as police from '../systems/police';
@@ -81,7 +85,11 @@ import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
+  cars,           // 060  cars: specs, wheels, far LOD (buildFar)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  carBodies,      // 070  group Z: car bodies (makeCar, freeObj)
+  showroomPerson, // 080  the showroom and people (makePerson)
+  physics,        // 090  car physics (stepCar, collisions; puddleAt, syncMesh)
   saveAccounts,   // 100  save and accounts (same save keys; mergeSaves, equipCurrent), the player
   trafficPeds,    // 110  traffic and pedestrians (placeTraffic … updateTraffic)
   police,         // 120  police and Code Red
