@@ -28,12 +28,13 @@ The dev page has the test hooks: in the console `__rr()` (player, keys, setDay, 
 ```sh
 npm run typecheck      # tsc --noEmit
 npm run gen:api        # regenerate the legacy facade L (src/legacy/001-legacy-api.js) after changing top-level names
-npm test               # Vitest unit tests (tests/unit): core, scope rules, fmtR/rand vs the original helpers
+npm test               # Vitest unit tests (tests/unit): core, scope rules, module names, fmtR/rand vs the original helpers
 npm run test:smoke     # builds dist-test/, serves it with vite preview on :8891, runs tests/*.spec.ts in Chrome
 npm run test:all       # all of the above + both builds
 ```
 
-- `tests/smoke.spec.ts` starts every mode and feature group (steps in `tests/smoke-steps.js`) and fails on any page error.
+- `tests/smoke.spec.ts` starts every mode and feature group (steps in `tests/smoke-steps.js`) and fails on any page error
+  or any error thrown inside a hook (`runHooks` catches those and logs `[hook <name>] …`).
   Each step's value is saved to `test-results/smoke-results.json`; compare two runs with `node tools/compare-smoke.mjs a.json b.json`.
 - `tests/saves.spec.ts` loads saves recorded from the old game (`tests/fixtures/saves/`) and checks cash, cars,
   upgrades, stats and career survive loading, driving and saving again.
@@ -58,15 +59,17 @@ index.html               the shell: head, then directives that pull in the piece
 src/core/*.ts            the typed core: game state, events, wrap(), registries, store, rng, format, types
                          (bundled by tools/core-bundle.mjs as RR_CORE at the top of the game IIFE)
 src/modules/index.ts     the real modules in boot order (bundled as RR_MODULES right after the core; each boots at its slot)
-src/{render,world,vehicles,systems,ui,features}/<name>/index.ts   real modules (refactor Step 4): import from '@core'
-src/legacy/NNN-*.js      the rest of the game, cut into ordered files; concatenated in file-name order into ONE IIFE
+src/{render,world,vehicles,systems,ui,features}/<name>/index.ts   real modules (refactor Step 4): import from '@core';
+                         every feature group (A…AR, G), the frame loop and HFX are modules now
+src/legacy/NNN-*.js      the original core (000-helpers … 260-main-loop), cut into ordered files; concatenated in
+                         file-name order into ONE IIFE
                          (with `RR_MODULES.boot('<slot>');` lines where converted files used to be)
 src/legacy/000-core.js   takes the core's names (game, onHook, wrap, LAND_TESTS, SET, keys, L, …) into the legacy scope
 src/legacy/001-legacy-api.js  GENERATED (npm run gen:api): fills the facade L with the legacy game's top-level names
 src/legacy/zz-debug.js   test hooks (__rr, __ev, __f); only in dev and test builds
 src/debug/frame-pump.js  the manual frame pump (__pump, __resume); only in dev and test builds
-src/styles/NNN-*.css     the CSS, by area / feature group (src/styles/hf/loading.css: the loading screen)
-src/ui/templates/*.html  the HTML: HUD, menu, overlays, by feature group (hf/loading.html: the loading screen)
+src/styles/NNN-*.css     the core CSS and partials shared by several groups (a module's own CSS / HTML sits next to it)
+src/ui/templates/*.html  the core HTML: HUD, menu, overlays (hf/loading.html: the loading screen)
 src/assets/hf-manifest.json  the art/sound keys, files and MIME types (order matters)
 public/assets/hf/        the pictures, songs and sound effects as real files
 tests/                   Playwright (smoke, layout hash) and Vitest (tests/unit) tests, fixtures
@@ -83,9 +86,10 @@ New code should be a real module (see "Converting a legacy chunk into a module" 
 inside `init()`), listed in `src/modules/index.ts`; its CSS / HTML as `NNN-*.css` / `NNN-*.html` next to it.
 The rules below are the same for modules and legacy files.
 
-1. Pick the feature-group file it belongs to, or add a new one, e.g. `src/legacy/705-AS-my-feature.js` (the number sets
-   where it runs: after everything it uses, before `710-G-settings-admin-abuse.js` and `740-start.js`). Everything in
-   the game is in scope (it is all one IIFE), but use the core APIs instead of reaching into other files:
+1. Add `src/features/my-feature/index.ts` with a slot that sorts after everything it uses, e.g. `'705-AS-my-feature'`
+   (before `710-G-settings-admin-abuse` and `740-start`), and list it in `src/modules/index.ts` in slot order. In
+   `init()`, read legacy names through `L` (`const { scene, banner } = L;` only for names from files / modules that boot
+   EARLIER; anything else as `L.name` where it is used), and use the core APIs:
    - **state**: `game.player`, `game.state`, `game.mode`, `game.onFoot`, `game.dayT`, `game.save`, `game.cash`,
      `game.heat`, `game.mission`, `game.time`, `game.race`, … (`src/core/state.ts`); `SET`, `keys`, `ST` in the core. Change money with `addCash(n)`, save with `persist()`.
    - **every frame / events**: `onHook('frame', (realDt, dt) => …)`, `onHook('play', (dt, speed) => …)`,
@@ -93,17 +97,23 @@ The rules below are the same for modules and legacy files.
      others. Pass `{ order: -1 }` / `{ order: 1 }` to run before / after the others.
    - **change what an existing function does**: never reassign it; wrap it:
      `wrap('damageCar', next => function(c, amt, wx, wz){ const r = next.apply(this, arguments); …; return r; });`
-     (`override(name, fn)` replaces it outright). To make a new function wrappable: rename its body to `myFnBase`,
-     add the dispatcher `function myFn(...a){ return api.myFn.apply(this, a); }` and list `myFn: myFnBase` in the
-     `RR_CORE.define({ … })` block of `src/legacy/000-core.js`.
+     (`override(name, fn)` replaces it outright). To make your own function wrappable: write its body as `myFnBase`,
+     add the dispatcher `function myFn(...a){ return api.myFn.apply(this, a); }`, call `define({ myFn: myFnBase })`
+     first thing in `init()` (see `src/ui/settings-panel`); everything that wraps it must boot later.
+   - **names other code needs from you**: `provide({ myFn, get MY_STATE(){ return MY_STATE; } })`; legacy code and
+     other modules read them as `L.myFn`.
+   - **a local called `L`** would hide the facade: name it something else, or import the facade as
+     `import { L as LG } from '@core'`.
    - **the world**: push into the registries (`LAND_TESTS`, `GROUND_FNS`, `SURF_FNS`, `COLLIDE_FNS`, `MAP_DRAWERS`,
      `AREAS`, `EXTRA_SPOTS`, `RESET_FNS`, `MARK_FINDERS` for "press F" actions, `TP.mySpot = [x, z, h]`;
      `src/core/registry.ts` documents each one).
    - **random numbers**: never call the shared `rand()` while the city is built unless you mean to move the city; use
      `RR_CORE.makeRand(seed)` for your own stream.
-2. CSS goes in a new `src/styles/NNN-AS-my-feature.css`, HTML in `src/ui/templates/NNN-AS-my-feature.html`
-   (number them after the group they follow; menu tiles go inside the menu: between `120-menu-…` and `130-garage-…`).
-3. Add a step to `tests/smoke-steps.js` (before the last one) and run `npm run test:all`.
+2. CSS goes in `src/features/my-feature/NNN-AS-my-feature.css`, HTML in `src/features/my-feature/NNN-AS-my-feature.html`
+   (merged into the page by base name: number them after the group they follow; menu tiles go inside the menu:
+   between `120-menu-…` and `130-garage-…`).
+3. Add a step to `tests/smoke-steps.js` (before the last one; names it reads with `__ev('…')` must be provided), then
+   `npm run gen:api && npm run test:all`.
 4. Game rules: no real brands; three.js r128 core only (global `THREE`); localStorage only through `store` (never rename
    a key: old saves use them); money with `fmtR` / `addCash`; respect `SET` (Settings).
 5. If the city layout is meant to change, re-record `tests/fixtures/layout-hash.json` (`tools/record-layout-hash.mjs`);

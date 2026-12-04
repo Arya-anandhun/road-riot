@@ -1,6 +1,6 @@
 # Road Riot architecture
 
-## Today (refactor Step 4a: typed core, legacy files and the first real modules)
+## Today (refactor Step 4b: typed core, every feature group a real module, the core chunks still legacy)
 
 ### Step 2: the "concatenation split"
 
@@ -137,6 +137,22 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
   boots once, in file-name order; the modules bundle has no free name that resolves into the game IIFE (it may only
   use `L` and `@core`). The debug `__ev(code)` also resolves names modules provided (`with` a proxy of `L`), so
   `__ev('AOX.on')` still works.
+- More guards (Step 4b):
+  - `tests/unit/module-names.test.ts`: every `L.x` a module reads is in the generated facade or `provide()`d /
+    `define()`d by some module, and every name a module copies out of `L` at `init()` (`const { a, b } = L;`) is in the
+    facade or provided by a module with an EARLIER slot (a module that boots later provides it too late: the copy is
+    `undefined`). Fix: read it as `L.x` where it is used.
+  - `tests/unit/legacy-scope.test.ts`: every `wrap('F')` / `override('F')` (in legacy files and modules) names a defined
+    function, and when a module defines F (`define({ F: FBase })`), everything that wraps F boots after it.
+  - `tests/smoke.spec.ts` fails on errors thrown inside hooks: `runHooks` catches them and logs `[hook <name>] …`, which
+    used to hide TypeErrors (e.g. a name read from `L` before its module booted).
+
+**The shadowed-`L` rule.** Legacy code has its own locals called `L` (`const L = list.filter(…)`, a loop's `L`, a
+length). Where such a local is in scope, `L.name` would read the local, not the facade. So:
+- in a legacy file, a facade reference inside a scope with a local `L` is written `RR_CORE.L.name` (the core is a local
+  of the game IIFE, so this always reaches the facade), or the local is renamed (`L_`, `use`) first;
+- in a module whose chunk has a local `L`, the facade is imported as `LG` (`import { L as LG } from '@core'`) and every
+  facade read is `LG.name`; `RR_CORE.L.name` also works in a module (`import * as RR_CORE from '@core'`).
 
 ### Converting a legacy chunk into a module
 
@@ -147,9 +163,9 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
    import { L, provide, game, onHook, wrap } from '@core';
    export const slot = 'NNN-x';
    export function init(): void {
-     const { scene, banner, makeCar } = L;     // functions, and constants declared before the slot (they can't change)
+     const { scene, banner, makeCar } = L;     // functions and constants declared BEFORE the slot (they can't change)
      provide({ myFn, get MY_CONST(){ return MY_CONST; } });   // names other legacy files still use (they read L.myFn)
-     …the chunk's code, unchanged (constants from later files are read as L.name where used)…
+     …the chunk's code, unchanged (names from LATER files, functions too, are read as L.name where used)…
    }
    ```
    It rewrites the other legacy files' references to the chunk's names into `L.name`, moves the chunk's wrappable
@@ -157,29 +173,60 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
    `init()`; every `wrap('F')` must then be in a later file), deletes the legacy file, and
    refuses chunks that write variables they don't own (move them into `game` first with `tools/codemods/state.mjs`),
    assign undeclared globals or use `this` at their top level.
-   Flags: `--lazy-later` reads functions from LATER files as `L.name` when used instead of capturing them at `init()`
-   (use it: once that later file becomes a module too, a captured value would be `undefined`, because the later module
-   provides it after this one booted). `--rename-local-L` renames locals called `L` to `L_` where they would hide the
-   facade (the codemod refuses otherwise: `const L = list.filter(…)` around a rewritten `L.name`).
+   Names from LATER files (functions too) are read as `L.name` when used, never copied at `init()`: once that later
+   file becomes a module, it provides the name after this module booted, so a copy would be `undefined`
+   (`--capture-later` restores the old copying, only safe while the later file stays legacy). Shadowed `L` (see the
+   rule above): references in other files where a local `L` is in scope are written `RR_CORE.L.name`; with
+   `--rename-local-L` such locals (and the chunk's own) are renamed to `L_` instead and plain `L.name` is used. A chunk
+   with its own `L` and no `--rename-local-L` imports the facade as `LG`, and any `L.x` earlier conversions wrote into
+   it becomes `LG.x`. Names that modules or legacy files already read as `L.name` are provided even when no legacy
+   identifier refers to them any more.
 2. Add it to `MODULES` in `src/modules/index.ts`; move its own CSS / HTML file next to it (keep the `NNN-` name).
 3. Check `tests/smoke-steps.js` / `zz-debug.js` for `__ev('…')` strings that use the chunk's names: provide them
    (`provide({ get X(){ return X; } })`) so `__ev` still finds them.
 4. `npm run gen:api && npm run test:all`. A chunk whose functions are called before its slot (at load time, by an
    earlier file) can't simply move: give the module an earlier slot or split it.
-   When two branches convert chunks in parallel, `src/legacy/001-legacy-api.js`, `src/core/legacy-api.gen.ts` and
-   `src/modules/index.ts` will conflict: keep both module entries and re-run `npm run gen:api`. Then tidy and type the module at leisure (drop `@ts-nocheck`, move pure data
-   and helpers to the module's top level, import from other modules instead of `L` once those are modules).
+   Then tidy and type the module at leisure (drop `@ts-nocheck`, move pure data and helpers to the module's top level,
+   import from other modules instead of `L` once those are modules).
 
-Converted so far: `450-T-menu-helpers` → `src/ui/menu-helpers` (typed), `590-AG-tidy-hud` → `src/features/tidy-hud`
-(+ its CSS), `670-AO-ultra-shaders` → `src/render/ultra-shaders`, `700-AR-city-sounds` → `src/features/city-sounds`,
-`720-speedometer` → `src/systems/frame` (the frame loop), `740-start` → `src/systems/start`.
-Groups A–N (except G): `270-A` → `src/features/phone-radio`, `280-B` → `src/features/street-life`, `290-C` →
-`src/features/leads-property-heist`, `300-D` → `src/features/circuits-rewind`, `310-E` → `src/features/tuning-photo`,
-`320-F` → `src/features/levels-fest-floods`, `330-H` → `src/vehicles/garage-400-cars` plus `src/vehicles/car-catalogue`
-(slot `065-H-car-catalogue`: car classes and `genCars`, split out because 070-Z-car-bodies.js calls `genCars()` while
-it loads), `340-I` → `src/systems/crowd-traffic`, `350-J` → `src/world/districts`, `360-K` → `src/features/jobs`,
-`370-L` → `src/world/expressway-islands`, `380-M` → `src/features/damage-fuel`, `390-N` → `src/systems/traffic-lights`
-(each with its CSS / HTML; shared partials sit with the last group they cover, `120-N-to-Q` stays in `src/styles`).
+**Merging parallel conversions** (how Step 4b merged four batches):
+- `src/legacy/001-legacy-api.js`, `src/core/legacy-api.gen.ts`: take either side, then `npm run gen:api`.
+- `src/modules/index.ts`: keep every entry, in slot order. `000-core.js`'s `RR_CORE.define` list: keep both removals.
+- modify/delete: one batch rewrote `x` → `L.x` in a legacy file another batch converted. Keep the deletion; the
+  module reads the name through `L` anyway. Hand fixes (shadowed `L`, renamed locals) must exist in the owner module:
+  check by hand.
+- legacy files both batches rewrote (`L.a` here, `L.b` there, on the same lines): a token-level 3-way merge keeps both
+  (each token on its own line, `git merge-file`, join again).
+- then `npm test`: `module-names` lists modules that copy a name at `init()` that is now provided by a later module
+  (make those reads lazy: `L.x` / `LG.x`), and `npm run test:all` (the smoke test also catches init-time calls into
+  modules that boot later, and hook errors).
+
+Converted so far (Steps 4a + 4b): every feature group and the frame loop. Slot → module (each with its own CSS / HTML
+partials next to it; partials shared by several groups stay in `src/styles` / `src/ui/templates`: `020-menu-A-to-X-…`,
+`120-menu-AO-to-G-…`, `330-AO-to-G-settings.css`, `380-AO-to-G-…`, `150-T-menu-helpers.css`):
+
+| slots | modules |
+| --- | --- |
+| `065-H-car-catalogue` | `src/vehicles/car-catalogue` (car classes + `genCars`, split out of 330-H: 070-Z-car-bodies.js calls `genCars()` while it loads) |
+| `270-A` … `320-F` | `src/features/{phone-radio, street-life, leads-property-heist, circuits-rewind, tuning-photo, levels-fest-floods}` |
+| `330-H`, `340-I`, `350-J` | `src/vehicles/garage-400-cars`, `src/systems/crowd-traffic`, `src/world/districts` |
+| `360-K`, `370-L`, `380-M`, `390-N` | `src/features/jobs`, `src/world/expressway-islands`, `src/features/damage-fuel`, `src/systems/traffic-lights` |
+| `400-O`, `410-P` | `src/render/car-reflections`, `src/render/weather-fx` |
+| `415-G-settings-render` | `src/ui/settings-panel` (typed; `renderSettings`, split out of 710-G because 420-Q and 580-AF wrap it) |
+| `420-Q`, `430-R`, `440-S` | `src/vehicles/driving-crashes`, `src/systems/chases-drag`, `src/features/stunt-park-meet` |
+| `450-T`, `460-U` | `src/ui/menu-helpers` (typed), `src/ui/menu` (`RRUI`) |
+| `470-V` … `500-Y` | `src/features/{rally, body-kits, friends, crews}` |
+| `510-Z-ZZ`, `520-water`, `530-AA` | `src/vehicles/bodies-wheels`, `src/world/water`, `src/features/replays` |
+| `540-AB` … `580-AF` | `src/features/{festivals-traffic, airport, hill-station, port-lorries, water-phone-controls}` |
+| `590-AG`, `600-AH` | `src/features/tidy-hud`, `src/systems/race-start-police` |
+| `610-AI` … `660-AN` | `src/features/{driving-feel, street-traffic, road-hazards, surprises, career, big-moments}` |
+| `670-AO`, `680-AP`, `690-AQ`, `700-AR` | `src/render/ultra-shaders`, `src/render/surfaces`, `src/features/people`, `src/features/city-sounds` |
+| `710-G`, `720`, `730`, `740` | `src/ui/settings-admin`, `src/systems/frame`, `src/features/hfx-art-sound`, `src/systems/start` |
+
+Still legacy: the original core, `000-helpers-rng-store.js` … `260-main-loop-plug-in-points.js` (renderer, city, cars,
+physics, traffic, police, missions, input, audio, HUD, game state, per-frame updates, world, space), plus `000-core.js`,
+`001-legacy-api.js` (generated) and `zz-debug.js`. They are next (Step 4c): many names, read by almost every module.
+All converted modules except `menu-helpers` and `settings-panel` still start with `// @ts-nocheck`.
 
 How "same game" is proven now (the byte-identity test is gone because the code changed on purpose):
 - `tests/layout-hash.spec.ts`: the city layout hash equals the one recorded from the one-file game;
@@ -196,7 +243,7 @@ How "same game" is proven now (the byte-identity test is gone because the code c
 - **Step 3 — core APIs (TypeScript)**: done for state, events, wrap, registries, store, rng, format, types, settings,
   input, stats (see above). Still to come in `src/core/`: `save/` (schema, versions, migrations), `quality.ts`,
   `audio/`, `loop.ts`.
-- **Step 4 — features become modules** (4a done: the pattern above and the first leaves), leaves first: `src/features/<name>/` (`index.ts` + `style.css` + `ui.html`)
+- **Step 4 — features become modules** (4a: the pattern and the first leaves; 4b: every feature group, above), leaves first: `src/features/<name>/` (`index.ts` + `style.css` + `ui.html`)
   importing from core; target folders `src/render`, `src/world`, `src/vehicles`, `src/systems`, `src/ui`,
   `src/features`. `strict` TypeScript folder by folder.
 - **Step 5 — three.js upgrade** (r128 → current) once systems are isolated.
