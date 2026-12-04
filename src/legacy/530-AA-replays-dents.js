@@ -286,7 +286,7 @@ function glHit(c, lx, ly, lz, amt, quiet){
   if (!G.shat[reg] && (amt > 0.24 || G.rs[reg] > 0.75)){
     G.shat[reg] = 1;
     if (!quiet){ c.mesh.updateMatrixWorld(true); const wp = hit.point.clone().applyMatrix4(cab.matrixWorld); emitShards(wp.x, wp.y, wp.z, 22, c.vx || 0, c.vz || 0);
-      if (typeof HFX !== 'undefined') HFX.sfx('glass', 0.55, 0.2, 0.9 + Math.random() * 0.2); }
+      if (typeof L.HFX !== 'undefined') L.HFX.sfx('glass', 0.55, 0.2, 0.9 + Math.random() * 0.2); }
   } else if (!quiet && amt > 0.08 && c === game.player) blip(3200 + Math.random() * 600, .04, 'triangle');
   const U = G.mat.userData.aaU;
   G.cr.forEach((k, i) => { U.uAACr.value[i].set(k.p.x, k.p.y, k.p.z, k.s); U.uAACn.value[i].set(k.n.x, k.n.y, k.n.z, k.seed); });
@@ -582,7 +582,7 @@ function rpPose(T){
     Tr.lx = o[0]; Tr.lz = o[2];
   }
   // the crash sound when the replay reaches the crash
-  for (const M of C.marks || []) if (M.kind === 'crash' && RP.lastT != null && RP.lastT < M.t && T >= M.t && typeof HFX !== 'undefined') HFX.sfx('crash_big', 0.7, 0.3, rpRate(T) < 0.6 ? 0.62 : 1);
+  for (const M of C.marks || []) if (M.kind === 'crash' && RP.lastT != null && RP.lastT < M.t && T >= M.t && typeof L.HFX !== 'undefined') L.HFX.sfx('crash_big', 0.7, 0.3, rpRate(T) < 0.6 ? 0.62 : 1);
   RP.lastT = T;
 }
 onHook('frame', realDt => {

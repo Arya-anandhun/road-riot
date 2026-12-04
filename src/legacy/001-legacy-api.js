@@ -2303,14 +2303,6 @@ RR_CORE.provideLegacy({
   ahClearStep,
   get AHO(){ return AHO; },
   ahDiffLabel,
-  // 620-AJ-street-life-traffic.js
-  get AJ(){ return AJ; },
-  // 630-AK-road-hazards-landmarks.js
-  get AKX(){ return AKX; },
-  // 640-AL-street-surprises-velu.js
-  get AL_SOLID(){ return AL_SOLID; },
-  get AL_LORRY(){ return AL_LORRY; },
-  get ALX(){ return ALX; },
   // 650-AM-career-mission-board.js
   get AMX(){ return AMX; },
   // 660-AN-big-moments.js
@@ -2346,13 +2338,6 @@ RR_CORE.provideLegacy({
   anStart,
   anEnd,
   anPanel,
-  // 680-AP-surfaces-haze.js
-  get AP_SUN(){ return AP_SUN; },
-  get AP_HZP(){ return AP_HZP; },
-  get AP_HZC(){ return AP_HZC; },
-  apWallHQ,
-  // 690-AQ-people-city-life.js
-  get AQ(){ return AQ; },
   // 710-G-settings-admin-abuse.js
   get CB_COLS(){ return CB_COLS; },
   applyCB,
@@ -2379,6 +2364,4 @@ RR_CORE.provideLegacy({
   get shells(){ return shells; },
   updateAbuse,
   renderAbuse,
-  // 730-hfx-art-sound.js
-  get HFX(){ return HFX; },
 });

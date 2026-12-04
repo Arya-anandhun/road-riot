@@ -745,7 +745,7 @@ function trailerStep(L, tr, dt){
   const braking = L === game.player && keys.brake && vF > 6;
   if (Math.abs(phi) > (braking ? 0.9 : 1.3) && vF > (braking ? 6 : 11) && tr.jkCD <= 0 && L === game.player){
     tr.jkCD = 5; tr.dmg += 0.07 * CARGO[tr.kind].fragile; game.shake = 0.7; L.vx *= 0.55; L.vz *= 0.55;
-    banner('JACK-KNIFE!', 'Don\'t brake hard while turning with a trailer', 'var(--pink)'); try { HFX.sfx('screech', 0.8, 0.5); } catch (e){}
+    banner('JACK-KNIFE!', 'Don\'t brake hard while turning with a trailer', 'var(--pink)'); try { RR_CORE.L.HFX.sfx('screech', 0.8, 0.5); } catch (e){}
   }
   if (tr.jkCD > 3.5 && L === game.player){ L.vx *= Math.exp(-2.5 * dt); L.vz *= Math.exp(-2.5 * dt); }
   ax = hx - Math.sin(th) * TL; az = hz - Math.cos(th) * TL;
@@ -974,7 +974,7 @@ function finishHaul(m, inBay){
   const S = haulSave(); S.n++; S.earn += m.reward; S.km += E.o.dist / 1000; if (rev) S.perfect++; S.best = Math.max(S.best, m.reward); persist();
   ST.aeDeliveries = (ST.aeDeliveries || 0) + 1; ST.aeLorryKm = Math.round(S.km);
   const msg = (rev ? 'REVERSED INTO THE BAY +' + fmtR(bayB) : inBay ? 'Parked in the bay +' + fmtR(bayB) : 'Unloaded') + (cut ? ` · damage -${fmtR(cut)}` : ' · not a scratch!');
-  if (tr.lorry) unhitch(tr.lorry, true); removeTrailer(tr, true); aeSound('hiss'); try { HFX.sfx('cash', 0.8); } catch (e){}
+  if (tr.lorry) unhitch(tr.lorry, true); removeTrailer(tr, true); aeSound('hiss'); try { L.HFX.sfx('cash', 0.8); } catch (e){}
   endMission(true, msg); banner(rev ? 'PERFECT DELIVERY!' : 'DELIVERED!', `+${fmtR(m.reward)} · ${msg}`, 'var(--gold)');
   addXP(120 + Math.round(E.o.dist / 1000 * 40) + (rev ? 100 : 0), 'Lorry delivery'); gameEvent('aeDelivery', { pay: m.reward, cargo: tr.kind, km: E.o.dist / 1000, rev });
   setWaypoint({ x: BOARD_PORT.x, z: BOARD_PORT.z, name: 'Kappal Freight · next load' });

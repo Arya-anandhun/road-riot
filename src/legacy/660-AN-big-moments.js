@@ -34,7 +34,7 @@ function anSlow(k, realSec){ AN.slow = k; AN.slowT = realSec; }
 function anLoop(type){ if (!game.actx) return null; if (AN.snd) return AN.snd; const s = game.actx.createBufferSource(); s.buffer = noiseBuffer(); s.loop = true; const f = game.actx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = 300; f.Q.value = 0.8; const g = game.actx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); toBus(g); s.start(); return AN.snd = { s, f, g }; }
 function anLoopSet(freq, vol, q){ const S = anLoop(); if (!S) return; const t = game.actx.currentTime; S.f.frequency.setTargetAtTime(Math.max(20, freq), t, 0.12); S.g.gain.setTargetAtTime(game.muted ? 0 : clamp(vol, 0, 1), t, 0.15); if (q) S.f.Q.value = q; }
 function anLoopStop(){ const S = AN.snd; if (!S) return; AN.snd = null; try { S.g.gain.setTargetAtTime(0, game.actx.currentTime, 0.2); setTimeout(() => { try { S.s.stop(); S.g.disconnect(); } catch(e){} }, 900); } catch(e){} }
-const anSfx = (n, v, r) => { try { if (typeof HFX !== 'undefined' && HFX.sfx) HFX.sfx(n, v, 0, r); } catch(e){} };
+const anSfx = (n, v, r) => { try { if (typeof L.HFX !== 'undefined' && L.HFX.sfx) L.HFX.sfx(n, v, 0, r); } catch(e){} };
 const anHorn = () => { blip(392, .55, 'square'); setTimeout(() => blip(330, .8, 'square'), 600); };
 const anSpeed = () => game.player ? Math.hypot(game.player.vx, game.player.vz) : 0;
 const anMMSS = t => Math.floor(t / 60) + ':' + String(Math.round(t) % 60).padStart(2, '0');

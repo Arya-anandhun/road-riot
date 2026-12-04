@@ -2304,14 +2304,6 @@ export interface LegacyApi {
   ahClearStep(): any;
   readonly AHO: any;   // const
   ahDiffLabel(): any;
-  // 620-AJ-street-life-traffic.js
-  readonly AJ: any;   // const
-  // 630-AK-road-hazards-landmarks.js
-  readonly AKX: any;   // const
-  // 640-AL-street-surprises-velu.js
-  readonly AL_SOLID: any;   // const
-  readonly AL_LORRY: any;   // const
-  readonly ALX: any;   // const
   // 650-AM-career-mission-board.js
   readonly AMX: any;   // var
   // 660-AN-big-moments.js
@@ -2347,13 +2339,6 @@ export interface LegacyApi {
   anStart(id?: any, opt?: any): any;
   anEnd(ok?: any, msg?: any, quiet?: any): any;
   anPanel(open?: any): any;
-  // 680-AP-surfaces-haze.js
-  readonly AP_SUN: any;   // const
-  readonly AP_HZP: any;   // const
-  readonly AP_HZC: any;   // const
-  apWallHQ(sh?: any, mat?: any): any;
-  // 690-AQ-people-city-life.js
-  readonly AQ: any;   // const
   // 710-G-settings-admin-abuse.js
   readonly CB_COLS: any;   // const
   applyCB(): any;
@@ -2380,6 +2365,4 @@ export interface LegacyApi {
   readonly shells: any;   // const
   updateAbuse(dt?: any): any;
   renderAbuse(): any;
-  // 730-hfx-art-sound.js
-  readonly HFX: any;   // const
 }

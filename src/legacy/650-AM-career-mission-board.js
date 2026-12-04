@@ -379,7 +379,7 @@ function amRankUp(){
     [['VELU ANNA', 'From a leaky shed to this... Chennai Legend!', MC, { shot: 'wide', at: { x: G.x, z: G.z, h: G.h } }], ['KUTTY', 'Legend HQ, right in the city! Everybody knows your name now!', '#ff4fa3'], ['VELU ANNA', 'I am so proud of you. Now go and have fun, Legend!', MC]],
   ][s.rank];
   AM.wait = true;
-  playCine(say, () => { AM.wait = false; banner('RANK UP · ' + R.name.toUpperCase(), msg ? 'You got ' + msg : 'A new garage is yours', R.col, 3); try { HFX.sfx('levelup', 0.8); } catch (e){ blip(1320, .3, 'triangle'); }
+  playCine(say, () => { AM.wait = false; banner('RANK UP · ' + R.name.toUpperCase(), msg ? 'You got ' + msg : 'A new garage is yours', R.col, 3); try { L.HFX.sfx('levelup', 0.8); } catch (e){ blip(1320, .3, 'triangle'); }
     setWaypoint({ x: G.door.x, z: G.door.z, name: G.name }); gameEvent('rankup', { rank: s.rank, name: R.name }); });
 }
 function amIntro(){

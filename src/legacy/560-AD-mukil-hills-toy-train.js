@@ -1226,7 +1226,7 @@ function endTrial(ok){
   if (pb) sv.best = t; sv.medal = Math.max(sv.medal || 0, m);
   const pay = [500, 1500, 2500, 4000][m] + (first ? 2000 : 0); addCash(pay); addXP([150, 250, 400, 600][m], 'Hairpin Climb'); persist();
   banner(['FINISHED!', 'BRONZE!', 'SILVER!', 'GOLD!'][m] + ' ' + secs(t), (pb ? 'New best! ' : 'Best ' + secs(sv.best) + ' · ') + '+' + fmtR(pay), ['var(--ink)', '#e0a070', '#dfe6f0', 'var(--gold)'][m]);
-  HFX.sfx(m >= 2 ? 'cheer' : 'cash', 0.8); gameEvent('race', { kind: 'hairpin', time: t, medal: m });
+  L.HFX.sfx(m >= 2 ? 'cheer' : 'cash', 0.8); gameEvent('race', { kind: 'hairpin', time: t, medal: m });
 }
 // --- the photo hunt: a postcard from each of the five viewpoints ---
 let photoCam = null;
@@ -1239,7 +1239,7 @@ function takePhoto(V){
     if (t0.t > 1.6){ photoCam = null; if (game.camShot === photoFn) game.camShot = null; } return true; };
   game.camShot = photoFn;
   if (!had){ sv.photos.push(V.id); const n = sv.photos.length; addCash(1000); addXP(150, 'Viewpoint photo'); setTimeout(() => banner('PHOTO ' + n + ' / ' + VPS.length, V.name + ' · +' + fmtR(1000), 'var(--cyan)'), 900);
-    if (n === VPS.length && !sv.hunt){ sv.hunt = 1; setTimeout(() => { banner('PHOTO HUNT DONE!', 'All five viewpoints · +' + fmtR(10000), 'var(--gold)'); addCash(10000); addXP(1200, 'Photo hunt'); HFX.sfx('cheer', 0.8); }, 3200); } persist(); }
+    if (n === VPS.length && !sv.hunt){ sv.hunt = 1; setTimeout(() => { banner('PHOTO HUNT DONE!', 'All five viewpoints · +' + fmtR(10000), 'var(--gold)'); addCash(10000); addXP(1200, 'Photo hunt'); L.HFX.sfx('cheer', 0.8); }, 3200); } persist(); }
   else setTimeout(() => banner('', 'Another lovely photo of ' + V.name), 900);
 }
 const photoFn = realDt => photoCam ? photoCam(realDt) : false;
@@ -1270,7 +1270,7 @@ function startTea(){
 function endTea(ok){
   const J = JOB.on; if (!J) return; JOB.on = null; scene.remove(J.b); hudOff(); if (game.waypoint && game.waypoint.name === J.D.name) setWaypoint(null); if (!ok) return;
   const late = J.t < 0, pay = Math.round(J.D.pay * J.hp / 100 * (late ? 0.5 : 1) / 10) * 10; addCash(pay); addXP(late ? 80 : 220, 'Tea delivery'); mkSave().teaDone++; persist();
-  banner(late ? 'DELIVERED (LATE)' : 'TEA DELIVERED!', Math.round(J.hp) + '% of the tea is fine · +' + fmtR(pay), 'var(--gold)'); HFX.sfx('cash', 0.8);
+  banner(late ? 'DELIVERED (LATE)' : 'TEA DELIVERED!', Math.round(J.hp) + '% of the tea is fine · +' + fmtR(pay), 'var(--gold)'); L.HFX.sfx('cash', 0.8);
 }
 MK.busy = () => !!(TTR.run || JOB.on);
 // F spots: start line, factory bay, viewpoints (in a car) ...

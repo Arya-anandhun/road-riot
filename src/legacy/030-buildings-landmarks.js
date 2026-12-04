@@ -120,7 +120,7 @@ function weatherWalls(mat){
           float st = texture2D(tNoise, vec2((vFW.x + vFW.z) * 0.09, vFW.y * 0.01)).r;
           diffuseColor.rgb *= mix(0.66, 1.0, smoothstep(0.0, 5.5, vFW.y)) * (0.9 + st * 0.18);
         }`);
-    apWallHQ(sh, mat);   // group AP: real plaster, brick, damp and roof tiles on High
+    L.apWallHQ(sh, mat);   // group AP: real plaster, brick, damp and roof tiles on High
   };
   mat.customProgramCacheKey = () => 'ww' + (mat.userData.apPlaster ? 1 : 0);
   return mat;

@@ -807,7 +807,7 @@ function acHeliReset(){
 }
 function acBump(H, k, msg){
   if (H.bumpT > 0) return; H.bumpT = 0.6; game.shake = Math.max(game.shake, 0.3 + k * 0.4);
-  emitSparks(H.x, H.y + 2, H.z, 10); blip(110, .18, 'sawtooth'); try { HFX.sfx(k > 0.6 ? 'crash_big' : 'crash_small', 0.5, 0.4); } catch (e){}
+  emitSparks(H.x, H.y + 2, H.z, 10); blip(110, .18, 'sawtooth'); try { L.HFX.sfx(k > 0.6 ? 'crash_big' : 'crash_small', 0.5, 0.4); } catch (e){}
   if (k > 0.6){ H.resetT = 1.3; banner('BUMP!', msg || 'Ouch! Back to a safe hover…', 'var(--pink)'); game.bannerT = 2; acFade(0.85, 0.6); }
   else banner('', msg || 'Bump! Careful', 'var(--peach)');
 }
@@ -970,7 +970,7 @@ function acRescueStep(H, dt, alt){
   // dropping off at the hospital roof
   if (R.aboard > 0 && H.landed && Math.hypot(H.x - hp.x, H.z - hp.z) < 11 && Math.abs(H.y - hp.y) < 1.5){
     const n = R.aboard; R.saved += n; R.aboard = 0; for (const P of R.people) if (P.st === 'aboard') P.st = 'saved';
-    R.pay += n * 1500; addCash(n * 1500); try { HFX.sfx('cheer', 0.4, 2); } catch (e){}
+    R.pay += n * 1500; addCash(n * 1500); try { L.HFX.sfx('cheer', 0.4, 2); } catch (e){}
     if (R.saved >= R.people.length){ const bonus = Math.round(Math.max(0, R.t) * 20); addCash(bonus); acRescueEnd(true, `Everyone is safe! +${fmtR(R.pay + bonus)} (${fmtR(bonus)} time bonus)`); return; }
     banner(n > 1 ? n + ' SAVED!' : 'SAVED!', `+${fmtR(n * 1500)} · ${R.people.length - R.saved} still waiting`, 'var(--gold)');
   }

@@ -14,17 +14,29 @@ import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as drivingFeel from '../features/driving-feel';
+import * as streetTraffic from '../features/street-traffic';
+import * as roadHazards from '../features/road-hazards';
+import * as surprises from '../features/surprises';
+import * as surfaces from '../render/surfaces';
+import * as people from '../features/people';
 import * as citySounds from '../features/city-sounds';
 import * as frame from '../systems/frame';
+import * as hfxArtSound from '../features/hfx-art-sound';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers
   tidyHud,        // 590  group AG: a tidy HUD
   drivingFeel,    // 610  group AI: driving that feels real
+  streetTraffic,  // 620  group AJ: Chennai street life in traffic
+  roadHazards,    // 630  group AK: road hazards and landmarks
+  surprises,      // 640  group AL: street surprises and Vroom Velu
   ultraShaders,   // 670  group AO: the Ultra shaders pack
+  surfaces,       // 680  group AP: real-looking surfaces and distance haze
+  people,         // 690  group AQ: people and city life
   citySounds,     // 700  group AR: a city you can hear
   frame,          // 720  the speedometer and the frame loop (frame, simFrame)
+  hfxArtSound,    // 730  HFX: the generated art and sound
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

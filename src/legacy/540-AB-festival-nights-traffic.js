@@ -649,7 +649,7 @@ const ABX = (() => {
       if (st > prev){ S.stars[def.id] = st; persist(); }
       addCash(cashW); addXP(def.xp * (0.6 + 0.2 * st) + (st > prev ? 100 * (st - prev) : 0), def.name);
       chainBanner(starStr(st), `${def.name} · +${fmtR(cashW)}${st > prev ? ' · NEW BEST' : ''}`); gameEvent('festival', { id: def.id, stars: st, ok: true, fest: E.fest });
-      HFX.sfx('cheer', 0.5); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); setTimeout(() => blip(1760, .35, 'triangle'), 280);
+      L.HFX.sfx('cheer', 0.5); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); setTimeout(() => blip(1760, .35, 'triangle'), 280);
       if (game.darkness > 0.4) for (let k = 0; k < 5; k++){ const f = focus(); FW.launch(f.x + rnd(-60, 60), f.z + rnd(-60, 60), rnd(50, 80), null, k * 0.35); }
     } else { banner('TIME UP!', 'Try again at the festival stall', 'var(--pink)'); blip(180, .4, 'sawtooth'); gameEvent('festival', { id: def.id, stars: 0, ok: false, fest: E.fest }); }
   }
@@ -661,7 +661,7 @@ const ABX = (() => {
     if (def.kind === 'visit'){
       let best = null, bd = 1e9;
       for (const p of E.spots){ if (p.done) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < bd){ bd = d; best = p; }
-        if (d < 10 && (f.y || 0) < 5){ p.done = true; E.n++; blip(1000 + E.n * 60, .12, 'triangle'); HFX.sfx('cash', 0.35, 0.1);
+        if (d < 10 && (f.y || 0) < 5){ p.done = true; E.n++; blip(1000 + E.n * 60, .12, 'triangle'); L.HFX.sfx('cash', 0.35, 0.1);
           if (game.darkness > 0.4) FW.launch(p.x, p.z, rnd(45, 70), def.id === 'light' ? 'willow' : null); else FW.burst(p.x, 14, p.z, game.time, 'peony');
           if (def.id === 'gift') banner('GIFT DELIVERED!', `${E.n} of ${def.n}`, INFO.christmas.col); } }
       obj = `${def.what} ${E.n} / ${def.n}${best ? ' · ' + Math.round(bd) + ' m' : ''}`;
@@ -691,7 +691,7 @@ const ABX = (() => {
     if (def.kind === 'count'){
       const n = Math.ceil(10 - E.t);
       if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; chainBanner(String(n), `Countdown to ${nyYear()}!`); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } obj = 'Watch the sky over Marina Beach!'; }
-      else { if (!E.boom){ E.boom = true; chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
+      else { if (!E.boom){ E.boom = true; chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); L.HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
       if (E.t > 60){ evEnd(Math.hypot(f.x - 560, f.z) < 900); return; }
     }
     $('abbO').textContent = obj; $('abbTime').textContent = fmt(Math.max(0, left)); $('abbTime').classList.toggle('low', left < 10);

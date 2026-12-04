@@ -157,7 +157,7 @@ function updatePlayerCarBase(dt){
   for (const p of parked) bump(p, 'parked');
   for (const r of game.rivals) bump(r, 'rival');
   if (game.mission && game.mission.cars) for (const c of game.mission.cars) bump(c, 'story');
-  for (const c of AL_SOLID) bump(c, 'al');   // group AL: cars of a street surprise
+  for (const c of L.AL_SOLID) bump(c, 'al');   // group AL: cars of a street surprise
   // spikes
   for (const s of spikes){ const dx = game.player.x - s.x, dz = game.player.z - s.z, along = dx * Math.sin(s.h) + dz * Math.cos(s.h), across = dx * Math.cos(s.h) - dz * Math.sin(s.h);
     if (Math.abs(along) < 1.2 && Math.abs(across) < (s.half || 8.5) && game.player.y < (s.y || 0) + 0.5 && !(game.player.burst > 0) && !admin.god){ game.player.burst = 8; banner('TYRES BURST!', 'Slow for 8 seconds', 'var(--pink)'); blip(160, .5, 'sawtooth'); game.shake = .6; } }
