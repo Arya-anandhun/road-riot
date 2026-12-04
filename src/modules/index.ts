@@ -13,6 +13,7 @@ export interface RRModule { slot: string; init(): void }
 import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
+import * as drivingFeel from '../features/driving-feel';
 import * as citySounds from '../features/city-sounds';
 import * as frame from '../systems/frame';
 import * as start from '../systems/start';
@@ -20,6 +21,7 @@ import * as start from '../systems/start';
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers
   tidyHud,        // 590  group AG: a tidy HUD
+  drivingFeel,    // 610  group AI: driving that feels real
   ultraShaders,   // 670  group AO: the Ultra shaders pack
   citySounds,     // 700  group AR: a city you can hear
   frame,          // 720  the speedometer and the frame loop (frame, simFrame)

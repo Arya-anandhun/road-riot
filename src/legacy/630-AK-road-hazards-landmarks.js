@@ -22,7 +22,7 @@ const AKX = (() => {
   let sd = 0xA4C4F1; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const rr = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const AK = { on: store.get('roadRiot.hazards') !== 'off', postT: 40, filmN: 0, crimeFilm: false, bumpCD: 0, near: { city: false } };
-  const AIB = typeof aiAddBump === 'function';
+  const AIB = typeof L.aiAddBump === 'function';
   const nightK = () => clamp(game.darkness * 1.5 - 0.15, 0, 1);
   // hazards only in Free Roam, not in any kind of race
   const hazOff = () => !AK.on || game.mode !== 'free' || !!(RX && RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase/i.test(String(game.mission.type || '')));
@@ -129,7 +129,7 @@ const AKX = (() => {
   // the bump (0..1) a wheel feels at (x, z): potholes and breakers
   const bumpAt = (x, z) => { if (hazOff() || Math.abs(x) > 500 || Math.abs(z) > 500) return 0; const H = holeAt(x, z); if (H) return 0.7; const B = brkAt(x, z); if (B){ const a = B.axis === 'z' ? z - B.s : x - B.s; return 1 - (a / 1.2) * (a / 1.2); } return 0; };
   window.AK_BUMP = (x, z) => bumpAt(x, z);
-  if (AIB) aiAddBump((x, z) => bumpAt(x, z));
+  if (AIB) L.aiAddBump((x, z) => bumpAt(x, z));
 
   // ---- pothole look: a crumbly dark crater; in the rain a water disc that mirrors the sky sits in it ----
   const holeTex = (() => {

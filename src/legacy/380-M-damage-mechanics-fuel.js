@@ -481,9 +481,9 @@ onHook('play', (dt, speed) => {
   // fuel
   if (mfxFuelActive() && !MFX.busy){
     const s = game.player.spec, gas = !!(keys.gas || game.nosOn), dist = speed * dt;
-    const L = typeof aiFuelL === 'function' ? aiFuelL(s, speed, dt, gas) : mfxRate(s) * dist / 1000 * (gas ? 1.15 : 0.35) * (game.nosOn ? 1.8 : 1) + (gas && speed < 1 ? 0.004 * dt : 0);   // group AI: use depends on revs, load, nitro, towing
-    const was = mfxFuel(game.player); if (L > 0 && was > 0){ const v = Math.max(0, was - L / mfxCap(s)); mfxSetFuel(game.player, v);
-      if (v < 0.15 && !MFX.lowWarn){ MFX.lowWarn = true; banner(mfxEV(s) ? 'LOW BATTERY' : 'LOW FUEL', typeof aiFuelTip === 'function' ? aiFuelTip() : 'Find a Chennai Fuels bunk on the map', 'var(--gold)'); blip(520, .12, 'square'); setTimeout(() => blip(520, .12, 'square'), 200); }
+    const use = typeof L.aiFuelL === 'function' ? L.aiFuelL(s, speed, dt, gas) : mfxRate(s) * dist / 1000 * (gas ? 1.15 : 0.35) * (game.nosOn ? 1.8 : 1) + (gas && speed < 1 ? 0.004 * dt : 0);   // group AI: use depends on revs, load, nitro, towing
+    const was = mfxFuel(game.player); if (use > 0 && was > 0){ const v = Math.max(0, was - use / mfxCap(s)); mfxSetFuel(game.player, v);
+      if (v < 0.15 && !MFX.lowWarn){ MFX.lowWarn = true; banner(mfxEV(s) ? 'LOW BATTERY' : 'LOW FUEL', typeof L.aiFuelTip === 'function' ? L.aiFuelTip() : 'Find a Chennai Fuels bunk on the map', 'var(--gold)'); blip(520, .12, 'square'); setTimeout(() => blip(520, .12, 'square'), 200); }
       if (v <= 0 && !MFX.outWarn){ MFX.outWarn = true; banner(mfxEV(s) ? 'OUT OF CHARGE!' : 'OUT OF PETROL!', `${keyName('use')} to push · Tab ▸ Roadside for a fuel can`, 'var(--pink)'); blip(140, .5, 'sawtooth'); } }
     if (mfxFuel(game.player) > 0.2) MFX.lowWarn = false; if (mfxFuel(game.player) > 0) MFX.outWarn = false;
   }

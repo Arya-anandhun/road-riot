@@ -2304,31 +2304,6 @@ export interface LegacyApi {
   ahClearStep(): any;
   readonly AHO: any;   // const
   ahDiffLabel(): any;
-  // 610-AI-real-driving.js
-  readonly AIG: any;   // var
-  readonly AIW: any;   // var
-  readonly AI_SUS_T: any;   // const
-  readonly aiDeg: any;   // const
-  aiSus(c?: any): any;
-  aiAddBump(fn?: any): any;
-  AI_SURF_BUMP(x?: any, z?: any): any;
-  readonly AI_GRIP: any;   // const
-  aiSurfGrip(P?: any, s?: any): any;
-  readonly AI_TOPS: any;   // const
-  aiGearbox(P?: any, inp?: any, dt?: any, vF?: any): any;
-  readonly AI_TOW: any;   // const
-  readonly aiTowKg: any;   // const
-  aiDriveMods(P?: any, inp?: any, dt?: any): any;
-  readonly _aiQ: any;   // const
-  readonly _aiQ2: any;   // const
-  readonly _aiE: any;   // const
-  aiFovAdd(speed?: any, pmax?: any, dt?: any): any;
-  aiSounds(dt?: any, speed?: any): any;
-  aiFuelL(s?: any, speed?: any, dt?: any, gas?: any): any;
-  aiEventOn(): any;
-  aiFuelKey(): any;
-  aiFuelTip(): any;
-  aiFuelRoute(): any;
   // 620-AJ-street-life-traffic.js
   readonly AJ: any;   // const
   // 630-AK-road-hazards-landmarks.js

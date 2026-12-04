@@ -260,7 +260,7 @@ function updateEngineSoundBase(dt, speed){
     const frac = clamp(speed / Math.max(10, P.max * 1.05), 0, 1), gears = (RX.drag && RX.drag.gears) || [0, 0.14, 0.28, 0.44, 0.6, 0.78, 1.01];
     let gear = 0; while (gear < 5 && frac > gears[gear + 1]) gear++;
     if (RX.drag) gear = RX.drag.gear;   // drag race: you change gear yourself (group R)
-    else if (AIG && AIG.ok) gear = AIG.gear;   // the gearbox that also drives the speedometer and the power cut (group AI)
+    else if (L.AIG && L.AIG.ok) gear = L.AIG.gear;   // the gearbox that also drives the speedometer and the power cut (group AI)
     const isTurbo = !!(turbo || game.save.up.turbo), sporty = cyl >= 6 || isTurbo;
     if (gear > ES.gear && gas && speed > 3){ ES.shiftT = 0.16; gearClunk(sporty); }
     // changing down while braking: a quick blip of revs and a pop
@@ -270,7 +270,7 @@ function updateEngineSoundBase(dt, speed){
     // revs: from this engine's idle up to its redline in each gear (a racing engine revs much higher than a muscle car)
     let target = speed < 1 ? (gas ? EP.red * 0.4 : EP.idle) : EP.red * (0.2 + inGear * 0.76) + (gas ? EP.red * 0.04 : 0);
     if (keys.brake && speed < 1) target = EP.idle * 2.2;
-    if (AIG && AIG.ok && !RX.drag) target = Math.max(EP.idle, AIG.r * EP.red);   // group AI: revs from the gearbox (drop on each upshift, kickdown flare)
+    if (L.AIG && L.AIG.ok && !RX.drag) target = Math.max(EP.idle, L.AIG.r * EP.red);   // group AI: revs from the gearbox (drop on each upshift, kickdown flare)
     if (gas && target > EP.red * 0.97) target = (game.time * 14) % 1 < 0.5 ? EP.red : EP.red * 0.91;   // rev limiter bounce
     ES.rpm += (target - ES.rpm) * Math.min(1, dt * (ES.shiftT > 0 ? 18 : 8));
     if (ES.shiftT > 0) ES.shiftT -= dt;
