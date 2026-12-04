@@ -91,7 +91,7 @@ export function init(): void {
     else {
       const u8 = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) if (D[k]) u8[k] = Math.min(255, Math.max(0, (D[k] - 0.5) * cell) * 6.375);   // metres to bytes (0..40 m)
       let T = WTU.tSh.value;
-      if (!T.image || T.image.width !== N){ T = new THREE.DataTexture(u8, N, N, THREE.LuminanceFormat); T.magFilter = T.minFilter = THREE.LinearFilter; T.generateMipmaps = false; T.wrapS = T.wrapT = THREE.ClampToEdgeWrapping; WTU.tSh.value = T; }
+      if (!T.image || T.image.width !== N){ T = new THREE.DataTexture(u8, N, N, LG.renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat); T.magFilter = T.minFilter = THREE.LinearFilter; T.generateMipmaps = false; T.wrapS = T.wrapT = THREE.ClampToEdgeWrapping; WTU.tSh.value = T; }
       else T.image.data.set(u8);
       T.needsUpdate = true; WTU.uShB.value.set(J.x0, J.z0, 1 / J.S, 1);
       AFW.mask = J.w8; AFW.x0 = J.x0; AFW.z0 = J.z0; AFW.cell = cell; AFW.job = null;

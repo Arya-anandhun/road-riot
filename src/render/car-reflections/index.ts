@@ -109,6 +109,8 @@ export function init(): void {
       return (studio[night] = pmrem.fromScene(s, 0.03));
     }
     const V0 = new THREE.Vector2();
+    // three r135+ only copies the framebuffer into textures flagged as framebuffer textures; the env maps are PMREM render-target textures
+    envDay.isFramebufferTexture = envNight.isFramebufferTexture = true;
     function blit(rt){ const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.copyFramebufferToTexture(V0, envDay); renderer.copyFramebufferToTexture(V0, envNight); renderer.setRenderTarget(prev); }
     let oEnvTown = 1, lastRef = -99, envMode = '', refreshes = 0, refMs = 0;
     const sig = new Float32Array(15), sig2 = new Float32Array(15);

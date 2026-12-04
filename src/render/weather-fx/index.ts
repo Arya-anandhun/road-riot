@@ -202,7 +202,7 @@ export function init(): void {
         .replace('outgoingLight = outgoingLight * (1.0 - ra * 0.5) + rc * ra * 0.9;', `$&
       // group P: deep puddles on the road are dark mirrors, and rain rings spread across them
       if (uPudW > 0.01){
-        float lumP = dot(texelColor.rgb, vec3(0.3333)), satP = max(texelColor.r, max(texelColor.g, texelColor.b)) - min(texelColor.r, min(texelColor.g, texelColor.b));
+        float lumP = dot(sampledDiffuseColor.rgb, vec3(0.3333)), satP = max(sampledDiffuseColor.r, max(sampledDiffuseColor.g, sampledDiffuseColor.b)) - min(sampledDiffuseColor.r, min(sampledDiffuseColor.g, sampledDiffuseColor.b));
         float deep = smoothstep(0.64, 0.68, texture2D(tNoise, vWXZ * 0.011 + 0.3).g) * uPudW * (1.0 - smoothstep(0.3, 0.4, lumP)) * (1.0 - smoothstep(0.06, 0.12, satP));
         if (deep > 0.002){
           float nearR = (1.0 - smoothstep(15.0, 60.0, length(vViewPosition))) * uPudR, ring = 0.0;

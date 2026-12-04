@@ -157,7 +157,7 @@ export function init(): void {
       // close-up detail, faded out with distance so it never shimmers: asphalt grain with bright stone chips, a few
       // thin cracks and darker repair patches on the roads; paving slabs with joints on the footpaths
       {
-        float lum = dot(texelColor.rgb, vec3(0.3333)), sat = max(texelColor.r, max(texelColor.g, texelColor.b)) - min(texelColor.r, min(texelColor.g, texelColor.b));
+        float lum = dot(sampledDiffuseColor.rgb, vec3(0.3333)), sat = max(sampledDiffuseColor.r, max(sampledDiffuseColor.g, sampledDiffuseColor.b)) - min(sampledDiffuseColor.r, min(sampledDiffuseColor.g, sampledDiffuseColor.b));
         float road = (1.0 - smoothstep(0.22, 0.32, lum)) * (1.0 - smoothstep(0.04, 0.09, sat));
         float walk = smoothstep(0.44, 0.5, lum) * (1.0 - smoothstep(0.6, 0.66, lum)) * (1.0 - smoothstep(0.05, 0.1, sat));
         float nearK = 1.0 - smoothstep(25.0, 110.0, length(vViewPosition));

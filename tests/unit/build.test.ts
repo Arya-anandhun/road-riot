@@ -5,6 +5,8 @@ import { assembleWithCore, legacyFiles, threeText } from '../../tools/rr-assembl
 // @ts-ignore
 import { buildCore } from '../../tools/core-bundle.mjs';
 import original from '../fixtures/original.json';
+import pkg from '../../package.json';
+import threePkg from '../../node_modules/three/package.json';
 
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -14,8 +16,14 @@ const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 //   tests/saves.spec.ts (old saves load and keep cash, cars and progress), and the unit tests in this folder.
 // tests/fixtures/original.json keeps the hashes of the last one-file game for reference.
 describe('the build', () => {
-  it('three.js from npm (r128) equals the copy the one-file game had inline', () => {
-    expect(sha(threeText())).toBe(original.threeInline);
+  it('three.js is the pinned npm release, inlined on one line as the global THREE', () => {
+    // the one-file game had r128 inline (original.threeInline); since Step 5 the build uses whatever package.json pins
+    const pin: string = pkg.dependencies.three, rev = pin.split('.')[1];
+    expect(threePkg.version).toBe(pin);
+    const t: string = threeText();
+    expect(t).not.toContain('\n');
+    expect(t).toContain('"' + rev + '"');
+    expect(sha(t)).not.toBe(original.threeInline);
   });
   it('puts the core bundle at the top of the one game IIFE, before the legacy files', async () => {
     const core = await buildCore();

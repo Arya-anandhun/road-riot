@@ -143,7 +143,7 @@ export function init(): void {
     const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: floatRT ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false };
     const msaa = GFX_HIGH && renderer.capabilities.isWebGL2;
     const main = msaa ? new THREE.WebGLMultisampleRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true })) : new THREE.WebGLRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true }));
-    if (msaa) main.samples = 4;
+    if (msaa){ main.samples = 4; main.ignoreDepthForMultisampleCopy = false; }   // three r137 skips resolving the depth unless told (Ultra reads it)
     if (GFX_ULTRA){ main.depthTexture = new THREE.DepthTexture(1, 1); main.depthTexture.type = THREE.UnsignedIntType; }   // group AO: the depth feeds ambient occlusion and sun rays
     const LV = GFX_HIGH ? 5 : 3, ITER = GFX_HIGH ? 6 : 2;
     const bright = new THREE.WebGLRenderTarget(1, 1, opt), blurA = [], blurB = [];

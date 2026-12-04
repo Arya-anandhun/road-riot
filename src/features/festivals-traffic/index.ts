@@ -83,7 +83,7 @@ export function init(): void {
             col = vC * ((1.0 - smoothstep(0.0, 0.4, sqrt(r2))) * 1.3 + exp(-r2 * 5.0) * 0.55);
           #endif
           #ifdef USE_FOG
-            float ff = smoothstep(fogNear, fogFar, fogDepth);
+            float ff = smoothstep(fogNear, fogFar, vFogDepth);
             #if SOLID == 1
               col = mix(col, fogColor, ff);
             #else

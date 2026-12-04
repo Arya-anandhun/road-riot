@@ -87,7 +87,7 @@ export function init(): void {
     const C = THREE.ShaderChunk, endLine = 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );';
     if (C.fog_fragment.includes(endLine) && !C.fog_fragment.includes('apHz')){
       C.fog_pars_fragment = C.fog_pars_fragment.replace('uniform vec3 fogColor;', 'uniform vec3 fogColor; uniform vec4 hazeP; uniform vec3 hazeC;');
-      C.fog_fragment = C.fog_fragment.replace(endLine, `float apHz = hazeP.x * (1.0 - exp(-max(fogDepth - hazeP.z, 0.0) / max(hazeP.y, 1.0)));
+      C.fog_fragment = C.fog_fragment.replace(endLine, `float apHz = hazeP.x * (1.0 - exp(-max(vFogDepth - hazeP.z, 0.0) / max(hazeP.y, 1.0)));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(hazeC, fogColor, fogFactor), apHz * (1.0 - fogFactor));
       ` + endLine);
       const add = u => { if (u && u.fogColor && !u.hazeP){ u.hazeP = { value: AP_HZP }; u.hazeC = { value: AP_HZC }; } };
@@ -114,11 +114,11 @@ export function init(): void {
       sh.fragmentShader = sh.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
       float apBump = 0.0;
       {
-        float lum = dot(texelColor.rgb, vec3(0.3333)), sat = max(texelColor.r, max(texelColor.g, texelColor.b)) - min(texelColor.r, min(texelColor.g, texelColor.b));
+        float lum = dot(sampledDiffuseColor.rgb, vec3(0.3333)), sat = max(sampledDiffuseColor.r, max(sampledDiffuseColor.g, sampledDiffuseColor.b)) - min(sampledDiffuseColor.r, min(sampledDiffuseColor.g, sampledDiffuseColor.b));
         float road = (1.0 - smoothstep(0.22, 0.32, lum)) * (1.0 - smoothstep(0.04, 0.09, sat));
         float walk = smoothstep(0.44, 0.5, lum) * (1.0 - smoothstep(0.6, 0.66, lum)) * (1.0 - smoothstep(0.05, 0.1, sat));
-        float grass = smoothstep(0.04, 0.1, texelColor.g - max(texelColor.r, texelColor.b));
-        float yel = smoothstep(0.12, 0.25, texelColor.r - texelColor.b) * smoothstep(0.45, 0.6, texelColor.r) * (1.0 - grass);
+        float grass = smoothstep(0.04, 0.1, sampledDiffuseColor.g - max(sampledDiffuseColor.r, sampledDiffuseColor.b));
+        float yel = smoothstep(0.12, 0.25, sampledDiffuseColor.r - sampledDiffuseColor.b) * smoothstep(0.45, 0.6, sampledDiffuseColor.r) * (1.0 - grass);
         float wht = smoothstep(0.6, 0.72, lum) * (1.0 - smoothstep(0.06, 0.12, sat));
         float paint = max(yel, wht);
         float near = 1.0 - smoothstep(16.0, 80.0, length(vViewPosition));
