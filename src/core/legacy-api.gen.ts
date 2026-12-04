@@ -2372,8 +2372,6 @@ export interface LegacyApi {
   anStart(id?: any, opt?: any): any;
   anEnd(ok?: any, msg?: any, quiet?: any): any;
   anPanel(open?: any): any;
-  // 670-AO-ultra-shaders.js
-  readonly AOX: any;   // const
   // 680-AP-surfaces-haze.js
   readonly AP_SUN: any;   // const
   readonly AP_HZP: any;   // const

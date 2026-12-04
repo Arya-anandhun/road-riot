@@ -2371,8 +2371,6 @@ RR_CORE.provideLegacy({
   anStart,
   anEnd,
   anPanel,
-  // 670-AO-ultra-shaders.js
-  get AOX(){ return AOX; },
   // 680-AP-surfaces-haze.js
   get AP_SUN(){ return AP_SUN; },
   get AP_HZP(){ return AP_HZP; },

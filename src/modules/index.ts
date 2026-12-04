@@ -12,6 +12,7 @@ export interface RRModule { slot: string; init(): void }
 
 import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
+import * as ultraShaders from '../render/ultra-shaders';
 
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers
