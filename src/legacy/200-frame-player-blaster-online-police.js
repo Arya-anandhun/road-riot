@@ -33,7 +33,7 @@ function updatePlayerCarBase(dt){
     if (game.loopRun.run) return game.loopRun.run(dt);   // stunt park lock-ons: loops, corkscrew, half-pipe, wall ride (group S)
     game.loopRun.t += dt; const L = game.loopRun.L, th = Math.min(1, game.loopRun.t / game.loopRun.dur) * Math.PI * 2; const [x, y, z] = L.pos(th);
     game.player.x = x; game.player.y = y; game.player.z = z; game.player.h = Math.PI; pitch = -th; speed = game.loopRun.speed;
-    if (game.loopRun.t >= game.loopRun.dur){ game.player.y = 0; game.player.vx = 0; game.player.vz = -game.loopRun.speed; game.loopRun = null; addStyle('LOOP THE LOOP', 1000); blip(1100, .3, 'triangle'); }
+    if (game.loopRun.t >= game.loopRun.dur){ game.player.y = 0; game.player.vx = 0; game.player.vz = -game.loopRun.speed; game.loopRun = null; RR_CORE.L.addStyle('LOOP THE LOOP', 1000); blip(1100, .3, 'triangle'); }
     syncMesh(game.player, pitch);
     return speed;
   }
@@ -70,12 +70,12 @@ function updatePlayerCarBase(dt){
     // scraping along a wall turns the nose to follow it instead of grinding to a stop
     if (vF > 4 && hit < 11){ const along = Math.atan2(game.player.vx, game.player.vz); if (Math.abs(wrapA(along - game.player.h)) < 1.2) game.player.h += wrapA(along - game.player.h) * Math.min(1, dt * 6); }
     const cx = game.player.x - nx * 1.1, cz = game.player.z - nz * 1.1;
-    if (hit > 11){ game.shake = Math.min(1, hit / 30); blip(90, .2, 'sawtooth'); emitSparks(cx, 0.8, cz, 10); damageCar(game.player, (hit - 9) / 55 * dmgK, -nx, -nz); }
-    else if (speed > 9){ game.scrapeT -= dt; if (game.scrapeT <= 0){ game.scrapeT = 0.03; emitSparks(cx, 0.45, cz, 2); } if (Math.random() < dt * 8) blip(300 + Math.random() * 200, .05, 'sawtooth'); }
+    if (hit > 11){ game.shake = Math.min(1, hit / 30); blip(90, .2, 'sawtooth'); L.emitSparks(cx, 0.8, cz, 10); L.damageCar(game.player, (hit - 9) / 55 * dmgK, -nx, -nz); }
+    else if (speed > 9){ game.scrapeT -= dt; if (game.scrapeT <= 0){ game.scrapeT = 0.03; L.emitSparks(cx, 0.45, cz, 2); } if (Math.random() < dt * 8) blip(300 + Math.random() * 200, .05, 'sawtooth'); }
   }
-  if (hit > 16) comboBreak();
-  if (game.player.onWater !== wasWater){ for (let k = 0; k < 14; k++) emitSpray(1); blip(game.player.onWater ? 140 : 260, .25, 'triangle'); if (game.player.onWater) banner('SPLASH!', 'You are sailing. Drive to any island', 'var(--cyan)'); }
-  if (game.player.onWater && speed > 4) emitSpray(dt * speed * 0.6);
+  if (hit > 16) L.comboBreak();
+  if (game.player.onWater !== wasWater){ for (let k = 0; k < 14; k++) L.emitSpray(1); blip(game.player.onWater ? 140 : 260, .25, 'triangle'); if (game.player.onWater) banner('SPLASH!', 'You are sailing. Drive to any island', 'var(--cyan)'); }
+  if (game.player.onWater && speed > 4) L.emitSpray(dt * speed * 0.6);
   if (game.player.dmg > 0.6) P.max *= 1 - (game.player.dmg - 0.6) * 0.6;
   // ramps
   for (const r of ramps){
@@ -101,12 +101,12 @@ function updatePlayerCarBase(dt){
     if (L.warned) L.warned = Math.max(0, L.warned - dt);
   }
   // rings
-  for (const g of rings){ g.cd -= dt; g.mesh.rotation.z += dt; if (g.cd <= 0 && Math.hypot(game.player.x - g.x, game.player.y + 1 - g.y, game.player.z - g.z) < 4.2){ g.cd = 3; addStyle('AIR RING', 500); blip(1500, .15, 'triangle'); } }
+  for (const g of rings){ g.cd -= dt; g.mesh.rotation.z += dt; if (g.cd <= 0 && Math.hypot(game.player.x - g.x, game.player.y + 1 - g.y, game.player.z - g.z) < 4.2){ g.cd = 3; L.addStyle('AIR RING', 500); blip(1500, .15, 'triangle'); } }
   const air = game.player.y - (game.player.gy || 0) > 0.02 && !game.player.onRamp;
   if (air){ game.airT += dt; if (game.mission && game.mission.type === 'stunt') game.mission.count += dt; }
   else if (wasAir){
-    if (game.mode === 'free') statJump(game.airT);
-    if (game.airT > 0.6 && game.mode === 'free'){ addStyle(`BIG AIR ${game.airT.toFixed(1)}s`, Math.round(game.airT * 300)); game.nos = Math.min(nosCap(), game.nos + 0.5); }
+    if (game.mode === 'free') L.statJump(game.airT);
+    if (game.airT > 0.6 && game.mode === 'free'){ L.addStyle(`BIG AIR ${game.airT.toFixed(1)}s`, Math.round(game.airT * 300)); game.nos = Math.min(nosCap(), game.nos + 0.5); }
     if (game.airT > 0.4) game.shake = 0.4;
     if (game.airT > 0.3) landThud(game.airT * 0.8);
     game.airT = 0;
@@ -125,8 +125,8 @@ function updatePlayerCarBase(dt){
     const rel = (game.player.vx - o.vx) * nx + (game.player.vz - o.vz) * nz;
     if (game.player.spec.monster && kind === 'traffic' && !o.crushed && Math.hypot(game.player.vx, game.player.vz) > 6){
       o.crushed = true; o.mesh.scale.y = 0.32; o.hit = 4; o.vx *= 0.1; o.vz *= 0.1; o.spin = 0; game.player.vy = 3.1; game.player.y = 0.05; game.shake = 0.5;
-      emitSparks(o.x, 0.6, o.z, 12); emitShards(o.x, 1, o.z, 18, 0, 0); blip(80, .3, 'sawtooth'); blip(1900, .08, 'square');
-      if (game.mode === 'free') addStyle('CRUSHED!', 400);
+      L.emitSparks(o.x, 0.6, o.z, 12); L.emitShards(o.x, 1, o.z, 18, 0, 0); blip(80, .3, 'sawtooth'); blip(1900, .08, 'square');
+      if (game.mode === 'free') L.addStyle('CRUSHED!', 400);
       if (game.mission && game.mission.type === 'smash') game.mission.count++;
       else if (game.mode === 'free' && game.heatCD <= 0){ game.heatCD = 2; L.slCrime('a crushed car', 1, o.x, o.z); }
       return;
@@ -135,7 +135,7 @@ function updatePlayerCarBase(dt){
     // momentum: the lighter car takes most of the change in speed (a little bounce, the rest crumples)
     const m1 = massKg(game.player), m2 = o.parkedHeavy ? 6000 : massKg(o), J = -(1.25) * rel / (1 / m1 + 1 / m2);
     game.player.vx += J * nx / m1; game.player.vz += J * nz / m1;
-    if (kind === 'traffic'){ const fresh = !o.hit; o.vx -= J * nx / m2; o.vz -= J * nz / m2; if (m2 < 500 && -rel > 9){ o.vy = Math.min(6, -rel * 0.18); o.y = (o.y || 0) + 0.05; } o.hit = 3; o.spin = (Math.random() - .5) * 7; if (fresh && -rel > 5 && game.mode === 'free') addStyle('TAKEDOWN', 150);
+    if (kind === 'traffic'){ const fresh = !o.hit; o.vx -= J * nx / m2; o.vz -= J * nz / m2; if (m2 < 500 && -rel > 9){ o.vy = Math.min(6, -rel * 0.18); o.y = (o.y || 0) + 0.05; } o.hit = 3; o.spin = (Math.random() - .5) * 7; if (fresh && -rel > 5 && game.mode === 'free') L.addStyle('TAKEDOWN', 150);
       if (fresh && -rel > 5 && game.mission && game.mission.type === 'smash'){ game.mission.count++; blip(500 + game.mission.count * 60, .1); } }
     else { o.vx -= J * nx / m2 * 0.85; o.vz -= J * nz / m2 * 0.85; if (kind === 'story') storyHit(o, -rel); }
     if (kind === 'police'){
@@ -148,7 +148,7 @@ function updatePlayerCarBase(dt){
         banner('', 'SPUN OUT BY POLICE! Steer to recover', 'var(--pink)');
       }
     }
-    if (-rel > 8){ game.shake = Math.min(1, -rel / 25); blip(120, .18, 'sawtooth'); damageCar(game.player, (-rel - 7) / 70 * dmgK, -nx, -nz); }
+    if (-rel > 8){ game.shake = Math.min(1, -rel / 25); blip(120, .18, 'sawtooth'); L.damageCar(game.player, (-rel - 7) / 70 * dmgK, -nx, -nz); }
     if (game.mode === 'free' && (kind === 'traffic' || kind === 'police') && -(game.player.vx * nx + game.player.vz * nz) > 6 && (keys.gas || game.nosOn) && game.heatCD <= 0 && !(game.mission && game.mission.type === 'smash')){ game.heatCD = 2; if (kind === 'police' || o.patrol) L.slRaise(1, game.player.x, game.player.z); else L.slCrime('a car crash', 1, o.x, o.z); }
   };
   for (const t of game.traffic) bump(t, 'traffic');
@@ -161,7 +161,7 @@ function updatePlayerCarBase(dt){
   // spikes
   for (const s of spikes){ const dx = game.player.x - s.x, dz = game.player.z - s.z, along = dx * Math.sin(s.h) + dz * Math.cos(s.h), across = dx * Math.cos(s.h) - dz * Math.sin(s.h);
     if (Math.abs(along) < 1.2 && Math.abs(across) < (s.half || 8.5) && game.player.y < (s.y || 0) + 0.5 && !(game.player.burst > 0) && !admin.god){ game.player.burst = 8; banner('TYRES BURST!', 'Slow for 8 seconds', 'var(--pink)'); blip(160, .5, 'sawtooth'); game.shake = .6; } }
-  game.player.slip = vR; funCar(dt, speed, vR); engineSmoke(dt, game.player);
+  game.player.slip = vR; L.funCar(dt, speed, vR); L.engineSmoke(dt, game.player);
   // flames + neon underglow
   const ud = game.player.mesh.userData;
   updateNitroFx(ud, game.nosOn, dt);
@@ -261,7 +261,7 @@ function updateBlaster(dt){
     else if (game.player && !game.inPlane && !game.inSpace && !game.inRocket){ game.player.h += dt * 9 * Math.min(1, zapStun); game.player.vx *= Math.exp(-3 * dt); game.player.vz *= Math.exp(-3 * dt); }
   }
 }
-addEventListener('keydown', e => { if (!game.rebinding && keyCode(e.code) === 'KeyJ' && !e.repeat && game.state === 'play' && !(e.target && e.target.id === 'adminIn')) fireBlaster(); });
+addEventListener('keydown', e => { if (!game.rebinding && L.keyCode(e.code) === 'KeyJ' && !e.repeat && game.state === 'play' && !(e.target && e.target.id === 'adminIn')) fireBlaster(); });
 // clicking the game only focuses it: the blaster is the J key (remappable) or the ZAP button on phones (group AG)
 
 /* ================= online play ================= */
@@ -287,7 +287,7 @@ game.netLobby = null;   // the game's lobby room: who's online and invites (grou
 // what everyone else sees of you
 function netSend(force){
   if (!game.netRoom) return;
-  const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city';
+  const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : game.inSpace || game.inSurface || game.inRocket && L.rocket.y > 200 ? 'space' : 'city';
   const P = { v: 1, name: game.netName, col: COLORS[game.save.color], score: netScore, world,
     x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
     foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...L.crewSendExtra(f) };
@@ -330,7 +330,7 @@ function netHit(R){ netZap = { to: R.peer, n: (netZap ? netZap.n : 0) + 1 }; net
 function updateNet(dt){
   if (!game.netRoom) return;
   netSendT -= dt; if (netSendT <= 0){ netSendT = 1 / 10; netSend(false); }
-  const myWorld = game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city', list = [];
+  const myWorld = game.inSpace || game.inSurface || game.inRocket && L.rocket.y > 200 ? 'space' : 'city', list = [];
   for (const R of netRemotes.values()){
     R.shown = game.state !== 'menu' && myWorld === 'city' && R.world === 'city' && !R.plane;
     // glide smoothly toward where they should be by now (their last position plus a little of their speed)
@@ -442,7 +442,7 @@ function updateHeat(dt, speed){
   else if (heli.active) L.heliOff();
   // bust / evade
   // hiding under a car wash roof: the police and the helicopter lose sight of you (unless they're right next to you)
-  game.hidNow = !!hideSpotAt(f.x, f.z) && nearest > 25;
+  game.hidNow = !!L.hideSpotAt(f.x, f.z) && nearest > 25;
   if (game.hidNow){ nearest = Math.max(nearest, 200); heliSees = false; }
   const bustNeed = game.onFoot ? 1.2 : 2.2;
   const ring = game.police.filter(p => Math.hypot(p.x - f.x, p.z - f.z) < 7.5).length;
@@ -457,7 +457,7 @@ function updateHeat(dt, speed){
   if (el.textContent !== lab) el.textContent = lab;
   const bt = 'BOUNTY ' + fmtR(chasePay()); if ($('evBounty').textContent !== bt) $('evBounty').textContent = bt;
   if (L.ahCoolStep(escaped, dt, AP, need)){   // stars drop one at a time while you stay hidden (group AH)
-    statEscape(Math.max(game.heat, L.AHC.peak), chase.t);
+    L.statEscape(Math.max(game.heat, L.AHC.peak), chase.t);
     const r = chasePay(), tk = chase.takedowns, secs = Math.round(chase.t);
     setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down', true);
     banner('GOT AWAY!', `+${fmtR(r)} · ${tk} takedown${tk === 1 ? '' : 's'} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} chase`, 'var(--cyan)');

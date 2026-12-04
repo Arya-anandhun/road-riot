@@ -13,6 +13,10 @@ export interface RRModule { slot: string; init(): void }
 import { bootFinished } from '@core';
 import * as worldHelpers from '../world/helpers';
 import * as carCatalogue from '../vehicles/car-catalogue';
+import * as space from '../world/space';
+import * as solarSystem from '../world/solar-system';
+import * as funCombos from '../systems/fun-combos';
+import * as moreToDo from '../systems/more-to-do';
 import * as phoneRadio from '../features/phone-radio';
 import * as streetLife from '../features/street-life';
 import * as leadsHeist from '../features/leads-property-heist';
@@ -66,6 +70,10 @@ import * as start from '../systems/start';
 export const MODULES: RRModule[] = [
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  space,          // 230  space: rocket, ship, planets, black holes
+  solarSystem,    // 240  the solar system and its activities, deep space, galaxies
+  funCombos,      // 250  fun: combos, drift, smash, sparks and smoke (damageCar…), radio
+  moreToDo,       // 260  main-loop variables, daily challenges, stats, race pick, tutorial, plug-in points (addXP…)
   phoneRadio,     // 270  group A: the phone and the radio
   streetLife,     // 280  group B: street life and witnesses
   leadsHeist,     // 290  group C: two leads, property and the heist

@@ -126,7 +126,7 @@ function drawMinimapBase(){
     for (const c of coins) dot(c.x, c.z, 3.5, '#ffd166');
     if (!game.mission) for (const g of GIVERS) dot(g.x, g.z, 9, '#' + new THREE.Color(g.color).getHexString());
     dot(garageSpot.x, garageSpot.z, 9, '#8a6cff');
-    for (const P of PAINT_SHOPS) dot(P.x, P.z, 8, '#9dff3a'); for (const H of HIDE_SPOTS) dot(H.x, H.z, 8, '#3fa8ff');
+    for (const P of L.PAINT_SHOPS) dot(P.x, P.z, 8, '#9dff3a'); for (const H of L.HIDE_SPOTS) dot(H.x, H.z, 8, '#3fa8ff');
     if (game.mission && objMarker.visible) dot(game.mission.target.x, game.mission.target.z, 10, '#ffd166');
     L.cMapDots(dot);
     L.festMini(mm, s, dot);   // festival, speed cameras, danger signs, flood water

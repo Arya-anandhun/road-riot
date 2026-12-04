@@ -74,7 +74,7 @@ async function acctInit(){
       game.cash = Math.max(game.cash, +d.cash || 0);
       if (typeof d.name === 'string' && d.name && (d.t || 0) > bootT){ game.netName = d.name.replace(/[^\w .!-]/g, '').slice(0, 14) || game.netName; $('nameIn').value = game.netName; store.set('roadRiot.name', game.netName); }
       store.set('marinaHeat.save2', JSON.stringify(game.save)); store.set('marinaHeat.cash', game.cash);
-      addCash(0); applyLook(); updateBlossomHud(); if (game.player && game.player.owned && !game.onFoot && game.save.current !== oldCur) equipCurrent();
+      addCash(0); applyLook(); L.updateBlossomHud(); if (game.player && game.player.owned && !game.onFoot && game.save.current !== oldCur) equipCurrent();
       const after = game.save.owned.length + game.save.up.engine + game.save.up.turbo + game.save.up.tyres + game.save.up.nitro + (game.save.story || 0);
       if (after > before || (d.t || 0) > bootT) banner('WELCOME BACK', 'Your saved game is loaded', 'var(--cyan)');
     }

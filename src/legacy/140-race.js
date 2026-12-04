@@ -30,7 +30,7 @@ function clearRivals(){ freeObj(...game.rivals.flatMap(r => [r.mesh, r.label, r.
 function spawnRivals(){
   clearRivals();
   if (game.race.online) return;   // racing friends online: no computer drivers
-  const slots = game.race.slots || game.race.grid.slice(1), dk = DIFFS[game.raceCfg.diff].k; game.race.slots = null;
+  const slots = game.race.slots || game.race.grid.slice(1), dk = L.DIFFS[game.raceCfg.diff].k; game.race.slots = null;
   RIVALS.forEach(([name, id, col], k) => {
     const spec = CARS.find(c => c.id === id); const r = newCar(makeCar(spec, col, 'player', null, { rim: [RIMS.black, RIMS.silver, RIMS.bronze, RIMS.gold][k % 4], glow: 0 }), spec);
     Object.assign(r, { name, x: slots[k][0], z: slots[k][1], h: game.race.h, idx: 0, done: false, stuck: 0, ox: (Math.random() - .5) * (game.race.narrow ? 2 : 5), oz: (Math.random() - .5) * (game.race.narrow ? 2 : 5), skill: (0.93 + k * 0.025 * (k % 2 ? 1 : -0.4) + Math.random() * 0.04) * dk });
@@ -50,7 +50,7 @@ function updateRivals(dt, frozen){
       if (!r.rspLab){ r.rspLab = L.makeLabel('↻ RESPAWNING', '#5ef2ff', 4); scene.add(r.rspLab); }
       if (R.t > 0.6 && !R.moved){ R.moved = true; r.stuck = 9; }
       r.mesh.visible = Math.floor(game.time * 18) % 2 === 0; r.rspLab.visible = true; r.rspLab.position.set(r.x, 6, r.z);
-      if (R.t > 1.8){ r.respawn = null; r.mesh.visible = true; r.rspLab.visible = false; emitSparks(r.x, 1.2, r.z, 14); }
+      if (R.t > 1.8){ r.respawn = null; r.mesh.visible = true; r.rspLab.visible = false; L.emitSparks(r.x, 1.2, r.z, 14); }
       if (!R.moved || R.t > 0.6 && r.stuck !== 9){ r.vx *= Math.exp(-4 * dt); r.vz *= Math.exp(-4 * dt); syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
     }
     const pit = L.rivalPit(r, dt); if (pit === true){ syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
@@ -59,7 +59,7 @@ function updateRivals(dt, frozen){
     const diff = wrapA(Math.atan2(dx, dz) - r.h);
     let max = r.spec.max * r.skill;
     const myProg = progOf(RW[Math.min(r.idx, RW.length - 1)].cp, r.x, r.z);
-    if (myProg - pProg > 9000) max *= DIFFS[game.raceCfg.diff].ahead; else if (pProg - myProg > 9000) max *= DIFFS[game.raceCfg.diff].behind;
+    if (myProg - pProg > 9000) max *= L.DIFFS[game.raceCfg.diff].ahead; else if (pProg - myProg > 9000) max *= L.DIFFS[game.raceCfg.diff].behind;
     let target = max; const nx = RW[r.idx + 1];
     // rivals drive with the same real tyre grip as you, so they slow for corners (more in the wet) and brake earlier at speed
     const rMu = (1 - game.roadWet * 0.3) * (r.tg || 1), cornerV = (game.driveArcade ? 21 : 15) * Math.sqrt(rMu);
@@ -73,7 +73,7 @@ function updateRivals(dt, frozen){
     collideWorld(r);
     for (const t of game.traffic) if (!t.hit && Math.abs(t.x - r.x) < 3.4 && Math.abs(t.z - r.z) < 3.4){ t.hit = 3; t.vx = r.vx * 0.8; t.vz = r.vz * 0.8; t.spin = (Math.random() - .5) * 6; r.vx *= 0.7; r.vz *= 0.7; }
     if (Math.abs(vF) < 4) r.stuck += dt; else r.stuck = Math.max(0, r.stuck - dt);
-    if (r.stuck > 2.5 && !r.respawn){ r.respawn = { t: 0, moved: false }; r.stuck = 0; emitSparks(r.x, 1.2, r.z, 18); continue; }
+    if (r.stuck > 2.5 && !r.respawn){ r.respawn = { t: 0, moved: false }; r.stuck = 0; L.emitSparks(r.x, 1.2, r.z, 18); continue; }
     if (r.stuck > 2.5){ const p = RW[r.stuckIdx === r.idx ? r.idx : Math.max(0, r.idx - 1)]; r.stuckIdx = r.idx;   /* stuck twice at the same spot: put it past the blockage */ r.x = p.x; r.z = p.z; if (game.race.grid.y) r.y = r.gy = groundAt(p.x, p.z); r.vx = r.vz = 0; r.h = Math.atan2(wp.x - p.x, wp.z - p.z); r.stuck = 0; }
     syncMesh(r); r.label.position.set(r.x, 4, r.z);
   }

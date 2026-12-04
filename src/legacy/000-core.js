@@ -58,18 +58,5 @@ RR_CORE.define({
   exitPlane: exitPlaneBase,
   updatePlane: updatePlaneBase,
   planeCam: planeCamBase,
-  emitSmoke: emitSmokeBase,
-  emitSpray: emitSprayBase,
-  emitSparks: emitSparksBase,
-  emitShards: emitShardsBase,
-  dentCar: dentCarBase,
-  damageCar: damageCarBase,
-  repairCar: repairCarBase,
-  emitSparksAt: emitSparksAtBase,
-  musicTick: musicTickBase,
-  renderStats: renderStatsBase,
-  findMark: findMarkBase,
-  openRacePick: openRacePickBase,
-  addXP: addXPBase,
 });
 // @wrappable-end

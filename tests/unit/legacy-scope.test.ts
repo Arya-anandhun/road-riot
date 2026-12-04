@@ -44,24 +44,29 @@ describe('legacy scope rules', () => {
     expect(STATE_KEYS.filter(k => top.has(k))).toEqual([]);
   });
   it('every wrap / override names a function registered with RR_CORE.define', () => {
-    const defined = new Set<string>(), used: string[] = [];
+    const defined = new Set<string>(), used: string[] = [], wrapFiles = new Map<string, Set<string>>();   // wrap calls by the legacy file they are in
     walk(P.ast, (n: any) => {
       if (n.type !== 'CallExpression') return;
       const c = n.callee;
       if (c.type === 'MemberExpression' && c.object.name === 'RR_CORE' && c.property.name === 'define')
         for (const p of n.arguments[0].properties) defined.add(p.key.name);
-      if (c.type === 'Identifier' && (c.name === 'wrap' || c.name === 'override') && n.arguments[0]?.type === 'Literal') used.push(n.arguments[0].value);
+      if (c.type === 'Identifier' && (c.name === 'wrap' || c.name === 'override') && n.arguments[0]?.type === 'Literal'){
+        used.push(n.arguments[0].value);
+        const f = P.locate(n.start)?.file.name;
+        if (!wrapFiles.has(n.arguments[0].value)) wrapFiles.set(n.arguments[0].value, new Set());
+        wrapFiles.get(n.arguments[0].value).add(f);
+      }
     });
-    expect(defined.size).toBeGreaterThan(50);
     // a module may define a wrappable function (define({ F: FBase }) in its init()) that legacy files or other modules
     // wrap: allowed when the module boots before every file / module that wraps it (its slot sorts first; the defining
     // module itself may wrap it after its define())
     const inModule = moduleDefines();
+    expect(defined.size + inModule.size).toBeGreaterThan(80);   // the wrappable functions (legacy RR_CORE.define + modules)
     expect(used.filter(u => !defined.has(u) && !inModule.has(u))).toEqual([]);
     const early: string[] = [];
     for (const [name, slot] of inModule){
       const re = new RegExp(`\\b(?:wrap|override)\\('${name}'`);
-      for (const f of P.files) if (re.test(f.text) && !(f.name > slot)) early.push(`${name}: wrapped in ${f.name} before ${slot}`);
+      for (const f of wrapFiles.get(name) || []) if (!(f > slot)) early.push(`${name}: wrapped in ${f} before ${slot}`);
       for (const m of moduleSources()) if (re.test(m.text) && m.slot < slot) early.push(`${name}: wrapped in ${m.file} (${m.slot}) before ${slot}`);
     }
     // and every wrap in a module names a function that is defined somewhere

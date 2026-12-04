@@ -49,7 +49,7 @@ function planJunctionBase(t, r){
 function addTraffic(...a){ return api.addTraffic.apply(this, a); }   // wrappable: wrap('addTraffic', next => …)
 function addTrafficBase(away){ const spec = TRAFFIC_SPECS[game.traffic.length % TRAFFIC_SPECS.length], t = newCar(makeCar(spec, TCOL[Math.floor(Math.random() * TCOL.length)], 'traffic'), spec); placeTraffic(t, away); game.traffic.push(t); return t; }
 for (let n = 0; n < 34; n++) addTraffic();
-const focus = () => game.inSpace || game.inRocket ? rocket : game.inPlane ? game.inPlane : game.onFoot ? game.ped : game.player;
+const focus = () => game.inSpace || game.inRocket ? L.rocket : game.inPlane ? game.inPlane : game.onFoot ? game.ped : game.player;
 function trafficGap(...a){ return api.trafficGap.apply(this, a); }   // wrappable: wrap('trafficGap', next => …)
 function trafficGapBase(t, fx, fz){
   // distance to whatever is in front of this car in its lane (other traffic, police, the player, a wreck)

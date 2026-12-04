@@ -198,7 +198,7 @@ function storyCleanup(m){ for (const c of m.cars) disposeCar(c); m.cars.length =
 // the player rams a story car
 function storyHit(c, force){
   if (c.dead || c.cd > 0 || force < 3) return; c.cd = 0.9; c.hp--;
-  damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); emitSparks(c.x, 1, c.z, 10); game.shake = 0.5; blip(110, .2, 'sawtooth');
+  L.damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); L.emitSparks(c.x, 1, c.z, 10); game.shake = 0.5; blip(110, .2, 'sawtooth');
   if (c.hp <= 0){ c.dead = true; c.vx *= 0.2; c.vz *= 0.2; if (c.ringMesh) c.ringMesh.visible = false; }
   if (game.mission && game.mission.type === 'story' && STORY[game.mission.ch].onHit) STORY[game.mission.ch].onHit(game.mission, c);
   else if (game.mission && game.mission.onHit) game.mission.onHit(game.mission, c);

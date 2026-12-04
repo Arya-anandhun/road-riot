@@ -753,7 +753,7 @@ function updatePlaneBase(dt){
   // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
   const ground = pl.y <= 0.05, pitchIn = (climb ? 1 : 0) - (dive ? 1 : 0), mach = pl.v / SOUND, VS = 62;
   const thrust = pl.out ? 0 : (pl.thr * 7.2 * admin.speed + (boost ? 20 : 0)) * (0.35 + 0.65 * air);
-  const wave = 1 + 0.6 * smoothK(0.82, 1.0, mach) * (1 - 0.45 * smoothK(1.1, 1.5, mach));
+  const wave = 1 + 0.6 * L.smoothK(0.82, 1.0, mach) * (1 - 0.45 * L.smoothK(1.1, 1.5, mach));
   const drag = 9.2e-5 * pl.v * pl.v * wave * (0.3 + 0.7 * air) + (ground ? 0.25 + (keys.hand || (dn && pl.thr === 0) ? 9 : 0) : 0);
   const induced = ground ? 0 : 1.6 * Math.max(0, (pl.gLoad || 1) - 1) ** 2 * clamp(90 / Math.max(pl.v, 40), 0.3, 2.2);
   pl.v = Math.max(0, pl.v + (thrust - drag - induced - (ground ? 0 : 9.81 * Math.sin(pl.p))) * dt);
@@ -907,7 +907,7 @@ function drawRadar(S, pl){
 }
 function planeCam(...a){ return api.planeCam.apply(this, a); }   // wrappable: wrap('planeCam', next => …)
 function planeCamBase(dt){
-  if (game.camMode === 3) return jetPovCam(dt);
+  if (game.camMode === 3) return L.jetPovCam(dt);
   hideCockpits(); if (game.inPlane.mesh.userData.canopy) game.inPlane.mesh.userData.canopy.visible = true;
   const pl = game.inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;
   const tgt = new THREE.Vector3(pl.x - fx * back, pl.y + 1.3 + 7 - Math.sin(pl.p) * back * 0.5, pl.z - fz * back);
@@ -1062,10 +1062,10 @@ function updateBombs(m, dt){
   for (const b of actBombs){ if (!b.on) continue;
     b.t += dt; b.vy -= game.GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
     const k = b.t / b.T; b.ring.material.opacity = 0.25 + 0.6 * k; b.ring.scale.setScalar(1.3 - k * 0.3);
-    if (b.y <= 0.5){ b.on = false; b.m.visible = b.ring.visible = false; emitSparks(b.tx, 0.6, b.tz, 26); blip(70, .35, 'sawtooth');
+    if (b.y <= 0.5){ b.on = false; b.m.visible = b.ring.visible = false; L.emitSparks(b.tx, 0.6, b.tz, 26); blip(70, .35, 'sawtooth');
       const F = game.onFoot ? game.ped : game.player, d = Math.hypot(F.x - b.tx, F.z - b.tz); game.shake = Math.max(game.shake, clamp(1 - d / 40, 0, 0.7));
       if (d < 4 && game.onFoot){ m.hits++; game.ped.vx = (game.ped.x - b.tx) / (d || 1) * 8; game.ped.vz = (game.ped.z - b.tz) / (d || 1) * 8; game.ped.vy = 6; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); }
-      else if (d < 5.5 && !game.onFoot){ m.hits++; damageCar(game.player, 0.18, (game.player.x - b.tx) / (d || 1), (game.player.z - b.tz) / (d || 1)); game.player.vx += (game.player.x - b.tx) / (d || 1) * 9; game.player.vz += (game.player.z - b.tz) / (d || 1) * 9; game.player.vy = 4; game.player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
+      else if (d < 5.5 && !game.onFoot){ m.hits++; L.damageCar(game.player, 0.18, (game.player.x - b.tx) / (d || 1), (game.player.z - b.tz) / (d || 1)); game.player.vx += (game.player.x - b.tx) / (d || 1) * 9; game.player.vz += (game.player.z - b.tz) / (d || 1) * 9; game.player.vy = 4; game.player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
 }
 function actUpdate(m, dt, speed){
   const t = m.type, I = m.g.isl, f = focus();
@@ -1073,7 +1073,7 @@ function actUpdate(m, dt, speed){
   for (const P of actPick) if (P.on){ P.m.rotation.y += dt * 2; P.m.position.y = 1.7 + Math.sin(game.time * 3 + P.x) * 0.3; }
   if (t === 'blossom' || t === 'relic'){
     if (game.onFoot) return t === 'blossom' ? 'Get back in a car to collect blossoms' : 'Get back in a car to find the relics';   // these are driving activities
-    for (const P of m.picks) if (P.on && Math.hypot(f.x - P.x, f.z - P.z) < 5){ P.on = false; P.g.visible = false; m.count++; blip(900 + m.count * 80, .12, 'triangle'); emitSparks(P.x, 1.6, P.z, 10); }
+    for (const P of m.picks) if (P.on && Math.hypot(f.x - P.x, f.z - P.z) < 5){ P.on = false; P.g.visible = false; m.count++; blip(900 + m.count * 80, .12, 'triangle'); L.emitSparks(P.x, 1.6, P.z, 10); }
     const left = m.picks.filter(P => P.on), n = m.picks.length;
     if (!left.length) return true;
     if (t === 'blossom') return `Blossoms: ${m.count} / ${n}`;
@@ -1129,7 +1129,7 @@ function actUpdate(m, dt, speed){
       if (hit){ ball.x = G.x + along * G.fx + side * G.fz; ball.z = G.z + along * G.fz - side * G.fx; ball.vx = va * G.fx + vs * G.fz; ball.vz = va * G.fz - vs * G.fx; ball.m.position.set(ball.x, ball.y, ball.z); blip(200, .05, 'triangle'); }
     }
     m.prevA = along; m.prevS = side;
-    if (pa <= 0.5 && along > 0.5 && along < 4 && Math.abs(side) < 6.5 && ball.y < 6){ m.prevA = m.prevS = undefined; m.count++; banner('GOAL!', `${m.count} / ${m.need}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); emitSparks(ball.x, 3, ball.z, 30); if (m.count >= m.need) return true; resetBall(m); }
+    if (pa <= 0.5 && along > 0.5 && along < 4 && Math.abs(side) < 6.5 && ball.y < 6){ m.prevA = m.prevS = undefined; m.count++; banner('GOAL!', `${m.count} / ${m.need}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); L.emitSparks(ball.x, 3, ball.z, 30); if (m.count >= m.need) return true; resetBall(m); }
     if (Math.hypot(ball.x - m.field.x, ball.z - m.field.z) > 140) resetBall(m);
     return `Goals: ${m.count} / ${m.need} · ball ${Math.round(Math.hypot(f.x - ball.x, f.z - ball.z))} m away`;
   }
@@ -1163,7 +1163,7 @@ function drawWorldMap(){
   g.fillStyle = '#2b2730'; for (const A of AIRPORTS) g.fillRect(wmX(A.rx - 20), wmZ(A.rz0), Math.max(3, 40 * k), (A.rz1 - A.rz0) * k);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, size, col) => { g.font = `700 ${size}px Teko, "Arial Narrow", sans-serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
-  label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(rocket.padX), wmZ(rocket.padZ + 120), 20, '#ffd166');
+  label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(L.rocket.padX), wmZ(L.rocket.padZ + 120), 20, '#ffd166');
   for (const d of MAP_DRAWERS) if (d.world) d.world(g, wmX, wmZ, k, label);
   ACTS.forEach((A, i) => { const I = ISLANDS[i]; label('★ ' + A.name, wmX(I.x), wmZ(I.z - I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString()); });
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }

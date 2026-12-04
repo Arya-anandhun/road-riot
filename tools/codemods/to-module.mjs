@@ -101,8 +101,13 @@ for (const r of topL ? topL.references : []){
 }
 const tsUnder = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? tsUnder(path.join(d, e.name)) : e.name.endsWith('.ts') ? [path.join(d, e.name)] : []) : [];
 for (const d of ['render', 'world', 'vehicles', 'systems', 'ui', 'features'])
-  for (const f of tsUnder(path.join(ROOT, 'src', d)))
-    for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?<![\w$.])(?:L|LG)\.([A-Za-z_$][\w$]*)/g)) addUser(m[1], path.relative(ROOT, f));
+  for (const f of tsUnder(path.join(ROOT, 'src', d))){
+    const t = fs.readFileSync(f, 'utf8');
+    for (const m of t.matchAll(/(?<![\w$.])(?:L|LG)\.([A-Za-z_$][\w$]*)/g)) addUser(m[1], path.relative(ROOT, f));
+    // names a module copies out of the facade at init: const { a, b: c } = L;
+    for (const m of t.matchAll(/const \{([^}]*)\} = (?:L|LG);/g))
+      for (const k of m[1].split(',')) { const n = k.trim().split(':')[0].trim(); if (n) addUser(n, path.relative(ROOT, f)); }
+  }
 
 // names the tests evaluate in the page through the debug __ev('…') (tests/smoke-steps.js, tools/perf-shots.mjs): the
 // module must provide them too, so __ev (which also looks names up in what modules provide) still finds them

@@ -24,7 +24,7 @@ function spawnPolice(swat){
   if (rn && rn.i > 75){ const k = rn.i - 60 - Math.floor(Math.random() * 25); c.x = hillRoad.x[k]; c.z = hillRoad.z[k]; c.y = c.gy = hillRoad.y[k]; c.h = Math.atan2(hillRoad.tx[k], hillRoad.tz[k]); }
   game.police.push(c);
 }
-function removePolice(c){ const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1); repairCar(c); c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
+function removePolice(c){ const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1); L.repairCar(c); c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
 function clearPolice(){ while (game.police.length) removePolice(game.police[0]); }
 // helicopter
 const heli = { active: false, x: 0, z: 0, y: 45, mesh: new THREE.Group() };
@@ -115,18 +115,18 @@ function copTactic(p, T, f, dist){
 function relToPlayer(o){ const dx = o.x - game.player.x, dz = o.z - game.player.z, s = Math.sin(game.player.h), c = Math.cos(game.player.h); return { lf: dx * s + dz * c, lr: dx * c - dz * s }; }
 function hurtCop(c, amt, wx, wz, byPlayer){
   if (c.wreckT !== undefined || amt <= 0) return;
-  c.hp -= amt; damageCar(c, Math.min(0.5, amt * 0.5), wx, wz);
+  c.hp -= amt; L.damageCar(c, Math.min(0.5, amt * 0.5), wx, wz);
   if (c.hp <= 0) wreckCop(c, byPlayer);
 }
 function wreckCop(c, byPlayer){
   const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1);
   c.wreckT = 25; c.spin = (Math.random() - 0.5) * 6; c.dmg = Math.max(c.dmg || 0, 0.9); wrecks.push(c);
   const ud = c.mesh.userData; if (ud.bar) ud.bar.forEach(m => m.color.setHex(0x16161c)); if (ud.flash) ud.flash.visible = false;
-  emitSparks(c.x, 0.7, c.z, 20); emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
+  L.emitSparks(c.x, 0.7, c.z, 20); L.emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
   blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); game.shake = Math.max(game.shake, 0.6);
   if (!byPlayer || game.mode !== 'free') return;
   chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, game.heat); chase.bounty += r;
-  addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
+  L.addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
   banner('TAKEDOWN!', `+${fmtR(r)} · bounty ${fmtR(chase.bounty)}`, 'var(--gold)', 1);
   dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
   // slow-motion replay of the crash (not every single time, or it gets in the way)
@@ -134,7 +134,7 @@ function wreckCop(c, byPlayer){
   if (now > tdNext && !game.onFoot){ tdNext = now + 7000; game.tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }
 }
 function clearWrecks(){ while (wrecks.length) parkWreck(wrecks.pop()); }
-function parkWreck(c){ repairCar(c); delete c.wreckT; const ud = c.mesh.userData; if (ud.flash) ud.flash.visible = true; c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
+function parkWreck(c){ L.repairCar(c); delete c.wreckT; const ud = c.mesh.userData; if (ud.flash) ud.flash.visible = true; c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
 // wrecked police cars slide to a stop and sit there smoking, then get towed away once you're not looking
 function updateWrecks(dt){
   const f = focus();
@@ -143,7 +143,7 @@ function updateWrecks(dt){
     c.vx *= k; c.vz *= k; c.spin *= Math.exp(-2 * dt); c.h += c.spin * dt; c.x += c.vx * dt; c.z += c.vz * dt;
     collideWorld(c); syncMesh(c);
     c.smk = (c.smk || 0) + dt * 9;
-    while (c.smk > 1){ c.smk--; const p = smokePool[game.smokeIdx++ % smokePool.length]; p.s.position.set(c.x + Math.sin(c.h) * 1.4 + (Math.random() - .5) * 0.6, (c.y || 0) + 1.1, c.z + Math.cos(c.h) * 1.4 + (Math.random() - .5) * 0.6); p.life = 1.8; p.vx = (Math.random() - .5) * 0.6; p.vz = (Math.random() - .5) * 0.6; p.s.visible = true; p.s.scale.setScalar(0.7); p.spinR = (Math.random() - .5); p.s.material.color.setRGB(0.32, 0.31, 0.34); }
+    while (c.smk > 1){ c.smk--; const p = L.smokePool[game.smokeIdx++ % L.smokePool.length]; p.s.position.set(c.x + Math.sin(c.h) * 1.4 + (Math.random() - .5) * 0.6, (c.y || 0) + 1.1, c.z + Math.cos(c.h) * 1.4 + (Math.random() - .5) * 0.6); p.life = 1.8; p.vx = (Math.random() - .5) * 0.6; p.vz = (Math.random() - .5) * 0.6; p.s.visible = true; p.s.scale.setScalar(0.7); p.spinR = (Math.random() - .5); p.s.material.color.setRGB(0.32, 0.31, 0.34); }
     c.wreckT -= dt;
     if (c.wreckT <= 0 && (!f || Math.hypot(f.x - c.x, f.z - c.z) > 80 || !seenByCam(c.x, c.z))){ wrecks.splice(i, 1); parkWreck(c); }
   }

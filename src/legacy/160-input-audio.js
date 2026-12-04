@@ -4,7 +4,7 @@ const K = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Arro
 addEventListener('keydown', e => {
   if (e.target && e.target.id === 'adminIn') return;
   if (game.rebinding) return;
-  const code = keyCode(e.code);   // your own key choices (Controls) turn into the game's keys here
+  const code = L.keyCode(e.code);   // your own key choices (Controls) turn into the game's keys here
   if (cine.active && game.state === 'play' && (code === 'Space' || code === 'Enter') && !e.repeat){ e.preventDefault(); nextCine(); return; }
   if (code === 'Backquote'){ e.preventDefault(); toggleAdmin(); return; }
   raw[code] = true;
@@ -15,18 +15,18 @@ addEventListener('keydown', e => {
   if (game.state !== 'play') return;
   if (code === 'KeyC') cycleCam();
   if (code === 'KeyM'){ setMuted(!game.muted); banner('', game.muted ? 'Sound off' : 'Sound on'); }
-  if (code === 'KeyQ') cycleRadio();
+  if (code === 'KeyQ') L.cycleRadio();
   if (code === 'KeyR') resetCar();
-  if ((code === 'KeyF' || code === 'KeyE') && game.inSpace && !game.inSurface && earthEaten()){ leaveSpace(); return; }
+  if ((code === 'KeyF' || code === 'KeyE') && game.inSpace && !game.inSurface && L.earthEaten()){ L.leaveSpace(); return; }
   if (code === 'KeyF' || code === 'KeyE') useAction();
   if (code === 'KeyX' && game.mission) endMission(false, 'Mission quit');
   if (code === 'KeyT'){ game.WX.clock = false; game.dayT = (game.dayT + 1 / 12) % 1; game.skyTimer = 0; }
-  if (code === 'KeyH' && game.inSpace && !game.inSurface) hyperdrive();
-  if (code === 'KeyP' && game.inSpace && !game.inSurface && game.hyperT <= 0) summonBlackHole();
-  if (code === 'KeyG' && game.inSpace && !game.inSurface) cycleTarget(e.shiftKey);
+  if (code === 'KeyH' && game.inSpace && !game.inSurface) L.hyperdrive();
+  if (code === 'KeyP' && game.inSpace && !game.inSurface && game.hyperT <= 0) L.summonBlackHole();
+  if (code === 'KeyG' && game.inSpace && !game.inSurface) L.cycleTarget(e.shiftKey);
   if (code === 'KeyY'){ game.WX.manual = true; game.rainTarget = game.rainTarget ? 0 : 1; game.weatherT = 120; banner(game.rainTarget ? 'RAIN' : 'CLEAR SKIES', game.rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
 });
-addEventListener('keyup', e => { const code = keyCode(e.code); raw[code] = false; if (K[code]) keys[K[code]] = false; });
+addEventListener('keyup', e => { const code = L.keyCode(e.code); raw[code] = false; if (K[code]) keys[K[code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.state === 'play') openMenu(); });   // clicking another window pauses the game
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -41,8 +41,8 @@ document.querySelectorAll('#touch button').forEach(b => {
 function tapAction(a){
   if (a === 'use') useAction();
   else if (a === 'zap') fireBlaster();
-  else if (a === 'lock' && game.inSpace && !game.inSurface) cycleTarget(false);
-  else if (a === 'hyper' && game.inSpace && !game.inSurface) hyperdrive();
+  else if (a === 'lock' && game.inSpace && !game.inSurface) L.cycleTarget(false);
+  else if (a === 'hyper' && game.inSpace && !game.inSurface) L.hyperdrive();
 }
 document.querySelectorAll('#tbar button').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault(); const a = b.dataset.a;
@@ -331,18 +331,18 @@ function updateEngineSoundBase(dt, speed){
     const wk = clamp((pl.v - 50) / 280, 0, 1); wind = wk * wk * 0.05 * air * (game.camMode === 3 ? 0.5 : 1); windF = 400 + Math.min(2600, pl.v * 5);
   } else if (kind === 'rocket'){
     // a rocket: a huge low roar with a crackle that you feel in your chest
-    const on = rocket.phase !== 'pad'; nF = 140 + Math.min(260, Math.abs(rocket.vy)); twG = 0;
+    const on = L.rocket.phase !== 'pad'; nF = 140 + Math.min(260, Math.abs(L.rocket.vy)); twG = 0;
     set(ES.o1.frequency, 38); set(ES.o2.frequency, 19); set(ES.o3.frequency, 57); set(ES.lp.frequency, 220); set(ES.lfoG.gain, 0.3); set(ES.lfo.frequency, 9);
     master = on ? 1 : 0; tone = on ? 0.07 : 0; nG = on ? 0.02 : 0;
-    const air = clamp(1 - rocket.y / 1500, 0.1, 1), boostK = game.nosOn ? 1.3 : 1;
-    rum = on ? 0.55 * air * boostK : 0; rumF = 130; roar = on ? 0.06 * air * boostK : 0; roarF = 260 + Math.min(300, Math.abs(rocket.vy));
+    const air = clamp(1 - L.rocket.y / 1500, 0.1, 1), boostK = game.nosOn ? 1.3 : 1;
+    rum = on ? 0.55 * air * boostK : 0; rumF = 130; roar = on ? 0.06 * air * boostK : 0; roarF = 260 + Math.min(300, Math.abs(L.rocket.vy));
     abv = on ? 0.2 * air * boostK : 0; if (on){ set(JS.abAM.gain, 0.3 + Math.random() * 1.4, 0.006); if (Math.random() < dt * 12) engineBurst(0.05 + Math.random() * 0.08, 140 + Math.random() * 300, 'lowpass', 0.07 * air); }
   } else if (kind === 'rover'){
     master = 0.9; twG = 0.014 + Math.min(0.02, speed * 0.001); twF = 180 + speed * 45; nG = speed > 3 ? 0.006 : 0; nF = 900;
   }
   // in space there is no air, so there is no sound — a real fact!
   const mute = game.muted || game.state !== 'play';
-  set(game.engGain.gain, mute ? 0 : kind === 'car' || (kind === 'rocket' && rocket.phase !== 'pad') ? master : kind === 'off' || kind === 'space' ? 0 : 0.9, 0.08);
+  set(game.engGain.gain, mute ? 0 : kind === 'car' || (kind === 'rocket' && L.rocket.phase !== 'pad') ? master : kind === 'off' || kind === 'space' ? 0 : 0.9, 0.08);
   set(ES.am.gain, tone * 0.75, 0.05); if (ES.cycOut) set(ES.cycOut.gain, cycVol, 0.05);
   if (JS){ set(JS.rumG.gain, rum, 0.08); set(JS.rumLP.frequency, rumF, 0.1); set(JS.roarG.gain, roar, 0.08); set(JS.roarF.frequency, roarF, 0.1); set(JS.abG.gain, abv, abv > JS.abG.gain.value ? 0.03 : 0.12); set(JS.wG.gain, wG, 0.1); }
   set(ES.windG.gain, mute ? 0 : wind, 0.15); set(ES.windF.frequency, windF, 0.2);
@@ -371,7 +371,7 @@ function trafficVoice(dt, off){
   const closing = -((best.vx || 0) * dx + (best.vz || 0) * dz) / d, dop = clamp(343 / (343 - closing), 0.8, 1.25);
   ES.trSrc.playbackRate.setTargetAtTime((0.9 + sp * 0.06) * dop, t, 0.08);
   ES.trG.gain.setTargetAtTime(clamp(6 / d, 0, 1) * 0.35 * (0.4 + Math.min(1, sp / 20)), t, 0.1);
-  if (ES.trPan){ _trV.set(dx, 0, dz).applyQuaternion(_cQ.copy(camera.quaternion).invert()); ES.trPan.pan.setTargetAtTime(clamp(_trV.x / d, -0.85, 0.85), t, 0.1); }
+  if (ES.trPan){ _trV.set(dx, 0, dz).applyQuaternion(L._cQ.copy(camera.quaternion).invert()); ES.trPan.pan.setTargetAtTime(clamp(_trV.x / d, -0.85, 0.85), t, 0.1); }
 }
 function blip(freq, dur, type){
   if (!game.actx || game.muted) return;

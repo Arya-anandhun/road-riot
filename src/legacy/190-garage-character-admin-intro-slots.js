@@ -106,7 +106,7 @@ function runAdminBase(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   if (!game.adminOk){
     adminLog('› ' + '•'.repeat(Math.min(12, line.length)), 'dim');
-    if (adminHash(line.trim()) === ADMIN_KEY){ game.adminOk = true; setTimeout(L.renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
+    if (adminHash(line.trim()) === ADMIN_KEY){ game.adminOk = true; setTimeout(L.renderAbuse, 0); setTimeout(L.hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
     else adminLog('Wrong password.', 'bad');
     return;
   }
@@ -129,7 +129,7 @@ function runAdminBase(line){
     case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); game.dayT = (n / 24) % 1; game.skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
     case 'rain': game.WX.manual = true; if (arg === 'on'){ game.rainTarget = 1; game.rainI = 1; game.weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ game.rainTarget = 0; game.rainI = 0; game.weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
     case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!game.mode || !game.player) return bad('Start Free Roam first'); if (game.mode === 'race') return bad('Not during a race'); if (game.inPlane) return bad('Get out of the plane first'); if (game.onFoot) Object.assign(game.ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { game.loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
-    case 'heal': if (game.player){ repairCar(game.player); game.player.burst = 0; game.player.y = 0; game.player.vy = 0; game.loopRun = null; } ok('Car fixed'); break;
+    case 'heal': if (game.player){ L.repairCar(game.player); game.player.burst = 0; game.player.y = 0; game.player.vy = 0; game.loopRun = null; } ok('Car fixed'); break;
     case 'clear': $('adminLog').innerHTML = ''; break;
     default: bad(`Unknown command "${cmd}". Type help.`);
   }
@@ -374,7 +374,7 @@ function loadSlot(i){
   persist();
   // write the account save straight away, so the next visit doesn't mix the old game back in
   if (acct.mode === 'cloud' && acct.doc){ clearTimeout(acct.timer); acct.timer = 0; const body = cloudBody(); acct.doc.set(body).then(() => { acct.last = JSON.stringify(body); }, () => {}); }
-  addCash(0); applyLook(); updateBlossomHud();
+  addCash(0); applyLook(); L.updateBlossomHud();
   if (game.player && game.player.owned && !game.onFoot && game.save.current !== oldCur) equipCurrent();
   flashSlot(i, '✓ Loaded!');
 }
@@ -408,12 +408,12 @@ function finishRace(){
   game.race.state = 'done'; cpGroup.visible = nextGroup.visible = arrow.visible = false;
   game.race.order.push({ name: 'You', t: game.race.t });
   const place = game.race.order.length + (game.race.online ? [...netRemotes.values()].filter(R => R.race && R.race.id === game.race.online && R.race.fin && R.race.fin < game.race.t).length : 0);
-  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (game.race.online ? 1 : DIFFS[game.raceCfg.diff].pay) * (game.race.laps > 1 ? 1.5 : 1) * (1 + L.aidBonus()));
-  addCash(prize); statRace(place); gameEvent('race', { place, t: game.race.t, track: game.raceCfg.track, online: !!game.race.online });
+  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (game.race.online ? 1 : L.DIFFS[game.raceCfg.diff].pay) * (game.race.laps > 1 ? 1.5 : 1) * (1 + L.aidBonus()));
+  addCash(prize); L.statRace(place); gameEvent('race', { place, t: game.race.t, track: game.raceCfg.track, online: !!game.race.online });
   if (game.raceNet) game.raceNet.fin = Math.round(game.race.t * 100) / 100;
   const bestKey = game.raceCfg.track === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + game.raceCfg.track;
   const prev = +(store.get(bestKey) || 0), best = prev ? Math.min(prev, game.race.t) : game.race.t; store.set(bestKey, best);
-  endGhost(game.race.t, !prev || game.race.t < prev);
+  L.endGhost(game.race.t, !prev || game.race.t < prev);
   $('resPlace').textContent = ord(place) + ' place'; $('resPlace').style.color = ['#ffd166', '#e6e6f0', '#e0a070'][place - 1] || '#d9b8d6';
   $('resTime').textContent = fmt(game.race.t); $('resCash').textContent = `+${fmtR(prize)} prize · Best time ${fmt(best)}`;
   L.raceResultExtras();   // helper bonus, rewinds, pit stops, grid spot (group D)
