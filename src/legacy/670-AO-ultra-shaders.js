@@ -7,11 +7,11 @@
    4. wet shine in the rain (darker, glossier surfaces; see GFX_ULTRA at the top), sky light on shiny materials, a sheen on the roads.
    window.AO_WET (0..1) is how wet things are right now, for other materials (group AP's bumpy textures) to use. ===== */
 const AOX = (() => {
-  const wetNow = () => game.state === 'play' && !inSpace ? clamp(Math.max(rainI, roadWet * 0.85), 0, 1) : 0;
+  const wetNow = () => game.state === 'play' && !game.inSpace ? clamp(Math.max(game.rainI, game.roadWet * 0.85), 0, 1) : 0;
   window.AO_WET = 0;
   if (!GFX_ULTRA){ onHook('frame', () => { window.AO_WET = wetNow(); }); return { on: false }; }
   const probe = new THREE.LightProbe(); scene.add(probe);   // the wetness rides in its last number to every lit material
-  scene.environment = envMap;
+  scene.environment = game.envMap;
   const U = post.u, HF = floatRT ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const rtOpt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: HF, depthBuffer: false };
   const aoA = new THREE.WebGLRenderTarget(1, 1, rtOpt), aoB = new THREE.WebGLRenderTarget(1, 1, rtOpt);
@@ -121,7 +121,7 @@ const AOX = (() => {
   const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envT: 0 };
   const off = () => { U.uAOK.value = 0; U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; };
   post.mid = (sc, cam, main) => {
-    if (sc !== scene || inSpace || dyn.ultraLow || !main.depthTexture){ off(); return; }
+    if (sc !== scene || game.inSpace || dyn.ultraLow || !main.depthTexture){ off(); return; }
     const W = main.width, H = main.height, hw = Math.max(1, W >> 1), hh = Math.max(1, H >> 1), qw = Math.max(1, W >> 2), qh = Math.max(1, H >> 2);
     if (aoA.width !== hw || aoA.height !== hh){ aoA.setSize(hw, hh); aoB.setSize(hw, hh); }
     if (rayA.width !== qw || rayA.height !== qh){ rayA.setSize(qw, qh); rayB.setSize(qw, qh); }
@@ -131,19 +131,19 @@ const AOX = (() => {
     draw(aoMat, aoA);
     aoBlur.uniforms.tSrc.value = aoA.texture; aoBlur.uniforms.uDir.value.set(1 / hw, 0); draw(aoBlur, aoB);
     aoBlur.uniforms.tSrc.value = aoB.texture; aoBlur.uniforms.uDir.value.set(0, 1 / hh); draw(aoBlur, aoA);
-    U.tAO.value = aoA.texture; U.uAOK.value = (game.state === 'play' || PHO.on ? 0.9 : 0.75) * lerp(1, 0.75, darkness);
+    U.tAO.value = aoA.texture; U.uAOK.value = (game.state === 'play' || PHO.on ? 0.9 : 0.75) * lerp(1, 0.75, game.darkness);
     // sun (by day) or moon (at night): where it is on screen, and how strong rays, flare and glare are
     const el = Math.sin((game.dayT - 0.25) * Math.PI * 2), night = el <= -0.05;
     cam.getWorldDirection(fw); ts.copy(sunSprite.position).sub(cam.position).normalize();
     const face = clamp((fw.dot(ts) - 0.1) / 0.5, 0, 1);
     sp.copy(sunSprite.position).project(cam);
     const sx = sp.x * 0.5 + 0.5, sy = sp.y * 0.5 + 0.5;
-    const weather = Math.pow(1 - clamp(rainI * 1.3, 0, 1), 2) * clamp((fog.far - 250) / 500, 0, 1) * (WX.live ? 1 - clamp((WX.cloud - 0.6) / 0.4, 0, 0.7) : 1);
+    const weather = Math.pow(1 - clamp(game.rainI * 1.3, 0, 1), 2) * clamp((fog.far - 250) / 500, 0, 1) * (game.WX.live ? 1 - clamp((game.WX.cloud - 0.6) / 0.4, 0, 0.7) : 1);
     const low = 1 - clamp((el - 0.05) / 0.5, 0, 1);   // low sun: sunrise and sunset
     let rays, flare, glare;
     if (night){ tint.copy(MOON); rays = 0.25 * face; flare = 0; glare = 0.35 * face; }
     else { tint.copy(env.sunCol).lerp(sunSprite.material.color, 0.3); rays = (0.55 + 0.75 * low) * face; flare = 0.9 * face; glare = (0.7 + 0.5 * low) * face; }
-    const sunK = weather * (game.state === 'play' || PHO.on ? 1 : 0.6) * (inPlane && inPlane.y > 900 ? 0.5 : 1);
+    const sunK = weather * (game.state === 'play' || PHO.on ? 1 : 0.6) * (game.inPlane && game.inPlane.y > 900 ? 0.5 : 1);
     A.k.rays = rays *= sunK; A.k.flare = flare *= sunK; A.k.glare = glare *= sunK;
     if (rays > 0.01 || glare > 0.01){
       U.uSunUV.value.set(sx, sy);
@@ -161,11 +161,11 @@ const AOX = (() => {
   { const _r = post.render; post.render = function(sc, cam, thr){
       if (sc === scene){
         const el = Math.sin((game.dayT - 0.25) * Math.PI * 2);
-        U.uWarm.value = (1 - clamp(Math.abs(el - 0.12) / 0.25, 0, 1)) * (1 - darkness) * (1 - rainI * 0.7);
-        U.uNightK.value = clamp((darkness - 0.4) / 0.5, 0, 1) * 0.6; U.uTeal.value = lerp(1, 0.7, darkness); U.uFilm.value = 0.55;
-        U.uVig.value = lerp(0.28, 0.4, darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;
+        U.uWarm.value = (1 - clamp(Math.abs(el - 0.12) / 0.25, 0, 1)) * (1 - game.darkness) * (1 - game.rainI * 0.7);
+        U.uNightK.value = clamp((game.darkness - 0.4) / 0.5, 0, 1) * 0.6; U.uTeal.value = lerp(1, 0.7, game.darkness); U.uFilm.value = 0.55;
+        U.uVig.value = lerp(0.28, 0.4, game.darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;
         const w = wetNow(); window.AO_WET = w; probe.sh.coefficients[8].set(A.noWet ? 0 : w * 0.001, 0, 0);
-        const ev = A.noEnv ? null : envMap; if (scene.environment !== ev) scene.environment = ev;
+        const ev = A.noEnv ? null : game.envMap; if (scene.environment !== ev) scene.environment = ev;
         // the sky light is gentle on things that had no reflection map before (so walls don't wash out); checked every few seconds for new things
         const now = performance.now(); if (now > A.envT){ A.envT = now + 4000; scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined){ m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; } }); }
         if (A.noGrade){ U.uFilm.value = 0; U.uTeal.value = 0; U.uWarm.value = 0; U.uNightK.value = 0; }

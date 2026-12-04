@@ -1,6 +1,6 @@
 /* ================= physics ================= */
 // real-world physics: Earth gravity, engine power that fades with speed, air drag, tyres with a grip limit
-let GRAV = 9.81;   // the admin's low-gravity event changes it for a while
+game.GRAV = 9.81;   // the admin's low-gravity event changes it for a while
 // how heavy each vehicle is (kg): crashes trade speed by weight, so an auto flies off a truck and a truck barely notices
 function massKg(c){
   const s = c.spec || {};
@@ -40,7 +40,7 @@ function stepCarReal(c, inp, dt, P){
   let sh = Math.sin(c.h), ch = Math.cos(c.h), vF = c.vx * sh + c.vz * ch, vR = c.vx * ch - c.vz * sh;
   if (!air){
     // Arcade: about twice the grip of real tyres, a punchier engine and sharper steering, but you can still slide and drift
-    const mu = arc ? 1 - (1 - P.mu) * 0.5 : P.mu, sp = Math.abs(vF), gripA = mu * GRAV * P.gk * (arc ? 1.9 : 1) * (1 + P.df * vF * vF);
+    const mu = arc ? 1 - (1 - P.mu) * 0.5 : P.mu, sp = Math.abs(vF), gripA = mu * game.GRAV * P.gk * (arc ? 1.9 : 1) * (1 + P.df * vF * vF);
     // engine: full shove off the line (as much as the tyres can take), then power-limited so it pulls less as speed rises
     const a0 = Math.min(P.accel * (arc ? 0.85 : 0.45), gripA * (arc ? 1.6 : 1.05)), pw = a0 * P.max * (arc ? 0.75 : 0.4), drag = Math.max(0, pw / P.max - P.roll) / (P.max * P.max);
     let aL = 0;
@@ -77,7 +77,7 @@ function stepCarReal(c, inp, dt, P){
 }
 const vFr = c => c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h);
 // Arcade driving (the default) is fast and forgiving; Real is the full real-world physics
-let driveArcade = store.get('rush.drive') !== 'real';
+game.driveArcade = store.get('rush.drive') !== 'real';
 function stepCar(c, inp, dt, P){
   if (P.real) return stepCarReal(c, inp, dt, P);
   let sh = Math.sin(c.h), ch = Math.cos(c.h);
@@ -112,7 +112,7 @@ function carMove(c, vF, vR, gy, air, dt){
   c.gy = g;
   if (c.y < g){ c.y = g; if (c.vy < 0) c.vy = 0; }
   else if (!air && !c.onRamp && c.vy <= 0 && c.y - g < 0.3 + Math.hypot(c.vx, c.vz) * dt * 0.7) c.y = g;
-  if (!c.onRamp && (c.y > g || c.vy > 0)){ c.vy -= GRAV * dt; c.y += c.vy * dt; if (c.y <= g){ c.y = g; c.vy = 0; } }
+  if (!c.onRamp && (c.y > g || c.vy > 0)){ c.vy -= game.GRAV * dt; c.y += c.vy * dt; if (c.y <= g){ c.y = g; c.vy = 0; } }
   return { vF, vR };
 }
 function collideBox(c, B, r){
@@ -145,7 +145,7 @@ function collideWorld(c, r){
   }
   for (const B of extraBoxes) hit = Math.max(hit, collideBox(c, B, r));
   for (const fn of COLLIDE_FNS) hit = Math.max(hit, fn(c, r) || 0);
-  for (const s of statics){
+  for (const s of game.statics){
     if (c.y > 3) continue;
     const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz), m = r + s.r;
     if (d < m && d > 1e-4){ const nx = dx / d, nz = dz / d; c.x = s.x + nx * m; c.z = s.z + nz * m; hit = Math.max(hit, wallBounce(c, nx, nz)); }
@@ -173,7 +173,7 @@ function syncMeshBase(c, pitch){
   c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.y = c.h; c.mesh.rotation.x = pitch || 0;
   const gy = c.gy || 0, b = c.mesh.userData.blob; if (b){ b.position.y = 0.03 + gy - c.y; b.material.opacity = Math.max(0.1, 0.55 - (c.y - gy) / 15); b.visible = Math.abs(pitch || 0) < 0.6; }
   const ud = c.mesh.userData, ws = ud.wheels;
-  const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), dt = gdt;
+  const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), dt = game.gdt;
   // suspension: springs lean the body out of turns, dip the nose under braking and squash it on landings
   const S = c.sus || (c.sus = { roll: 0, rv: 0, pitch: 0, pv: 0, heave: 0, hv: 0, pvF: vF, ph: c.h, air: false, lvy: 0, droop: 0 });
   if (ud.bodyG && dt > 0){
@@ -195,12 +195,12 @@ function syncMeshBase(c, pitch){
     S.hv += (-S.heave * W.kh / (c.susK || 1) - S.hv * W.ch) * dt; S.heave = clamp(S.heave + S.hv * dt, -0.2 * W.land, 0.12 * W.land);
     S.droop += ((air ? -0.09 : 0) - S.droop) * Math.min(1, dt * 10);
     ud.bodyG.rotation.set(S.pitch, 0, S.roll); ud.bodyG.position.y = S.heave + (ud.ride || 0);   // ride: kit ride height (group W)
-    if (ud.tail && ud.tail !== tailMat) ud.tail.emissiveIntensity = (c === game.player ? keys.brake && !game.onFoot && !inPlane : c.braking) ? HDR * 1.9 : tailMat.emissiveIntensity * 1.1;
+    if (ud.tail && ud.tail !== tailMat) ud.tail.emissiveIntensity = (c === game.player ? keys.brake && !game.onFoot && !game.inPlane : c.braking) ? HDR * 1.9 : tailMat.emissiveIntensity * 1.1;
   }
   S.pvF = vF; S.ph = c.h;
   // hard braking heats the tyres until they glow orange, then they cool down
   if (ws && dt > 0){
-    const hard = c === game.player && keys.brake && !game.onFoot && !inPlane && vF > 10 && c.y < 0.3;
+    const hard = c === game.player && keys.brake && !game.onFoot && !game.inPlane && vF > 10 && c.y < 0.3;
     ud.tyreHeat = clamp((ud.tyreHeat || 0) + (hard ? 1.6 : -0.7) * dt, 0, 1);
     if (ud.tyreHeat > 0 && !ud.hotTire){ ud.hotTire = tireMat.clone(); ud.hotTire.emissive.setHex(0xff5a00); for (const wh of ws) wh.spin.children[0].material = ud.hotTire; }
     if (ud.hotTire){ ud.hotTire.emissiveIntensity = ud.tyreHeat * ud.tyreHeat * HDR * 1.4; ud.hotTire.color.setRGB(1, 1 - ud.tyreHeat * 0.35, 1 - ud.tyreHeat * 0.75); }

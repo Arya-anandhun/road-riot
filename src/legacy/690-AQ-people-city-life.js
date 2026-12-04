@@ -24,7 +24,7 @@ const AQ = (() => {
 
   // ---- sound events for group AR
   const EV = []; window.AQ_EVENTS = EV;
-  function ev(kind, x, z, extra){ const o = Object.assign({ kind, x, z, t: time }, extra || {}); EV.push(o); if (EV.length > 24) EV.shift(); gameEvent('aqLife', o); }
+  function ev(kind, x, z, extra){ const o = Object.assign({ kind, x, z, t: game.time }, extra || {}); EV.push(o); if (EV.length > 24) EV.shift(); gameEvent('aqLife', o); }
 
   // ---- T. Nagar's shoppers (group AK) become real people
   const TNP = [], TNC = TP.tnagar ? TP.tnagar[1] + 4.5 : 0;
@@ -37,7 +37,7 @@ const AQ = (() => {
     T.crowd.forEach((P, i) => { const m = TNP[i]; if (!m) return; m.visible = on; if (!on) return;
       const still = P.stop > 0 && !(P.dv > 0); m.position.set(P.x, P.y, P.z);
       m.rotation.y = P.dv > 0 ? (P.dx > 0 ? 0 : PI) : still ? (P.z > TNC ? PI : 0) : P.dir > 0 ? PI / 2 : -PI / 2;
-      animPerson(m, P.dv > 0 ? time * 14 : P.ph, P.dv > 0 ? 1.5 : still ? 0.03 : 0.72, false); });
+      animPerson(m, P.dv > 0 ? game.time * 14 : P.ph, P.dv > 0 ? 1.5 : still ? 0.03 : 0.72, false); });
   }
 
   /* =====================================================================================================
@@ -46,7 +46,7 @@ const AQ = (() => {
   const hr = () => game.dayT * 24;
   const inW = (h, a, b) => a <= b ? h >= a && h < b : h >= a || h < b;
   const rnd = (a, b) => a + Math.random() * (b - a), pickA = a => a[Math.floor(Math.random() * a.length)];
-  const lifeOff = () => game.mode !== 'free' || game.state !== 'play' || inSpace || inPlane || inRocket || !!(RX && RX.drag) || !!sprint || !!(mission && /race|sprint|drag|rally|chase|crew/i.test(String(mission.type || '')));
+  const lifeOff = () => game.mode !== 'free' || game.state !== 'play' || game.inSpace || game.inPlane || game.inRocket || !!(RX && RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase|crew/i.test(String(game.mission.type || '')));
   const inCity = (x, z) => x > -490 && x < 500 && z > -490 && z < 490;
   // how busy the streets are: very few people late at night, more in the rush hours
   function dens(h){ if (inW(h, 0.5, 4.5)) return 0.15; if (inW(h, 4.5, 6)) return 0.45; if (inW(h, 22.5, 0.5)) return 0.35; if (inW(h, 21, 22.5)) return 0.6; if (inW(h, 8, 10) || inW(h, 17, 20)) return 1.25; return 1; }
@@ -102,7 +102,7 @@ const AQ = (() => {
         m.rotation.y = w.ax === 'z' ? (w.dir > 0 ? 0 : PI) : (w.dir > 0 ? PI / 2 : -PI / 2);
         animPerson(m, w.ph, w.sp > 1.75 ? 1.2 : 0.75, false);
       } else if (w.st === 'wait'){
-        w.wait -= dt; m.rotation.y = w.face; humPose(m, (i % 3) ? 'phone' : 'idle', time);
+        w.wait -= dt; m.rotation.y = w.face; humPose(m, (i % 3) ? 'phone' : 'idle', game.time);
         // the bus is here: get on (walk into its door and go)
         const B = typeof ABX !== 'undefined' && ABX.buses.find(B => B.on && B.st === 'stop' && B.stop === w.stop);
         if (B || w.wait <= 0){ w.st = 'board'; w.bx = B ? B.x : x0; w.bz = B ? B.z : z0; w.bt = 2.5; }
@@ -150,7 +150,7 @@ const AQ = (() => {
     const h = hr(), morn = inW(h, 7.4, 9), eve = inW(h, 15.4, 17);
     for (const Sc of SCHOOLS){
       const near = on && Math.hypot(Sc.gx - f.x, Sc.gz - f.z) < 260;
-      Sc.gate.visible = !inSpace && Math.hypot(Sc.gx - camera.position.x, Sc.gz - camera.position.z) < 420;
+      Sc.gate.visible = !game.inSpace && Math.hypot(Sc.gx - camera.position.x, Sc.gz - camera.position.z) < 420;
       const act = near && (morn || eve), dirB = Sc.ax === 'z' ? 1 : 1;
       const lat = Sc.side * 6.9, bs0 = Sc.s - 4;
       if (act && !Sc.on){ Sc.on = true; Sc.busS = 0; Sc.leave = 0; ev('school', Sc.gx, Sc.gz); }
@@ -232,15 +232,15 @@ const AQ = (() => {
       if (!S.P){ S.P = getP(S.tea ? 'man' : Math.random() < 0.5 ? 'vendor' : 'woman'); if (Math.random() < 0.4 && !S.tea) ev('vendor', x, z); }
       const vm = S.P.m, [vx, vz] = swXZ(S.ax, S.c, S.side * 10.6, s - (moving ? 1.5 : 0)), [bx, bz] = swXZ(S.ax, S.c, S.side * 11.7, s);
       if (moving){ vm.position.set(vx, 0, vz); vm.rotation.y = S.ax === 'z' ? 0 : PI / 2; S.prog += dt * 3; animPerson(vm, S.prog, 0.55, false); vm.userData.arms.forEach(a => { a.rotation.x = -1.1; a.userData.knee.rotation.x = -0.5; }); }
-      else { vm.position.set(bx, 0, bz); vm.rotation.y = Math.atan2(x - bx, z - bz); humPose(vm, S.tea ? 'talk' : ((S.x * 7 | 0) % 3 === 0 ? 'squat' : 'hips'), time); }
+      else { vm.position.set(bx, 0, bz); vm.rotation.y = Math.atan2(x - bx, z - bz); humPose(vm, S.tea ? 'talk' : ((S.x * 7 | 0) % 3 === 0 ? 'squat' : 'hips'), game.time); }
       // tea drinkers
       const want = S.tea && !moving ? Math.round(teaBusy(h) * Math.min(1.2, dens(h))) : 0;
       while (S.cust.length > want) freeP(S.cust.pop());
       if (S.cust.length < want && Math.random() < dt * 0.8){ const P = getP(Math.random() < 0.7 ? 'man' : Math.random() < 0.5 ? 'office' : 'woman'); P.a = Math.random() * TAU; P.r = rnd(1.4, 2.2); P.sit = Math.random() < 0.3; S.cust.push(P); if (S.cust.length === 3) ev('tea', x, z); }
       S.cust.forEach((P, n) => {
-        const cm = P.m; if (P.sit){ const [qx, qz] = swXZ(S.ax, S.c, S.side * 10.6 - S.side * 1.25, s - 0.5 + n * 0.5); cm.position.set(qx, 0, qz); cm.rotation.y = Math.atan2(x - qx, z - qz) + PI; humPose(cm, 'sit', time); }
+        const cm = P.m; if (P.sit){ const [qx, qz] = swXZ(S.ax, S.c, S.side * 10.6 - S.side * 1.25, s - 0.5 + n * 0.5); cm.position.set(qx, 0, qz); cm.rotation.y = Math.atan2(x - qx, z - qz) + PI; humPose(cm, 'sit', game.time); }
         else { const ax = S.ax === 'z' ? -S.side : 0, az = S.ax === 'x' ? -S.side : 0, px = x + Math.cos(P.a) * P.r * 0.6 + ax * 0.6, pz = z + Math.sin(P.a) * P.r * 0.6 + az * 0.6;
-          cm.position.set(px, 0, pz); cm.rotation.y = Math.atan2(x - px, z - pz); humPose(cm, n % 2 ? 'drink' : 'talk', time); }
+          cm.position.set(px, 0, pz); cm.rotation.y = Math.atan2(x - px, z - pz); humPose(cm, n % 2 ? 'drink' : 'talk', game.time); }
       });
     }
     cartIM.count = Math.min(24, nc); teaIM.count = Math.min(24, nt); cartIM.instanceMatrix.needsUpdate = teaIM.instanceMatrix.needsUpdate = true;
@@ -265,7 +265,7 @@ const AQ = (() => {
         const sp = b.jog ? b.sp : b.pose === 'run' ? 2.6 : b.sp; b.z += b.dir * sp * dt; b.ph += dt * sp * (b.jog || b.pose === 'run' ? 3.2 : 4.2);
         if (b.pose === 'run' && !b.jog && Math.random() < dt * 0.4) b.dir = -b.dir;
         m.position.set(b.x, 0, b.z); m.rotation.y = b.dir > 0 ? 0 : PI; animPerson(m, b.ph, b.jog || b.pose === 'run' ? 1.45 : 0.7, false);
-      } else { m.position.set(b.x, 0, b.z); m.rotation.y = PI / 2 + Math.sin(b.ph) * 0.6; humPose(m, b.pose === 'idle' ? 'idle' : b.pose, time); }
+      } else { m.position.set(b.x, 0, b.z); m.rotation.y = PI / 2 + Math.sin(b.ph) * 0.6; humPose(m, b.pose === 'idle' ? 'idle' : b.pose, game.time); }
     }
   }
 
@@ -318,7 +318,7 @@ vec3 dCol(){ vec3 c = vec3(floor(iDC.x / 65536.0), mod(floor(iDC.x / 256.0), 256
     }
   }
   function dogsStep(dt, f, on){
-    const h = hr(), nap = inW(h, 11, 16) || inW(h, 1, 5), night = darkness > 0.5; let n = 0;
+    const h = hr(), nap = inW(h, 11, 16) || inW(h, 1, 5), night = game.darkness > 0.5; let n = 0;
     const bike = game.player && !game.onFoot && game.player.spec && (game.player.spec.bike || game.player.spec.auto), pv = game.player ? Math.hypot(game.player.vx || 0, game.player.vz || 0) : 0;
     PACKS.forEach((K, k) => {
       if (!on){ K.on = false; return; }
@@ -335,7 +335,7 @@ vec3 dCol(){ vec3 c = vec3(floor(iDC.x / 65536.0), mod(floor(iDC.x / 256.0), 256
         // chase a two-wheeler (or an auto) going past: run along behind it, barking, then give up
         if (bike && D.chase <= 0 && D.jump <= 0 && pv > 3 && pv < 26 && Math.hypot(game.player.x - D.x, game.player.z - D.z) < 14 && D.i % 2 === 0 && !(D.cool > 0)){ D.chase = rnd(3, 5); D.cool = 25; ev('bark', D.x, D.z, { chase: true }); }
         if (D.cool > 0) D.cool -= dt;
-        if (D.chase > 0){ D.chase -= dt; gx = game.player.x - Math.sin(game.player.h) * 3 + Math.cos(game.player.h) * 1.5; gz = game.player.z - Math.cos(game.player.h) * 3 - Math.sin(game.player.h) * 1.5; run = 1; D.bark = Math.abs(Math.sin(time * 9)); if (Math.random() < dt * 2) ev('bark', D.x, D.z); }
+        if (D.chase > 0){ D.chase -= dt; gx = game.player.x - Math.sin(game.player.h) * 3 + Math.cos(game.player.h) * 1.5; gz = game.player.z - Math.cos(game.player.h) * 3 - Math.sin(game.player.h) * 1.5; run = 1; D.bark = Math.abs(Math.sin(game.time * 9)); if (Math.random() < dt * 2) ev('bark', D.x, D.z); }
         // a car comes at them: jump aside
         if (game.player && D.jump <= 0 && D.chase <= 0 && pv > 3 && Math.hypot(game.player.x - D.x, game.player.z - D.z) < 3.5){ D.jump = 0.7; D.jx = (D.x - game.player.x) || 1; D.jz = (D.z - game.player.z) || 1; const l = Math.hypot(D.jx, D.jz); D.jx /= l; D.jz /= l; ev('bark', D.x, D.z, { yelp: true }); }
         let sp = 0;
@@ -347,7 +347,7 @@ vec3 dCol(){ vec3 c = vec3(floor(iDC.x / 65536.0), mod(floor(iDC.x / 256.0), 256
         }
         D.amt += (clamp(sp / 2.5, 0, 1.3) - D.amt) * Math.min(1, dt * 5); D.ph += dt * (3 + sp * 3.2);
         const wantLie = nap && sp < 0.2 && D.chase <= 0 ? 1 : 0; D.lie += (wantLie - D.lie) * Math.min(1, dt * 1.5);
-        if (D.chase <= 0){ D.bark *= Math.exp(-dt * 4); if (night && sp < 0.3 && (D.barkT -= dt) <= 0){ D.barkT = rnd(8, 25); D.bark = 1; ev('bark', D.x, D.z); } if (D.bark > 0.05) D.bark = Math.abs(Math.sin(time * 10)) * D.bark; }
+        if (D.chase <= 0){ D.bark *= Math.exp(-dt * 4); if (night && sp < 0.3 && (D.barkT -= dt) <= 0){ D.barkT = rnd(8, 25); D.bark = 1; ev('bark', D.x, D.z); } if (D.bark > 0.05) D.bark = Math.abs(Math.sin(game.time * 10)) * D.bark; }
         D.wag += dt * (D.lie > 0.5 ? 1 : 9);
         if (n < ND){ Q.setFromAxisAngle(YA, D.h); M4.compose(V3.set(D.x, 0, D.z), Q, S1); dogIM.setMatrixAt(n, M4); dA.array.set([D.ph, D.amt, D.lie, D.bark], n * 4); dC.array.set([D.col, D.wag, 0, 0], n * 4); n++; }
       }
@@ -420,7 +420,7 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
   }
   function shopGlow(dt, f){
     if (!glowIM) return; glowT -= dt; if (glowT > 0) return; glowT = 0.4;
-    const nk = clamp(darkness * 1.6 - 0.2, 0, 1); glowIM.material.opacity = 0.55 * nk; glowIM.visible = nk > 0.02 && !inSpace;
+    const nk = clamp(game.darkness * 1.6 - 0.2, 0, 1); glowIM.material.opacity = 0.55 * nk; glowIM.visible = nk > 0.02 && !game.inSpace;
     let n = 0;
     for (const s of SL.shut.list){
       const d2 = (s.x - f.x) ** 2 + (s.z - f.z) ** 2;
@@ -435,7 +435,7 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
   let umbT = 0;
   function umbrellas(dt){
     if ((umbT -= dt) > 0) return; umbT = 1;
-    const wet = rainI > 0.3;
+    const wet = game.rainI > 0.3;
     const set = m => { if (m && m.userData.dress) HUM.setFlag(m, HUM.FL.umb, wet && (m.userData.seed % 1) < 0.65 && !m.userData.kid); };
     for (const p of peds) if (p.on) set(p.m);
     for (const w of W) if (w.P) set(w.m);

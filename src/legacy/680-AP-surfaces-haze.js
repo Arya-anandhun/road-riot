@@ -78,13 +78,13 @@ function apWallHQ(sh, mat){
   const hc = new THREE.Color(), blueGrey = new THREE.Color(0.6, 0.67, 0.78);
   onHook('frame', () => {
     // stronger in the hot afternoon, in humid or wet air; a little at night (city glow in the damp air)
-    const hr = game.dayT * 24, aft = clamp(1 - Math.abs(hr - 15) / 4, 0, 1), wet = window.AO_WET !== undefined ? +window.AO_WET || 0 : rainI;
-    const hum = WX.live ? clamp(WX.haze || 0, 0, 1) : 0.35, day = 1 - darkness;
-    const air = typeof inPlane !== 'undefined' && inPlane ? 0.5 : 1;   // flying already gets a long fog
+    const hr = game.dayT * 24, aft = clamp(1 - Math.abs(hr - 15) / 4, 0, 1), wet = window.AO_WET !== undefined ? +window.AO_WET || 0 : game.rainI;
+    const hum = game.WX.live ? clamp(game.WX.haze || 0, 0, 1) : 0.35, day = 1 - game.darkness;
+    const air = typeof game.inPlane !== 'undefined' && game.inPlane ? 0.5 : 1;   // flying already gets a long fog
     AP_HZP.x = clamp((0.3 + aft * 0.14 + hum * 0.16 + wet * 0.12) * lerp(0.55, 1, day) * air, 0, 0.6);
     AP_HZP.y = lerp(lerp(420, 260, aft * 0.6 + hum * 0.4), 150, wet);
     AP_HZP.z = 22;
-    hc.copy(fog.color).lerp(blueGrey, 0.5 * day * (1 - wet * 0.5)).multiplyScalar(lerp(1, 0.75, darkness));
+    hc.copy(fog.color).lerp(blueGrey, 0.5 * day * (1 - wet * 0.5)).multiplyScalar(lerp(1, 0.75, game.darkness));
     AP_HZC.x = hc.r; AP_HZC.y = hc.g; AP_HZC.z = hc.b;
   });
 }

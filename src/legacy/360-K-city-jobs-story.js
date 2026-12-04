@@ -11,8 +11,8 @@ const jbRng = n => { let a = (Math.imul(n | 0, 2654435761) ^ 0x5bd1e995) | 0; re
 const jbPick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 const jbR50 = n => Math.round(n / 50) * 50;
 const jbStars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
-const jbNight = () => darkness - rainI * 0.25 > 0.45;
-const jbRain = () => rainI > 0.25;
+const jbNight = () => game.darkness - game.rainI * 0.25 > 0.45;
+const jbRain = () => game.rainI > 0.25;
 const JB_DIFF = ['Easy', 'Fair', 'Tricky', 'Hard', 'Expert'], JB_LV = [1, 2, 4, 6, 9];
 
 // ---------- the people who give jobs (all invented) ----------
@@ -87,7 +87,7 @@ const JT = {
     stars: m => m.job.kind === 'picky' ? (m.bumps === 0 ? 3 : m.bumps <= 1 ? 2 : 1) : jbTimeStars(m),
     upd(m, dt, sp){ const J = m.job, d = jbD(m.goal);
       if (m.stage === 'pick'){
-        animPerson(passenger, time * 6, 0, true); const f = focus(); passenger.lookAt(f.x, passenger.position.y, f.z);
+        animPerson(passenger, game.time * 6, 0, true); const f = focus(); passenger.lookAt(f.x, passenger.position.y, f.z);
         if (jbAt(m.goal, 9) && sp < 4){
           passenger.visible = false; m.goal = jbDest(J, m.r, m.goal, 260 + J.d * 40, 520 + J.d * 60); m.stage = 'drop'; m.t = 0; m.bumps = 0;
           m.limit = Math.round(jbD(m.goal) / (J.kind === 'rush' ? 19 + J.d : 15 + J.d) + 22); jbGo(m, m.goal); m.chatT = 5;
@@ -158,15 +158,15 @@ const JT = {
       if (J.kind === 'air'){ m.need = 2 + J.d; m.limit = 70 + J.d * 6; } else if (J.kind === 'drift'){ m.need = 2000 + J.d * 1500; m.limit = 60 + J.d * 6; } else { m.need = 1 + J.d; m.limit = 80 + J.d * 8; } },
     upd(m, dt){ const J = m.job;
       if (J.kind === 'air'){ if (!game.onFoot && game.player.y - (game.player.gy || 0) > 0.02 && !game.player.onRamp) m.count += dt; if (m.count >= m.need) return true; return `Air time ${m.count.toFixed(1)} / ${m.need} s · the stunt park is north`; }
-      if (J.kind === 'drift'){ if (drift.on && inCar() && drift.pts > m.lastDrift) m.count += drift.pts - m.lastDrift; m.lastDrift = drift.on ? drift.pts : 0; if (m.count >= m.need) return true;
+      if (J.kind === 'drift'){ if (game.drift.on && inCar() && game.drift.pts > m.lastDrift) m.count += game.drift.pts - m.lastDrift; m.lastDrift = game.drift.on ? game.drift.pts : 0; if (m.count >= m.need) return true;
         return `Drift points ${Math.round(m.count).toLocaleString('en-IN')} / ${m.need.toLocaleString('en-IN')} · hold ${keyName('hand')}`; }
-      if (m.prevAir > 0.7 && airT === 0){ m.count++; blip(900 + m.count * 100, .12, 'triangle'); banner('', `Jump ${m.count} / ${m.need}`, 'var(--pink)'); } m.prevAir = airT;
+      if (m.prevAir > 0.7 && game.airT === 0){ m.count++; blip(900 + m.count * 100, .12, 'triangle'); banner('', `Jump ${m.count} / ${m.need}`, 'var(--pink)'); } m.prevAir = game.airT;
       if (m.count >= m.need) return true; return `Big jumps ${m.count} / ${m.need} · find ramps and kickers`; } },
   smash: { label: 'Smash', ic: '💥', col: 0xff7a3a, base: 3600, city: true, who: ['selvam'],
     gen(r, J){ return jbPick(r, ['Bumper Cars', 'Crunch Time', 'Smash Party', 'Dent Fest', 'Wreck Rally', 'Bash Bonanza', 'Crash Course', 'Scrap Dash', 'Fender Bender', 'Big Bonk', 'Junkyard Jam']) + jbPick(r, ['', ' Jr.', ' Deluxe', ' Mania', ' Max', ' Madness']); },
     intro: J => 'My scrapyard is empty! Bump into traffic cars, the harder the better.',
-    start(m, J){ m.need = 4 + J.d * 2; m.limit = 50 + J.d * 6; m.count = 0; for (const t of traffic) t._kh = t.hit > 0; },
-    upd(m, dt, sp){ for (const t of traffic){ const h = t.hit > 0; if (h && !t._kh && sp > 3 && Math.hypot(t.x - game.player.x, t.z - game.player.z) < 9){ m.count++; blip(500 + m.count * 60, .1); } t._kh = h; }
+    start(m, J){ m.need = 4 + J.d * 2; m.limit = 50 + J.d * 6; m.count = 0; for (const t of game.traffic) t._kh = t.hit > 0; },
+    upd(m, dt, sp){ for (const t of game.traffic){ const h = t.hit > 0; if (h && !t._kh && sp > 3 && Math.hypot(t.x - game.player.x, t.z - game.player.z) < 9){ m.count++; blip(500 + m.count * 60, .1); } t._kh = h; }
       if (m.count >= m.need) return true; return `Cars smashed: ${m.count} / ${m.need}`; } },
   photo: { label: 'Photo', ic: '📸', col: 0x9dff3a, base: 3400, who: ['shanthi'],
     gen(r, J){ J.item = jbPick(r, ['Golden Coconut', 'Pink Elephant Balloon', 'Dancing Robot', 'Giant Rubber Duck', 'Lost Peacock', 'Rainbow Kite', 'Mystery Statue', 'Huge Pumpkin', 'Purple Cow', 'Alien Statue', 'Giant Teapot', 'Disco Ball', 'Space Rocket Model', 'Giant Mango']);
@@ -334,14 +334,14 @@ function jbPhotoCheck(m){
 
 // ---------- starting, running and finishing a job ----------
 function jbStart(J){
-  if (mission || !game.player || game.mode !== 'free') return;
+  if (game.mission || !game.player || game.mode !== 'free') return;
   const why = jbBlock(J); if (why){ banner('', why, 'var(--pink)'); blip(220, .15, 'sawtooth'); return; }
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return; }
   game.player.vx = game.player.vz = 0;
-  mission = { g: { name: J.name, cd: 0 }, type: 'job', job: J, t: 0, count: 0, limit: 999, reward: J.reward, cars: [], title: `Job #${J.id} · ${J.name}`, noHeat: J.tk !== 'escape', bumps: 0, lastSp: 0, bumpCD: 0, upd: jbUpd,
+  game.mission = { g: { name: J.name, cd: 0 }, type: 'job', job: J, t: 0, count: 0, limit: 999, reward: J.reward, cars: [], title: `Job #${J.id} · ${J.name}`, noHeat: J.tk !== 'escape', bumps: 0, lastSp: 0, bumpCD: 0, upd: jbUpd,
     onHit: (m, c) => { if (m.job.T.hit) m.job.T.hit(m, c); } };
-  setHeat(0); objMarker.visible = false; $('missionBox').hidden = false; $('mTitle').textContent = mission.title; $('mObj').textContent = ''; $('mTime').textContent = '';
-  J.T.start(mission, J, jbRng(J.id * 31 + 7));
+  setHeat(0); objMarker.visible = false; $('missionBox').hidden = false; $('mTitle').textContent = game.mission.title; $('mObj').textContent = ''; $('mTime').textContent = '';
+  J.T.start(game.mission, J, jbRng(J.id * 31 + 7));
   banner(J.name.toUpperCase(), `${J.T.label} · ${J.giver.name}`, '#' + new THREE.Color(J.T.col).getHexString()); blip(660, .15, 'triangle');
   jbSay(J.giver.name, J.intro, J.giver.col);
   if (JB.mark) JB.mark.visible = false;
@@ -372,9 +372,9 @@ function jbCleanup(m){
   jbRope(false); $('jbSay').hidden = true; JB.sayT = 0;
 }
 onHook('event', (type, d) => {
-  if (type === 'photo' && mission && mission.job && mission.job.tk === 'photo' && !mission.snapped) jbPhotoCheck(mission);
-  if (type === 'escape' && mission && mission.job) mission.escaped = true;
-  if (type === 'mission' && mission && (mission.type === 'job' || (mission.type === 'story' && mission.ch >= 8))) jbCleanup(mission);
+  if (type === 'photo' && game.mission && game.mission.job && game.mission.job.tk === 'photo' && !game.mission.snapped) jbPhotoCheck(game.mission);
+  if (type === 'escape' && game.mission && game.mission.job) game.mission.escaped = true;
+  if (type === 'mission' && game.mission && (game.mission.type === 'job' || (game.mission.type === 'story' && game.mission.ch >= 8))) jbCleanup(game.mission);
 });
 onHook('start', () => { JB.nearT = 0; JB.near = []; jbRope(false); $('jbSay').hidden = true; jbCloseBoard(); });
 
@@ -406,12 +406,12 @@ function jbNearUpdate(){
   JB.near = best.map(b => b.J);
 }
 function jbMarkers(dt){
-  const show = game.mode === 'free' && !mission && !inPlane && !inSpace && !inRocket && !inSurface && game.player;
+  const show = game.mode === 'free' && !game.mission && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && game.player;
   if (!show){ JBM.ring.count = JBM.beam.count = 0; JBM.lab.visible = false; return; }
   if ((JB.nearT -= dt) <= 0){ JB.nearT = 0.5; jbNearUpdate(); }
   const f = focus(), S = jbSave().s; let i = 0, cl = null, cd = 1e9;
   for (const J of JB.near){
-    const sp = 1 + Math.sin(time * 3 + J.id) * 0.06; _jm.makeRotationY(time * 0.8 + J.id); _jm.scale(_js.set(sp, 1, sp)); _jm.setPosition(J.spot.x, J.y + 0.07, J.spot.z);
+    const sp = 1 + Math.sin(game.time * 3 + J.id) * 0.06; _jm.makeRotationY(game.time * 0.8 + J.id); _jm.scale(_js.set(sp, 1, sp)); _jm.setPosition(J.spot.x, J.y + 0.07, J.spot.z);
     JBM.ring.setMatrixAt(i, _jm); _jm.makeTranslation(J.spot.x, J.y, J.spot.z); JBM.beam.setMatrixAt(i, _jm);
     _jc.setHex(J.T.col).multiplyScalar(HDR * 0.9); if (S[J.id]) _jc.multiplyScalar(0.55); JBM.ring.setColorAt(i, _jc); JBM.beam.setColorAt(i, _jc); i++;
     const d = Math.hypot(J.spot.x - f.x, J.spot.z - f.z); if (d < cd){ cd = d; cl = J; }
@@ -421,7 +421,7 @@ function jbMarkers(dt){
   if (cl && cd < 160){ jbMarkLabel(cl); JBM.lab.position.set(cl.spot.x, cl.y + 18, cl.spot.z); JBM.lab.visible = true; } else JBM.lab.visible = false;
 }
 MARK_FINDERS.push((speed, f) => {
-  if (game.mode !== 'free' || mission) return null;
+  if (game.mode !== 'free' || game.mission) return null;
   for (const J of JB.near) if (Math.hypot(f.x - J.spot.x, f.z - J.spot.z) < 11){ const st = jbSave().s[J.id] || 0;
     return { label: `Job #${J.id}: ${J.name} · ${fmtR(J.reward)}${st ? ' · ' + jbStars(st) : ''}`, go: () => jbStart(J) }; }
   return null;
@@ -431,8 +431,8 @@ onHook('frame', realDt => {
   if (JB.sayT > 0 && (JB.sayT -= realDt) <= 0) $('jbSay').hidden = true;
 });
 // minimap and world map dots for the nearby jobs
-wrap('cMapDots', _cmd => function(dot){ _cmd(dot); if (!mission) for (const J of JB.near) dot(J.spot.x, J.spot.z, 6.5, '#' + new THREE.Color(J.T.col).getHexString()); });
-MAP_DRAWERS.push({ world(g, X, Z){ if (game.mode !== 'free' || mission) return; for (const J of JB.near){ g.fillStyle = '#' + new THREE.Color(J.T.col).getHexString(); g.beginPath(); g.arc(X(J.spot.x), Z(J.spot.z), 3.5, 0, Math.PI * 2); g.fill(); } } });
+wrap('cMapDots', _cmd => function(dot){ _cmd(dot); if (!game.mission) for (const J of JB.near) dot(J.spot.x, J.spot.z, 6.5, '#' + new THREE.Color(J.T.col).getHexString()); });
+MAP_DRAWERS.push({ world(g, X, Z){ if (game.mode !== 'free' || game.mission) return; for (const J of JB.near){ g.fillStyle = '#' + new THREE.Color(J.T.col).getHexString(); g.beginPath(); g.arc(X(J.spot.x), Z(J.spot.z), 3.5, 0, Math.PI * 2); g.fill(); } } });
 
 // ---------- routes and jumping straight into a job ----------
 function jbRoute(J){
@@ -445,7 +445,7 @@ function jbGoNow(J){
   const why = jbBlock(J); if (why){ banner('', why, 'var(--pink)'); return false; }
   if (game.mode !== 'free') startMode('free');
   else if (game.state === 'menu') resume();
-  if (mission) endMission(false, '');
+  if (game.mission) endMission(false, '');
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return false; }
   if (game.heat > 0) setHeat(0);
   placePlayer(J.spot.lane.x, J.spot.lane.z, J.spot.lane.h); setWaypoint(null); jbStart(J); return true;
@@ -507,7 +507,7 @@ function jbOffer(){
   const J = L[Math.floor(Math.random() * Math.min(3, L.length))];
   phText('jb_' + J.giver.id, jbPick(Math.random, JB_ASK).replace('{n}', J.name).replace('{r}', fmtR(J.reward)), { jobId: J.id, rep: ['On my way! 🚗', 'Busy now, later!'], ans: [J.giver.yes, J.giver.no] });
 }
-onHook('play', dt => { if (game.mode !== 'free' || mission || PH.open) return; if ((JB.offerT -= dt) <= 0){ JB.offerT = 170 + Math.random() * 120; if (Math.random() < 0.6) jbOffer(); } });
+onHook('play', dt => { if (game.mode !== 'free' || game.mission || PH.open) return; if ((JB.offerT -= dt) <= 0){ JB.offerT = 170 + Math.random() * 120; if (Math.random() < 0.6) jbOffer(); } });
 wrap('phReply', _rp => function(id, k){ const m = phData().msgs.find(x => x.id === id), go = m && m.done === undefined && m.jobId && k === 0; _rp(id, k); if (go){ const J = jobById(m.jobId); if (J) jbRoute(J); } });
 // a Jobs app on the phone: the closest jobs, with a route button
 wrap('phRender', _pr => function(soft){
@@ -518,7 +518,7 @@ wrap('phRender', _pr => function(soft){
   if (!JB.near.length) jbNearUpdate();
   const f = focus() || { x: 0, z: 0 }, S = jbSave().s, D = jbDone(), el = $('phApp');
   let h = phHead('Jobs', `${D.n} / ${JB_N} done`) + `<div class="phActs"><button class="btn" data-jbb="1">📋 All 400 jobs</button></div><div class="phSec">Near you</div>`;
-  for (const J of JB.near){ const on = waypoint && Math.abs(waypoint.x - J.spot.x) < 1 && Math.abs(waypoint.z - J.spot.z) < 1;
+  for (const J of JB.near){ const on = game.waypoint && Math.abs(game.waypoint.x - J.spot.x) < 1 && Math.abs(game.waypoint.z - J.spot.z) < 1;
     h += `<button class="phRow${on ? ' on' : ''}" data-jbr="${J.id}"><div class="phAv" style="background:#${new THREE.Color(J.T.col).getHexString()}">${J.T.ic}</div><div class="tx"><b>#${J.id} ${phEsc(J.name)}</b><span>${phEsc(J.giver.name)} · ${fmtR(J.reward)}${S[J.id] ? ' · ' + jbStars(S[J.id]) : ''}</span></div><span class="d">${phDist(Math.hypot(J.spot.x - f.x, J.spot.z - f.z))}</span></button>`; }
   if (!JB.near.length) h += '<div class="phEmpty">No jobs nearby right now. Try at night, in the rain, or level up!</div>';
   el.innerHTML = h;
@@ -543,7 +543,7 @@ function arcSpot(minD, maxD){
 const ARC = { pick: null };   // the place a chapter's intro talks about, used again when the chapter starts
 const arcArea = alt => { const s = EXTRA_SPOTS.find(s => s && s.area); return s ? s.area : alt; };   // a new area's name, or the words to use when there are none
 const arcStory = () => GIVERS.find(g => g.type === 'story');
-function arcAfter(lines, after){ setTimeout(() => { if (game.state === 'play' && !mission && !cine.active) playCine(lines, after); else if (after) after(); }, 1600); }
+function arcAfter(lines, after){ setTimeout(() => { if (game.state === 'play' && !game.mission && !cine.active) playCine(lines, after); else if (after) after(); }, 1600); }
 function arcNext(n){ banner('NEXT STORY', `Chapter ${n} waits at the purple marker`, LEELA); }
 STORY.push(
   { title: 'Lightning Leela', reward: 40000, col: LEELA, wait: 'Someone wants to meet you…',
@@ -570,7 +570,7 @@ STORY.push(
       if (m.stage === 'drive'){ const d = Math.hypot(game.player.x - m.goal.x, game.player.z - m.goal.z);
         if (!game.onFoot && d < 12){ m.stage = 'run'; m.seen = false; objMarker.visible = false; m.limit = m.t + 170;
           playCine([['YOU', 'Wait. These are... toll tickets? For EVERY street in Chennai?', YOU, 'close'], ['MOOLAH', 'Ha ha! And now the police think you\'re the smuggler. Bye bye!', MOOLAH, 'wide']],
-            () => { if (mission && mission.type === 'story' && mission.stage === 'run'){ setHeat(3); banner('IT\'S A TRAP!', 'Moolah told the police it was you. Lose them!', 'var(--pink)'); } }); }
+            () => { if (game.mission && game.mission.type === 'story' && game.mission.stage === 'run'){ setHeat(3); banner('IT\'S A TRAP!', 'Moolah told the police it was you. Lose them!', 'var(--pink)'); } }); }
         return `Deliver Moolah's briefcase · ${Math.round(d)} m`; }
       if (game.heat > 0) m.seen = true; if (m.seen && game.heat === 0) return true;
       return `Lose the police! ${game.heat} ★ · hide in a car wash or outrun them`; },
@@ -611,7 +611,7 @@ STORY.push(
       return `Ram Moolah's Crown Comet · ${m.hits} / 7 hits · ${Math.round(d)} m away`; },
     done(){ setTimeout(() => {
       const prize = () => { if (!game.save.owned.includes('crown')) game.save.owned.push('crown'); addCash(400000); persist(); banner('STREETS SAVED!', 'The Crown Comet is in your garage · +₹4,00,000', MOOLAH); blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160); };
-      if (game.state !== 'play' || mission || cine.active){ prize(); return; }
+      if (game.state !== 'play' || game.mission || cine.active){ prize(); return; }
       playCine([['MOOLAH', 'Alright, alright! No tolls. The streets belong to everybody. Happy now?', MOOLAH, 'close'], ['MARLIN', 'The Tidebreakers will race fair from now on. Promise.', MARLIN, 'orbit'],
         ['VEX', 'Ha! The new kid saved the whole city. Again!', VEX, 'low'], ['LEELA', 'Moolah, give the champion your car. Now.', LEELA, 'close'],
         ['MOOLAH', 'My beautiful Crown Comet... take it. Drive it nicely!', MOOLAH, 'wide'], ['LEELA', 'You are a real legend now, kanna. Lightning, just like me!', LEELA, 'orbit']], prize); }, 1600); } },

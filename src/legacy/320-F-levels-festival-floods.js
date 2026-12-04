@@ -6,7 +6,7 @@ const T2 = () => { const t = game.save.traps2 || (game.save.traps2 = {}); if (!t
 const FSAVE = () => game.save.fest || (game.save.fest = { stars: {} });
 const starStr = n => '★'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
 const starsOf = (v, th) => th.reduce((n, t) => n + (v >= t ? 1 : 0), 0);
-const inCar = () => game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface;
+const inCar = () => game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface;
 
 // ---------- XP from everything you do ----------
 onHook('event', (type, d) => {
@@ -60,7 +60,7 @@ function detectTricks(dt, speed){
   if (kmh > 200 && !air){ SK.sd += dt; if (SK.sd > 1.5 && SK.sdCd <= 0){ addStyle('SPEED DEMON', Math.round(kmh * 2)); SK.sdCd = 5; SK.sd = 0; } } else SK.sd = 0;
   // Slipstream: tuck in close behind a car going your way (and get a little tow)
   let draft = false; SK.slipCd -= dt; SK.passCd -= dt;
-  if (speed > 12 && !air) for (const t of traffic){
+  if (speed > 12 && !air) for (const t of game.traffic){
     const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 22 || Math.abs(dz) > 22){ t.fAh = undefined; continue; }
     const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx), same = Math.cos(wrapA(t.h - game.player.h)) > 0.75;
     if (!t.hit && same && ahead > 3.5 && ahead < 16 && side < 1.8) draft = true;
@@ -94,10 +94,10 @@ function detectTricks(dt, speed){
     SK.burn = 0; SK.burnDone = false;
   }
   // Air + Drift combos: leave the ground in a drift, or drift the moment you land
-  if (air && !SK.wasAir && (drift.on || vR > 3.5)) SK.driftJump = true;
-  if (!air && SK.wasAir){ SK.land = time; if (SK.driftJump) addStyle('DRIFT JUMP', 350); SK.driftJump = false; }
-  if (drift.on && !SK.wasDrift && time - SK.land < 1.2) addStyle('AIR DRIFT', 400);
-  SK.wasAir = air; SK.wasDrift = drift.on;
+  if (air && !SK.wasAir && (game.drift.on || vR > 3.5)) SK.driftJump = true;
+  if (!air && SK.wasAir){ SK.land = game.time; if (SK.driftJump) addStyle('DRIFT JUMP', 350); SK.driftJump = false; }
+  if (game.drift.on && !SK.wasDrift && game.time - SK.land < 1.2) addStyle('AIR DRIFT', 400);
+  SK.wasAir = air; SK.wasDrift = game.drift.on;
 }
 
 // ---------- speed cameras and danger signs ----------
@@ -140,7 +140,7 @@ const signTex = (() => { const c = document.createElement('canvas'); c.width = c
     C.light = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ef2ff).multiplyScalar(HDR) })); C.light.position.set(sx - px * 2.6, C.y + 6.45, sz - pz * 2.6); scene.add(C.light);
     const line = new THREE.Mesh(new THREE.PlaneGeometry(C.w * 2, 0.8), lineMat); line.rotation.set(-Math.PI / 2, Math.atan2(C.ux, C.uz), 0, 'YXZ'); line.position.set(C.x, C.y + 0.07, C.z); scene.add(line);
     const lab = makeLabel('SPEED CAM', '#5ef2ff', 9); lab.position.set(sx, C.y + 8.4, sz); scene.add(lab);
-    statics.push({ x: sx, z: sz, r: 0.4, perm: true });
+    game.statics.push({ x: sx, z: sz, r: 0.4, perm: true });
   }
   const signMat = new THREE.MeshLambertMaterial({ map: signTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
   for (const D of DSIGNS){
@@ -149,7 +149,7 @@ const signTex = (() => { const c = document.createElement('canvas'); c.width = c
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), poleMatF); pole.position.set(sx, 1.6, sz); parts.push(pole);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), signMat); s.position.set(sx, 3.6, sz); s.rotation.y = Math.atan2(-D.ux, -D.uz); scene.add(s);
     const lab = makeLabel('DANGER · JUMP', '#ffc81e', 9); lab.position.set(sx, 6.2, sz); scene.add(lab);
-    statics.push({ x: sx, z: sz, r: 0.35, perm: true });
+    game.statics.push({ x: sx, z: sz, r: 0.35, perm: true });
     // yellow chevrons on the road toward the ramp
     for (let k = 0; k < 3; k++){ const ch = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.7), new THREE.MeshBasicMaterial({ color: 0xffc81e, transparent: true, opacity: 0.75, depthWrite: false })); ch.rotation.order = 'YXZ'; ch.rotation.y = Math.atan2(D.ux, D.uz); ch.rotation.x = -Math.PI / 2; ch.position.set(D.gx + D.ux * (8 + k * 6), 0.07, D.gz + D.uz * (8 + k * 6)); scene.add(ch); }
   }
@@ -157,14 +157,14 @@ const signTex = (() => { const c = document.createElement('canvas'); c.width = c
 }
 const JMP = { sign: -1, armT: 0, sx: 0, sz: 0, flying: false };
 function camsAndSigns(dt, speed){
-  const flash = (time * 2 | 0) % 2 === 0; for (const C of SCAMS) C.light.visible = flash || C.cd > time;
+  const flash = (game.time * 2 | 0) % 2 === 0; for (const C of SCAMS) C.light.visible = flash || C.cd > game.time;
   if (!inCar() || game.mode !== 'free') return;
   const p = game.player;
   for (let i = 0; i < SCAMS.length; i++){
     const C = SCAMS[i], dx = p.x - C.x, dz = p.z - C.z; if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
     const along = dx * C.ux + dz * C.uz, across = -dx * C.uz + dz * C.ux;
-    if (Math.abs(along) < 2.6 && Math.abs(across) < C.w && Math.abs(p.y - C.y) < 5 && C.cd < time && speed > 8){
-      C.cd = time + 3; const kmh = Math.round(speed * 3.6), T = T2(), best = T.s[i] || 0, st = starsOf(kmh, C.th), was = starsOf(best, C.th);
+    if (Math.abs(along) < 2.6 && Math.abs(across) < C.w && Math.abs(p.y - C.y) < 5 && C.cd < game.time && speed > 8){
+      C.cd = game.time + 3; const kmh = Math.round(speed * 3.6), T = T2(), best = T.s[i] || 0, st = starsOf(kmh, C.th), was = starsOf(best, C.th);
       if (kmh > best){ T.s[i] = kmh; persist(); }
       if (st > was) addXP((st - was) * 60, 'Speed camera');
       banner(`${kmh} KM/H`, `${C.name} · ${starStr(st)}${kmh > best ? ' · NEW BEST' : ' · best ' + best}`, st >= 3 ? 'var(--gold)' : 'var(--cyan)');
@@ -251,19 +251,19 @@ function updMonsoon(dt){
   if ((MS.t -= dt) <= 0){ MS.t = 1;
     const on = monsoonOnNow();
     if (on !== MS.on){ MS.on = on; if (on && game.state === 'play' && game.mode === 'free') banner('MONSOON SEASON', 'Heavy rain · low roads flood', 'var(--cyan)');
-      if (!on && MS.touched){ MS.touched = false; WX.nextT = 0; weatherT = 0; } }
+      if (!on && MS.touched){ MS.touched = false; game.WX.nextT = 0; game.weatherT = 0; } }
     $('monsoonTag').hidden = !MS.on;
   }
   // monsoon season: heavy bursts of rain with short breaks (unless you switched the rain yourself)
-  if (MS.on && !WX.manual && !FX.forceRain){
-    const r = (time / 200) % 1 < 0.72 ? 0.95 : 0.45; MS.touched = true;
-    if (WX.live) WX.rain = Math.max(WX.rain, r); else { rainTarget = Math.max(rainTarget, r); weatherT = Math.max(weatherT, 5); }
+  if (MS.on && !game.WX.manual && !FX.forceRain){
+    const r = (game.time / 200) % 1 < 0.72 ? 0.95 : 0.45; MS.touched = true;
+    if (game.WX.live) game.WX.rain = Math.max(game.WX.rain, r); else { game.rainTarget = Math.max(game.rainTarget, r); game.weatherT = Math.max(game.weatherT, 5); }
   }
   const sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const target = FX.forceRain ? 1 : Math.max(sm(0.6, 0.9, rainI), MS.on ? sm(0.35, 0.75, rainI) : 0);
+  const target = FX.forceRain ? 1 : Math.max(sm(0.6, 0.9, game.rainI), MS.on ? sm(0.35, 0.75, game.rainI) : 0);
   FL.k = clamp(FL.k + clamp(target - FL.k, -dt / 60, dt / 18), 0, 1);
-  floodMesh.visible = FL.k > 0.02 && !inSpace;
-  if (floodMesh.visible){ const U = floodMesh.material.uniforms; U.uK.value = FL.k; U.uTime.value = time; U.uRain.value = rainI; U.uSky.value.copy(env.mid); U.uHor.value.copy(env.bot); U.uLight.value = lerp(1, 0.25, darkness); }
+  floodMesh.visible = FL.k > 0.02 && !game.inSpace;
+  if (floodMesh.visible){ const U = floodMesh.material.uniforms; U.uK.value = FL.k; U.uTime.value = game.time; U.uRain.value = game.rainI; U.uSky.value.copy(env.mid); U.uHor.value.copy(env.bot); U.uLight.value = lerp(1, 0.25, game.darkness); }
 }
 // driving through flood water: spray, drag, and the tyres skim on the water (aquaplaning, in updatePlayerCar)
 function floodDrive(dt, speed){
@@ -273,7 +273,7 @@ function floodDrive(dt, speed){
     emitSpray(dt * speed * 1.4 * f);
     const drag = Math.exp(-dt * 0.6 * f * Math.min(1, speed / 18)); game.player.vx *= drag; game.player.vz *= drag;
     // a little sideways wander while skimming
-    if (speed > 22){ const w = Math.sin(time * 3.1) * f * 0.6 * dt; game.player.h += w * Math.min(1, speed / 40); }
+    if (speed > 22){ const w = Math.sin(game.time * 3.1) * f * 0.6 * dt; game.player.h += w * Math.min(1, speed / 40); }
   }
   FL.was = f;
 }
@@ -329,7 +329,7 @@ const FESTV = { arches: [], cones: [], dancers: [], screen: null, signMat: null,
   // neon arches over the way in from the beach road
   [[499, 0xff4fa3], [509, 0x5ef2ff], [519, 0xffd166]].forEach(([x, c], i) => {
     const a = new THREE.Mesh(new THREE.TorusGeometry(10.6, 0.32, 8, 48, Math.PI), neon(c)); a.position.set(x, 0, -240); a.rotation.y = Math.PI / 2; festG.add(a); FESTV.arches.push(a);
-    for (const z of [-250.6, -229.4]) statics.push({ x, z, r: 0.5, perm: true });
+    for (const z of [-250.6, -229.4]) game.statics.push({ x, z, r: 0.5, perm: true });
   });
   // spotlights hanging from the front truss: soft light cones that sweep the crowd after sunset
   const coneGeo = new THREE.ConeGeometry(3.2, 15, 18, 1, true); coneGeo.translate(0, -7.5, 0);
@@ -339,7 +339,7 @@ const FESTV = { arches: [], cones: [], dancers: [], screen: null, signMat: null,
   });
   // flag poles along both sides with strings of pennants and light bulbs between them
   const poleGeo = new THREE.CylinderGeometry(0.12, 0.14, 8, 6), poleM = new THREE.MeshLambertMaterial({ color: 0xe8e0f0 }), poles = [];
-  for (const z of [-265, -215]) for (let x = 503; x <= 547; x += 11){ const p = new THREE.Mesh(poleGeo, poleM); p.position.set(x, 4, z); poles.push(p); statics.push({ x, z, r: 0.3, perm: true }); }
+  for (const z of [-265, -215]) for (let x = 503; x <= 547; x += 11){ const p = new THREE.Mesh(poleGeo, poleM); p.position.set(x, 4, z); poles.push(p); game.statics.push({ x, z, r: 0.3, perm: true }); }
   mergeStatic(poles);
   const flagGeo = new THREE.BufferGeometry(); flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, -0.9, 0, 0.45, -0.45, 0], 3)); flagGeo.rotateY(Math.PI / 2); flagGeo.computeVertexNormals();
   const flags = [], bulbs = [], FC = [0xff4fa3, 0x5ef2ff, 0xffd166, 0x9dff3a, 0xff8a3a, 0xfff3f8];
@@ -359,54 +359,54 @@ const FESTV = { arches: [], cones: [], dancers: [], screen: null, signMat: null,
   bg.font = '600 40px Teko, "Arial Narrow", sans-serif'; bg.fillStyle = '#5ef2ff'; ['Speed Trap Tour', 'Danger Signs · Beach Drift', 'Flood Run · Neon Sprint'].forEach((t, i) => bg.fillText(t, 256, 160 + i * 44));
   bg.fillStyle = '#ff6fb5'; bg.fillText('STOP HERE · PRESS F', 256, 300);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), side: THREE.DoubleSide })); board.position.set(FEST.bx, 3.6, FEST.bz - 6); festG.add(board);
-  for (const dx of [-3.2, 3.2]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.6, 6), poleM); p.position.set(FEST.bx + dx, 1.8, FEST.bz - 6); festG.add(p); statics.push({ x: FEST.bx + dx, z: FEST.bz - 6, r: 0.35, perm: true }); }
+  for (const dx of [-3.2, 3.2]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.6, 6), poleM); p.position.set(FEST.bx + dx, 1.8, FEST.bz - 6); festG.add(p); game.statics.push({ x: FEST.bx + dx, z: FEST.bz - 6, r: 0.35, perm: true }); }
   FESTV.beacon = makeBeacon(0xff4fa3, 'FESTIVAL'); FESTV.beacon.position.set(FEST.bx, 0, FEST.bz); FESTV.beacon.userData.label.position.y = 11;
   // the crowd dancing in front of the stage
   const SH = [0xff4fa3, 0x5ef2ff, 0xffd166, 0x9dff3a, 0xff8a3a, 0x8a6cff, 0xfff3f8];
-  for (let i = 0; i < 10; i++){ const p = makePerson(SH[i % SH.length]); const x = 535 + (i % 3) * 4 + Math.random() * 1.2, z = -252 + Math.floor(i / 3) * 6.5 + (i === 9 ? 3 : 0) + Math.random() * 2; p.position.set(x, 0, z); p.rotation.y = Math.PI / 2 + (Math.random() - 0.5) * 0.6; statics.push({ x, z, r: 0.45, perm: true }); FESTV.dancers.push({ m: p, ph: Math.random() * 6, wave: i % 3 === 0 }); }
+  for (let i = 0; i < 10; i++){ const p = makePerson(SH[i % SH.length]); const x = 535 + (i % 3) * 4 + Math.random() * 1.2, z = -252 + Math.floor(i / 3) * 6.5 + (i === 9 ? 3 : 0) + Math.random() * 2; p.position.set(x, 0, z); p.rotation.y = Math.PI / 2 + (Math.random() - 0.5) * 0.6; game.statics.push({ x, z, r: 0.45, perm: true }); FESTV.dancers.push({ m: p, ph: Math.random() * 6, wave: i % 3 === 0 }); }
 }
 MARK_FINDERS.push((speed, f) => !FX.ev && Math.hypot(f.x - FEST.bx, f.z - FEST.bz) < 12 ? { label: 'Festival events', go: openFestBoard } : null);
 // festival music: a looping beat with a bright reedy melody; it gets louder as you drive closer (sound on only)
 const FM = { g: null, next: 0, step: 0 };
 const FEST_BPM = 118, FEST_ROOTS = [50, 46, 53, 48], FEST_MEL = [12, null, 14, 15, null, 19, 17, null, 15, 14, null, 12, 14, null, 10, null, 12, null, 15, 17, 19, null, 22, 19, 17, null, 15, 14, 12, null, null, null];
 function festNote(type, f, t, dur, gain, cut){
-  const o = actx.createOscillator(), a = actx.createGain(); o.type = type; o.frequency.value = f; let n = o;
-  if (cut){ const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); n = fl; }
+  const o = game.actx.createOscillator(), a = game.actx.createGain(); o.type = type; o.frequency.value = f; let n = o;
+  if (cut){ const fl = game.actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); n = fl; }
   n.connect(a); a.connect(FM.g); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(gain, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05); return o;
 }
-function festHit(t, dur, gain, type, freq){ const s = actx.createBufferSource(); s.buffer = noiseBuffer(); const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; const a = actx.createGain(); s.connect(f); f.connect(a); a.connect(FM.g); a.gain.setValueAtTime(gain, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
+function festHit(t, dur, gain, type, freq){ const s = game.actx.createBufferSource(); s.buffer = noiseBuffer(); const f = game.actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; const a = game.actx.createGain(); s.connect(f); f.connect(a); a.connect(FM.g); a.gain.setValueAtTime(gain, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
 function festStep(st, t){
   const s = st % 16, bar = Math.floor(st / 16) % 4, root = FEST_ROOTS[bar];
-  if (s % 4 === 0){ const o = actx.createOscillator(), a = actx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.13); a.gain.setValueAtTime(0.9, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(a); a.connect(FM.g); o.start(t); o.stop(t + 0.32); }
+  if (s % 4 === 0){ const o = game.actx.createOscillator(), a = game.actx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.13); a.gain.setValueAtTime(0.9, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(a); a.connect(FM.g); o.start(t); o.stop(t + 0.32); }
   if (s === 4 || s === 12) festHit(t, 0.16, 0.45, 'bandpass', 1500);
   if (s % 4 === 2) festHit(t, 0.05, 0.16, 'highpass', 7500);
-  if (s === 7 || s === 15 || s === 10){ const o = actx.createOscillator(), a = actx.createGain(); o.frequency.setValueAtTime(s === 10 ? 330 : 220, t); o.frequency.exponentialRampToValueAtTime(s === 10 ? 250 : 160, t + 0.12); a.gain.setValueAtTime(0.35, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(a); a.connect(FM.g); o.start(t); o.stop(t + 0.2); }
+  if (s === 7 || s === 15 || s === 10){ const o = game.actx.createOscillator(), a = game.actx.createGain(); o.frequency.setValueAtTime(s === 10 ? 330 : 220, t); o.frequency.exponentialRampToValueAtTime(s === 10 ? 250 : 160, t + 0.12); a.gain.setValueAtTime(0.35, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(a); a.connect(FM.g); o.start(t); o.stop(t + 0.2); }
   if ([0, 3, 6, 8, 11, 14].includes(s)) festNote('sawtooth', mtof(root - 24 + (s === 6 || s === 14 ? 7 : 0)), t, 0.2, 0.22, 480);
   const m = FEST_MEL[st % 32]; if (m !== null){ const o = festNote('square', mtof(root + m), t, 0.24, 0.07, 2400); o.frequency.setValueAtTime(mtof(root + m) * 0.985, t); o.frequency.linearRampToValueAtTime(mtof(root + m), t + 0.05); }
   if (s === 0) for (const k of [0, 7, 12]) festNote('triangle', mtof(root + k), t, 60 / FEST_BPM * 4 * 0.95, 0.035, 1500);
 }
 function festMusic(d){
-  if (!actx) return;
-  const want = muted || !(game.state === 'play' || game.state === 'fest') || inSpace ? 0 : Math.pow(clamp(1 - d / 330, 0, 1), 2) * 0.55;
-  if (!FM.g){ if (want <= 0) return; FM.g = actx.createGain(); FM.g.gain.value = 0; toBus(FM.g, 0.2); }
-  FM.g.gain.setTargetAtTime(want, actx.currentTime, 0.3);
+  if (!game.actx) return;
+  const want = game.muted || !(game.state === 'play' || game.state === 'fest') || game.inSpace ? 0 : Math.pow(clamp(1 - d / 330, 0, 1), 2) * 0.55;
+  if (!FM.g){ if (want <= 0) return; FM.g = game.actx.createGain(); FM.g.gain.value = 0; toBus(FM.g, 0.2); }
+  FM.g.gain.setTargetAtTime(want, game.actx.currentTime, 0.3);
   if (want <= 0.001){ FM.next = 0; return; }
-  const spb = 60 / FEST_BPM / 4; if (FM.next < actx.currentTime) FM.next = actx.currentTime + 0.05;
-  while (FM.next < actx.currentTime + 0.18){ festStep(FM.step++, FM.next); FM.next += spb; }
+  const spb = 60 / FEST_BPM / 4; if (FM.next < game.actx.currentTime) FM.next = game.actx.currentTime + 0.05;
+  while (FM.next < game.actx.currentTime + 0.18){ festStep(FM.step++, FM.next); FM.next += spb; }
 }
 function festAnim(dt, d){
   const near = d < 420; festG.visible = d < 1400; FESTV.beacon.userData.ring.rotation.z += dt;
   for (const D of FESTV.dancers) D.m.visible = d < 170;
   if (!near) return;
-  const beat = (time * FEST_BPM / 60) % 1, pulse = 1 - beat, night = clamp(darkness * 1.4 + 0.15, 0, 1);
-  FESTV.screen.uniforms.uTime.value = time; FESTV.screen.uniforms.uGain.value = lerp(1, HDR * 0.8, night);
-  FESTV.arches.forEach((a, i) => a.material.color.setHex([0xff4fa3, 0x5ef2ff, 0xffd166][i]).multiplyScalar(HDR * (0.5 + 0.25 * night) * (0.75 + 0.25 * Math.sin(time * 4 + i * 2))));
+  const beat = (game.time * FEST_BPM / 60) % 1, pulse = 1 - beat, night = clamp(game.darkness * 1.4 + 0.15, 0, 1);
+  FESTV.screen.uniforms.uTime.value = game.time; FESTV.screen.uniforms.uGain.value = lerp(1, HDR * 0.8, night);
+  FESTV.arches.forEach((a, i) => a.material.color.setHex([0xff4fa3, 0x5ef2ff, 0xffd166][i]).multiplyScalar(HDR * (0.5 + 0.25 * night) * (0.75 + 0.25 * Math.sin(game.time * 4 + i * 2))));
   FESTV.signMat.color.setScalar(lerp(1, 1.25, night) * (0.92 + pulse * 0.08));
-  FESTV.cones.forEach((c, i) => { c.material.opacity = night * (0.1 + pulse * 0.08); c.visible = night > 0.2; c.rotation.z = Math.sin(time * 0.9 + i * 1.3) * 0.55 + 0.2; c.rotation.x = Math.sin(time * 0.7 + i) * 0.35; });
-  if (d < 170) FESTV.dancers.forEach(D => { D.ph += dt * (FEST_BPM / 60) * Math.PI; animPerson(D.m, D.ph, 0.6, D.wave && Math.sin(time + D.ph * 0.1) > 0); D.m.position.y = Math.abs(Math.sin(D.ph)) * 0.18; });
+  FESTV.cones.forEach((c, i) => { c.material.opacity = night * (0.1 + pulse * 0.08); c.visible = night > 0.2; c.rotation.z = Math.sin(game.time * 0.9 + i * 1.3) * 0.55 + 0.2; c.rotation.x = Math.sin(game.time * 0.7 + i) * 0.35; });
+  if (d < 170) FESTV.dancers.forEach(D => { D.ph += dt * (FEST_BPM / 60) * Math.PI; animPerson(D.m, D.ph, 0.6, D.wave && Math.sin(game.time + D.ph * 0.1) > 0); D.m.position.y = Math.abs(Math.sin(D.ph)) * 0.18; });
   // flags flutter in the sea breeze
   const F = FESTV.flags, M = _fM, q = _fQ;
-  F.list.forEach(([x, y, z], i) => { q.setFromAxisAngle(_fA, Math.sin(time * 6 + i * 0.7) * 0.5); F.im.setMatrixAt(i, M.compose(_fV.set(x, y, z), q, _fS)); }); F.im.instanceMatrix.needsUpdate = true;
+  F.list.forEach(([x, y, z], i) => { q.setFromAxisAngle(_fA, Math.sin(game.time * 6 + i * 0.7) * 0.5); F.im.setMatrixAt(i, M.compose(_fV.set(x, y, z), q, _fS)); }); F.im.instanceMatrix.needsUpdate = true;
 }
 const _fM = new THREE.Matrix4(), _fQ = new THREE.Quaternion(), _fA = new THREE.Vector3(0, 1, 0), _fV = new THREE.Vector3(), _fS = new THREE.Vector3(1.4, 1.4, 1.4);
 
@@ -430,24 +430,24 @@ function setGate(E){
 }
 function startFestEvent(...a){ return api.startFestEvent.apply(this, a); }   // wrappable: wrap('startFestEvent', next => …)
 function startFestEventBase(def){
-  if (FX.ev || mission || game.mode !== 'free' || !inCar()) return;
+  if (FX.ev || game.mission || game.mode !== 'free' || !inCar()) return;
   const E = FX.ev = { def, t: 0, sum: 0, hit: new Set(), cp: 0, cps: null, lastDrift: 0, from: [game.player.x, game.player.z] };
   if (def.id === 'trap') E.onCam = (i, kmh) => { if (kmh >= 120 && !E.hit.has(i)){ E.hit.add(i); E.sum += kmh; blip(1320, .15, 'triangle'); if (E.hit.size >= 3) festDone(true); } };
   if (def.id === 'danger') E.onJump = (i, m) => { if (m >= 25 && !E.hit.has(i)){ E.hit.add(i); E.sum += m; blip(1320, .15, 'triangle'); if (E.hit.size >= 2) festDone(true); } };
   if (def.id === 'flood'){
-    E.prevManual = WX.manual; FX.forceRain = true; WX.manual = true; rainTarget = 1; rainI = Math.max(rainI, 0.75); FL.k = Math.max(FL.k, 0.85);
+    E.prevManual = game.WX.manual; FX.forceRain = true; game.WX.manual = true; game.rainTarget = 1; game.rainI = Math.max(game.rainI, 0.75); FL.k = Math.max(FL.k, 0.85);
     const left = FLOOD_SPOTS.slice(); let px = game.player.x, pz = game.player.z; E.cps = [];
     while (E.cps.length < 6){ left.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); const s = left.shift(); E.cps.push([s.x, s.z]); px = s.x; pz = s.z; }
   }
-  if (def.id === 'neon'){ E.prevClock = WX.clock; E.prevDay = game.dayT; WX.clock = false; game.dayT = 0.93; skyTimer = 0; E.cps = NEON_ROUTE.slice(); }
+  if (def.id === 'neon'){ E.prevClock = game.WX.clock; E.prevDay = game.dayT; game.WX.clock = false; game.dayT = 0.93; game.skyTimer = 0; E.cps = NEON_ROUTE.slice(); }
   if (E.cps) setGate(E);
   $('festBox').hidden = false; $('fbT').textContent = def.name;
   banner(def.name.toUpperCase(), def.desc, 'var(--pink)'); blip(660, .15, 'triangle'); setTimeout(() => blip(990, .2, 'triangle'), 120);
 }
 function festCleanup(){
   const E = FX.ev; if (!E) return;
-  if (E.def.id === 'flood'){ FX.forceRain = false; WX.manual = E.prevManual; if (!WX.manual){ rainTarget = WX.live ? WX.rain : 0; weatherT = 40; } }
-  if (E.def.id === 'neon'){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) game.dayT = E.prevDay; skyTimer = 0; }
+  if (E.def.id === 'flood'){ FX.forceRain = false; game.WX.manual = E.prevManual; if (!game.WX.manual){ game.rainTarget = game.WX.live ? game.WX.rain : 0; game.weatherT = 40; } }
+  if (E.def.id === 'neon'){ game.WX.clock = E.prevClock; if (!game.WX.live || !game.WX.clock) game.dayT = E.prevDay; game.skyTimer = 0; }
   gate.visible = false; fArrow.visible = false; $('festBox').hidden = true; FX.ev = null;
 }
 function festDone(ok){
@@ -463,24 +463,24 @@ function festDone(ok){
 }
 function festTick(dt, speed){
   const E = FX.ev; if (!E) return;
-  if (game.mode !== 'free' || mission || inPlane || inSpace || inRocket){ festCleanup(); return; }
+  if (game.mode !== 'free' || game.mission || game.inPlane || game.inSpace || game.inRocket){ festCleanup(); return; }
   E.t += dt; const left = E.def.time - E.t, d = E.def;
-  if (d.id === 'flood'){ rainTarget = 1; FL.k = Math.max(FL.k, 0.85); }
+  if (d.id === 'flood'){ game.rainTarget = 1; FL.k = Math.max(FL.k, 0.85); }
   if (d.id === 'neon'){ game.dayT = 0.93; }
   let obj = '';
   if (d.id === 'trap') obj = `Cameras ${E.hit.size} / 3 · go 120+ km/h`;
   if (d.id === 'danger') obj = `Big jumps ${E.hit.size} / 2 · 25 m or more`;
   if (d.id === 'drift'){
     const zone = game.player.x > 400 && Math.abs(game.player.z) < 500;
-    if (drift.on && zone && inCar()){ if (drift.pts > E.lastDrift) E.sum += drift.pts - E.lastDrift; }
-    E.lastDrift = drift.on ? drift.pts : 0;
+    if (game.drift.on && zone && inCar()){ if (game.drift.pts > E.lastDrift) E.sum += game.drift.pts - E.lastDrift; }
+    E.lastDrift = game.drift.on ? game.drift.pts : 0;
     obj = `${Math.round(E.sum).toLocaleString('en-IN')} / 8,000 drift points${zone ? '' : ' · go to the beach road!'}`;
     if (left <= 0){ festDone(E.sum >= 8000); return; }
   }
   if (E.cps){
     const p = E.cps[E.cp], f = focus();
     obj = `Gate ${E.cp + 1} / ${E.cps.length}`;
-    gate.userData.ring.rotation.z = time; fArrow.visible = true; fArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); fArrow.rotation.y = Math.atan2(p[0] - f.x, p[1] - f.z);
+    gate.userData.ring.rotation.z = game.time; fArrow.visible = true; fArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(game.time * 4) * .15, f.z); fArrow.rotation.y = Math.atan2(p[0] - f.x, p[1] - f.z);
     if (Math.hypot(f.x - p[0], f.z - p[1]) < 13){ E.cp++; blip(1000 + E.cp * 60, .1, 'triangle'); if (E.cp >= E.cps.length){ festDone(true); return; } setGate(E); }
   }
   $('fbO').textContent = obj; $('fbTime').textContent = fmt(Math.max(0, left)); $('fbTime').classList.toggle('low', left < 10);
@@ -525,12 +525,12 @@ function festWorld(g, label, k){
 const _warm = new THREE.Color(1, 0.8, 0.56), _hz = new THREE.Vector3(), _hd = new THREE.Vector3();
 function lookTweaks(){
   const bump = (c, w) => { const t = clamp(1 - Math.abs(game.dayT - c) / w, 0, 1); return t * t * (3 - 2 * t); };
-  const gold = (bump(0.735, 0.085) + bump(0.29, 0.04) * 0.5) * (1 - rainI) * (inSpace ? 0 : 1);
+  const gold = (bump(0.735, 0.085) + bump(0.29, 0.04) * 0.5) * (1 - game.rainI) * (game.inSpace ? 0 : 1);
   if (gold > 0){ post.u.uSat.value += 0.14 * gold; post.u.uLift.value.x += 0.016 * gold; post.u.uLift.value.y += 0.006 * gold; hemi.color.lerp(_warm, 0.28 * gold); sun.intensity *= 1 + 0.12 * gold; }
   let hz = 0;
-  if (GFX_HIGH && game.state === 'play' && !inSpace && !inSurface && !inRocket && camera.position.y < 70){
-    const clouds = WX.live ? clamp((WX.cloud - 0.35) / 0.5, 0, 1) : 0, hot = WX.live ? clamp((WX.temp - 25) / 8, 0.35, 1) : 0.8;
-    hz = bump(0.54, 0.14) * (1 - clouds) * hot * (1 - clamp(rainI * 3, 0, 1)) * (1 - clamp(roadWet * 2, 0, 1));
+  if (GFX_HIGH && game.state === 'play' && !game.inSpace && !game.inSurface && !game.inRocket && camera.position.y < 70){
+    const clouds = game.WX.live ? clamp((game.WX.cloud - 0.35) / 0.5, 0, 1) : 0, hot = game.WX.live ? clamp((game.WX.temp - 25) / 8, 0.35, 1) : 0.8;
+    hz = bump(0.54, 0.14) * (1 - clouds) * hot * (1 - clamp(game.rainI * 3, 0, 1)) * (1 - clamp(game.roadWet * 2, 0, 1));
   }
   post.u.uRoadHaze.value = hz;
   if (hz > 0){ camera.getWorldDirection(_hd); _hd.y = 0; if (_hd.lengthSq() > 1e-6){ _hd.normalize(); _hz.set(camera.position.x + _hd.x * 700, 0, camera.position.z + _hd.z * 700).project(camera); post.u.uHazeY.value = clamp(_hz.y * 0.5 + 0.5, 0, 1); } else post.u.uRoadHaze.value = 0; }
@@ -547,6 +547,6 @@ onHook('frame', (realDt, dt) => {
 });
 onHook('play', (dt, speed) => {
   camsAndSigns(dt, speed); floodDrive(dt, speed); festTick(dt, speed);
-  if (game.mode === 'free' && inCar() && !loopRun) detectTricks(dt, speed);
+  if (game.mode === 'free' && inCar() && !game.loopRun) detectTricks(dt, speed);
 });
 updLevelHud();

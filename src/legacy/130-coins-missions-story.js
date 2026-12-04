@@ -24,7 +24,7 @@ for (const g of GIVERS){ g.beacon = makeBeacon(g.color, g.name.toUpperCase()); g
 const garageSpot = { x: 92.5, z: 40, lock: false }; garageSpot.beacon = makeBeacon(0x8a6cff, 'GARAGE'); garageSpot.beacon.position.set(garageSpot.x, 0, garageSpot.z);
 const objMarker = makeBeacon(0xffd166); objMarker.visible = false; objMarker.userData.beam.scale.set(3, 2.4, 3); objMarker.userData.beam.position.y = 72; objMarker.userData.ring.scale.set(2, 2, 2);
 const passenger = makePerson(0xffd166); passenger.visible = false;
-let mission = null;
+game.mission = null;
 function roadPoint(fx, fz, minD, maxD){
   for (let k = 0; k < 60; k++){
     const c = ROADS[Math.floor(Math.random() * ROADS.length)], s = -460 + Math.random() * 920, side = Math.random() < .5 ? -11 : 11;
@@ -34,59 +34,59 @@ function roadPoint(fx, fz, minD, maxD){
   }
   return { x: nearestRoad(fx) + 11, z: clamp(fz + 300, -460, 460) };
 }
-function setObjective(p, color){ objMarker.position.set(p.x, 0, p.z); objMarker.visible = true; objMarker.userData.ring.material.color.setHex(color); objMarker.userData.beam.material.color.setHex(color); mission.target = p; }
+function setObjective(p, color){ objMarker.position.set(p.x, 0, p.z); objMarker.visible = true; objMarker.userData.ring.material.color.setHex(color); objMarker.userData.beam.material.color.setHex(color); game.mission.target = p; }
 function startMission(g){
   if (g.type === 'story') return startStory(g);
-  mission = { g, type: g.type, t: 0, count: 0 };
-  if (g.act && actStart(mission) === false){ mission = null; g.cd = 4; return; }
+  game.mission = { g, type: g.type, t: 0, count: 0 };
+  if (g.act && actStart(game.mission) === false){ game.mission = null; g.cd = 4; return; }
   const f = focus();
-  if (g.type === 'delivery'){ const p = roadPoint(f.x, f.z, 300, 650), d = Math.hypot(p.x - f.x, p.z - f.z); mission.limit = Math.round(d / 21 + 18); mission.reward = Math.round((1500 + d * 6) / 50) * 50; mission.stage = 'drop'; setObjective(p, 0xffb08a); }
-  if (g.type === 'taxi'){ const p = roadPoint(f.x, f.z, 120, 260); mission.limit = 45; mission.stage = 'pickup'; setObjective(p, 0xffd166); passenger.position.set(p.x, 0, p.z); passenger.visible = true; }
-  if (g.type === 'smash'){ mission.limit = 60; mission.need = 8; objMarker.visible = false; }
-  if (g.type === 'stunt'){ mission.limit = 75; mission.need = 6; objMarker.visible = false; }
+  if (g.type === 'delivery'){ const p = roadPoint(f.x, f.z, 300, 650), d = Math.hypot(p.x - f.x, p.z - f.z); game.mission.limit = Math.round(d / 21 + 18); game.mission.reward = Math.round((1500 + d * 6) / 50) * 50; game.mission.stage = 'drop'; setObjective(p, 0xffb08a); }
+  if (g.type === 'taxi'){ const p = roadPoint(f.x, f.z, 120, 260); game.mission.limit = 45; game.mission.stage = 'pickup'; setObjective(p, 0xffd166); passenger.position.set(p.x, 0, p.z); passenger.visible = true; }
+  if (g.type === 'smash'){ game.mission.limit = 60; game.mission.need = 8; objMarker.visible = false; }
+  if (g.type === 'stunt'){ game.mission.limit = 75; game.mission.need = 6; objMarker.visible = false; }
   setHeat(0);
   banner(g.name.toUpperCase(), g.desc, '#' + new THREE.Color(g.color).getHexString()); blip(660, .15, 'triangle');
   $('missionBox').hidden = false;
 }
 function endMission(ok, msg){
-  if (!mission) return;
-  const story = mission.type === 'story' ? mission : null;
+  if (!game.mission) return;
+  const story = game.mission.type === 'story' ? game.mission : null;
   if (story){ storyCleanup(story); if (cine.active) endCine(); }
-  gameEvent('mission', { ok, name: mission.g && mission.g.name, story: mission.type === 'story' ? mission.ch : -1 });
-  if (ok){ ST.missions++; addCash(mission.reward); banner('MISSION PASSED', `+${fmtR(mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
+  gameEvent('mission', { ok, name: game.mission.g && game.mission.g.name, story: game.mission.type === 'story' ? game.mission.ch : -1 });
+  if (ok){ ST.missions++; addCash(game.mission.reward); banner('MISSION PASSED', `+${fmtR(game.mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
   else { banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); blip(180, .4, 'sawtooth'); }
-  mission.g.cd = 8; mission = null; objMarker.visible = false; actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
+  game.mission.g.cd = 8; game.mission = null; objMarker.visible = false; actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
   if (story && ok) storyPassed(story);
 }
 // hill sprint: drive past the start of the hill road and race to the lookout; your best time is saved
-let sprint = null;
-function endSprint(){ sprint = null; if (!mission){ $('missionBox').hidden = true; $('mHint').textContent = 'X to quit mission'; } }
+game.sprint = null;
+function endSprint(){ game.sprint = null; if (!game.mission){ $('missionBox').hidden = true; $('mHint').textContent = 'X to quit mission'; } }
 function updateSprint(dt){
-  if (mission || game.onFoot || inPlane || !game.player){ if (sprint) endSprint(); return; }
+  if (game.mission || game.onFoot || game.inPlane || !game.player){ if (game.sprint) endSprint(); return; }
   const R = inHillBox(game.player.x, game.player.z) ? roadNear(game.player.x, game.player.z, game.player.y) : null;
-  if (!sprint){
+  if (!game.sprint){
     if (R && R.s > 8 && R.s < 22 && game.player.vx * hillRoad.tx[R.i] + game.player.vz * hillRoad.tz[R.i] > 3){
-      sprint = { t: 0 }; $('missionBox').hidden = false; $('mTitle').textContent = 'Hill Sprint'; $('mObj').textContent = 'Race up to the Sea View Point';
+      game.sprint = { t: 0 }; $('missionBox').hidden = false; $('mTitle').textContent = 'Hill Sprint'; $('mObj').textContent = 'Race up to the Sea View Point';
       $('mHint').textContent = game.save.hillBest ? 'Your best: ' + fmt(game.save.hillBest) : 'Set a time!'; banner('HILL SPRINT', 'Go! Race to the top', 'var(--gold)'); blip(880, .2, 'triangle');
     }
     return;
   }
-  sprint.t += dt; $('mTime').textContent = fmt(sprint.t);
+  game.sprint.t += dt; $('mTime').textContent = fmt(game.sprint.t);
   if (!R || game.player.z < 480){ endSprint(); return; }
   if (R.s > hillRoad.len - 14){
-    const best = !game.save.hillBest || sprint.t < game.save.hillBest, prize = best ? 15000 : 5000;
-    if (best){ game.save.hillBest = sprint.t; persist(); }
-    addCash(prize); banner(best ? 'NEW BEST!' : 'SPRINT DONE', `${fmt(sprint.t)} · +${fmtR(prize)}`, 'var(--gold)'); blip(990, .3, 'triangle'); endSprint();
+    const best = !game.save.hillBest || game.sprint.t < game.save.hillBest, prize = best ? 15000 : 5000;
+    if (best){ game.save.hillBest = game.sprint.t; persist(); }
+    addCash(prize); banner(best ? 'NEW BEST!' : 'SPRINT DONE', `${fmt(game.sprint.t)} · +${fmtR(prize)}`, 'var(--gold)'); blip(990, .3, 'triangle'); endSprint();
   }
 }
 function updateMission(dt, speed){
-  for (const g of GIVERS){ g.cd -= dt; g.beacon.visible = (game.mode === 'free' || game.mode === 'fly') && !mission && (g.type !== 'story' || storyLeft()); g.beacon.userData.ring.rotation.z += dt; }
-  if (!mission){
-    if (game.onFoot || inPlane || (game.mode !== 'free' && game.mode !== 'fly')) return;
+  for (const g of GIVERS){ g.cd -= dt; g.beacon.visible = (game.mode === 'free' || game.mode === 'fly') && !game.mission && (g.type !== 'story' || storyLeft()); g.beacon.userData.ring.rotation.z += dt; }
+  if (!game.mission){
+    if (game.onFoot || game.inPlane || (game.mode !== 'free' && game.mode !== 'fly')) return;
     return;
   }
   if (cine.active) return;
-  const m = mission; m.t += dt; const left = m.limit - m.t;
+  const m = game.mission; m.t += dt; const left = m.limit - m.t;
   const f = focus();
   let obj = '';
   if (m.type === 'delivery'){
@@ -96,7 +96,7 @@ function updateMission(dt, speed){
     const d = Math.hypot(m.target.x - f.x, m.target.z - f.z);
     if (m.stage === 'pickup'){
       obj = `Pick up the passenger · ${Math.round(d)} m${d < 20 ? ' · stop next to them' : ''}`;
-      animPerson(passenger, time * 6, 0, true); passenger.lookAt(f.x, 0, f.z);
+      animPerson(passenger, game.time * 6, 0, true); passenger.lookAt(f.x, 0, f.z);
       if (!game.onFoot && d < 9 && speed < 4){
         passenger.visible = false; const p = roadPoint(game.player.x, game.player.z, 260, 560), dd = Math.hypot(p.x - game.player.x, p.z - game.player.z);
         m.stage = 'drop'; m.t = 0; m.limit = Math.round(dd / 19 + 20); m.reward = Math.round((1800 + dd * 6) / 50) * 50; setObjective(p, 0xffd166);
@@ -140,12 +140,12 @@ function updateMission(dt, speed){
 /* ================= story: five chapters against Vex and her crew ================= */
 const cine = { active: false, lines: [], i: 0, t: 0, done: null };
 function playCine(lines, done){ cine.active = true; cine.lines = lines; cine.i = -1; cine.done = done; for (const k in keys) keys[k] = false; $('cine').hidden = false; nextCine(); }
-function endCine(){ cine.active = false; cine.done = null; $('cine').hidden = true; if (camShot && camShot.cine) camShot = null; }
+function endCine(){ cine.active = false; cine.done = null; $('cine').hidden = true; if (game.camShot && game.camShot.cine) game.camShot = null; }
 function nextCine(){
   cine.i++;
   if (cine.i >= cine.lines.length){ const d = cine.done; endCine(); if (d) d(); return; }
   const [who, text, col, shot] = cine.lines[cine.i];
-  if (shot) camShot = shotCam(shot);   // this line has its own camera angle (the last one stays until a new one)
+  if (shot) game.camShot = shotCam(shot);   // this line has its own camera angle (the last one stays until a new one)
   $('cineWho').textContent = who; $('cineWho').style.color = col || '#c04cff'; $('cineText').textContent = touchText(text); cine.t = 0; blip(520, .05, 'triangle');
 }
 $('cine').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (cine.active) nextCine(); });
@@ -198,10 +198,10 @@ function storyCleanup(m){ for (const c of m.cars) disposeCar(c); m.cars.length =
 // the player rams a story car
 function storyHit(c, force){
   if (c.dead || c.cd > 0 || force < 3) return; c.cd = 0.9; c.hp--;
-  damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); emitSparks(c.x, 1, c.z, 10); shake = 0.5; blip(110, .2, 'sawtooth');
+  damageCar(c, 0.25, game.player.x - c.x, game.player.z - c.z); emitSparks(c.x, 1, c.z, 10); game.shake = 0.5; blip(110, .2, 'sawtooth');
   if (c.hp <= 0){ c.dead = true; c.vx *= 0.2; c.vz *= 0.2; if (c.ringMesh) c.ringMesh.visible = false; }
-  if (mission && mission.type === 'story' && STORY[mission.ch].onHit) STORY[mission.ch].onHit(mission, c);
-  else if (mission && mission.onHit) mission.onHit(mission, c);
+  if (game.mission && game.mission.type === 'story' && STORY[game.mission.ch].onHit) STORY[game.mission.ch].onHit(game.mission, c);
+  else if (game.mission && game.mission.onHit) game.mission.onHit(game.mission, c);
 }
 const nearestCar = list => { const f = focus(); let b = null, bd = 1e9; for (const c of list){ const d = Math.hypot(c.x - f.x, c.z - f.z); if (d < bd){ bd = d; b = c; } } return b; };
 const VEX = '#c04cff', ROOK = '#5ef2ff', YOU = '#ffd166';
@@ -262,11 +262,11 @@ const STORY = [
 ];
 function startStory(g){
   const ch = game.save.story || 0, S = STORY[ch];
-  mission = { g, type: 'story', t: 0, count: 0, ch, limit: 999, reward: S.reward, cars: [], title: `Story ${ch + 1}/${STORY.length} · ${S.title}` };
+  game.mission = { g, type: 'story', t: 0, count: 0, ch, limit: 999, reward: S.reward, cars: [], title: `Story ${ch + 1}/${STORY.length} · ${S.title}` };
   setHeat(0); objMarker.visible = false; $('missionBox').hidden = false;
-  $('mTitle').textContent = mission.title; $('mObj').textContent = S.wait || 'Vex wants a word…'; $('mTime').textContent = '';
+  $('mTitle').textContent = game.mission.title; $('mObj').textContent = S.wait || 'Vex wants a word…'; $('mTime').textContent = '';
   game.player.vx = game.player.vz = 0;
-  playCine(S.intro, () => { if (!mission || mission.type !== 'story') return; S.start(mission); banner(S.title.toUpperCase(), `Story ${ch + 1} / ${STORY.length}`, S.col || (ch >= 5 ? ROOK : VEX)); blip(660, .15, 'triangle'); });
+  playCine(S.intro, () => { if (!game.mission || game.mission.type !== 'story') return; S.start(game.mission); banner(S.title.toUpperCase(), `Story ${ch + 1} / ${STORY.length}`, S.col || (ch >= 5 ? ROOK : VEX)); blip(660, .15, 'triangle'); });
 }
 function storyPassed(m){
   game.save.story = Math.max(game.save.story || 0, m.ch + 1); persist();

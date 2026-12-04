@@ -9,7 +9,7 @@
    City: pavement trees, scooters parked outside the shops, rooftop hoardings with made-up ads, shop windows and signboards
    that light up after dark, and strings of festival lights across some streets. */
 const OVIS = (() => {
-  const LOWQ = !GFX_HIGH || isTouch, nightK = () => clamp(darkness * 1.3, 0, 1);
+  const LOWQ = !GFX_HIGH || isTouch, nightK = () => clamp(game.darkness * 1.3, 0, 1);
   const noRay = o => { o.raycast = () => {}; return o; };
 
   /* ---------- 1. a live reflection map ---------- */
@@ -51,12 +51,12 @@ const OVIS = (() => {
   const towns = () => { const f = focus(); if (!f) return 1; if (Math.abs(f.x) < 560 && Math.abs(f.z) < 560) return 1;
     for (const A of AREAS) if ((A.x - f.x) ** 2 + (A.z - f.z) ** 2 < (A.r + 80) ** 2) return 0.7; return 0.2; };
   function paintEnv(){
-    const n = nightK(), day = lerp(1, 0.07, darkness) * (1 - rainI * 0.35), wet = Math.max(rainI, roadWet || 0);
+    const n = nightK(), day = lerp(1, 0.07, game.darkness) * (1 - game.rainI * 0.35), wet = Math.max(game.rainI, game.roadWet || 0);
     // a touch brighter than the real sky, so the paint and glass pick it up by day
-    top.copy(env.top).lerp(WHITE, 0.22 * (1 - darkness)); mid.copy(env.mid).lerp(WHITE, 0.15 * (1 - darkness)); bot.copy(env.bot);
+    top.copy(env.top).lerp(WHITE, 0.22 * (1 - game.darkness)); mid.copy(env.mid).lerp(WHITE, 0.15 * (1 - game.darkness)); bot.copy(env.bot);
     grd.setRGB(0.2, 0.2, 0.21).multiplyScalar(day).lerp(tmp.copy(bot).multiplyScalar(0.55), wet * 0.6);
-    const cloudK = clamp((WX.live ? WX.cloud : 0.3) * 0.7 + 0.45 + rainI * 0.4, 0, 1);
-    cloudC.copy(sun.color).lerp(WHITE, 0.55).multiplyScalar(lerp(1.6, 0.14, darkness) * (1 - rainI * 0.45)).lerp(mid, 0.12);
+    const cloudK = clamp((game.WX.live ? game.WX.cloud : 0.3) * 0.7 + 0.45 + game.rainI * 0.4, 0, 1);
+    cloudC.copy(sun.color).lerp(WHITE, 0.55).multiplyScalar(lerp(1.6, 0.14, game.darkness) * (1 - game.rainI * 0.45)).lerp(mid, 0.12);
     const p = skyGeo.attributes.position;
     for (let i = 0; i < p.count; i++){ const y = p.getY(i) / ER;
       if (y > 0.02){ const t = Math.pow(y, 0.6); tmp.copy(bot).lerp(mid, Math.min(1, t * 1.6)); if (t > 0.6) tmp.lerp(top, (t - 0.6) / 0.4); }
@@ -66,12 +66,12 @@ const OVIS = (() => {
     skyGeo.attributes.color.needsUpdate = true;
     // the sun by day, a pale moon at night (as bright as the light it gives, so noon paint gets a hot white highlight)
     const sk = Math.max(sun.intensity * 3.2, n * 0.5); discMat.color.copy(sun.color).lerp(WHITE, 0.35).multiplyScalar(sk);
-    disc.position.copy(sunDir).multiplyScalar(44); disc.lookAt(0, 0, 0); disc.scale.setScalar(darkness > 0.6 ? 1.6 : 3.2); disc.visible = rainI < 0.6;
-    sunHalo.position.copy(sunDir).multiplyScalar(45.5); sunHalo.lookAt(0, 0, 0); sunHalo.scale.setScalar(darkness > 0.6 ? 5 : 13); sunHalo.visible = disc.visible;
+    disc.position.copy(sunDir).multiplyScalar(44); disc.lookAt(0, 0, 0); disc.scale.setScalar(game.darkness > 0.6 ? 1.6 : 3.2); disc.visible = game.rainI < 0.6;
+    sunHalo.position.copy(sunDir).multiplyScalar(45.5); sunHalo.lookAt(0, 0, 0); sunHalo.scale.setScalar(game.darkness > 0.6 ? 5 : 13); sunHalo.visible = disc.visible;
     { const e = tmp.copy(bot).lerp(mid, 0.5), cR = discMat.color.r * 0.3 + e.r, cG = discMat.color.g * 0.3 + e.g, cB = discMat.color.b * 0.3 + e.b;
       for (let i = 0; i < haloCol.length / 3; i++){ const c = i === 0; haloCol[i * 3] = c ? cR : e.r; haloCol[i * 3 + 1] = c ? cG : e.g; haloCol[i * 3 + 2] = c ? cB : e.b; } haloGeo.attributes.color.needsUpdate = true; }
     neonMat.color.setScalar(n * 3); neonMat.visible = n > 0.05;
-    wallMat.color.copy(WHITE).lerp(env.fog, 0.4).multiplyScalar(lerp(0.85, 0.06, darkness) * (1 - rainI * 0.3));
+    wallMat.color.copy(WHITE).lerp(env.fog, 0.4).multiplyScalar(lerp(0.85, 0.06, game.darkness) * (1 - game.rainI * 0.3));
     litMat.color.setRGB(1, 0.85, 0.6).multiplyScalar(n * 2.2).lerp(tmp.copy(mid).multiplyScalar(0.5), 1 - n);   // by day the glass just shows the sky
     darkMat.color.copy(mid).multiplyScalar(0.35 * day + 0.02);
     skyline.scale.set(1, oEnvTown, 1);
@@ -94,7 +94,7 @@ const OVIS = (() => {
   let oEnvTown = 1, lastRef = -99, envMode = '', refreshes = 0, refMs = 0;
   const sig = new Float32Array(15), sig2 = new Float32Array(15);
   function readSig(o){ o[0] = env.top.r; o[1] = env.top.g; o[2] = env.top.b; o[3] = env.mid.r; o[4] = env.mid.g; o[5] = env.mid.b; o[6] = env.bot.r; o[7] = env.bot.g; o[8] = env.bot.b;
-    o[9] = darkness; o[10] = rainI; o[11] = sunDir.x * 0.5; o[12] = sunDir.y * 0.5; o[13] = oEnvTown; o[14] = Math.min(2, sun.intensity) * 0.3; }
+    o[9] = game.darkness; o[10] = game.rainI; o[11] = sunDir.x * 0.5; o[12] = sunDir.y * 0.5; o[13] = oEnvTown; o[14] = Math.min(2, sun.intensity) * 0.3; }
   function refreshEnv(force){
     const now = performance.now() / 1000;
     if (!force && now - lastRef < (LOWQ ? 5 : 1.2)) return;
@@ -106,9 +106,9 @@ const OVIS = (() => {
     const rt = pmrem.fromScene(EScn, 0.02); blit(rt); rt.dispose(); refreshes++; refMs = performance.now() - t0;
   }
   onHook('frame', () => {
-    if (game.state === 'garage' || game.state === 'character'){ const want = darkness > 0.5 ? 'sN' : 'sD'; if (envMode !== want){ envMode = want; blit(studioRT(want === 'sN')); } return; }
+    if (game.state === 'garage' || game.state === 'character'){ const want = game.darkness > 0.5 ? 'sN' : 'sD'; if (envMode !== want){ envMode = want; blit(studioRT(want === 'sN')); } return; }
     if (envMode){ envMode = ''; refreshEnv(true); return; }
-    if (inSpace || LT.flash > 0) return;
+    if (game.inSpace || LT.flash > 0) return;
     refreshEnv(false);
   });
 
@@ -175,7 +175,7 @@ const OVIS = (() => {
     if (L.tone) put(0, L.ty, L.tz, -1, TAIL, tk, ts); else { put(L.tx, L.ty, L.tz, -1, TAIL, tk, ts); put(-L.tx, L.ty, L.tz, -1, TAIL, tk, ts); }
   }
   // brake lights: slowing down hard, or standing still in traffic
-  let lastT = time;
+  let lastT = game.time;
   const braking = (o, sp, dt) => { const p = o.oSp == null ? sp : o.oSp; o.oSp = sp; const dec = dt > 0 ? (p - sp) / dt : 0; o.oBr = Math.max((o.oBr || 0) - dt, dec > 2.2 || sp < 0.4 ? 0.35 : 0); return o.oBr > 0; };
   // a pool of light on the road ahead of your headlights
   const poolTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), im = g.createImageData(64, 128);
@@ -187,22 +187,22 @@ const OVIS = (() => {
   const pool = noRay(new THREE.Mesh(new THREE.PlaneGeometry(9, 26).rotateX(-Math.PI / 2).translate(0, 0, 14.5), poolMat)); pool.rotation.order = 'YXZ'; pool.visible = false; pool.renderOrder = 2; scene.add(pool);
 
   function carGlows(){
-    const dt = Math.max(0, time - lastT); lastT = time;
-    hK = clamp((darkness - 0.22) * 2.4 + rainI * 0.7, 0, 1);
+    const dt = Math.max(0, game.time - lastT); lastT = game.time;
+    hK = clamp((game.darkness - 0.22) * 2.4 + game.rainI * 0.7, 0, 1);
     const cp = camera.position; camX = cp.x; camZ = cp.z; camera.getWorldDirection(_cd); const l = Math.hypot(_cd.x, _cd.z) || 1; cdx = _cd.x / l; cdz = _cd.z / l;
     R2 = hK > 0.05 ? 340 * 340 : 130 * 130; G.n = 0;
     const playing = game.state === 'play' || game.state === 'photo';
-    if (playing && !inSpace){
-      if (game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !inPlane) carGlow(game.player.x, game.player.y || 0, game.player.z, game.player.h, game.player.spec, !!keys.brake, 1, game.player.lampK);
-      for (const t of traffic) if (t.mesh && !t.crushed) carGlow(t.x, t.y || 0, t.z, t.h, t.spec, t.braking || (t.speed || 0) < 0.4, t.mesh.scale.x, 1);
-      for (const p of police) if (p.mesh && p.mesh.visible && !p.dead) carGlow(p.x, p.y || 0, p.z, p.h, p.spec, braking(p, Math.hypot(p.vx || 0, p.vz || 0), dt), 1, 1);
-      for (const r of rivals) if (r && r.mesh && r.mesh.visible && r.spec) carGlow(r.x, r.y || 0, r.z, r.h, r.spec, r.braking, 1, 1);
+    if (playing && !game.inSpace){
+      if (game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !game.inPlane) carGlow(game.player.x, game.player.y || 0, game.player.z, game.player.h, game.player.spec, !!keys.brake, 1, game.player.lampK);
+      for (const t of game.traffic) if (t.mesh && !t.crushed) carGlow(t.x, t.y || 0, t.z, t.h, t.spec, t.braking || (t.speed || 0) < 0.4, t.mesh.scale.x, 1);
+      for (const p of game.police) if (p.mesh && p.mesh.visible && !p.dead) carGlow(p.x, p.y || 0, p.z, p.h, p.spec, braking(p, Math.hypot(p.vx || 0, p.vz || 0), dt), 1, 1);
+      for (const r of game.rivals) if (r && r.mesh && r.mesh.visible && r.spec) carGlow(r.x, r.y || 0, r.z, r.h, r.spec, r.braking, 1, 1);
       if (!CROWD.asleep){ const gk = abuseOn('giant') ? 2.6 : 1; for (const k of CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
     }
     G.g.instanceCount = G.n; G.m.visible = G.n > 0;
     if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.updateRange.offset = 0; a.updateRange.count = G.n * w; a.needsUpdate = true; } }
     // headlight pool
-    const on = playing && game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !inPlane && !inSpace && hK > 0.02;
+    const on = playing && game.player && game.player.mesh && game.player.mesh.visible && !game.onFoot && !game.inPlane && !game.inSpace && hK > 0.02;
     pool.visible = !!on;
     if (on){ const w = game.player.spec.bike ? 0.65 : game.player.spec.auto ? 0.8 : 1; pool.position.set(game.player.x, (game.player.y || 0) + 0.05, game.player.z); pool.rotation.set(game.player.mesh.rotation.x || 0, game.player.h, 0); pool.scale.set(w, 1, 1);
       poolMat.opacity = hK * 0.34 * (game.player.lampK == null ? 1 : game.player.lampK); }
@@ -228,7 +228,7 @@ const OVIS = (() => {
   const busy = [];
   const addBusy = (list, r) => { for (const p of list || []) if (p && isFinite(p.x) && isFinite(p.z)) busy.push([p.x, p.z, r]); };
   addBusy(GIVERS, 9); addBusy([garageSpot], 14); addBusy(PAINT_SHOPS, 12); addBusy(HIDE_SPOTS, 12); addBusy(PROPS, 10); addBusy(LEADS.map(L => L.mark), 10);
-  addBusy(MFX.sites, 20); addBusy(SIG.list, 26); addBusy(statics.map(s => ({ x: s.x, z: s.z })), 3);
+  addBusy(MFX.sites, 20); addBusy(SIG.list, 26); addBusy(game.statics.map(s => ({ x: s.x, z: s.z })), 3);
   const lampSpots = []; { const P = halo.P; for (let i = 0; i < halo.g.instanceCount; i++) lampSpots.push([P[i * 3], P[i * 3 + 2]]); }
   const poleSpots = []; for (const c of ROADS) for (let s = -470; s <= 470; s += 31) if (!ROADS.some(r => Math.abs(r - s) < 13)) poleSpots.push([c + 11.4, s], [s, c + 11.4]);
   // a coarse grid of everything already on the pavements, so a new thing can check its neighbours quickly
@@ -423,7 +423,7 @@ const OVIS = (() => {
       hoardMat.emissiveIntensity = n * 0.8;
       for (const m of shopMats) m.emissiveIntensity = n * 1.05;
       for (const m of signMats) m.color.setScalar(lerp(0.91, 1.3, n));
-      fest.P.visible = n > 0.08 && !inSpace; fest.mat.color.setScalar(n * HDR * 1.1); fest.U.uT.value = time * 1.4;
+      fest.P.visible = n > 0.08 && !game.inSpace; fest.mat.color.setScalar(n * HDR * 1.1); fest.U.uT.value = game.time * 1.4;
       if (++tuned % 120 === 1) tunePaint();
     } catch (e){ console.error('[O glow]', e); }
     gMs = gMs * 0.95 + (performance.now() - t0) * 0.05;

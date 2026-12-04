@@ -85,7 +85,7 @@ function addSway(mat, k, base){
       transformed.x += (sin(ph) + 0.35 * sin(ph * 2.7)) * hk * ${k.toFixed(3)} * uSwayW; transformed.z += cos(ph * 0.83) * hk * ${(k * 0.6).toFixed(3)} * uSwayW;`); };
   mat.customProgramCacheKey = () => 'sway' + k + base;
 }
-let birds = null;
+game.birds = null;
 if (GFX_HIGH){
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), col = new THREE.Color();
   const put = (geo, mat, list, cast) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length);
@@ -142,8 +142,8 @@ if (GFX_HIGH){
   const birdGeo = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, -0.55, 0.12, -0.05, 0, 0, -0.15, 0, 0, 0.25, 0, 0, -0.15, 0.55, 0.12, -0.05, 0, -0.04, 0.3, 0, 0.02, -0.35, 0.06, 0, 0], 3)); g.computeVertexNormals(); return g; })();
   const NB = 36, bim = new THREE.InstancedMesh(birdGeo, new THREE.MeshBasicMaterial({ color: 0x141418, side: THREE.DoubleSide }), NB); bim.frustumCulled = false; bim.userData.dynamic = true; scene.add(bim);
   const flock = []; for (let i = 0; i < NB; i++){ const f = Math.floor(i / 12); flock.push({ f, cx: [-200, 150, 380][f], cz: [-150, 250, -300][f], r: 40 + Math.random() * 25, h: 45 + f * 12 + Math.random() * 8, a: Math.random() * 6.28, w: (0.25 + Math.random() * 0.08) * (f % 2 ? 1 : -1), ph: Math.random() * 6.28 }); }
-  birds = dt => { for (let i = 0; i < NB; i++){ const b = flock[i]; b.a += b.w * dt; const flap = Math.sin(time * 9 + b.ph), glide = Math.sin(time * 0.6 + b.ph) > 0.3 ? 0.15 : 1;
-      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r, y = b.h + Math.sin(time * 0.8 + b.ph) * 3;
+  game.birds = dt => { for (let i = 0; i < NB; i++){ const b = flock[i]; b.a += b.w * dt; const flap = Math.sin(game.time * 9 + b.ph), glide = Math.sin(game.time * 0.6 + b.ph) > 0.3 ? 0.15 : 1;
+      const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r, y = b.h + Math.sin(game.time * 0.8 + b.ph) * 3;
       Q.setFromEuler(E.set(0, Math.atan2(-Math.sin(b.a) * b.w, Math.cos(b.a) * b.w), -b.w * 0.8)); M4.compose(V.set(x, y, z), Q, S.set(1.4, 1.4 * (glide < 1 ? 0.3 : flap) + 0.05, 1.4)); bim.setMatrixAt(i, M4); }
     bim.instanceMatrix.needsUpdate = true; };
 }
@@ -309,4 +309,4 @@ function groundAt(x, z, y){
 
 // small details are only drawn near the camera: past their distance they're too small to see anyway
 const fadeParts = [];
-function updateFade(){ const p = camera.position, k = dyn.detail * dyn.detail, air = inPlane || inRocket ? 9 : 1; for (const f of fadeParts){ const d2 = (f.o.position.x - p.x) ** 2 + (f.o.position.z - p.z) ** 2; f.o.visible = d2 < f.maxD * f.maxD * k * (f.air ? air : 1); } }
+function updateFade(){ const p = camera.position, k = dyn.detail * dyn.detail, air = game.inPlane || game.inRocket ? 9 : 1; for (const f of fadeParts){ const d2 = (f.o.position.x - p.x) ** 2 + (f.o.position.z - p.z) ** 2; f.o.visible = d2 < f.maxD * f.maxD * k * (f.air ? air : 1); } }

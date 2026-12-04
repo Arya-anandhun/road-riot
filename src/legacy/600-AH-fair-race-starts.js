@@ -9,7 +9,7 @@ const AH_POL = {
   normal: { seeR: 130, closeR: 40, keep: 2.5, need: 1.5, r0: 85,  grow: 3.2, drift: 3, fan: true,  units: 1, vmax: 3, acc: 1.08, pred: 0.8, spikeAt: 4, blockAt: 3, blockT: 24, heliS: 55, heliR: 14, cool: 5, redStar: true },
   hard:   { seeR: 165, closeR: 50, keep: 4,   need: 2.1, r0: 100, grow: 2.6, drift: 6, fan: true,  units: 2, vmax: 8, acc: 1.18, pred: 1.2, spikeAt: 3, blockAt: 3, blockT: 15, heliS: 72, heliR: 18, cool: 8, redStar: true },
 };
-function AHP(){ return AH_POL[raceCfg.diff] || AH_POL.normal; }
+function AHP(){ return AH_POL[game.raceCfg.diff] || AH_POL.normal; }
 // stars cool down one at a time while the police can't find you (the top star blinks); the last one ends the chase
 const AHC = { t: 0, peak: 0, blinkI: -1 };
 function ahBlink(i){
@@ -24,10 +24,10 @@ function ahCoolStep(escaped, dt, AP, need){
   if (AHC.t < AP.cool) return false;
   AHC.t = 0; if (game.heat <= 1){ ahBlink(-1); return true; }
   chase.bounty += 1000 + Math.round(chase.t) * 20;   // dropping a star doesn't cost you the bounty you've earned
-  setHeat(game.heat - 1); evadeT = need; ahBlink(-1);
+  setHeat(game.heat - 1); game.evadeT = need; ahBlink(-1);
   // fewer cars chase a lower star: the ones furthest away (and off screen) go back to the station
   const f = focus(), want = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units);
-  police.slice().sort((a, b) => Math.hypot(b.x - f.x, b.z - f.z) - Math.hypot(a.x - f.x, a.z - f.z)).forEach(p => { if (police.length > want && !seenByCam(p.x, p.z)) removePolice(p); });
+  game.police.slice().sort((a, b) => Math.hypot(b.x - f.x, b.z - f.z) - Math.hypot(a.x - f.x, a.z - f.z)).forEach(p => { if (game.police.length > want && !seenByCam(p.x, p.z)) removePolice(p); });
   dispatchMsg(game.heat >= 2 ? 'No sign of them. Some units, go back on patrol' : 'Nearly lost them. Last units, keep looking!'); blip(520, .12, 'triangle');
   return false;
 }
@@ -35,7 +35,7 @@ function ahCoolLabel(AP){ const s = Math.max(1, Math.ceil(AP.cool - AHC.t)); ret
 // a fine for a red light (Easy: just the fine; Normal / Hard: a fine and a star)
 const AH_RED_FINE = 500;
 function ahRedFine(){
-  const f = infMoney ? 0 : Math.min(game.cash, AH_RED_FINE); if (f) addCash(-f); ST.redFines = (ST.redFines || 0) + 1;
+  const f = game.infMoney ? 0 : Math.min(game.cash, AH_RED_FINE); if (f) addCash(-f); ST.redFines = (ST.redFines || 0) + 1;
   if (!AHP().redStar){ banner('RED LIGHT!', `A traffic cop saw you · fine ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); slNote(`🚦 RED LIGHT · FINE ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); }
   else setTimeout(() => { if ($('bannerMain').textContent === 'JUMPED A RED LIGHT!') $('bannerSub').textContent = `The police saw you · fine ${fmtR(AH_RED_FINE)}`; }, 0);
 }
@@ -57,8 +57,8 @@ const AH_Q = [
 const AHB = { on: false, stars: 0, fine: 0 };
 function ahBusted(){
   if (AHB.on) return;
-  const st = game.heat, fine = infMoney ? 0 : Math.min(game.cash, 500 * st);
-  Object.assign(AHB, { on: true, stars: st, fine }); bustT = 0;
+  const st = game.heat, fine = game.infMoney ? 0 : Math.min(game.cash, 500 * st);
+  Object.assign(AHB, { on: true, stars: st, fine }); game.bustT = 0;
   for (const k in keys) keys[k] = false; if (typeof raw !== 'undefined') for (const k in raw) raw[k] = false;
   if (game.player){ game.player.vx = game.player.vz = 0; }
   game.state = 'ahbust'; $('touch').hidden = true; setPrompt('');
@@ -70,7 +70,7 @@ function ahBusted(){
 function ahBustEnd(fine, msg){
   const had = chasePay(), st = AHB.stars; AHB.on = false;
   if (fine) addCash(-fine);
-  setHeat(0); bustT = 0; if (mission) endMission(false, 'Busted');
+  setHeat(0); game.bustT = 0; if (game.mission) endMission(false, 'Busted');
   dispatchMsg('Suspect in custody. Good work, team', true);
   gameEvent('busted', { stars: st, fine });
   banner('BUSTED', msg + ` · ${fmtR(had)} bounty lost`, 'var(--pink)');
@@ -85,7 +85,7 @@ $('ahBustTalk').onclick = () => {
   for (const o of opts){ const b = document.createElement('button'); b.className = 'btn'; b.textContent = o; box.append(b);
     b.onclick = () => {
       if (!AHB.on) return;
-      const ok = o === right, big = infMoney ? 0 : Math.min(game.cash, 750 * AHB.stars);
+      const ok = o === right, big = game.infMoney ? 0 : Math.min(game.cash, 750 * AHB.stars);
       box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent === right) x.classList.add('primary'); });
       if (ok){ $('ahBustTx').textContent = '“Good answer! You know the rules. Off you go, and drive safely!”'; ahBustEnd(0, 'Talked your way out · no fine'); addXP(40, 'Road-safety answer'); blip(880, .2, 'triangle'); }
       else { $('ahBustTx').textContent = `“Not quite. The answer is: ${right}.” Bigger fine: ${fmtR(big)}.`; ahBustEnd(big, `Wrong answer · fine ${fmtR(big)}`); blip(220, .3, 'square'); }
@@ -106,19 +106,19 @@ const ahFocus = () => !document.hasFocus || document.hasFocus() || !!window.__rr
 function ahReady(){ return game.state === 'play' && !cine.active && !ahOverlay() && ahFocus(); }
 function ahWait(t, quiet){ AHG.seen = performance.now(); if (t !== AHG.txt || !!quiet !== !!AHG.quiet){ AHG.txt = t; AHG.quiet = !!quiet; AHG.el.textContent = t; AHG.el.hidden = !t || !!quiet; } }
 function ahGate(o, dt){
-  const G = o.ahG || (o.ahG = { t: 0, intro: o === race ? 2.6 : 0.9, wait: 0 });
+  const G = o.ahG || (o.ahG = { t: 0, intro: o === game.race ? 2.6 : 0.9, wait: 0 });
   if (G.go) return true;   // already started
   if (!ahReady()){ G.t = Math.min(G.t, G.intro * 0.5); ahWait(game.state === 'play' && !ahFocus() ? 'Click the game, then press ' + keyName('gas') : ''); return false; }
   G.t += dt; if (G.t < G.intro) return false;
   G.wait += dt;
-  ahWait(`Press ${keyName('gas')} when you're ready`, o === race);   // (in a street race the start lights say it)
+  ahWait(`Press ${keyName('gas')} when you're ready`, o === game.race);   // (in a street race the start lights say it)
   // GAS starts it; if you just sit there with the game in front of you, it starts on its own after a few seconds
-  if (keys.gas || (G.wait > 6 && $('tut').hidden)){ G.go = true; if (o === race) o.ahG = null; ahWait(''); blip(660, .1, 'triangle'); return true; }
+  if (keys.gas || (G.wait > 6 && $('tut').hidden)){ G.go = true; if (o === game.race) o.ahG = null; ahWait(''); blip(660, .1, 'triangle'); return true; }
   return false;
 }
 onHook('frame', () => { if (AHG.txt && performance.now() - AHG.seen > 250) ahWait(''); });
 // the start lights say it too
-onHook('play', () => { if (game.mode === 'race' && race.state === 'countdown' && race.hold){ const t = AHG.txt || 'Get ready…'; if ($('slTxt').textContent !== t) $('slTxt').textContent = t; } });
+onHook('play', () => { if (game.mode === 'race' && game.race.state === 'countdown' && game.race.hold){ const t = AHG.txt || 'Get ready…'; if ($('slTxt').textContent !== t) $('slTxt').textContent = t; } });
 
 // ---- the grid: gaps sized for the biggest car racing ----
 function ahGridDims(){
@@ -126,7 +126,7 @@ function ahGridDims(){
   const add = s => { if (!s || !s.size) return; const k = s.monster ? 1.15 : 1; w = Math.max(w, s.size[0] * k + 0.2); l = Math.max(l, s.size[2] * k); };
   add(game.player && game.player.spec); add(CARS.find(c => c.id === game.save.current));
   for (const [, id] of RIVALS) add(CARS.find(c => c.id === id));
-  try { const g = JSON.parse(store.get('roadRiot.ghost.' + raceCfg.track) || 'null'); if (g) add(CARS.find(c => c.id === g.car)); } catch(e){}
+  try { const g = JSON.parse(store.get('roadRiot.ghost.' + game.raceCfg.track) || 'null'); if (g) add(CARS.find(c => c.id === g.car)); } catch(e){}
   return { w, l };
 }
 // the intro: the camera starts in front of the grid and swings round behind your car
@@ -134,50 +134,50 @@ function ahGridCam(){
   let t = 0; const D = 2.6, side = Math.random() < 0.5 ? -1 : 1;
   const fn = realDt => {
     t += Math.min(realDt, 0.05);
-    if (game.mode !== 'race' || race.state !== 'countdown' || !game.player || game.onFoot){ if (camShot === fn) camShot = null; return false; }
-    const k = Math.min(1, t / D), e = k * k * (3 - 2 * k), h = race.h, fx = Math.sin(h), fz = Math.cos(h), y0 = game.player.y || 0;
-    let gx = 0, gz = 0; for (const g of race.grid){ gx += g[0]; gz += g[1]; } gx /= race.grid.length; gz /= race.grid.length;
+    if (game.mode !== 'race' || game.race.state !== 'countdown' || !game.player || game.onFoot){ if (game.camShot === fn) game.camShot = null; return false; }
+    const k = Math.min(1, t / D), e = k * k * (3 - 2 * k), h = game.race.h, fx = Math.sin(h), fz = Math.cos(h), y0 = game.player.y || 0;
+    let gx = 0, gz = 0; for (const g of game.race.grid){ gx += g[0]; gz += g[1]; } gx /= game.race.grid.length; gz /= game.race.grid.length;
     const a = h + side * lerp(0.45, Math.PI, e);
     let r = lerp(24, 11, e); while (r > 6 && inBuilding(game.player.x + Math.sin(a) * r, game.player.z + Math.cos(a) * r, y0 + 4)) r -= 1;
     camera.position.set(game.player.x + Math.sin(a) * r, y0 + lerp(7.5, 4.6, e), game.player.z + Math.cos(a) * r);
     camera.lookAt(lerp(gx, game.player.x + fx * 4, e), y0 + lerp(1, 1.4, e), lerp(gz, game.player.z + fz * 4, e));
-    if (k >= 1){ if (camShot === fn) camShot = null; camH = h; return false; }
+    if (k >= 1){ if (game.camShot === fn) game.camShot = null; game.camH = h; return false; }
     return true;
   };
   return fn;
 }
 // online races: everyone takes their own grid slot (the host the front one), never all on the same spot
 function ahNetSlot(){
-  if (!race.online || !raceNet) return;
+  if (!game.race.online || !game.raceNet) return;
   const taken = new Set(); let clash = false;
-  for (const R of netRemotes.values()){ const q = R.race; if (!q || q.id !== race.online || q.slot === undefined) continue; taken.add(q.slot); if (q.slot === raceNet.slot && String(R.name || '') < netName) clash = true; }
-  if (raceNet.slot === undefined){ let s = raceNet.host ? 0 : 1 + [...netName].reduce((a, c) => a + c.charCodeAt(0), 0) % 5; while (taken.has(s) && taken.size < 6) s = (s + 1) % 6; raceNet.slot = s; }
-  else if (clash){ let s = raceNet.slot; while (taken.has(s) && taken.size < 6) s = (s + 1) % 6; raceNet.slot = s; }
+  for (const R of netRemotes.values()){ const q = R.race; if (!q || q.id !== game.race.online || q.slot === undefined) continue; taken.add(q.slot); if (q.slot === game.raceNet.slot && String(R.name || '') < game.netName) clash = true; }
+  if (game.raceNet.slot === undefined){ let s = game.raceNet.host ? 0 : 1 + [...game.netName].reduce((a, c) => a + c.charCodeAt(0), 0) % 5; while (taken.has(s) && taken.size < 6) s = (s + 1) % 6; game.raceNet.slot = s; }
+  else if (clash){ let s = game.raceNet.slot; while (taken.has(s) && taken.size < 6) s = (s + 1) % 6; game.raceNet.slot = s; }
   else return;
-  const g = race.grid[raceNet.slot]; if (g) placePlayer(g[0], g[1], race.h);
+  const g = game.race.grid[game.raceNet.slot]; if (g) placePlayer(g[0], g[1], game.race.h);
 }
 onHook('start', () => {
   if (game.mode !== 'race') return;
-  camShot = ahGridCam();
-  if (race.online) ahNetSlot();
+  game.camShot = ahGridCam();
+  if (game.race.online) ahNetSlot();
 });
-onHook('frame', () => { if (game.mode === 'race' && race.online && race.state === 'countdown' && game.state === 'play') ahNetSlot(); });
+onHook('frame', () => { if (game.mode === 'race' && game.race.online && game.race.state === 'countdown' && game.state === 'play') ahNetSlot(); });
 
 // ---- no traffic while you race: ordinary cars, the crowd cars, buses, share-autos and people on crossings step aside ----
-function ahRaceOn(){ return (game.mode === 'race' && race.state !== 'off') || !!RLY.run || !!RX.drag || !!(mission && mission.rv && (mission.cy || mission.type === 'srMeet')); }
+function ahRaceOn(){ return (game.mode === 'race' && game.race.state !== 'off') || !!RLY.run || !!RX.drag || !!(game.mission && game.mission.rv && (game.mission.cy || game.mission.type === 'srMeet')); }
 const AHT = { on: false, tr: [], cr: [] };
 function ahClearStep(){
   if (ahRaceOn()){
     AHT.on = true;
-    if (traffic.length) AHT.tr.push(...traffic.splice(0));
+    if (game.traffic.length) AHT.tr.push(...game.traffic.splice(0));
     if (CROWD.cars.length) AHT.cr.push(...CROWD.cars.splice(0));
     for (const t of AHT.tr) if (t.mesh.visible) t.mesh.visible = false;
     for (const p of peds) if (p.on && p.abX){ p.on = false; p.abX = null; p.m.visible = false; }
   } else if (AHT.on){
     AHT.on = false; const f = focus();
-    for (const t of AHT.tr){ t.hit = 0; t.mesh.visible = true; traffic.push(t); if (f) placeTraffic(t, f); }
+    for (const t of AHT.tr){ t.hit = 0; t.mesh.visible = true; game.traffic.push(t); if (f) placeTraffic(t, f); }
     AHT.tr.length = 0;
-    const cap = Math.max(0, CROWD.LEVELS[CROWD.level] - traffic.length);
+    const cap = Math.max(0, CROWD.LEVELS[CROWD.level] - game.traffic.length);
     for (const k of AHT.cr) if (CROWD.cars.length < cap) CROWD.cars.push(k);
     if (CROWD.cars.length > cap) CROWD.cars.length = cap;
     AHT.cr.length = 0;
@@ -206,7 +206,7 @@ const AHO = { a: new Float32Array(4), b: new Float32Array(4), c: new Float32Arra
     if (prev) prev.call(this, r, sc, cam, rt);
     if (cam !== camera){ AHO.a[3] = 0; return; }
     const now = performance.now(), dt = Math.min(0.1, (now - AHO.last) / 1000); AHO.last = now;
-    const f = game.player && focus(), want = AHO.on && f && game.state === 'play' && !inPlane && !inSpace && !inRocket && !inSurface && !camShot && !tdCam && !getaway && camMode !== 3;
+    const f = game.player && focus(), want = AHO.on && f && game.state === 'play' && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !game.camShot && !game.tdCam && !game.getaway && game.camMode !== 3;
     AHO.k += ((want ? 1 : 0) - AHO.k) * Math.min(1, dt * 6); if (AHO.k < 0.01 || !f){ AHO.a[3] = 0; return; }
     const cp = camera.position, fy = (f.y || 0), ty = fy + (game.onFoot ? 1.0 : 1.1), L = Math.hypot(f.x - cp.x, ty - cp.y, f.z - cp.z);
     if (L < 4){ AHO.a[3] = 0; return; }
@@ -219,19 +219,19 @@ const AHO = { a: new Float32Array(4), b: new Float32Array(4), c: new Float32Arra
 // ---- the race picker: one track is always picked (the last one you raced), Race! works straight away ----
 {
   wrap('openRacePick', _orp => function(){
-    if (!TRACKS.some(t => t.id === raceCfg.track)) raceCfg.track = (TRACKS.find(t => t.id === store.get('roadRiot.track')) || TRACKS[0]).id;
+    if (!TRACKS.some(t => t.id === game.raceCfg.track)) game.raceCfg.track = (TRACKS.find(t => t.id === store.get('roadRiot.track')) || TRACKS[0]).id;
     _orp();
     const box = $('rpTracks'), btns = [...box.querySelectorAll('.mode')];
     if (btns.length && !btns.some(b => b.classList.contains('on'))) btns[0].classList.add('on');
     btns.forEach(b => { if (!b.querySelector('.ahSel')){ const s = document.createElement('i'); s.className = 'ahSel'; s.textContent = '✓ Picked'; b.append(s); } });
-    $('rpGo').disabled = false; $('rpGo').textContent = 'Race! · ' + ((TRACKS.find(t => t.id === raceCfg.track) || {}).name || '');
+    $('rpGo').disabled = false; $('rpGo').textContent = 'Race! · ' + ((TRACKS.find(t => t.id === game.raceCfg.track) || {}).name || '');
     const lab = $('rpDiff') && $('rpDiff').querySelector('.rpLab'); if (lab) lab.textContent = 'Difficulty';
     ahDiffLabel();
     setTimeout(() => { if (!$('racePick').hidden) $('rpGo').focus({ preventScroll: true }); }, 0);
   });
   $('mRace').onclick = () => openRacePick();
-  const _go = $('rpGo').onclick; $('rpGo').onclick = () => { store.set('roadRiot.track', raceCfg.track); _go(); };
+  const _go = $('rpGo').onclick; $('rpGo').onclick = () => { store.set('roadRiot.track', game.raceCfg.track); _go(); };
 }
 // ---- Options: one difficulty for rival racers and the police ----
-function ahDiffLabel(){ const b = $('ahDiffBtn'); if (b) b.textContent = 'Difficulty: ' + (DIFFS[raceCfg.diff] || DIFFS.normal).name; }
-{ const b = $('ahDiffBtn'); if (b){ b.onclick = () => { const O = ['easy', 'normal', 'hard']; raceCfg.diff = O[(O.indexOf(raceCfg.diff) + 1) % 3]; store.set('roadRiot.diff', raceCfg.diff); ahDiffLabel(); blip(660, .05, 'triangle'); }; ahDiffLabel(); } }
+function ahDiffLabel(){ const b = $('ahDiffBtn'); if (b) b.textContent = 'Difficulty: ' + (DIFFS[game.raceCfg.diff] || DIFFS.normal).name; }
+{ const b = $('ahDiffBtn'); if (b){ b.onclick = () => { const O = ['easy', 'normal', 'hard']; game.raceCfg.diff = O[(O.indexOf(game.raceCfg.diff) + 1) % 3]; store.set('roadRiot.diff', game.raceCfg.diff); ahDiffLabel(); blip(660, .05, 'triangle'); }; ahDiffLabel(); } }

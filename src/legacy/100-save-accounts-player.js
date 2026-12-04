@@ -3,12 +3,12 @@ const COLORS = [0xff4fa3, 0xff7a1a, 0xffb08a, 0x9dff3a, 0x5ef2ff, 0x8a6cff, 0xff
 game.save = null;
 try { game.save = JSON.parse(store.get('marinaHeat.save2') || 'null'); } catch(e){ game.save = null; }
 game.cash = +(store.get('marinaHeat.cash') || 0);
-let infMoney = store.get('roadRiot.infMoney') === '1';
+game.infMoney = store.get('roadRiot.infMoney') === '1';
 if (!game.save){ game.save = { owned: ['hatch'], current: 'hatch', color: 1, up: { engine: 0, turbo: 0, tyres: 0, nitro: 0 } }; game.cash = Math.max(game.cash, 5000); }
 if (!game.save.rim) game.save.rim = 'gold'; if (!game.save.glow) game.save.glow = 'lime'; if (game.save.color >= COLORS.length) game.save.color = 1;
 const bootT = (game.save && game.save.t) || 0;
-let bootDone = false;
-const persist = () => { if (bootDone) game.save.t = Date.now(); store.set('marinaHeat.save2', JSON.stringify(game.save)); store.set('marinaHeat.cash', game.cash); if (bootDone) cloudSave(); };
+game.bootDone = false;
+const persist = () => { if (game.bootDone) game.save.t = Date.now(); store.set('marinaHeat.save2', JSON.stringify(game.save)); store.set('marinaHeat.cash', game.cash); if (game.bootDone) cloudSave(); };
 persist();
 const UPGRADES = [
   { key: 'engine', name: 'Engine', desc: '+14 km/h top speed per level' },
@@ -34,7 +34,7 @@ function acctUI(){
   el.textContent = acct.mode === 'cloud' ? '☁ Signed in. Your progress is saved to your claude.ai account and follows you to any device.'
     : acct.mode === 'checking' ? 'Checking your account…' : 'Progress is saved in this browser. Sign in to claude.ai to keep it on every device.';
 }
-function cloudBody(){ return { v: 1, t: game.save.t || Date.now(), save: game.save, cash: Math.min(game.cash, 1e300), name: netName }; }
+function cloudBody(){ return { v: 1, t: game.save.t || Date.now(), save: game.save, cash: Math.min(game.cash, 1e300), name: game.netName }; }
 function cloudSave(){
   if (acct.mode !== 'cloud' || acct.timer) return;
   acct.timer = setTimeout(async () => {
@@ -72,7 +72,7 @@ async function acctInit(){
       const before = game.save.owned.length + game.save.up.engine + game.save.up.turbo + game.save.up.tyres + game.save.up.nitro + (game.save.story || 0), oldCur = game.save.current;
       game.save = mergeSaves(game.save, d.save);
       game.cash = Math.max(game.cash, +d.cash || 0);
-      if (typeof d.name === 'string' && d.name && (d.t || 0) > bootT){ netName = d.name.replace(/[^\w .!-]/g, '').slice(0, 14) || netName; $('nameIn').value = netName; store.set('roadRiot.name', netName); }
+      if (typeof d.name === 'string' && d.name && (d.t || 0) > bootT){ game.netName = d.name.replace(/[^\w .!-]/g, '').slice(0, 14) || game.netName; $('nameIn').value = game.netName; store.set('roadRiot.name', game.netName); }
       store.set('marinaHeat.save2', JSON.stringify(game.save)); store.set('marinaHeat.cash', game.cash);
       addCash(0); applyLook(); updateBlossomHud(); if (game.player && game.player.owned && !game.onFoot && game.save.current !== oldCur) equipCurrent();
       const after = game.save.owned.length + game.save.up.engine + game.save.up.turbo + game.save.up.tyres + game.save.up.nitro + (game.save.story || 0);
@@ -88,18 +88,18 @@ addEventListener('visibilitychange', () => { if (document.hidden) cloudFlush(); 
 addEventListener('pagehide', cloudFlush);
 
 /* ================= player & ped ================= */
-game.player = null; game.onFoot = false; let nos = 3, nosOn = false, scrapeT = 0;
+game.player = null; game.onFoot = false; game.nos = 3; game.nosOn = false; game.scrapeT = 0;
 const parked = [];
-const ped = { mesh: makePerson(0, cleanLook(game.save.look)), x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 0 };
-function applyLook(){ const vis = ped.mesh.visible, old = ped.mesh; ped.mesh = makePerson(0, cleanLook(game.save.look)); ped.mesh.visible = vis; ped.mesh.position.copy(old.position); ped.mesh.rotation.copy(old.rotation); freeObj(old); if (game.player && game.player.owned && game.player.spec.bike && !game.onFoot) equipCurrent(); }
-ped.mesh.visible = false;
+game.ped = { mesh: makePerson(0, cleanLook(game.save.look)), x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 0 };
+function applyLook(){ const vis = game.ped.mesh.visible, old = game.ped.mesh; game.ped.mesh = makePerson(0, cleanLook(game.save.look)); game.ped.mesh.visible = vis; game.ped.mesh.position.copy(old.position); game.ped.mesh.rotation.copy(old.rotation); freeObj(old); if (game.player && game.player.owned && game.player.spec.bike && !game.onFoot) equipCurrent(); }
+game.ped.mesh.visible = false;
 function equipCurrent(...a){ return api.equipCurrent.apply(this, a); }   // wrappable: wrap('equipCurrent', next => …)
 function equipCurrentBase(x, z, h){
   const spec = CARS.find(c => c.id === game.save.current) || CARS[0];
   const old = game.onFoot ? null : game.player;
-  if (x === undefined){ if (old){ x = old.x; z = old.z; h = old.h; } else { x = ped.x; z = ped.z; h = ped.h; } }
+  if (x === undefined){ if (old){ x = old.x; z = old.z; h = old.h; } else { x = game.ped.x; z = game.ped.z; h = game.ped.h; } }
   if (old){ disposeCar(old); }
   game.player = newCar(makeCar(spec, COLORS[game.save.color], 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }), spec); game.player.owned = true;
-  Object.assign(game.player, { x, z, h }); game.onFoot = false; ped.mesh.visible = false; nos = nosCap(); syncMesh(game.player);
+  Object.assign(game.player, { x, z, h }); game.onFoot = false; game.ped.mesh.visible = false; game.nos = nosCap(); syncMesh(game.player);
 }
 

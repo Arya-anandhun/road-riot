@@ -41,7 +41,7 @@ const wkOf = id => game.save.kit && game.save.kit[id];
 const wkSave = id => { if (!game.save.kit) game.save.kit = {}; return game.save.kit[id] || (game.save.kit[id] = { f: {}, o: [] }); };
 const wkFits = s => !!(s && s.size && s.cabin && !s.bike && !s.auto && !s.monster && !s.amphib && !s.tank);
 const wkOwns = (id, k, v) => v === WK_DEF(k) || !!WK_SLOTS[k].free || !!(wkOf(id) && wkOf(id).o.includes(k + '.' + v));
-let wkPrev = null, wkNext = null, wkOff = false;   // a part you are trying on, the kit for the next car built, stats without the kit
+let wkPrev = null; game.wkNext = null; let wkOff = false;   // a part you are trying on, the kit for the next car built, stats without the kit
 // what is fitted to a car (plus the part being tried on in the garage)
 function wkFit(id){
   const K = wkOf(id), f = Object.assign({}, K && K.f);
@@ -65,12 +65,12 @@ wrap('tuneStats', _wkTS => function(o, s){ return wkStats(_wkTS(o, s), s); });
 const wkCarbon = cached('wCarbon', () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++){ const k = (((x >> 2) + (y >> 2)) & 1), sh = k ? (x & 3) : (y & 3); g.fillStyle = `rgb(${24 + sh * 6 + k * 10},${25 + sh * 6 + k * 10},${30 + sh * 7 + k * 12})`; g.fillRect(x, y, 1, 1); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); t.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.4, roughness: 0.3, envMap, envMapIntensity: 0.9 }); });
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.4, roughness: 0.3, envMap: game.envMap, envMapIntensity: 0.9 }); });
 function wkRimMat(rc, auto){
   const S = rc && WK_SLOTS.rc.st.find(s => s[0] === rc);
   if (!S || S[3] == null) return rimMat(auto != null ? auto : RIMS.gold);
-  if (S[4] === 2) return cached('wRimC', () => new THREE.MeshStandardMaterial({ color: S[3], metalness: 1, roughness: 0.05, envMap, envMapIntensity: 1.6 }));
-  if (S[4] === 1) return cached('wRimP' + S[3], () => new THREE.MeshStandardMaterial({ color: S[3], metalness: 0.25, roughness: 0.3, envMap, envMapIntensity: 1 }));
+  if (S[4] === 2) return cached('wRimC', () => new THREE.MeshStandardMaterial({ color: S[3], metalness: 1, roughness: 0.05, envMap: game.envMap, envMapIntensity: 1.6 }));
+  if (S[4] === 1) return cached('wRimP' + S[3], () => new THREE.MeshStandardMaterial({ color: S[3], metalness: 0.25, roughness: 0.3, envMap: game.envMap, envMapIntensity: 1 }));
   return rimMat(S[3]);
 }
 const wkM4 = new THREE.Matrix4(), wkQ = new THREE.Quaternion(), wkE = new THREE.Euler(), wkSv = new THREE.Vector3(), wkPv = new THREE.Vector3();
@@ -344,17 +344,17 @@ function wkDress(g, spec, f, opts){
 // makeCar builds your car with its kit whenever wkNext names it (set just around equipCurrent and the showroom)
 
   wrap('makeCar', _wkMake => function(spec, color, kind, target, opts){
-    const K = wkNext;
+    const K = game.wkNext;
     if (!K || !spec || spec.id !== K.id || (kind !== 'player' && kind !== 'show') || !wkFits(spec)) return _wkMake(spec, color, kind, target, opts);
-    wkNext = null;
+    game.wkNext = null;
     const g = _wkMake(wkStrip(spec, K.f), color, kind, target, opts);
     try { wkDress(g, spec, K.f, opts); } catch (e){ console.warn('kit', e); }
     return g;
   });
 const wkReq = id => { const f = wkFit(id); return Object.keys(f).length ? { id, f } : null; };
-wrap('equipCurrent', _wkEq => function(...a){ wkNext = wkReq(game.save.current); try { return _wkEq(...a); } finally { wkNext = null; } });
-wrap('rebuildShowCar', _wkRs => function(){ const id = showId || game.save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
-    wkNext = game.save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { wkNext = null; } });
+wrap('equipCurrent', _wkEq => function(...a){ game.wkNext = wkReq(game.save.current); try { return _wkEq(...a); } finally { game.wkNext = null; } });
+wrap('rebuildShowCar', _wkRs => function(){ const id = game.showId || game.save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
+    game.wkNext = game.save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { game.wkNext = null; } });
 wrap('closeGarage', _wkCg => function(){ wkPrev = null; return _wkCg(); });
 
 // ---------- coloured tyre smoke (your own car's tyres only; wet roads, dirt and sand keep their own spray and dust) ----------
@@ -365,7 +365,7 @@ const wkSmokeC = new THREE.Color(), wkWhite = new THREE.Color(1, 1, 1);
     const s = sm && (game.player.surf || SURF.road);
     if (!sm || s !== SURF.road || game.player.onWater || wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
     const S = WK_SLOTS.smoke.st.find(q => q[0] === sm); if (!S) return _wkPuff(x, z, k, hard);
-    if (S[3] === 'rb') wkSmokeC.setHSL((time * 0.9 + Math.random() * 0.12) % 1, 0.95, 0.6);
+    if (S[3] === 'rb') wkSmokeC.setHSL((game.time * 0.9 + Math.random() * 0.12) % 1, 0.95, 0.6);
     else wkSmokeC.setHex(SET.cb && S[0] === 'red' ? 0xffa000 : S[3]);
     wkSmokeC.lerp(wkWhite, 0.28);   // a little milky, like real coloured smoke, so the road behind stays easy to read
     const j = () => Math.random() - 0.5, gy = game.player.gy || 0;
@@ -397,7 +397,7 @@ function wkStatsHTML(id){
     ${statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
 }
 function wkPanel(){
-  const id = showId || game.save.current, spec = specOf(id), tab = eTab;
+  const id = game.showId || game.save.current, spec = specOf(id), tab = game.eTab;
   if (!game.save.owned.includes(id)) return `<p class="eNote">Buy the ${spec.name} to fit parts.</p>`;
   if (!wkFits(spec)) return `<p class="eNote">Body kits and wheels fit cars only. Pick a car in the list.</p>`;
   const saved = (wkOf(id) || { f: {} }).f;
@@ -419,7 +419,7 @@ function wkPanel(){
 }
 
   wrap('renderETab', _wkRT => function(){
-    if (eTab !== 'kit' && eTab !== 'wheels'){ if (wkPrev){ wkPrev = null; rebuildShowCar(); return; } return _wkRT(); }
+    if (game.eTab !== 'kit' && game.eTab !== 'wheels'){ if (wkPrev){ wkPrev = null; rebuildShowCar(); return; } return _wkRT(); }
     const box = $('eTabBox'); if (!box) return; box.hidden = false; decorateGarage(); box.innerHTML = wkPanel();
   });
 // a fitted part goes on the showroom car and on the car you are driving
@@ -439,7 +439,7 @@ function wkBuy(id){
   gameEvent('kit', { car: id, slot: p.k, style: p.v });
 }
 eGar.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const id = showId || game.save.current;
+  const b = e.target.closest('button'); if (!b) return; const id = game.showId || game.save.current;
   if (b.dataset.wk){ wkPick(id, b.dataset.wk, b.dataset.wv); return; }
   if (b.dataset.wkbuy !== undefined){ wkBuy(id); return; }
   if (b.dataset.wkback !== undefined){ wkPrev = null; rebuildShowCar(); blip(500, .05, 'triangle'); }

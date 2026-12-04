@@ -15,11 +15,11 @@ function makeEnv(topC, horC, botC, panels){
 }
 const envNight = makeEnv('#3a2a70', '#ffb08a', '#1a1222', [[40, 8, 0, 30, 0, 0xffffff], [24, 5, 35, 10, 12, 0xffe0f0], [24, 5, -35, 10, -12, 0xc0f0ff], [30, 3, 0, 6, 40, 0xffffff]]);
 const envDay = makeEnv('#2f6cd0', '#e6eef4', '#55574f', [[7, 7, -30, 28, 12, 0xfff4e0, 6], [26, 5, 32, 9, 20, 0xffffff, 1.1], [18, 4, -20, 7, -38, 0xffffff, 1.05], [30, 6, 10, 12, -40, 0xf4f8ff, 1.1], [40, 2, 0, 1.5, 48, 0xd8e4ee, 1]]);
-let envMap = envDay;
+game.envMap = envDay;
 // swap every reflective material between the day and night maps (only the texture changes, so nothing recompiles)
 function setEnvMap(night){
-  const want = night ? envNight : envDay; if (envMap === want) return;
-  const old = envMap; envMap = want;
+  const want = night ? envNight : envDay; if (game.envMap === want) return;
+  const old = game.envMap; game.envMap = want;
   const fix = m => { if (m && m.envMap === old) m.envMap = want; };
   scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(fix); });
   for (const k in matCache) fix(matCache[k]);
@@ -27,15 +27,15 @@ function setEnvMap(night){
 }
 const matCache = {};
 const cached = (key, make) => matCache[key] || (matCache[key] = make());
-const stdPaint = color => cached('p' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.35, envMap, envMapIntensity: 1 }));
-const fancyPaint = color => new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, envMap, envMapIntensity: 1.35 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b0a14, metalness: 0.9, roughness: 0.1, envMap, envMapIntensity: 1.6 });
-const trimMat = new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.4, roughness: 0.45, envMap, envMapIntensity: 0.6 });
-const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe8e8f0, metalness: 1, roughness: 0.12, envMap, envMapIntensity: 1.5 });
+const stdPaint = color => cached('p' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.35, envMap: game.envMap, envMapIntensity: 1 }));
+const fancyPaint = color => new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, envMap: game.envMap, envMapIntensity: 1.35 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b0a14, metalness: 0.9, roughness: 0.1, envMap: game.envMap, envMapIntensity: 1.6 });
+const trimMat = new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.4, roughness: 0.45, envMap: game.envMap, envMapIntensity: 0.6 });
+const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe8e8f0, metalness: 1, roughness: 0.12, envMap: game.envMap, envMapIntensity: 1.5 });
 const rubberMat = new THREE.MeshStandardMaterial({ color: 0x141418, metalness: 0, roughness: 0.92 });
-const discMat = new THREE.MeshStandardMaterial({ color: 0x6a6a72, metalness: 0.9, roughness: 0.35, envMap });
+const discMat = new THREE.MeshStandardMaterial({ color: 0x6a6a72, metalness: 0.9, roughness: 0.35, envMap: game.envMap });
 const caliperMat = new THREE.MeshStandardMaterial({ color: 0xd8202a, metalness: 0.3, roughness: 0.4 });
-const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.3, metalness: 0.2, roughness: 0.1, envMap });
+const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.3, metalness: 0.2, roughness: 0.1, envMap: game.envMap });
 const tailMat = new THREE.MeshStandardMaterial({ color: 0x400010, emissive: 0xff1a40, emissiveIntensity: 1.1, roughness: 0.2 });
 const amberMat = new THREE.MeshStandardMaterial({ color: 0x402000, emissive: 0xffa020, emissiveIntensity: 0.9 });
 const envMats = [glassMat, trimMat, chromeMat, discMat, lampMat];
@@ -102,7 +102,7 @@ const shutMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0d });
 // the inside of each wheel arch is dark, so the wheels sit in shadow instead of showing bright paint around them
 const wellGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.4, 18, 1, true, 0, Math.PI).rotateZ(Math.PI / 2);
 const wellMat = new THREE.MeshBasicMaterial({ color: 0x060607, side: THREE.DoubleSide });
-const barCoverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.5, envMap, depthWrite: false });
+const barCoverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.5, envMap: game.envMap, depthWrite: false });
 // police livery: a navy band with a red pin stripe and POLICE lettering (drawn here, nothing copied)
 const policeDecalMat = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#14214f'; g.fillRect(0, 38, 512, 52); g.fillStyle = '#d8202a'; g.fillRect(0, 92, 512, 7); g.fillStyle = '#f2c230'; g.fillRect(0, 30, 512, 5);
@@ -137,10 +137,10 @@ function decalMat(col){
   })());
 }
 const flameMat = new THREE.MeshBasicMaterial({ color: 0x66e8ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
-const grilleMat = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#0c0c10'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#9a9aa6'; for (let y = 2; y < 32; y += 4) g.fillRect(2, y, 124, 1.5); return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.8, roughness: 0.3, envMap }); })();
+const grilleMat = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#0c0c10'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#9a9aa6'; for (let y = 2; y < 32; y += 4) g.fillRect(2, y, 124, 1.5); return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.8, roughness: 0.3, envMap: game.envMap }); })();
 const RIMS = { gold: 0xc9a14a, black: 0x1c1c22, silver: 0xd0d4dc, bronze: 0x8a5a2a };
 const GLOWS = { off: 0, lime: 0x9dff3a, pink: 0xff4fa3, cyan: 0x5ef2ff, orange: 0xff8a2a };
-const rimMat = col => cached('r' + col, () => new THREE.MeshStandardMaterial({ color: col, metalness: 1, roughness: 0.22, envMap, envMapIntensity: 1.3 }));
+const rimMat = col => cached('r' + col, () => new THREE.MeshStandardMaterial({ color: col, metalness: 1, roughness: 0.22, envMap: game.envMap, envMapIntensity: 1.3 }));
 const WR = 0.36;
 const V2 = (x, y) => new THREE.Vector2(x, y);
 // tyre: lathe profile with rounded shoulders, plus a tread/sidewall texture so you can see the wheels turn
@@ -165,7 +165,7 @@ const spokeGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.022, 0.05); s
 const capGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.05, 16); capGeo.rotateZ(Math.PI / 2);
 const discTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,40,46,.6)'; for (let r = 30; r < 64; r += 3){ g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); } g.fillStyle = '#222'; for (let k = 0; k < 24; k++){ const a = k / 24 * 6.283, r = 40 + (k % 3) * 7; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2.4, 0, 7); g.fill(); } g.fillStyle = '#3a3a40'; g.beginPath(); g.arc(64, 64, 28, 0, 7); g.fill(); return new THREE.CanvasTexture(c); })();
 const discGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.025, 28); discGeo.rotateZ(Math.PI / 2);
-const discMat2 = new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.85, roughness: 0.35, envMap });
+const discMat2 = new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.85, roughness: 0.35, envMap: game.envMap });
 const caliperGeo = new THREE.BoxGeometry(0.07, 0.1, 0.17);
 function extrudeSide(shape, width, bevel, hq){
   const depth = Math.max(0.1, width - 2 * bevel);

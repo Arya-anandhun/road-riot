@@ -1,5 +1,5 @@
 /* ================= main loop ================= */
-let last = performance.now(), playT = 0, simAcc = 0;
+game.last = performance.now(); game.playT = 0; game.simAcc = 0;
 // The game runs on a fixed clock: every update is exactly 1/60 s, so driving and physics behave the same on any screen.
 // Each screen refresh runs as many updates as real time needs (at most 4, so a slow moment can't snowball) and then
 // draws once. On a 120 Hz screen that means drawing every other refresh, an even 60 fps, instead of a jumpy mix of
@@ -7,14 +7,11 @@ let last = performance.now(), playT = 0, simAcc = 0;
 const STEP = 1 / 60;
 /* ================= more to do: race tracks, ghost car, stats, badges, daily challenges, hiding spots,
    controller, your own keys, a first-drive tutorial and races with online friends ================= */
-let nearMark = null, hidNow = false, raceNet = null, padSteer = 0, lookYaw = 0, rebinding = null;
+game.nearMark = null; game.hidNow = false; game.raceNet = null; game.padSteer = 0; game.lookYaw = 0; game.rebinding = null;
 
 // ---------- stats (kept in your save, so they follow your account and your save slots) ----------
-const ST = new Proxy({}, {
-  get: (_, k) => +((game.save.stats || (game.save.stats = {}))[k]) || 0,
-  set: (_, k, v) => { (game.save.stats || (game.save.stats = {}))[k] = v; return true; }
-});
-function statEscape(stars, t){ gameEvent('escape', { stars, t, hidden: hidNow }); ST.escapes++; ST.bestChase = Math.max(ST.bestChase, t); ST.maxStars = Math.max(ST.maxStars, stars); if (hidNow) ST.hidden = 1; dailyBest('stars', stars); }
+// ST (the stats in the save) is in src/core/stats.ts
+function statEscape(stars, t){ gameEvent('escape', { stars, t, hidden: game.hidNow }); ST.escapes++; ST.bestChase = Math.max(ST.bestChase, t); ST.maxStars = Math.max(ST.maxStars, stars); if (game.hidNow) ST.hidden = 1; dailyBest('stars', stars); }
 function statJump(a){ ST.jump = Math.max(ST.jump, a); dailyBest('jump', a); }
 function statRace(place){ ST.races++; if (place === 1) ST.wins++; }
 
@@ -129,7 +126,7 @@ function hideSpotAt(x, z){ for (const H of HIDE_SPOTS){ const a = H.ax === 'z' ?
 // what's next to you that F starts: missions, the garage, the paint shop
 function findMark(...a){ return api.findMark.apply(this, a); }   // wrappable: wrap('findMark', next => …)
 function findMarkBase(speed){
-  if (mission || loopRun || speed > 8 || !game.player || inPlane) return null;
+  if (game.mission || game.loopRun || speed > 8 || !game.player || game.inPlane) return null;
   const f = focus(), near = o => Math.hypot(f.x - o.x, f.z - o.z) < 11;
   for (const g of GIVERS) if (g.beacon.visible && g.cd <= 0 && near(g)) return { label: 'Start ' + g.name, go: () => { game.player.vx = game.player.vz = 0; startMission(g); } };
   if (near(garageSpot)) return game.heat > 0 ? { label: 'Lose the police first', go: () => banner('', 'The garage is shut while the police chase you') } : { label: 'Enter the garage', go: () => { game.player.vx = game.player.vz = 0; openGarage('play'); } };
@@ -139,8 +136,8 @@ function findMarkBase(speed){
 }
 // MARK_FINDERS.push((speed, f) => near something ? { label: 'Buy the tea shop', go: () => … } : null)   (src/core/registry.ts)
 function respray(cost){
-  if (game.heat > 0 && police.some(p => Math.hypot(p.x - game.player.x, p.z - game.player.z) < 45)){ banner('', 'Too late, they can see you! Get further away first', 'var(--pink)'); return; }
-  if (!infMoney && game.cash < cost){ banner('', `A respray costs ${fmtR(cost)}`); return; }
+  if (game.heat > 0 && game.police.some(p => Math.hypot(p.x - game.player.x, p.z - game.player.z) < 45)){ banner('', 'Too late, they can see you! Get further away first', 'var(--pink)'); return; }
+  if (!game.infMoney && game.cash < cost){ banner('', `A respray costs ${fmtR(cost)}`); return; }
   addCash(-cost); game.player.vx = game.player.vz = 0;
   const M = game.player.mesh.userData.bodyMat, col = COLORS[(COLORS.indexOf(M ? M.color.getHex() : -1) + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length];
   if (game.player.owned){ game.save.color = COLORS.indexOf(col); persist(); equipCurrent(); } else if (M) M.color.setHex(col);
@@ -161,127 +158,127 @@ const TRACKS = [
   { id: 'hill', name: 'Hill Climb', desc: 'Up the twisty Sea View Hill road to the top', laps: 1 },
   { id: 'dune', name: 'Dune Rally', desc: 'Round Dune Isle on the sand · 2 laps', laps: 2 },
 ];
-const raceCfg = { track: store.get('roadRiot.track') || 'coast', diff: store.get('roadRiot.diff') || 'normal', ghost: store.get('roadRiot.ghostOn') !== '0', online: null };
-if (!DIFFS[raceCfg.diff]) raceCfg.diff = 'normal';
-if (!TRACKS.some(t => t.id === raceCfg.track)) raceCfg.track = 'coast';
+game.raceCfg = { track: store.get('roadRiot.track') || 'coast', diff: store.get('roadRiot.diff') || 'normal', ghost: store.get('roadRiot.ghostOn') !== '0', online: null };
+if (!DIFFS[game.raceCfg.diff]) game.raceCfg.diff = 'normal';
+if (!TRACKS.some(t => t.id === game.raceCfg.track)) game.raceCfg.track = 'coast';
 function setupTrack(id){
-  const T = TRACKS.find(t => t.id === id) || TRACKS[0]; raceCfg.track = T.id; race.laps = T.laps; race.narrow = false;
+  const T = TRACKS.find(t => t.id === id) || TRACKS[0]; game.raceCfg.track = T.id; game.race.laps = T.laps; game.race.narrow = false;
   if (T.id === 'coast' || T.id === 'circuit'){
     const loop = T.id === 'circuit' ? [[-80, -160], [160, -160], [160, 160], [-160, 160], [-160, -160], [-80, -160]] : COAST;
-    ROUTE = [loop[0]]; for (let l = 0; l < T.laps; l++) ROUTE.push(...loop.slice(1)); cityRW();
+    game.ROUTE = [loop[0]]; for (let l = 0; l < T.laps; l++) game.ROUTE.push(...loop.slice(1)); cityRW();
   } else if (T.id === 'hill'){
     const R = hillRoad, a = 6, b = R.n - 3, n = 10, ci = k => Math.round(a + (b - a) * k / n);
-    ROUTE = []; for (let k = 0; k <= n; k++) ROUTE.push([R.x[ci(k)], R.z[ci(k)]]);
+    game.ROUTE = []; for (let k = 0; k <= n; k++) game.ROUTE.push([R.x[ci(k)], R.z[ci(k)]]);
     RW.length = 0; let cp = 1; for (let i = a + 2; i <= b; i += 2){ while (cp < n && ci(cp) < i) cp++; RW.push({ x: R.x[i], z: R.z[i], cp }); }
-    race.narrow = true;
+    game.race.narrow = true;
   } else {
     const I = ISLANDS[1], pts = [];
     for (let k = 0; k < 8; k++){ const ang = -Math.PI / 2 + k / 8 * Math.PI * 2, r = I.r * (k % 2 ? 0.48 : 0.6), p = clearNear(I.x + Math.cos(ang) * r, I.z + Math.sin(ang) * r, 7); pts.push([p.x, p.z]); }
-    ROUTE = [pts[0]]; for (let l = 0; l < T.laps; l++) ROUTE.push(...pts.slice(1), pts[0]);
-    RW.length = 0; for (let i = 1; i < ROUTE.length; i++) RW.push({ x: ROUTE[i][0], z: ROUTE[i][1], cp: i });
+    game.ROUTE = [pts[0]]; for (let l = 0; l < T.laps; l++) game.ROUTE.push(...pts.slice(1), pts[0]);
+    RW.length = 0; for (let i = 1; i < game.ROUTE.length; i++) RW.push({ x: game.ROUTE[i][0], z: game.ROUTE[i][1], cp: i });
   }
   // the starting grid: two by two, behind the start line
-  const [x0, z0] = ROUTE[0], [x1, z1] = T.id === 'hill' ? [hillRoad.x[12], hillRoad.z[12]] : ROUTE[1];
+  const [x0, z0] = game.ROUTE[0], [x1, z1] = T.id === 'hill' ? [hillRoad.x[12], hillRoad.z[12]] : game.ROUTE[1];
   // group AH: the gaps come from the biggest car on the grid (yours too), so no two cars ever start inside each other
   const GD = ahGridDims(), single = T.id === 'hill' && GD.w > 2.5;   // a wide car on the narrow hill road: one car per row
   const h = Math.atan2(x1 - x0, z1 - z0), fx = Math.sin(h), fz = Math.cos(h), lat = single ? 0 : Math.max(T.id === 'hill' ? 2.2 : T.id === 'dune' ? 3.5 : 4.5, GD.w / 2 + 0.9), gap = Math.max(T.id === 'hill' ? 6.5 : 9, GD.l + (single ? 2.5 : 3));
-  race.h = h; race.grid = [];
-  for (let k = 0; k < 6; k++){ const row = single ? k : k >> 1, side = single ? 0 : k & 1 ? 1 : -1; race.grid.push([x0 - fx * gap * row + fz * side * lat, z0 - fz * gap * row - fx * side * lat]); }
-  race.grid.y = T.id === 'hill';
+  game.race.h = h; game.race.grid = [];
+  for (let k = 0; k < 6; k++){ const row = single ? k : k >> 1, side = single ? 0 : k & 1 ? 1 : -1; game.race.grid.push([x0 - fx * gap * row + fz * side * lat, z0 - fz * gap * row - fx * side * lat]); }
+  game.race.grid.y = T.id === 'hill';
   return T;
 }
 const raceBest = id => +(store.get(id === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + id) || 0);
 // put you back at the last checkpoint you went through, pointing at the next one
 function raceBack(){
-  const p = ROUTE[race.cp - 1], n = ROUTE[race.cp]; if (!p || !n) return;
+  const p = game.ROUTE[game.race.cp - 1], n = game.ROUTE[game.race.cp]; if (!p || !n) return;
   if (game.player.dmg) repairCar(game.player);
   placePlayer(p[0], p[1], Math.atan2(n[0] - p[0], n[1] - p[1])); banner('', 'Back to your last checkpoint');
 }
-let ghost = null;
+game.ghost = null;
 function startGhost(){
-  endGhost(); ghost = { rec: [], next: 0, play: null, car: null, label: null };
-  if (race.online || !raceCfg.ghost) return;
-  let g = null; try { g = JSON.parse(store.get('roadRiot.ghost.' + raceCfg.track) || 'null'); } catch(e){}
+  endGhost(); game.ghost = { rec: [], next: 0, play: null, car: null, label: null };
+  if (game.race.online || !game.raceCfg.ghost) return;
+  let g = null; try { g = JSON.parse(store.get('roadRiot.ghost.' + game.raceCfg.track) || 'null'); } catch(e){}
   if (!g || !Array.isArray(g.p) || g.p.length < 8) return;
   const spec = CARS.find(c => c.id === g.car) || CARS[0], m = makeCar(spec, 0x9fe8ff, 'traffic');
   // see-through: its own copies of the paint, so the real cars stay solid
   m.traverse(o => { if (!o.material) return; const one = !Array.isArray(o.material), list = (one ? [o.material] : o.material).map(x => { const c = x.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; return c; }); o.material = one ? list[0] : list; o.castShadow = false; });
-  ghost.play = g; ghost.car = newCar(m, spec);
-  ghost.label = makeLabel('GHOST · ' + fmt(g.t), '#9fe8ff', 5); scene.add(ghost.label);
+  game.ghost.play = g; game.ghost.car = newCar(m, spec);
+  game.ghost.label = makeLabel('GHOST · ' + fmt(g.t), '#9fe8ff', 5); scene.add(game.ghost.label);
 }
 function updateGhost(dt){
-  if (!ghost) return;
-  if (race.t >= ghost.next){ ghost.next += 0.1; ghost.rec.push(Math.round(game.player.x * 10) / 10, Math.round((game.player.y || 0) * 10) / 10, Math.round(game.player.z * 10) / 10, Math.round(game.player.h * 100) / 100); }
-  const G = ghost.play; if (!G) return;
-  const p = G.p, n = p.length / 4, u = race.t / 0.1, i = Math.min(n - 2, Math.floor(u)), k = Math.min(1, u - i), a = i * 4, b = a + 4;
-  if (i < 0 || u >= n){ ghost.car.mesh.visible = ghost.label.visible = false; return; }
-  const c = ghost.car; c.x = lerp(p[a], p[b], k); c.y = lerp(p[a + 1], p[b + 1], k); c.z = lerp(p[a + 2], p[b + 2], k); c.h = p[a + 3] + wrapA(p[b + 3] - p[a + 3]) * k;
+  if (!game.ghost) return;
+  if (game.race.t >= game.ghost.next){ game.ghost.next += 0.1; game.ghost.rec.push(Math.round(game.player.x * 10) / 10, Math.round((game.player.y || 0) * 10) / 10, Math.round(game.player.z * 10) / 10, Math.round(game.player.h * 100) / 100); }
+  const G = game.ghost.play; if (!G) return;
+  const p = G.p, n = p.length / 4, u = game.race.t / 0.1, i = Math.min(n - 2, Math.floor(u)), k = Math.min(1, u - i), a = i * 4, b = a + 4;
+  if (i < 0 || u >= n){ game.ghost.car.mesh.visible = game.ghost.label.visible = false; return; }
+  const c = game.ghost.car; c.x = lerp(p[a], p[b], k); c.y = lerp(p[a + 1], p[b + 1], k); c.z = lerp(p[a + 2], p[b + 2], k); c.h = p[a + 3] + wrapA(p[b + 3] - p[a + 3]) * k;
   syncMesh(c, 0); c.mesh.visible = true;
-  ghost.label.position.set(c.x, c.y + 3.6, c.z); ghost.label.visible = camera.position.distanceTo(ghost.label.position) > 12;
+  game.ghost.label.position.set(c.x, c.y + 3.6, c.z); game.ghost.label.visible = camera.position.distanceTo(game.ghost.label.position) > 12;
 }
 function endGhost(t, best){
-  if (!ghost) return;
-  if (t && ghost.play && t < ghost.play.t) ST.ghostBeat = 1;
-  if (t && best && ghost.rec.length > 8 && !race.online){ try { store.set('roadRiot.ghost.' + raceCfg.track, JSON.stringify({ t, car: game.player.spec.id, p: ghost.rec })); } catch(e){} }
-  if (ghost.car) freeObj(ghost.car.mesh); if (ghost.label) freeObj(ghost.label);
-  ghost = null;
+  if (!game.ghost) return;
+  if (t && game.ghost.play && t < game.ghost.play.t) ST.ghostBeat = 1;
+  if (t && best && game.ghost.rec.length > 8 && !game.race.online){ try { store.set('roadRiot.ghost.' + game.raceCfg.track, JSON.stringify({ t, car: game.player.spec.id, p: game.ghost.rec })); } catch(e){} }
+  if (game.ghost.car) freeObj(game.ghost.car.mesh); if (game.ghost.label) freeObj(game.ghost.label);
+  game.ghost = null;
 }
 // the race picker
 function openRacePick(...a){ return api.openRacePick.apply(this, a); }   // wrappable: wrap('openRacePick', next => …)
 function openRacePickBase(){
   const box = $('rpTracks'); box.textContent = '';
   for (const T of TRACKS){
-    const b = document.createElement('button'); b.className = 'mode' + (raceCfg.track === T.id ? ' on' : '');
+    const b = document.createElement('button'); b.className = 'mode' + (game.raceCfg.track === T.id ? ' on' : '');
     const h = document.createElement('h3'); h.textContent = T.name; const p = document.createElement('p'); p.textContent = T.desc;
     const best = raceBest(T.id), s = document.createElement('span'); s.className = 'go'; s.textContent = best ? 'Best ' + fmt(best) : 'No time yet';
-    b.append(h, p, s); b.onclick = () => { raceCfg.track = T.id; store.set('roadRiot.track', T.id); openRacePick(); }; box.append(b);
+    b.append(h, p, s); b.onclick = () => { game.raceCfg.track = T.id; store.set('roadRiot.track', T.id); openRacePick(); }; box.append(b);
   }
-  document.querySelectorAll('#rpDiff button').forEach(b => { b.classList.toggle('primary', b.dataset.d === raceCfg.diff); b.onclick = () => { raceCfg.diff = b.dataset.d; store.set('roadRiot.diff', b.dataset.d); openRacePick(); }; });
-  $('rpGhost').checked = raceCfg.ghost; renderAids();
+  document.querySelectorAll('#rpDiff button').forEach(b => { b.classList.toggle('primary', b.dataset.d === game.raceCfg.diff); b.onclick = () => { game.raceCfg.diff = b.dataset.d; store.set('roadRiot.diff', b.dataset.d); openRacePick(); }; });
+  $('rpGhost').checked = game.raceCfg.ghost; renderAids();
   const friends = [...netRemotes.values()].filter(R => R.world).length;
-  $('rpOnline').disabled = !netRoom || !friends;
-  $('rpNote').textContent = !netLobby ? 'Online races work on the claude.ai game page when you are signed in.' : !netRoom ? 'Make a crew in Drive with friends, then race your crew here.' : friends ? `${friends} friend${friends === 1 ? '' : 's'} online: they get 15 seconds to join your race.` : 'No friends online right now. When they open the game, you can race them here.';
+  $('rpOnline').disabled = !game.netRoom || !friends;
+  $('rpNote').textContent = !game.netLobby ? 'Online races work on the claude.ai game page when you are signed in.' : !game.netRoom ? 'Make a crew in Drive with friends, then race your crew here.' : friends ? `${friends} friend${friends === 1 ? '' : 's'} online: they get 15 seconds to join your race.` : 'No friends online right now. When they open the game, you can race them here.';
   $('racePick').hidden = false; $('menu').hidden = true;
 }
-$('rpGhost').onchange = () => { raceCfg.ghost = $('rpGhost').checked; store.set('roadRiot.ghostOn', raceCfg.ghost ? '1' : '0'); };
+$('rpGhost').onchange = () => { game.raceCfg.ghost = $('rpGhost').checked; store.set('roadRiot.ghostOn', game.raceCfg.ghost ? '1' : '0'); };
 $('rpBack').onclick = () => { $('racePick').hidden = true; openMenu(); };
-$('rpGo').onclick = () => { $('racePick').hidden = true; raceCfg.online = null; startMode('race'); };
+$('rpGo').onclick = () => { $('racePick').hidden = true; game.raceCfg.online = null; startMode('race'); };
 $('rpOnline').onclick = () => {
-  if (!netRoom) return; $('racePick').hidden = true;
-  raceCfg.online = { id: (netMe || 'me') + ':' + Date.now(), at: Date.now() + 15000, host: true }; startMode('race');
+  if (!game.netRoom) return; $('racePick').hidden = true;
+  game.raceCfg.online = { id: (game.netMe || 'me') + ':' + Date.now(), at: Date.now() + 15000, host: true }; startMode('race');
   banner('ONLINE RACE', 'Waiting 15 seconds for friends to join', 'var(--cyan)');
 };
 // someone online started a race: offer to join it
 function updateInvite(){
   let inv = null;
-  if (netRoom && !(game.mode === 'race' && race.online)) for (const R of netRemotes.values()){ const q = R.race; if (q && q.host && q.at - Date.now() > 2500 && q.at - Date.now() < 30000 && TRACKS.some(t => t.id === q.track)){ inv = { R, q }; break; } }
+  if (game.netRoom && !(game.mode === 'race' && game.race.online)) for (const R of netRemotes.values()){ const q = R.race; if (q && q.host && q.at - Date.now() > 2500 && q.at - Date.now() < 30000 && TRACKS.some(t => t.id === q.track)){ inv = { R, q }; break; } }
   const el = $('raceInvite');
   if (!inv){ if (!el.hidden) el.hidden = true; return; }
   $('invText').textContent = `${inv.R.name} is starting a ${(TRACKS.find(t => t.id === inv.q.track) || {}).name} race · ${Math.ceil((inv.q.at - Date.now()) / 1000)} s`;
   el.hidden = false; el.onclick = null;
-  $('invJoin').onclick = () => { el.hidden = true; $('racePick').hidden = true; raceCfg.track = inv.q.track; raceCfg.online = { id: inv.q.id, at: inv.q.at }; startMode('race'); };
+  $('invJoin').onclick = () => { el.hidden = true; $('racePick').hidden = true; game.raceCfg.track = inv.q.track; game.raceCfg.online = { id: inv.q.id, at: inv.q.at }; startMode('race'); };
 }
 
 // ---------- your own keys, mouse look, game controller ----------
 const ACTIONS = [['gas', 'Drive', 'KeyW'], ['brake', 'Brake / reverse', 'KeyS'], ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'], ['hand', 'Drift', 'Space'], ['nos', 'Nitro', 'ShiftLeft'],
   ['use', 'Get out · start · respray', 'KeyF'], ['cam', 'Camera', 'KeyC'], ['reset', 'Reset car', 'KeyR'], ['map', 'World map', 'KeyV'], ['zap', 'Neon blaster', 'KeyJ'], ['quit', 'Quit mission', 'KeyX']];
 const ACT_DEF = Object.fromEntries(ACTIONS.map(a => [a[0], a[2]]));
-let userKeys = {}; try { userKeys = JSON.parse(store.get('roadRiot.keys') || '{}') || {}; } catch(e){ userKeys = {}; }
+game.userKeys = {}; try { game.userKeys = JSON.parse(store.get('roadRiot.keys') || '{}') || {}; } catch(e){ game.userKeys = {}; }
 let TR = {};
 function buildTR(){
   TR = {};
-  for (const [a, , def] of ACTIONS){ const c = userKeys[a]; if (c && c !== def) TR[c] = def; }
-  for (const [a, , def] of ACTIONS){ const c = userKeys[a]; if (c && c !== def && TR[def] === undefined) TR[def] = ''; }   // the old key no longer does it
+  for (const [a, , def] of ACTIONS){ const c = game.userKeys[a]; if (c && c !== def) TR[c] = def; }
+  for (const [a, , def] of ACTIONS){ const c = game.userKeys[a]; if (c && c !== def && TR[def] === undefined) TR[def] = ''; }   // the old key no longer does it
 }
 buildTR();
 function keyCode(c){ return TR[c] === undefined ? c : TR[c]; }
 function hintKeys(){
   // the key bar: short labels, each kept on one line; the extras drop out on small screens; the admin key only once the console is unlocked (group AG)
   const el = $('blKeys'); if (!el) return; el.textContent = '';
-  const k = a => keyLabel(userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join('');
+  const k = a => keyLabel(game.userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join('');
   const parts = [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
     [k('map'), 'map', 1], ['Q', 'radio', 1], ['T', 'time', 1], ['Y', 'rain', 1], ['M', 'sound', 1], ['Esc', 'menu']];
-  if (typeof adminOk !== 'undefined' && adminOk) parts.push(['`', 'admin', 1]);
+  if (typeof game.adminOk !== 'undefined' && game.adminOk) parts.push(['`', 'admin', 1]);
   parts.forEach(([key, what, extra], i) => { const s = document.createElement('span'); s.className = 'agK' + (extra ? ' agX' : ''); const b = document.createElement('kbd'); b.textContent = key; s.append(b, ' ' + what); el.append(...(i ? [' · '] : []), s); });
 }
 const keyLabel = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Right Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Tab: 'Tab' }[c] || c.replace(/^Key|^Digit|^Numpad/, ''));
@@ -290,14 +287,14 @@ hintKeys();
 function keyName(a){
   if (document.body.classList.contains('touch')) return { gas: 'GAS', brake: 'BRAKE', left: '◀', right: '▶', hand: 'DRIFT', nos: 'NOS', use: 'F', cam: 'CAM', map: 'MAP', reset: 'RESET', zap: 'ZAP', quit: 'X' }[a] || a;
   if (PAD.on) return { gas: 'RT', brake: 'LT', left: 'the left stick', right: 'the left stick', hand: 'A', nos: 'B', use: 'X', cam: 'Y', map: 'Back', reset: 'LB', zap: 'RB', quit: 'X' }[a] || a;
-  return keyLabel(userKeys[a] || ACT_DEF[a]);
+  return keyLabel(game.userKeys[a] || ACT_DEF[a]);
 }
 function renderKeys(){
   const el = $('keyList'); el.textContent = '';
   for (const [a, name] of ACTIONS){
     const r = document.createElement('div'); r.className = 'krow'; const n = document.createElement('span'); n.textContent = name;
-    const b = document.createElement('button'); b.className = 'btn' + (rebinding === a ? ' primary' : ''); b.textContent = rebinding === a ? 'Press a key…' : keyLabel(userKeys[a] || ACT_DEF[a]);
-    b.onclick = () => { rebinding = rebinding === a ? null : a; renderKeys(); };
+    const b = document.createElement('button'); b.className = 'btn' + (game.rebinding === a ? ' primary' : ''); b.textContent = game.rebinding === a ? 'Press a key…' : keyLabel(game.userKeys[a] || ACT_DEF[a]);
+    b.onclick = () => { game.rebinding = game.rebinding === a ? null : a; renderKeys(); };
     r.append(n, b); el.append(r);
   }
   $('sensIn').value = SENS(); $('sensVal').textContent = SENS().toFixed(1) + '×';
@@ -305,40 +302,40 @@ function renderKeys(){
     : '🎮 Plug in a game controller and press any button on it to use it.';
 }
 addEventListener('keydown', e => {
-  if (!rebinding) return;
+  if (!game.rebinding) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const a = rebinding, code = e.code;
+  const a = game.rebinding, code = e.code;
   setTimeout(() => {   // finish after this key press, so the game doesn't also act on it
-    rebinding = null;
+    game.rebinding = null;
     if (code !== 'Escape' && code !== 'Backquote'){
-      const old = userKeys[a] || ACT_DEF[a];
-      for (const [o] of ACTIONS) if (o !== a && (userKeys[o] || ACT_DEF[o]) === code) userKeys[o] = old;   // that key belonged to something else: swap them
-      userKeys[a] = code; store.set('roadRiot.keys', JSON.stringify(userKeys)); buildTR(); hintKeys();
+      const old = game.userKeys[a] || ACT_DEF[a];
+      for (const [o] of ACTIONS) if (o !== a && (game.userKeys[o] || ACT_DEF[o]) === code) game.userKeys[o] = old;   // that key belonged to something else: swap them
+      game.userKeys[a] = code; store.set('roadRiot.keys', JSON.stringify(game.userKeys)); buildTR(); hintKeys();
     }
     renderKeys();
   }, 0);
 }, true);
 const SENS = () => clamp(+(store.get('roadRiot.sens') || 1), 0.3, 2.5);
 $('sensIn').oninput = () => { store.set('roadRiot.sens', $('sensIn').value); $('sensVal').textContent = SENS().toFixed(1) + '×'; };
-$('keysReset').onclick = () => { userKeys = {}; store.set('roadRiot.keys', '{}'); buildTR(); hintKeys(); renderKeys(); };
+$('keysReset').onclick = () => { game.userKeys = {}; store.set('roadRiot.keys', '{}'); buildTR(); hintKeys(); renderKeys(); };
 // hold the right mouse button and move the mouse to look around
 let lookDrag = false;
 $('game').addEventListener('contextmenu', e => e.preventDefault());
 $('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2 && game.state === 'play'){ lookDrag = true; } });
-addEventListener('pointermove', e => { if (lookDrag) lookYaw = clamp(lookYaw - (e.movementX || 0) * 0.006 * SENS(), -Math.PI * 0.95, Math.PI * 0.95); });
+addEventListener('pointermove', e => { if (lookDrag) game.lookYaw = clamp(game.lookYaw - (e.movementX || 0) * 0.006 * SENS(), -Math.PI * 0.95, Math.PI * 0.95); });
 addEventListener('pointerup', e => { if (e.button === 2) lookDrag = false; });
 addEventListener('gamepadconnected', e => { PAD.on = true; banner('CONTROLLER CONNECTED', 'RT drive · LT brake · A drift · B nitro · X get out', 'var(--cyan)'); if (!$('ctrlSec').hidden) renderKeys(); });
-addEventListener('gamepaddisconnected', () => { PAD.on = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(p => p && p.connected); padSteer = 0; if (!PAD.on) banner('', 'Controller disconnected'); });
+addEventListener('gamepaddisconnected', () => { PAD.on = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(p => p && p.connected); game.padSteer = 0; if (!PAD.on) banner('', 'Controller disconnected'); });
 function pollPad(dt){
-  if (!lookDrag && !PAD.look) lookYaw *= Math.exp(-4 * dt);
+  if (!lookDrag && !PAD.look) game.lookYaw *= Math.exp(-4 * dt);
   if (!PAD.on || !navigator.getGamepads) return;
   const g = [...navigator.getGamepads()].find(p => p && p.connected); if (!g) return;
   const btn = i => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4);
   const ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85; };
   const sx = ax(0), hold = { gas: btn(7), brake: btn(6), hand: btn(0), nos: btn(1), left: sx < -0.5, right: sx > 0.5 };
   for (const k in hold) if (hold[k] !== PAD.last[k]){ keys[k] = hold[k]; PAD.last[k] = hold[k]; }
-  padSteer = game.state === 'play' ? -sx : 0;
-  const lx = ax(2); PAD.look = Math.abs(lx) > 0; if (PAD.look) lookYaw = -lx * 1.6;
+  game.padSteer = game.state === 'play' ? -sx : 0;
+  const lx = ax(2); PAD.look = Math.abs(lx) > 0; if (PAD.look) game.lookYaw = -lx * 1.6;
   const press = i => { const p = btn(i), was = PAD.btn[i]; PAD.btn[i] = p; return p && !was; };
   if (press(9)){ if (game.state === 'play') openMenu(); else if (game.state === 'menu' && game.mode) resume(); }
   if (press(8) && (game.state === 'play' || game.state === 'map')) toggleWorldMap();
@@ -365,7 +362,7 @@ const TUT_STEPS = [
 ];
 const tutKnown = () => !!store.get('roadRiot.tutDone') || playerLevel() >= 3 || (ST.dist || 0) > 2000;
 function startTutorial(force){ if (!force && tutKnown()){ if (!store.get('roadRiot.tutDone')) store.set('roadRiot.tutDone', '1'); return; }
-  Object.assign(TUT, { on: true, i: 0, t: 0, steer: 0, taps: 0, lr: false, cam: camMode, map: false, did: {} }); $('tut').hidden = false; showTut(); }
+  Object.assign(TUT, { on: true, i: 0, t: 0, steer: 0, taps: 0, lr: false, cam: game.camMode, map: false, did: {} }); $('tut').hidden = false; showTut(); }
 function showTut(){ $('tutStep').textContent = `Tip ${TUT.i + 1} / ${TUT_STEPS.length}`; $('tutText').textContent = TUT_STEPS[TUT.i].say(); }
 function endTutorial(){ TUT.on = false; $('tut').hidden = true; store.set('roadRiot.tutDone', '1'); }
 $('tutSkip').onclick = endTutorial;
@@ -375,9 +372,9 @@ function updateTutorial(dt, speed){
   if (game.state !== 'play' || game.mode !== 'free'){ $('tut').hidden = true; return; }
   $('tut').hidden = false; TUT.t += dt;
   // remember everything the player does, whichever tip is showing
-  const lr = !!(keys.left || keys.right || Math.abs(padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;
+  const lr = !!(keys.left || keys.right || Math.abs(game.padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;
   const D = TUT.did; if (speed > 8) D.drive = true; if (TUT.steer > 0.6 || TUT.taps >= 3) D.steer = true; if (keys.hand && speed > 8) D.drift = true;
-  if (nosOn) D.nos = true; if (camMode !== TUT.cam) D.cam = true; if (TUT.map) D.map = true; if (game.onFoot) D.foot = true;
+  if (game.nosOn) D.nos = true; if (game.camMode !== TUT.cam) D.cam = true; if (TUT.map) D.map = true; if (game.onFoot) D.foot = true;
   let moved = false; while (TUT.i < TUT_STEPS.length && TUT_STEPS[TUT.i].done({ speed })){ TUT.i++; TUT.t = 0; moved = true; }
   if (moved){ blip(880, .1, 'triangle'); if (TUT.i >= TUT_STEPS.length){ endTutorial(); banner('READY TO ROLL', 'Have fun in Chennai!', 'var(--cyan)'); return; } showTut(); }
 }
@@ -386,7 +383,7 @@ $('tutAgain').onclick = () => { store.set('roadRiot.tutDone', ''); $('ctrlSec').
 // ---------- menu panels: daily, stats & badges, controls ----------
 function menuSec(id){
   for (const s of ['slots', 'dailySec', 'statsSec', 'ctrlSec', 'setSec']) if (s !== id) $(s).hidden = true;
-  const el = $(id); el.hidden = !el.hidden; rebinding = null;
+  const el = $(id); el.hidden = !el.hidden; game.rebinding = null;
   if (!el.hidden){ if (id === 'dailySec') renderDaily(); if (id === 'statsSec') renderStats(); if (id === 'ctrlSec') renderKeys(); if (id === 'setSec') renderSettings(); if (id === 'slots') renderSlots(); }
 }
 $('dailyBtn').onclick = () => menuSec('dailySec');

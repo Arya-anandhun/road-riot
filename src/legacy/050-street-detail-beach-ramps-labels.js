@@ -127,7 +127,7 @@ const ferris = { group: new THREE.Group(), cabins: [], R: 20, cx: 545, cy: 23.5,
   const legs = [];
   for (const sx of [-3.2, 3.2]) for (const sz of [-10, 10]){ const L = Math.hypot(sz, F.cy); const leg = new THREE.CylinderGeometry(0.35, 0.5, L, 8); leg.translate(0, L / 2, 0); leg.rotateX(Math.atan2(-sz, F.cy)); leg.translate(F.cx + sx, 0, F.cz + sz); legs.push(leg); }
   const legMesh = new THREE.Mesh(mergeGeos(legs), steel); legMesh.castShadow = GFX_HIGH; scene.add(legMesh);
-  statics.push({ x: F.cx, z: F.cz - 10, r: 2.5, perm: true }, { x: F.cx, z: F.cz + 10, r: 2.5, perm: true });
+  game.statics.push({ x: F.cx, z: F.cz - 10, r: 2.5, perm: true }, { x: F.cx, z: F.cz + 10, r: 2.5, perm: true });
   const cabinGeo = new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12), cabCols = [0xff9ac0, 0x7ff0e0, 0xffd166, 0xc8a8ff];
   for (let k = 0; k < 16; k++){ const m = new THREE.Mesh(cabinGeo, new THREE.MeshLambertMaterial({ color: cabCols[k % 4], emissive: cabCols[k % 4], emissiveIntensity: 0.15 })); scene.add(m); F.cabins.push(m); }
   const sign = makeLabel('MARINA BEACH', '#ff6fb5', 34); sign.position.set(F.cx, F.cy + F.R + 6, F.cz); scene.add(sign);
@@ -140,7 +140,7 @@ const ferris = { group: new THREE.Group(), cabins: [], R: 20, cx: 545, cy: 23.5,
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, 4.2), wood); deck.position.set(0, 3, -0.3); g.add(deck);
     const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 2.8, 1.2, 4), new THREE.MeshLambertMaterial({ color: 0xfbf6ee })); roof.rotation.y = Math.PI / 4; roof.position.y = 5.8; g.add(roof);
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 4), wood); ramp.rotation.x = 0.7; ramp.position.set(0, 1.5, -3.4); g.add(ramp);
-    g.position.set(x, 0, z); g.rotation.y = -Math.PI / 2; scene.add(g); statics.push({ x, z, r: 2.2, perm: true });
+    g.position.set(x, 0, z); g.rotation.y = -Math.PI / 2; scene.add(g); game.statics.push({ x, z, r: 2.2, perm: true });
   });
   // umbrellas and towels
   const um = [];
@@ -158,7 +158,7 @@ const ferris = { group: new THREE.Group(), cabins: [], R: 20, cx: 545, cy: 23.5,
 }
 // per-frame: street lamps and neon signs brighten at dusk, the ferris wheel turns, pedestrians walk
 function updateStreetLife(dt){
-  const night = clamp(darkness * 1.3, 0, 1);
+  const night = clamp(game.darkness * 1.3, 0, 1);
   lampHeadMat.color.setRGB(1, 0.86, 0.66).multiplyScalar(lerp(0.35, HDR * 1.1, night));
   lampPoolMat.opacity = night * 0.42;
   for (const m of neonMats) m.color.setScalar(lerp(0.85, HDR, night));
@@ -183,7 +183,7 @@ const lighthouse = { x: 548, z: 170 };
     vertexShader: 'varying float vT, vF; void main(){ vT = (80.0 - position.y) / 160.0; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform float uOp; varying float vT, vF; void main(){ float a = uOp * pow(vF, 1.6) * pow(1.0 - clamp(vT, 0.0, 1.0), 1.4) * smoothstep(0.0, 0.04, vT); gl_FragColor = vec4(vec3(1.0, 0.95, 0.78) * a, 1.0); }' });
   for (const d of [1, -1]){ const c = new THREE.Mesh(new THREE.ConeGeometry(14, 160, 24, 1, true), L.beamMat); c.rotation.z = -d * Math.PI / 2; c.position.x = -d * 80; L.beam.add(c); }
-  statics.push({ x: L.x, z: L.z, r: 3.6, perm: true });
+  game.statics.push({ x: L.x, z: L.z, r: 3.6, perm: true });
 }
 
 /* ================= guardrail on the beach road ================= */
@@ -254,7 +254,7 @@ const loops = [], rings = [];
   const tyre = new THREE.MeshLambertMaterial({ color: 0x1e1828 }), tyres = [], tyreGeo = new THREE.TorusGeometry(0.9, 0.4, 6, 12);
   for (const [x, z] of [[-60, -700], [60, -700], [-250, -510], [250, -510], [-250, -750], [250, -750], [40, -520], [-40, -520], [160, -640], [-90, -620]]){
     for (let k = 0; k < 3; k++){ const t = new THREE.Mesh(tyreGeo, tyre); t.rotation.x = Math.PI / 2; t.position.set(x, 0.4 + k * 0.75, z); tyres.push(t); }
-    statics.push({ x, z, r: 1.3, perm: true });
+    game.statics.push({ x, z, r: 1.3, perm: true });
   }
   mergeStatic(tyres);
 }

@@ -8,4 +8,8 @@ export * from './events';
 export * from './hooks';
 export * from './registry';
 export * from './state';
+export * from './settings';
+export * from './input';
+export * from './stats';
+export * from './dom';
 export type * from './types';

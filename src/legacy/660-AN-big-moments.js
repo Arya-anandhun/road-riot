@@ -23,17 +23,17 @@ const anCyl = (r1, r2, h, x, y, z, col, n) => paintGeo(new THREE.CylinderGeometr
 const anArrowMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
 const anArrow = arrow.clone(true); anArrow.traverse(o => { if (o.isMesh) o.material = anArrowMat; }); anArrow.visible = false; scene.add(anArrow);
 const anBeacon = makeBeacon(0xffd166, 'GOAL'); anBeacon.visible = false;
-function anPoint(x, z){ const f = focus(); anArrow.visible = true; anArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.2) + Math.sin(time * 4) * .15, f.z); anArrow.rotation.y = Math.atan2(x - f.x, z - f.z); }
+function anPoint(x, z){ const f = focus(); anArrow.visible = true; anArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.2) + Math.sin(game.time * 4) * .15, f.z); anArrow.rotation.y = Math.atan2(x - f.x, z - f.z); }
 function anGoal(x, z, y, label, col){ anBeacon.position.set(x, y || 0, z); anBeacon.visible = true; const c = col || 0xffd166; anBeacon.userData.ring.material.color.setHex(c); anBeacon.userData.beam.material.color.setHex(c);
   if (anBeacon.userData.label){ anBeacon.remove(anBeacon.userData.label); freeObj(anBeacon.userData.label); } const l = makeLabel(label, '#' + new THREE.Color(c).getHexString()); l.position.y = 9; anBeacon.add(l); anBeacon.userData.label = l; }
 // a scripted camera for a few seconds: fn(t) gives [camera position, look-at point]
-function anShot(dur, fn){ let t = 0; const f = realDt => { t += realDt; if (t > dur || !AN.cur){ if (camShot === f) camShot = null; return false; } const r = fn(t); if (!r){ if (camShot === f) camShot = null; return false; } camera.position.copy(r[0]); camera.lookAt(r[1]); return true; }; f.an = true; camShot = f; return f; }
+function anShot(dur, fn){ let t = 0; const f = realDt => { t += realDt; if (t > dur || !AN.cur){ if (game.camShot === f) game.camShot = null; return false; } const r = fn(t); if (!r){ if (game.camShot === f) game.camShot = null; return false; } camera.position.copy(r[0]); camera.lookAt(r[1]); return true; }; f.an = true; game.camShot = f; return f; }
 const anV = (x, y, z) => new THREE.Vector3(x, y, z);
 function anSlow(k, realSec){ AN.slow = k; AN.slowT = realSec; }
 // one looping noise voice for rumble / wind / rushing water
-function anLoop(type){ if (!actx) return null; if (AN.snd) return AN.snd; const s = actx.createBufferSource(); s.buffer = noiseBuffer(); s.loop = true; const f = actx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = 300; f.Q.value = 0.8; const g = actx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); toBus(g); s.start(); return AN.snd = { s, f, g }; }
-function anLoopSet(freq, vol, q){ const S = anLoop(); if (!S) return; const t = actx.currentTime; S.f.frequency.setTargetAtTime(Math.max(20, freq), t, 0.12); S.g.gain.setTargetAtTime(muted ? 0 : clamp(vol, 0, 1), t, 0.15); if (q) S.f.Q.value = q; }
-function anLoopStop(){ const S = AN.snd; if (!S) return; AN.snd = null; try { S.g.gain.setTargetAtTime(0, actx.currentTime, 0.2); setTimeout(() => { try { S.s.stop(); S.g.disconnect(); } catch(e){} }, 900); } catch(e){} }
+function anLoop(type){ if (!game.actx) return null; if (AN.snd) return AN.snd; const s = game.actx.createBufferSource(); s.buffer = noiseBuffer(); s.loop = true; const f = game.actx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = 300; f.Q.value = 0.8; const g = game.actx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); toBus(g); s.start(); return AN.snd = { s, f, g }; }
+function anLoopSet(freq, vol, q){ const S = anLoop(); if (!S) return; const t = game.actx.currentTime; S.f.frequency.setTargetAtTime(Math.max(20, freq), t, 0.12); S.g.gain.setTargetAtTime(game.muted ? 0 : clamp(vol, 0, 1), t, 0.15); if (q) S.f.Q.value = q; }
+function anLoopStop(){ const S = AN.snd; if (!S) return; AN.snd = null; try { S.g.gain.setTargetAtTime(0, game.actx.currentTime, 0.2); setTimeout(() => { try { S.s.stop(); S.g.disconnect(); } catch(e){} }, 900); } catch(e){} }
 const anSfx = (n, v, r) => { try { if (typeof HFX !== 'undefined' && HFX.sfx) HFX.sfx(n, v, 0, r); } catch(e){} };
 const anHorn = () => { blip(392, .55, 'square'); setTimeout(() => blip(330, .8, 'square'), 600); };
 const anSpeed = () => game.player ? Math.hypot(game.player.vx, game.player.vz) : 0;
@@ -204,17 +204,17 @@ SP.bridge = (() => {
       if (E.phase === 'go' && !E.lift && s < 330) { E.lift = true; banner('THE BRIDGE IS LIFTING!', 'Faster! Faster!', 'var(--pink)'); }
       if (E.lift && !E.lower){ B.a = Math.min(30 * Math.PI / 180, B.a + dt * 2.6 * Math.PI / 180); B.gate = Math.min(1, B.gate + dt * 0.6); }
       if (E.lower){ B.a = Math.max(0, B.a - dt * 4 * Math.PI / 180); B.gate = Math.max(0, B.gate - dt * 0.4); }
-      if (B.gate > 0){ E.bell -= dt; if (E.bell <= 0){ E.bell = 0.55; if (Math.hypot(f.x - B.cx, f.z - B.cz) < 500) blip(1500, .12, 'triangle'); } B.lampMat.color.setHex((time * 2 | 0) % 2 ? 0xff2020 : 0x401010).multiplyScalar((time * 2 | 0) % 2 ? HDR : 1); } else B.lampMat.color.setHex(0x401010);
+      if (B.gate > 0){ E.bell -= dt; if (E.bell <= 0){ E.bell = 0.55; if (Math.hypot(f.x - B.cx, f.z - B.cz) < 500) blip(1500, .12, 'triangle'); } B.lampMat.color.setHex((game.time * 2 | 0) % 2 ? 0xff2020 : 0x401010).multiplyScalar((game.time * 2 | 0) % 2 ? HDR : 1); } else B.lampMat.color.setHex(0x401010);
       anBridgePose();
       // the tall ship sails down the gorge while the bridge is up
       if (B.a > 0.3){ E.boatT += dt; const k = E.boatT * 6 - 120; B.boat.visible = true; B.boat.position.set(B.cx + B.rx * k, B.wy + 0.2, B.cz + B.rz * k); B.boat.rotation.y = Math.atan2(B.rx, B.rz); }
       const deck = B.h(s), y = f.y || 0;
       // the jump: slow motion and a side-on camera from the tower while you fly over the gap
       if (!E.jump && !game.onFoot && Math.abs(w) < 7 && s < B.LEAF * 0.8 && s > -B.LEAF && y > B.Y + 1.2 && deck === undefined || (!E.jump && !game.onFoot && s < 8 && s > -8 && y > B.Y + 3)){
-        E.jump = 1; E.jt = 0; E.y0 = y; anSlow(0.32, 1.5); anSfx('cheer', 0.5, 1.1); shake = Math.max(shake, 0.4);
+        E.jump = 1; E.jt = 0; E.y0 = y; anSlow(0.32, 1.5); anSfx('cheer', 0.5, 1.1); game.shake = Math.max(game.shake, 0.4);
         const sd = Math.random() < 0.5 ? 1 : -1; anShot(3.4, t => { const c = B.pt(-6, sd * 30); return [anV(c.x, B.Y + 9, c.z), anV(game.player.x, (game.player.y || 0) + 1, game.player.z)]; });
       }
-      if (E.jump === 1){ E.jt += dt; if (y < B.Y + 0.6 && s < -B.LEAF * 0.2 && E.jt > 0.3 && Math.abs(w) < B.hw + 1){ E.jump = 2; E.lower = true; anSlow(1, 0); if (camShot && camShot.an) camShot = null; shake = Math.max(shake, 0.8); anSfx('crash_small', 0.6); addStyle('BRIDGE JUMP!', 1500); banner('WHAT A JUMP!', 'Now get the trophy to the cricket ground', 'var(--gold)'); } }
+      if (E.jump === 1){ E.jt += dt; if (y < B.Y + 0.6 && s < -B.LEAF * 0.2 && E.jt > 0.3 && Math.abs(w) < B.hw + 1){ E.jump = 2; E.lower = true; anSlow(1, 0); if (game.camShot && game.camShot.an) game.camShot = null; game.shake = Math.max(game.shake, 0.8); anSfx('crash_small', 0.6); addStyle('BRIDGE JUMP!', 1500); banner('WHAT A JUMP!', 'Now get the trophy to the cricket ground', 'var(--gold)'); } }
       // fell into the gorge
       if (y < B.Y - 6 && Math.abs(s) < B.FIX && Math.abs(w) < 40 && !E.splash){ E.splash = 1; for (let k = 0; k < 30; k++) emitSpray(1); anSfx('crash_big', 0.6, 0.6); blip(140, .5, 'sine'); E.failT = 0; banner('SPLASH!', 'Into the river…', 'var(--pink)'); }
       if (E.splash){ E.failT += dt; anObj('Splash! Into the gorge'); if (E.failT > 2.2){ const p = B.pt(B.RAMP + 40); placePlayer(p.x, p.z, Math.atan2(-B.ux, -B.uz)); anEnd(false, 'Go faster before the bridge gets too steep!'); } return; }
@@ -288,19 +288,19 @@ SP.flood = (() => {
       const f = focus();
       // the water rises (fast at first, then steady), the sky stays dark with heavy rain
       E.lv = Math.min(1.55, E.lv + dt * (E.lv < 0.4 ? 0.05 : 0.0105)); water.position.y = E.lv;
-      const U = water.material.uniforms; U.uTime.value = time; U.uLight.value = lerp(1, 0.25, darkness); U.uSky.value.copy(env.mid); U.uHor.value.copy(env.bot);
+      const U = water.material.uniforms; U.uTime.value = game.time; U.uLight.value = lerp(1, 0.25, game.darkness); U.uSky.value.copy(env.mid); U.uHor.value.copy(env.bot);
       // your car pushes through the water: drag, spray, a little wander when it is deep
       const dp = inCar() ? depthAt(E, game.player.x, game.player.z) : 0;
       if (dp > 0.3){ const c = 0.85 * (dp - 0.3), k = Math.exp(-dt * c * Math.min(1, speed / 8)); game.player.vx *= k; game.player.vz *= k; if (speed > 3) emitSpray(dt * speed * 0.6 * Math.min(1, dp));
-        if (dp > 1.05){ game.player.h += Math.sin(time * 1.7) * dt * 0.25 * (dp - 1); } }
+        if (dp > 1.05){ game.player.h += Math.sin(game.time * 1.7) * dt * 0.25 * (dp - 1); } }
       anLoopSet(300 + speed * 18, 0.12 + Math.min(0.25, dp * 0.18) * Math.min(1, speed / 10), 0.6);
       // floating cars lift off, turn slowly and drift with the current
-      for (const c of cars){ const d = E.lv - 0.75; if (d > 0){ c.vx += (-0.6 + Math.sin(time * 0.3 + c.x0) * 0.4) * dt * 0.4; c.vz += (0.25 + Math.cos(time * 0.27 + c.z0) * 0.4) * dt * 0.4; c.vx *= Math.exp(-dt * 0.5); c.vz *= Math.exp(-dt * 0.5);
+      for (const c of cars){ const d = E.lv - 0.75; if (d > 0){ c.vx += (-0.6 + Math.sin(game.time * 0.3 + c.x0) * 0.4) * dt * 0.4; c.vz += (0.25 + Math.cos(game.time * 0.27 + c.z0) * 0.4) * dt * 0.4; c.vx *= Math.exp(-dt * 0.5); c.vz *= Math.exp(-dt * 0.5);
           c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.sp * dt * Math.min(1, d * 2); if (inBuilding(c.x, c.z, 1)){ c.x -= c.vx * dt * 2; c.z -= c.vz * dt * 2; c.vx *= -0.5; c.vz *= -0.5; }
-          c.m.position.set(c.x, Math.min(d, 0.55) + Math.sin(time * 1.6 + c.x0) * 0.12 * Math.min(1, d * 3), c.z); c.m.rotation.set(Math.sin(time * 1.1 + c.z0) * 0.05, c.h, Math.sin(time * 1.3 + c.x0) * 0.06); } }
+          c.m.position.set(c.x, Math.min(d, 0.55) + Math.sin(game.time * 1.6 + c.x0) * 0.12 * Math.min(1, d * 3), c.z); c.m.rotation.set(Math.sin(game.time * 1.1 + c.z0) * 0.05, c.h, Math.sin(game.time * 1.3 + c.x0) * 0.06); } }
       // the family
       if (!E.fam){
-        fam.forEach((m, k) => { m.position.y = 1.6 + Math.abs(Math.sin(time * 6 + k)) * 0.25; m.rotation.y = Math.atan2(f.x - m.position.x, f.z - m.position.z); });
+        fam.forEach((m, k) => { m.position.y = 1.6 + Math.abs(Math.sin(game.time * 6 + k)) * 0.25; m.rotation.y = Math.atan2(f.x - m.position.x, f.z - m.position.z); });
         const d = Math.hypot(f.x - FAM[0], f.z - FAM[1]); anPoint(FAM[0], FAM[1]);
         const close = !game.onFoot && d < 14 && speed < 4; E.hold = clamp(E.hold + (close ? dt / 1.6 : -dt), 0, 1); anBar(E.hold > 0 ? E.hold : null);
         anObj(game.onFoot ? 'Get back in your car!' : close ? 'Family climbing in…' : d < 30 ? 'Stop next to the family' : `Rescue the family · ${Math.round(d)} m · water ${E.lv.toFixed(1)} m`);
@@ -365,14 +365,14 @@ SP.cyclone = (() => {
     tick(E, dt, speed){
       const f = focus(), h = HOS();
       // gusts push the car about
-      const gust = 0.6 + 0.4 * Math.sin(time * 0.9) * Math.sin(time * 2.3 + 1);
-      if (inCar() && !E.endT){ game.player.vx += WX.wx * 0.035 * gust * dt * 4; game.player.vz += WX.wz * 0.035 * gust * dt * 4; }
-      anLoopSet(380 + gust * 420 + Math.sin(time * 5.3) * 60, 0.28 + gust * 0.22, 1.6);
+      const gust = 0.6 + 0.4 * Math.sin(game.time * 0.9) * Math.sin(game.time * 2.3 + 1);
+      if (inCar() && !E.endT){ game.player.vx += game.WX.wx * 0.035 * gust * dt * 4; game.player.vz += game.WX.wz * 0.035 * gust * dt * 4; }
+      anLoopSet(380 + gust * 420 + Math.sin(game.time * 5.3) * 60, 0.28 + gust * 0.22, 1.6);
       // lightning
       if ((E.strikeT -= dt) <= 0){ E.strikeT = 2.5 + Math.random() * 4.5; strike(); }
       // flying debris round you
-      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), eu = new THREE.Euler(), wl = Math.hypot(WX.wx, WX.wz) || 1, ux = WX.wx / wl, uz = WX.wz / wl;
-      DB.forEach((D, i) => { D.x += ux * (14 + D.sp * 3) * gust * dt; D.z += uz * (14 + D.sp * 3) * gust * dt; D.y += Math.sin(time * D.sp + i) * dt * 3; D.a += dt * D.sp; D.b += dt * D.sp * 0.7;
+      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), eu = new THREE.Euler(), wl = Math.hypot(game.WX.wx, game.WX.wz) || 1, ux = game.WX.wx / wl, uz = game.WX.wz / wl;
+      DB.forEach((D, i) => { D.x += ux * (14 + D.sp * 3) * gust * dt; D.z += uz * (14 + D.sp * 3) * gust * dt; D.y += Math.sin(game.time * D.sp + i) * dt * 3; D.a += dt * D.sp; D.b += dt * D.sp * 0.7;
         const dx = D.x - f.x, dz = D.z - f.z; if (dx * dx + dz * dz > 75 * 75 || D.y < 0.3 || D.y > 18){ const a = Math.random() * 2 - 1; D.x = f.x - ux * 60 + uz * a * 60 + (game.player.vx || 0) * 1.5; D.z = f.z - uz * 60 - ux * a * 60 + (game.player.vz || 0) * 1.5; D.y = 1 + Math.random() * 10; }
         M.compose(anV(D.x, D.y, D.z), Q.setFromEuler(eu.set(D.a, D.b, D.a * 0.5)), anV(D.s, D.s, D.s)); deb.setMatrixAt(i, M); }); deb.instanceMatrix.needsUpdate = true;
       // power cuts in waves
@@ -395,7 +395,7 @@ SP.cyclone = (() => {
             if (E.nObs === 1 || Math.random() < 0.35){ anSlow(0.45, 1.3); const cx = f.x - (ax === 'x' ? dir * 8 : 0), cz = f.z - (ax === 'z' ? dir * 8 : 0); anShot(1.6, () => [anV(cx + (ax === 'z' ? -sd * 6 : 0), (f.y || 0) + 4, cz + (ax === 'x' ? -sd * 6 : 0)), anV(px + fx * 5, 3, pz + fz * 5)]); } } }
       }
       for (const o of obs){ if (!o.on || o.a >= Math.PI / 2) continue; o.v += dt * (1.4 + o.a * 2.5); o.a = Math.min(Math.PI / 2, o.a + o.v * dt); o.G.rotation.z = -o.a;
-        if (o.a >= Math.PI / 2){ shake = Math.max(shake, Math.hypot(o.G.position.x - f.x, o.G.position.z - f.z) < 90 ? 0.6 : 0.1); anSfx('crash_big', 0.55, 0.8); for (let k = 0; k < 3; k++) emitSparks(o.G.position.x + o.fx * (4 + k * 3), 0.6, o.G.position.z + o.fz * (4 + k * 3), 4);
+        if (o.a >= Math.PI / 2){ game.shake = Math.max(game.shake, Math.hypot(o.G.position.x - f.x, o.G.position.z - f.z) < 90 ? 0.6 : 0.1); anSfx('crash_big', 0.55, 0.8); for (let k = 0; k < 3; k++) emitSparks(o.G.position.x + o.fx * (4 + k * 3), 0.6, o.G.position.z + o.fz * (4 + k * 3), 4);
           o.box = o.ax === 'z' ? { x0: o.road - 11.5, x1: o.road + 11.5, z0: o.s - 1.4, z1: o.s + 1.4, h: 2.4 } : { x0: o.s - 1.4, x1: o.s + 1.4, z0: o.road - 11.5, z1: o.road + 11.5, h: 2.4 }; } }
       // delivery
       const d = Math.hypot(f.x - h.x, f.z - h.z); anPoint(h.x, h.z);
@@ -416,26 +416,26 @@ SP.cyclone = (() => {
 function anStart(id, opt){
   opt = opt || {};
   const d = AN_DEFS.find(x => x.id === id); if (!d || !game.player) return false;
-  if (ahRaceOn() || (mission && !opt.story) || (typeof RX !== 'undefined' && RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
+  if (ahRaceOn() || (game.mission && !opt.story) || (typeof RX !== 'undefined' && RX.drag)){ banner('', 'Finish what you are doing first', 'var(--pink)'); return false; }
   if (AN.cur) anEnd(false, '', true);
-  if (game.mode !== 'free' || inPlane || inSpace || inRocket || inSurface) startMode('free');
-  resume(); if (game.onFoot){ game.onFoot = false; ped.mesh.visible = false; }
+  if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
+  resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; }
   if (FX.ev) festCleanup(); if (game.heat > 0) setHeat(0);
-  AN.saved = { clock: WX.clock, manual: WX.manual, day: game.dayT, rainT: rainTarget, rain: rainI, wind: WX.wind, wx: WX.wx, wz: WX.wz, flk: FL.k };
+  AN.saved = { clock: game.WX.clock, manual: game.WX.manual, day: game.dayT, rainT: game.rainTarget, rain: game.rainI, wind: game.WX.wind, wx: game.WX.wx, wz: game.WX.wz, flk: FL.k };
   const E = AN.cur = { d, id, t: 0, phase: 'intro', story: !!opt.story, done: opt.done, sky: null };
   for (const k in keys) keys[k] = false;
   SP[id].setup(E);
-  if (E.sky){ WX.clock = false; WX.manual = true; game.dayT = E.sky.day; skyTimer = 0; rainTarget = E.sky.rain; rainI = Math.max(rainI, E.sky.rain * 0.85); if (E.sky.wind) setWind(E.sky.wind[0], E.sky.wind[1]); }
+  if (E.sky){ game.WX.clock = false; game.WX.manual = true; game.dayT = E.sky.day; game.skyTimer = 0; game.rainTarget = E.sky.rain; game.rainI = Math.max(game.rainI, E.sky.rain * 0.85); if (E.sky.wind) setWind(E.sky.wind[0], E.sky.wind[1]); }
   $('anHud').hidden = false; $('anT').textContent = d.name; anObj(''); anBar(null); $('anTime').textContent = '';
-  playCine(SP[id].intro(E), () => { if (AN.cur !== E) return; E.phase = 'go'; if (camShot && camShot.an) camShot = null; SP[id].go(E); });
+  playCine(SP[id].intro(E), () => { if (AN.cur !== E) return; E.phase = 'go'; if (game.camShot && game.camShot.an) game.camShot = null; SP[id].go(E); });
   gameEvent('setpiece', { id, start: true });
   return true;
 }
 function anEnd(ok, msg, quiet){
   const E = AN.cur; if (!E) return; AN.cur = null;
   try { SP[E.id].clean(E, ok); } catch(e){ console.error(e); }
-  const s = AN.saved; if (s){ WX.clock = s.clock; WX.manual = s.manual; if (!WX.live || !WX.clock) game.dayT = s.day; skyTimer = 0; rainTarget = s.manual || !WX.live ? s.rainT : WX.rain; rainI = s.rain; WX.wind = s.wind; WX.wx = s.wx; WX.wz = s.wz; FL.k = s.flk; AN.saved = null; }
-  $('anHud').hidden = true; anArrow.visible = false; anBeacon.visible = false; if (camShot && camShot.an) camShot = null; AN.slow = 1; AN.slowT = 0; anLoopStop();
+  const s = AN.saved; if (s){ game.WX.clock = s.clock; game.WX.manual = s.manual; if (!game.WX.live || !game.WX.clock) game.dayT = s.day; game.skyTimer = 0; game.rainTarget = s.manual || !game.WX.live ? s.rainT : game.WX.rain; game.rainI = s.rain; game.WX.wind = s.wind; game.WX.wx = s.wx; game.WX.wz = s.wz; FL.k = s.flk; AN.saved = null; }
+  $('anHud').hidden = true; anArrow.visible = false; anBeacon.visible = false; if (game.camShot && game.camShot.an) game.camShot = null; AN.slow = 1; AN.slowT = 0; anLoopStop();
   if (cine.active && !quiet){ /* the closing line is already showing */ }
   if (quiet){ gameEvent('setpiece', { id: E.id, ok: false }); if (E.done) try { E.done(false); } catch(e){} return; }
   const d = E.d;
@@ -456,11 +456,11 @@ COLLIDE_FNS.push((c, r) => { const E = AN.cur; if (!E || !SP[E.id].collide) retu
 onHook('start', () => { if (AN.cur) anEnd(false, '', true); });
 onHook('frame', (realDt, dt) => {
   const E = AN.cur; if (!E) return;
-  if (game.mode !== 'free' || ahRaceOn() || inPlane || inSpace || inRocket || (mission && !E.story)){ anEnd(false, '', true); return; }
+  if (game.mode !== 'free' || ahRaceOn() || game.inPlane || game.inSpace || game.inRocket || (game.mission && !E.story)){ anEnd(false, '', true); return; }
   // keep the event's sky (the live clock and weather would pull it back)
-  if (E.sky){ WX.clock = false; WX.manual = true; game.dayT = E.sky.day; rainTarget = E.sky.rain; if (E.sky.wind) setWind(E.sky.wind[0], E.sky.wind[1]); }
+  if (E.sky){ game.WX.clock = false; game.WX.manual = true; game.dayT = E.sky.day; game.rainTarget = E.sky.rain; if (E.sky.wind) setWind(E.sky.wind[0], E.sky.wind[1]); }
   if (SP[E.id].after) SP[E.id].after();
-  if (AN.slowT > 0){ AN.slowT -= realDt; if (game.state === 'play') timeScale = Math.min(timeScale, AN.slow); if (AN.slowT <= 0) AN.slow = 1; }
+  if (AN.slowT > 0){ AN.slowT -= realDt; if (game.state === 'play') game.timeScale = Math.min(game.timeScale, AN.slow); if (AN.slowT <= 0) AN.slow = 1; }
   if (game.state !== 'play' || !(dt > 0)) return;
   if (E.phase !== 'intro') E.t += dt;
   SP[E.id].tick(E, dt, anSpeed());

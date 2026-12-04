@@ -13,7 +13,7 @@ const ABX = (() => {
   const HQ = GFX_HIGH && !isTouch, TAU = Math.PI * 2;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0), C1 = new THREE.Color(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-  const nightK = () => clamp(darkness * 1.5 - 0.15, 0, 1);
+  const nightK = () => clamp(game.darkness * 1.5 - 0.15, 0, 1);
   // [x, y, z, rotY, sx, sy, sz, colour, tiltX]
   function inst(geo, mat, list){
     const im = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
@@ -393,7 +393,7 @@ const ABX = (() => {
       if (i < lo) lo = i; if (i > hi) hi = i; if (t0 + life > until) until = t0 + life;
     }
     function flush(){
-      U.uT.value = time; mesh.visible = time < until;
+      U.uT.value = game.time; mesh.visible = game.time < until;
       if (hi < 0) return;
       for (const a of [aA, aB, aC, aD]){ a.updateRange.offset = lo * 4; a.updateRange.count = (hi - lo + 1) * 4; a.needsUpdate = true; }
       lo = N; hi = -1;
@@ -419,7 +419,7 @@ const ABX = (() => {
     }
     // a rocket: a bright head that climbs with a sparkly trail, then bursts
     function launch(x, z, h, type, delay, big){
-      const t0 = time + (delay || 0), y0 = 1.5, asc = 1.1 + h / 120, wx = rnd(-4, 4), wz = rnd(-4, 4), I = 2.2;
+      const t0 = game.time + (delay || 0), y0 = 1.5, asc = 1.1 + h / 120, wx = rnd(-4, 4), wz = rnd(-4, 4), I = 2.2;
       put(x, y0, z, t0, wx / asc, (h - y0) / asc, wz / asc, asc, 1.3 * I, 1.0 * I, 0.6 * I, 0.8, 0, 0, 0);
       for (let k = 0; k < 16; k++){ const u = k / 16; put(x + wx * u, y0 + (h - y0) * u, z + wz * u, t0 + u * asc, rnd(-0.6, 0.6), rnd(-2, -0.5), rnd(-0.6, 0.6), 0.55, 1 * I, 0.6 * I, 0.25 * I, 0.5, 0.3, 1.2, 1); }
       burst(x + wx, h, z + wz, t0 + asc, type || pick(['peony', 'peony', 'double', 'ring', 'willow', 'crackle']), big);
@@ -428,25 +428,25 @@ const ABX = (() => {
     // sparkler and flower-pot sparks (CPU picks them, the GPU flies them)
     function spark(x, y, z, n, up){
       for (let k = 0; k < n; k++){ const a = Math.random() * TAU, s = up ? rnd(0.3, 1.4) : rnd(1, 3.2);
-        put(x, y, z, time, Math.cos(a) * s, up ? rnd(5, 9) : rnd(-1, 2.5), Math.sin(a) * s, up ? rnd(0.7, 1.1) : rnd(0.25, 0.45), 3, 2.4, 1.2, up ? 0.09 : 0.06, up ? 1 : 0.5, up ? 0.4 : 1.6, 1); }
+        put(x, y, z, game.time, Math.cos(a) * s, up ? rnd(5, 9) : rnd(-1, 2.5), Math.sin(a) * s, up ? rnd(0.7, 1.1) : rnd(0.25, 0.45), 3, 2.4, 1.2, up ? 0.09 : 0.06, up ? 1 : 0.5, up ? 0.4 : 1.6, 1); }
     }
     // sounds: a whoosh going up, a deep boom a moment later (sound is slower than light), a crackle for the sparkly ones
     let crk = null, booms = [];
     function sound(kind, x, y, z, delay, dur, big){
-      if (!actx || muted || inSpace) return;
+      if (!game.actx || game.muted || game.inSpace) return;
       const cp = camera.position, d = Math.hypot(x - cp.x, y - cp.y, z - cp.z), att = Math.pow(clamp(1 - d / 1200, 0, 1), 1.3) * (big ? 1.4 : 1); if (att < 0.03) return;
-      const now = actx.currentTime, t = now + delay + (kind === 'launch' ? 0 : d / 340);
+      const now = game.actx.currentTime, t = now + delay + (kind === 'launch' ? 0 : d / 340);
       if (kind === 'boom'){ booms = booms.filter(b => b > now - 0.6); if (booms.length > 4) return; booms.push(t); }
-      const out = actx.createGain(); toBus(out, 0.35);
-      const src = actx.createBufferSource(), f = actx.createBiquadFilter();
+      const out = game.actx.createGain(); toBus(out, 0.35);
+      const src = game.actx.createBufferSource(), f = game.actx.createBiquadFilter();
       if (kind === 'crackle'){
-        if (!crk){ const sr = actx.sampleRate; crk = actx.createBuffer(1, Math.floor(sr * 1.6), sr); const ch = crk.getChannelData(0); for (let k = 0; k < 340; k++){ const p = Math.floor(Math.random() * (ch.length - 200)), a = 0.3 + Math.random() * 0.7; for (let j = 0; j < 120; j++) ch[p + j] += (Math.random() * 2 - 1) * a * Math.exp(-j / 18); } }
+        if (!crk){ const sr = game.actx.sampleRate; crk = game.actx.createBuffer(1, Math.floor(sr * 1.6), sr); const ch = crk.getChannelData(0); for (let k = 0; k < 340; k++){ const p = Math.floor(Math.random() * (ch.length - 200)), a = 0.3 + Math.random() * 0.7; for (let j = 0; j < 120; j++) ch[p + j] += (Math.random() * 2 - 1) * a * Math.exp(-j / 18); } }
         src.buffer = crk; f.type = 'highpass'; f.frequency.value = 1800; out.gain.value = 0.22 * att;
       } else {
         src.buffer = noiseBuffer();
         if (kind === 'launch'){ f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(3200, t + dur); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.05 * att, t + 0.15); out.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
         else { f.type = 'lowpass'; f.frequency.value = 320; out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.75 * att, t + 0.01); out.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-          const o = actx.createOscillator(), og = actx.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.4); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.5 * att, t + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.7); }
+          const o = game.actx.createOscillator(), og = game.actx.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.4); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.5 * att, t + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.7); }
       }
       src.connect(f); f.connect(out); const len = kind === 'crackle' ? 1.6 : kind === 'launch' ? dur + 0.05 : 1.6;
       src.start(t, kind === 'crackle' ? 0 : Math.random() * 0.3, len); src.stop(t + len + 0.05);
@@ -476,14 +476,14 @@ const ABX = (() => {
     for (let i = 0; i < KITE.n; i++) KITE.list.push({ on: false, ph: Math.random() * 10 });
   }
   function kitesUpdate(dt, f){
-    const wx = WX.wx || -0.5, wz = WX.wz || 0.5, wl = Math.hypot(wx, wz) || 1, ux = wx / wl, uz = wz / wl, pa = KITE.lines.geometry.attributes.position.array;
+    const wx = game.WX.wx || -0.5, wz = game.WX.wz || 0.5, wl = Math.hypot(wx, wz) || 1, ux = wx / wl, uz = wz / wl, pa = KITE.lines.geometry.attributes.position.array;
     KITE.list.forEach((K, i) => {
       if (!K.on || Math.hypot(K.ax - f.x, K.az - f.z) > 300){
         K.on = false; for (let t = 0; t < 8; t++){ const x = f.x + rnd(-240, 240), z = f.z + rnd(-240, 240); if (Math.abs(x) > 470 || Math.abs(z) > 470) continue; const ii = Math.floor((x + 480) / 80), jj = Math.floor((z + 480) / 80); const L = grid[ii] && grid[ii][jj]; const b = L && L.length && pick(L); if (!b) continue;
           K.ax = (b.x0 + b.x1) / 2; K.az = (b.z0 + b.z1) / 2; K.ay = b.h + 1.2; K.len = rnd(18, 34); K.h = rnd(9, 24); K.on = true; break; }
         if (!K.on){ KITE.im.setMatrixAt(i, M4.makeTranslation(0, -60, 0)); return; }
       }
-      const s1 = Math.sin(time * 0.8 + K.ph), s2 = Math.sin(time * 1.3 + K.ph * 1.7);
+      const s1 = Math.sin(game.time * 0.8 + K.ph), s2 = Math.sin(game.time * 1.3 + K.ph * 1.7);
       const x = K.ax + ux * K.len + uz * s1 * 4, z = K.az + uz * K.len - ux * s1 * 4, y = K.ay + K.h + s2 * 2.5;
       EU.set(-0.5 + s2 * 0.15, Math.atan2(ux, uz) + Math.PI, s1 * 0.4); Q.setFromEuler(EU); M4.compose(V.set(x, y, z), Q, S3.set(2.6, 2.6, 2.6)); KITE.im.setMatrixAt(i, M4);
       pa.set([K.ax, K.ay, K.az, x, y - 0.4, z], i * 6);
@@ -519,14 +519,14 @@ const ABX = (() => {
     C.on = false;
   }
   function cowsUpdate(dt, f){
-    COW.U.value = time;
+    COW.U.value = game.time;
     COW.list.forEach((C, i) => {
       if (!C.on || Math.hypot(C.x - f.x, C.z - f.z) > 220) cowPlace(C, f);
       if (!C.on){ COW.im.setMatrixAt(i, M4.makeTranslation(0, -60, 0)); return; }
       C.s += C.dir * 0.8 * dt; if (Math.abs(C.s) > 478) C.dir *= -1;
       const tx = C.axis === 'z' ? C.lane : C.s, tz = C.axis === 'z' ? C.s : C.lane; C.x += (tx - C.x) * Math.min(1, dt * 2); C.z += (tz - C.z) * Math.min(1, dt * 2);
       const h = C.axis === 'z' ? (C.dir > 0 ? 0 : Math.PI) : (C.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-      Q.setFromAxisAngle(YA, h + Math.sin(time * 0.7 + i) * 0.06); M4.compose(V.set(C.x, Math.abs(Math.sin(time * 5 + i)) * 0.03, C.z), Q, S3.set(1, 1, 1)); COW.im.setMatrixAt(i, M4);
+      Q.setFromAxisAngle(YA, h + Math.sin(game.time * 0.7 + i) * 0.06); M4.compose(V.set(C.x, Math.abs(Math.sin(game.time * 5 + i)) * 0.03, C.z), Q, S3.set(1, 1, 1)); COW.im.setMatrixAt(i, M4);
       // a cow on the road: everybody waits (cows always have right of way)
       if (Math.abs(C.s - nearestRoad(C.s)) < 9.6) block(C.axis === 'z' ? 'x' : 'z', nearestRoad(C.s), C.axis === 'z' ? C.x : C.z, 1.6);
       if (Math.hypot(C.x - f.x, C.z - f.z) < 22 && (COW.mooT -= dt) <= 0){ COW.mooT = 7 + Math.random() * 9; moo(); }
@@ -534,7 +534,7 @@ const ABX = (() => {
     COW.im.instanceMatrix.needsUpdate = true;
   }
   function moo(){
-    if (!actx || muted) return; const t = actx.currentTime + 0.02, o = actx.createOscillator(), fl = actx.createBiquadFilter(), g = actx.createGain();
+    if (!game.actx || game.muted) return; const t = game.actx.currentTime + 0.02, o = game.actx.createOscillator(), fl = game.actx.createBiquadFilter(), g = game.actx.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(165, t + 0.3); o.frequency.linearRampToValueAtTime(115, t + 1.2);
     fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(900, t + 0.4); fl.frequency.linearRampToValueAtTime(350, t + 1.2);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
@@ -629,9 +629,9 @@ const ABX = (() => {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 40, 8, 1, true).translate(0, -20, 0), new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.3, depthWrite: false })); beam.scale.setScalar(1 / 4.5); m.add(beam);
     m.visible = false; scene.add(m); return (bigKite = m); }
   function evStart(def){
-    if (EV || FX.ev || mission || game.mode !== 'free' || !inCar() || !active) return;
+    if (EV || FX.ev || game.mission || game.mode !== 'free' || !inCar() || !active) return;
     const f = focus(), E = EV = { def, fest: active, t: 0, sum: 0, n: 0, spots: null, fired: 0 };
-    if (def.night && darkness < 0.6){ E.prevClock = WX.clock; E.prevDay = game.dayT; WX.clock = false; game.dayT = 0.93; skyTimer = 0; E.forced = true; }
+    if (def.night && game.darkness < 0.6){ E.prevClock = game.WX.clock; E.prevDay = game.dayT; game.WX.clock = false; game.dayT = 0.93; game.skyTimer = 0; E.forced = true; }
     if (def.kind === 'visit') E.spots = pickSpots(def.id === 'light' ? cornerSpots() : K.spots, def.n, f);
     if (def.kind === 'visit' && E.spots.length < def.n) def = E.def = Object.assign({}, def, { n: E.spots.length });
     if (def.kind === 'kite'){ const a = Math.random() * TAU; E.kx = clamp(f.x + Math.sin(a) * 60, -440, 440); E.kz = clamp(f.z + Math.cos(a) * 60, -440, 440); E.kh = Math.random() * TAU; kiteMesh().visible = true; }
@@ -640,7 +640,7 @@ const ABX = (() => {
   }
   function evEnd(ok, quiet){
     const E = EV; if (!E) return; EV = null;
-    if (E.forced){ WX.clock = E.prevClock; if (!WX.live || !WX.clock) game.dayT = E.prevDay; skyTimer = 0; }
+    if (E.forced){ game.WX.clock = E.prevClock; if (!game.WX.live || !game.WX.clock) game.dayT = E.prevDay; game.skyTimer = 0; }
     $('abBox').hidden = true; evArrow.visible = false; if (bigKite) bigKite.visible = false; drawMarks();
     if (quiet) return;
     const def = E.def;
@@ -650,42 +650,42 @@ const ABX = (() => {
       addCash(cashW); addXP(def.xp * (0.6 + 0.2 * st) + (st > prev ? 100 * (st - prev) : 0), def.name);
       chainBanner(starStr(st), `${def.name} · +${fmtR(cashW)}${st > prev ? ' · NEW BEST' : ''}`); gameEvent('festival', { id: def.id, stars: st, ok: true, fest: E.fest });
       HFX.sfx('cheer', 0.5); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); setTimeout(() => blip(1760, .35, 'triangle'), 280);
-      if (darkness > 0.4) for (let k = 0; k < 5; k++){ const f = focus(); FW.launch(f.x + rnd(-60, 60), f.z + rnd(-60, 60), rnd(50, 80), null, k * 0.35); }
+      if (game.darkness > 0.4) for (let k = 0; k < 5; k++){ const f = focus(); FW.launch(f.x + rnd(-60, 60), f.z + rnd(-60, 60), rnd(50, 80), null, k * 0.35); }
     } else { banner('TIME UP!', 'Try again at the festival stall', 'var(--pink)'); blip(180, .4, 'sawtooth'); gameEvent('festival', { id: def.id, stars: 0, ok: false, fest: E.fest }); }
   }
   function evTick(dt){
     const E = EV; if (!E) return;
-    if (game.mode !== 'free' || mission || FX.ev || inPlane || inSpace || inRocket || active !== E.fest){ evEnd(false, true); return; }
+    if (game.mode !== 'free' || game.mission || FX.ev || game.inPlane || game.inSpace || game.inRocket || active !== E.fest){ evEnd(false, true); return; }
     E.t += dt; const def = E.def, left = def.time - E.t, f = focus(); let obj = '';
     if (E.forced) game.dayT = 0.93;
     if (def.kind === 'visit'){
       let best = null, bd = 1e9;
       for (const p of E.spots){ if (p.done) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < bd){ bd = d; best = p; }
         if (d < 10 && (f.y || 0) < 5){ p.done = true; E.n++; blip(1000 + E.n * 60, .12, 'triangle'); HFX.sfx('cash', 0.35, 0.1);
-          if (darkness > 0.4) FW.launch(p.x, p.z, rnd(45, 70), def.id === 'light' ? 'willow' : null); else FW.burst(p.x, 14, p.z, time, 'peony');
+          if (game.darkness > 0.4) FW.launch(p.x, p.z, rnd(45, 70), def.id === 'light' ? 'willow' : null); else FW.burst(p.x, 14, p.z, game.time, 'peony');
           if (def.id === 'gift') banner('GIFT DELIVERED!', `${E.n} of ${def.n}`, INFO.christmas.col); } }
       obj = `${def.what} ${E.n} / ${def.n}${best ? ' · ' + Math.round(bd) + ' m' : ''}`;
-      if (best){ evArrow.visible = true; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(best.x - f.x, best.z - f.z); }
+      if (best){ evArrow.visible = true; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(game.time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(best.x - f.x, best.z - f.z); }
       drawMarks();
       if (E.n >= def.n){ evEnd(true); return; }
     }
     if (def.kind === 'drift'){
-      if (drift.on && inCar()){ if (drift.pts > E.last) E.sum += drift.pts - E.last; }
-      E.last = drift.on ? drift.pts : 0;
+      if (game.drift.on && inCar()){ if (game.drift.pts > E.last) E.sum += game.drift.pts - E.last; }
+      E.last = game.drift.on ? game.drift.pts : 0;
       while (E.sum >= (E.fired + 1) * 600){ E.fired++; const a = game.player.h + rnd(-0.8, 0.8), d = rnd(50, 90); FW.launch(game.player.x + Math.sin(a) * d, game.player.z + Math.cos(a) * d, rnd(45, 75), E.fired % 5 === 0 ? 'heart' : null); }
       obj = `${Math.round(E.sum).toLocaleString('en-IN')} / 6,000 drift points · ${E.fired} rockets`;
       if (left <= 0){ evEnd(E.sum >= 6000); return; }
     }
     if (def.kind === 'kite'){
-      const k = kiteMesh(); E.kh += Math.sin(time * 0.3) * dt * 0.6;
+      const k = kiteMesh(); E.kh += Math.sin(game.time * 0.3) * dt * 0.6;
       const nx = E.kx + Math.sin(E.kh) * 11 * dt, nz = E.kz + Math.cos(E.kh) * 11 * dt;
       if (Math.abs(nx) > 440 || Math.abs(nz) > 440) E.kh += Math.PI * 0.6; else { E.kx = nx; E.kz = nz; }
-      k.position.set(E.kx, 24 + Math.sin(time * 1.3) * 2, E.kz); k.rotation.set(-0.4, E.kh + Math.PI, Math.sin(time * 1.7) * 0.3);
+      k.position.set(E.kx, 24 + Math.sin(game.time * 1.3) * 2, E.kz); k.rotation.set(-0.4, E.kh + Math.PI, Math.sin(game.time * 1.7) * 0.3);
       const d = Math.hypot(f.x - E.kx, f.z - E.kz), under = d < 28;
       if (under) E.sum += dt;
       $('abbBar').firstChild.style.width = Math.min(100, E.sum / 25 * 100) + '%'; $('abbBar').firstChild.style.background = under ? 'var(--gold)' : (SET.cb ? 'var(--cyan)' : 'var(--mute)');
       obj = under ? `Under the kite! ${E.sum.toFixed(1)} / 25 s` : `Catch up with the kite · ${Math.round(d)} m`;
-      evArrow.visible = !under; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(E.kx - f.x, E.kz - f.z);
+      evArrow.visible = !under; evArrow.position.set(f.x, (f.y || 0) + (game.onFoot ? 3 : 4.6) + Math.sin(game.time * 4) * .15, f.z); evArrow.rotation.y = Math.atan2(E.kx - f.x, E.kz - f.z);
       if (E.sum >= 25){ evEnd(true); return; }
     }
     if (def.kind === 'count'){
@@ -729,14 +729,14 @@ const ABX = (() => {
   const NEAR = 150;
   // ---- spots on the road that lane cars treat like something in the way (people on a crossing, a cow, a bus) ----
   const BLK = []; let nBlk = 0;
-  function blockAt(x, z, bus){ let o = BLK[nBlk]; if (!o) o = BLK[nBlk] = { x: 0, z: 0, qT: 0, abBlk: 1, abBus: null }; nBlk++; o.x = x; o.z = z; o.qT = time; o.abBus = bus || null; SL_BLOCK.push(o); }
+  function blockAt(x, z, bus){ let o = BLK[nBlk]; if (!o) o = BLK[nBlk] = { x: 0, z: 0, qT: 0, abBlk: 1, abBus: null }; nBlk++; o.x = x; o.z = z; o.qT = game.time; o.abBus = bus || null; SL_BLOCK.push(o); }
   // someone crossing the road along `axis` (its centre line at c) at `along`: both lanes wait
   function block(axis, c, along, w){ for (const l of [-4.5, 4.5]){ if (axis === 'z') blockAt(c + l, along); else blockAt(along, c + l); if (w) { if (axis === 'z') blockAt(c + l * 0.3, along); else blockAt(along, c + l * 0.3); } } }
   const vAlong = (o, axis) => axis === 'x' ? (o.vx || 0) : (o.vz || 0);
   // is a car coming along the road (axis, line c) towards the crossing at `along`, too close to walk out in front of?
   function carsComing(axis, c, along){
     let hit = false; const x0 = axis === 'x' ? along - 40 : c - 9, x1 = axis === 'x' ? along + 40 : c + 9, z0 = axis === 'x' ? c - 9 : along - 40, z1 = axis === 'x' ? c + 9 : along + 40;
-    const test = o => { if (hit || o.abBlk || o === ped) return; const v = vAlong(o, axis), sp = Math.abs(v); if (sp < 2) return; const pos = axis === 'x' ? o.x : o.z, lat = axis === 'x' ? o.z : o.x; if (Math.abs(lat - c) > 9) return;
+    const test = o => { if (hit || o.abBlk || o === game.ped) return; const v = vAlong(o, axis), sp = Math.abs(v); if (sp < 2) return; const pos = axis === 'x' ? o.x : o.z, lat = axis === 'x' ? o.z : o.x; if (Math.abs(lat - c) > 9) return;
       const d = along - pos; if (d * v > 0 && Math.abs(d) < 8 + sp * 2.8) hit = true; };
     CROWD.each(x0, z0, x1, z1, test); for (const B of buses) if (B.on) test(B);
     return hit;
@@ -842,7 +842,7 @@ const ABX = (() => {
     // what's in front: cars, people on a crossing, you
     let gap = 1e9; const cx = B.x + fx * 17, cz = B.z + fz * 17;
     CROWD.each(cx - 19, cz - 19, cx + 19, cz + 19, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.7) gap = Math.min(gap, a); });
-    if (game.onFoot){ const dx = ped.x - B.x, dz = ped.z - B.z, a = dx * fx + dz * fz; if (a > 0 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.2) gap = Math.min(gap, a + 2); }
+    if (game.onFoot){ const dx = game.ped.x - B.x, dz = game.ped.z - B.z, a = dx * fx + dz * fz; if (a > 0 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.2) gap = Math.min(gap, a + 2); }
     if (gap < 1e9) target = Math.min(target, B.base * clamp((gap - 10.5) / 12, 0, 1));
     if (B.turn) target = Math.min(target, 5.5);
     else {
@@ -852,7 +852,7 @@ const ABX = (() => {
         if (sg !== undefined){ if (sg < 1e9) target = Math.min(target, B.base * clamp((sg - 8) / 10, 0, 1)); }
         else if (a > 15 && a < 34){ const jx = B.axis === 'z' ? B.c : R, jz = B.axis === 'z' ? R : B.c; let busy = false;
           CROWD.each(jx - 10, jz - 10, jx + 10, jz + 10, o => { if (busy || o.abBlk) return; const v = o.speed !== undefined ? o.speed : Math.hypot(o.vx || 0, o.vz || 0); if (v > 1.5 && Math.abs(o.x - jx) < 9.5 && Math.abs(o.z - jz) < 9.5) busy = true; });
-          if (busy){ target = Math.min(target, B.base * clamp((a - 18) / 10, 0, 1)); B.qT = time; } }
+          if (busy){ target = Math.min(target, B.base * clamp((a - 18) / 10, 0, 1)); B.qT = game.time; } }
         if (B.abPk && a < 34) target = Math.min(target, 5.5 + Math.max(0, a - 16) * 0.3);
         if (a < 14.5 && R !== B.lastR && Math.abs(B.off) < 0.5){ B.lastR = R; planJunction(B, R); }
       }
@@ -954,7 +954,7 @@ const ABX = (() => {
       if (!t.ov || !t.ov.pull) t.ov = { pull: true, ab: true, off: side * 2.7, ph: 0, T: 0 };
       t.ov.T = 0; t.ov.off = side * 2.7; target = Math.min(target, Math.sqrt(Math.max(0, 2 * 2.6 * (d - 0.4))) + 0.3);
       if (d < 0.9 || d < -2){ A.ph = 1; A.T = 0; busArrive(t, S); }
-    } else if (A.ph === 1){ if (t.ov) t.ov.T = 0; target = 0; t.qT = time; A.T += dt; if (A.T > 4.5 && !peds.some(p => p.abB && p.abB.B === t)){ A.ph = 2; t.abLastS = S; } }
+    } else if (A.ph === 1){ if (t.ov) t.ov.T = 0; target = 0; t.qT = game.time; A.T += dt; if (A.T > 4.5 && !peds.some(p => p.abB && p.abB.B === t)){ A.ph = 2; t.abLastS = S; } }
     else t.abSA = null;
     return target;
   }
@@ -1007,31 +1007,31 @@ const ABX = (() => {
   let nInd = 0;
   function indLamps(t, st, cp){
     if (nInd > 252) return;
-    if (((time + (t.abPh || (t.abPh = Math.random()))) * 1.55) % 1 > 0.55) return;
+    if (((game.time + (t.abPh || (t.abPh = Math.random()))) * 1.55) % 1 > 0.55) return;
     const sp = t.spec || OV_TYPES[t.ty], sz = (sp && sp.size) || [1.9, 0.6, 4.4], hw = sz[0] / 2 + 0.02, hl = sz[2] / 2 + 0.03, y = (t.y || 0) + (t.isBus ? 1.05 : sp && sp.auto ? 0.85 : 0.68);
-    const ch = Math.cos(t.h), sh = Math.sin(t.h), s = 0.08 + darkness * 0.02 + Math.min(0.1, Math.hypot(t.x - cp.x, t.z - cp.z) * 0.001);
+    const ch = Math.cos(t.h), sh = Math.sin(t.h), s = 0.08 + game.darkness * 0.02 + Math.min(0.1, Math.hypot(t.x - cp.x, t.z - cp.z) * 0.001);
     for (const side of st === 2 ? [1, -1] : [st]) for (const lz of [hl, -hl]){ const lx = side * hw; M4.makeScale(s, s, s).setPosition(t.x + lx * ch + lz * sh, y, t.z - lx * sh + lz * ch); IND.setMatrixAt(nInd++, M4); }
   }
   function drawIndicators(){
     nInd = 0; const cp = camera.position, R2 = 95 * 95;
-    if (game.mode && !inSpace && !inPlane){
-      for (const t of traffic){ if ((t.x - cp.x) ** 2 + (t.z - cp.z) ** 2 > R2) continue; const st = indState(t); if (st) indLamps(t, st, cp); }
+    if (game.mode && !game.inSpace && !game.inPlane){
+      for (const t of game.traffic){ if ((t.x - cp.x) ** 2 + (t.z - cp.z) ** 2 > R2) continue; const st = indState(t); if (st) indLamps(t, st, cp); }
       for (const k of CROWD.cars){ if ((k.x - cp.x) ** 2 + (k.z - cp.z) ** 2 > R2) continue; const st = indState(k); if (st) indLamps(k, st, cp); }
       for (const B of buses){ if (!B.on || (B.x - cp.x) ** 2 + (B.z - cp.z) ** 2 > R2) continue; const st = indState(B); if (st) indLamps(B, st, cp); }
     }
-    IND.count = nInd; IND.visible = nInd > 0; if (nInd){ IND.instanceMatrix.needsUpdate = true; IND.material.uniforms.uK.value = lerp(2.0, HDR * 0.9, darkness); }
+    IND.count = nInd; IND.visible = nInd > 0; if (nInd){ IND.instanceMatrix.needsUpdate = true; IND.material.uniforms.uK.value = lerp(2.0, HDR * 0.9, game.darkness); }
   }
 
   // ---- every play step ----
   let wasLive = false;
   function trafficStep(dt){
     const f = focus(); nBlk = 0;
-    const live = f && game.mode === 'free' && !inSpace && !inPlane && !inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
-    if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of traffic) t.abN = false; for (const k of CROWD.cars) k.abN = false; } return; }
+    const live = f && game.mode === 'free' && !game.inSpace && !game.inPlane && !game.inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
+    if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of game.traffic) t.abN = false; for (const k of CROWD.cars) k.abN = false; } return; }
     wasLive = true;
     const N2 = NEAR * NEAR;
-    for (const t of traffic){ const near = (t.x - f.x) ** 2 + (t.z - f.z) ** 2 < N2 && !(t.hit > 0) && t.cty !== undefined; t.abN = near; if (!near){ if (t.abSA) t.abSA = null; continue; } prePlan(t);
-      if (t.spec && t.spec.auto && !t.abSA && !t.turn && !t.ov && !(t.speed < 3)){ const L = STOPS_BY[t.axis + t.c + '|' + t.dir]; if (L) for (const S of L){ const d = (S.s - t.s) * t.dir; if (d > 10 && d < 40 && S !== t.abLastS && hash3(S.i, Math.floor(time / 60), traffic.indexOf(t)) < 0.55){ t.abSA = { S, ph: 0, T: 0 }; break; } } } }
+    for (const t of game.traffic){ const near = (t.x - f.x) ** 2 + (t.z - f.z) ** 2 < N2 && !(t.hit > 0) && t.cty !== undefined; t.abN = near; if (!near){ if (t.abSA) t.abSA = null; continue; } prePlan(t);
+      if (t.spec && t.spec.auto && !t.abSA && !t.turn && !t.ov && !(t.speed < 3)){ const L = STOPS_BY[t.axis + t.c + '|' + t.dir]; if (L) for (const S of L){ const d = (S.s - t.s) * t.dir; if (d > 10 && d < 40 && S !== t.abLastS && hash3(S.i, Math.floor(game.time / 60), game.traffic.indexOf(t)) < 0.55){ t.abSA = { S, ph: 0, T: 0 }; break; } } } }
     for (const k of CROWD.cars){ const near = (k.x - f.x) ** 2 + (k.z - f.z) ** 2 < N2; k.abN = near; if (near) prePlan(k); }
     for (const B of buses){
       if (!B.on || Math.hypot(B.x - f.x, B.z - f.z) > 340 || Math.abs(B.s) > 492) busPlace(B, f);
@@ -1061,21 +1061,21 @@ const ABX = (() => {
   function festFrame(dt){
     FW.flush();
     if (!K){ return; }
-    const f = focus(), night = nightK(), inCity = f && !inSpace && Math.abs(f.x) < 900 && Math.abs(f.z) < 1300;
-    K.G.visible = !inSpace;
+    const f = focus(), night = nightK(), inCity = f && !game.inSpace && Math.abs(f.x) < 900 && Math.abs(f.z) < 1300;
+    K.G.visible = !game.inSpace;
     K.glowU.value = lerp(0.1, HDR * 0.95, night);
-    for (const m of K.flames){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 1.25; m.material.uniforms.uT.value = time; }
+    for (const m of K.flames){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 1.25; m.material.uniforms.uT.value = game.time; }
     for (const m of K.halos){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 0.34; }
-    for (const m of K.tw){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 1.1 + 0.05; m.material.uniforms.uT.value = time; }
+    for (const m of K.tw){ m.visible = night > 0.02; m.material.uniforms.uK.value = night * HDR * 1.1 + 0.05; m.material.uniforms.uT.value = game.time; }
     if (K.sign) K.sign.color.setScalar(lerp(0.9, 1.2, night));
     if (!inCity || !game.mode || dt <= 0) return;
     if (KITE.im && K.kites) kitesUpdate(dt, f);
     if (COW.im && K.cows) cowsUpdate(dt, f);
     // fireworks across the city at night
-    const busy = game.state === 'play' && night > 0.5 && !inPlane;
+    const busy = game.state === 'play' && night > 0.5 && !game.inPlane;
     if (busy && K.fwRate && Math.random() < dt * K.fwRate) randomFirework(Math.random() < 0.15);
     // New Year's Eve: the real midnight (on the Live Chennai clock) starts the big show
-    if (active === 'newyear' && WX.live && WX.clock){ const t = IST(), y = nyYear();
+    if (active === 'newyear' && game.WX.live && game.WX.clock){ const t = IST(), y = nyYear();
       if (t.mo === 11 && t.d === 31 && t.h > 23.99){ const n = Math.ceil((24 - t.h) * 3600); if (n >= 1 && n <= 10 && n !== SPARK.cd){ SPARK.cd = n; chainBanner(String(n), 'Countdown to ' + y + '!'); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } }
       if (t.mo === 0 && t.d === 1 && t.h < 0.02 && SAVE().ny !== y){ SAVE().ny = y; persist(); show(70); chainBanner('HAPPY NEW YEAR!', y + ' is here! Fireworks over Marina'); addCash(2027); } }
     // sparklers in people's hands and flower pots on the pavement (Deepavali)
@@ -1087,7 +1087,7 @@ const ABX = (() => {
         if (Math.abs(s - nearestRoad(s)) > 14 && Math.abs(s) < 470) SPARK.pots.push([x, z]); } }
       for (const [x, z] of SPARK.pots) FW.spark(x, 0.25, z, HQ ? 5 : 3, true);
     }
-    for (const B of [BIG.fl]) { B.material.uniforms.uK.value = 3; B.material.uniforms.uT.value = time; }
+    for (const B of [BIG.fl]) { B.material.uniforms.uK.value = 3; B.material.uniforms.uT.value = game.time; }
   }
 
   /* ---------- the menu: a festival tile in Options and a news card ---------- */
@@ -1135,19 +1135,19 @@ const ABX = (() => {
   
     wrap('runAdmin', _ra => line => {
       const [cmd, ...rest] = String(line).trim().split(/\s+/), c = (cmd || '').toLowerCase(), arg = (rest[0] || '').toLowerCase();
-      if (adminOk && (c === 'festival' || c === 'fest')){
+      if (game.adminOk && (c === 'festival' || c === 'fest')){
         adminLog('› ' + line, 'dim'); const map = { deepavali: 'diwali', xmas: 'christmas', ny: 'newyear', 'new': 'newyear', navaratri: 'golu', ganesh: 'vinayaka' }, v = map[arg] || arg;
         if (!OPTS.includes(v)){ adminLog('Try: festival ' + OPTS.join(' | '), 'bad'); return; }
         setFestival(v); adminLog('Festival: ' + OPT_NAME[v] + (active ? ' · ' + INFO[active].name + ' is on' : ' · none today'), 'ok'); return;
       }
-      if (adminOk && c === 'fireworks'){ adminLog('› ' + line, 'dim'); show(25); const f = focus(); if (f) for (let k = 0; k < 6; k++) FW.launch(f.x + rnd(-70, 70), f.z + rnd(-70, 70), rnd(55, 95), null, k * 0.4); adminLog('Fireworks!', 'ok'); return; }
+      if (game.adminOk && c === 'fireworks'){ adminLog('› ' + line, 'dim'); show(25); const f = focus(); if (f) for (let k = 0; k < 6; k++) FW.launch(f.x + rnd(-70, 70), f.z + rnd(-70, 70), rnd(55, 95), null, k * 0.4); adminLog('Fireworks!', 'ok'); return; }
       return _ra(line);
     });
   // minimap: the stall, event spots and the bus stops near you (drawn on top of the city)
   { const _mini = CROWD.mini;
     CROWD.mini = (mm, s, f, range) => {
       _mini(mm, s, f, range);
-      if (inPlane || inSpace || game.mode !== 'free') return;
+      if (game.inPlane || game.inSpace || game.mode !== 'free') return;
       const lim = range * 0.62, r = 1 / s;
       mm.fillStyle = '#2c8a95'; mm.beginPath(); for (const S of STOPS){ if (Math.abs(S.x - f.x) > lim || Math.abs(S.z - f.z) > lim) continue; mm.rect(S.x - 4 * r, S.z - 4 * r, 8 * r, 8 * r); } mm.fill();
       if (active && Math.abs(HUB.x - f.x) < lim * 1.3 && Math.abs(HUB.z - f.z) < lim * 1.3){ mm.fillStyle = INFO[active].col; mm.beginPath(); mm.arc(HUB.x, HUB.z, 9 * r, 0, TAU); mm.fill(); }

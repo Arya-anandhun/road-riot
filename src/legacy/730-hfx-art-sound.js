@@ -25,14 +25,14 @@ const HFX = (() => {
   // sounds: decoded the first time the game's sound is on
   const bufs = {}, pend = {}, last = {}, lvl = {};
   const toAb = u => { const bin = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a.buffer; };
-  function load(n){ if (bufs[n] || pend[n] || !actx || !D.snd[n]) return; pend[n] = true; actx.decodeAudioData(toAb(D.snd[n]), b => { bufs[n] = b;
+  function load(n){ if (bufs[n] || pend[n] || !game.actx || !D.snd[n]) return; pend[n] = true; game.actx.decodeAudioData(toAb(D.snd[n]), b => { bufs[n] = b;
     // even out loudness: quiet sounds get turned up (up to 10x) so every effect peaks about the same
     if (!n.startsWith('song_')){ let pk = 0; for (let c = 0; c < b.numberOfChannels; c++){ const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 3) pk = Math.max(pk, Math.abs(d[i])); } lvl[n] = Math.min(10, 0.7 / Math.max(pk, 0.01)); }
   }, () => {}); }
   function sfx(n, vol, gap, rate){
-    if (!actx || muted) return; const b = bufs[n]; if (!b){ load(n); return; }
-    const t = actx.currentTime; if (last[n] && t - last[n] < (gap || 0.15)) return; last[n] = t;
-    const s = actx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate || 1; const g = actx.createGain(); g.gain.value = (vol == null ? 0.6 : vol) * (lvl[n] || 1); s.connect(g); toBus(g); s.start();
+    if (!game.actx || game.muted) return; const b = bufs[n]; if (!b){ load(n); return; }
+    const t = game.actx.currentTime; if (last[n] && t - last[n] < (gap || 0.15)) return; last[n] = t;
+    const s = game.actx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate || 1; const g = game.actx.createGain(); g.gain.value = (vol == null ? 0.6 : vol) * (lvl[n] || 1); s.connect(g); toBus(g); s.start();
   }
   // radio: each station plays its own song (the made-in-code tune plays until the song is ready); plus a new station
   STATIONS[1].file = 'sunset'; STATIONS[2].file = 'lofi'; STATIONS[3].file = 'turbo';
@@ -40,11 +40,11 @@ const HFX = (() => {
   let song = null, songOf = null, songGain = null;
   const stopSong = () => { if (song){ try { song.stop(); } catch (e){} song.disconnect(); song = null; } };
   wrap('musicTick', _mt => function(){
-    if (!actx || !musicGain) return;
+    if (!game.actx || !game.musicGain) return;
     const S = STATIONS[game.save.radio], f = S && S.file;
     if (f !== songOf){ stopSong(); songOf = f; }
     if (f){ const b = bufs['song_' + f];
-      if (b){ if (!song){ if (!songGain){ songGain = actx.createGain(); songGain.gain.value = 0.5; songGain.connect(musicGain); } song = actx.createBufferSource(); song.buffer = b; song.loop = true; song.connect(songGain); song.start(); } return; }
+      if (b){ if (!song){ if (!songGain){ songGain = game.actx.createGain(); songGain.gain.value = 0.5; songGain.connect(game.musicGain); } song = game.actx.createBufferSource(); song.buffer = b; song.loop = true; song.connect(songGain); song.start(); } return; }
       load('song_' + f); }
     _mt();
   });
@@ -62,12 +62,12 @@ const HFX = (() => {
   });
   let nos0 = false, drift0 = false, heat0 = 0, warm = false;
   onHook('frame', () => {
-    if (actx && !warm){ warm = true; for (const n in D.snd) if (!n.startsWith('song_')) load(n); }
-    if (nosOn && !nos0) sfx('nitro', 0.45, 1.2);
+    if (game.actx && !warm){ warm = true; for (const n in D.snd) if (!n.startsWith('song_')) load(n); }
+    if (game.nosOn && !nos0) sfx('nitro', 0.45, 1.2);
     const sp = game.player ? Math.hypot(game.player.vx, game.player.vz) : 0;
-    if (drift.on && !drift0 && sp > 12 && !game.onFoot) sfx('screech', 0.3, 2.5, 0.95 + Math.random() * 0.1);
+    if (game.drift.on && !drift0 && sp > 12 && !game.onFoot) sfx('screech', 0.3, 2.5, 0.95 + Math.random() * 0.1);
     if (game.heat > 0 && heat0 === 0) sfx('siren', 0.4, 20);
-    nos0 = nosOn; drift0 = drift.on; heat0 = game.heat;
+    nos0 = game.nosOn; drift0 = game.drift.on; heat0 = game.heat;
   });
   // the loading screen goes once the first frames are drawn
   let shownF = 0; const hideLoad = () => { const L = document.getElementById('hfLoad'); if (L && !L.classList.contains('gone')){ L.classList.add('gone'); setTimeout(() => L.remove(), 600); } };

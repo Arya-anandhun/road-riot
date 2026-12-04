@@ -2,7 +2,7 @@
 const showScene = new THREE.Scene(); showScene.background = new THREE.Color(0x120a1c); showScene.fog = new THREE.Fog(0x120a1c, 16, 45);
 const showCam = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 {
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: 0x1e1628, roughness: 0.28, metalness: 0.4, envMap, envMapIntensity: 0.5 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: 0x1e1628, roughness: 0.28, metalness: 0.4, envMap: game.envMap, envMapIntensity: 0.5 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; showScene.add(floor);
   const tube = (x, z, h, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.12), new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, h / 2, z); showScene.add(m); };
   for (let k = -5; k <= 5; k++){ tube(k * 2.6, -9, 5 + (k % 2) * 1.5, k % 2 ? 0xff4fa3 : 0x5ef2ff); }
@@ -14,7 +14,7 @@ const showCam = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
   const rimR = new THREE.PointLight(0x5ef2ff, 0.6, 16); rimR.position.set(5, 2.5, -3); showScene.add(rimR);
 }
 const showGlow = new THREE.PointLight(0x9dff3a, 0, 6, 2); showGlow.position.set(0, 0.25, 0); showScene.add(showGlow);
-let showCar = null, showId = null;
+game.showCar = null; game.showId = null;
 
 /* ================= person ================= */
 // people: smooth limbs with knees and elbows; each body part is one mesh with its colours baked in (cheap to draw)
@@ -420,7 +420,7 @@ function animPerson(m, phase, amt, wave){
   for (let i = 0; i < 2; i++){ const kn = Math.max(0, Math.sin(phase + (i ? Math.PI : 0) - 1.35)); L[i].userData.knee.rotation.x = (0.08 + (1.05 + run * 0.6) * kn) * Math.min(1, a) * (ud.skirt ? 0.6 : 1) + run * 0.15; }
   ud.root.position.y = (Math.abs(c) * (0.045 + run * 0.05) - 0.01) * Math.min(1, a);
   ud.root.rotation.z = s * 0.025 * Math.min(1, a);
-  const idle = amt < 0.12, t = time + (ud.seed || 0);
+  const idle = amt < 0.12, t = game.time + (ud.seed || 0);
   if (sp){ sp.rotation.y = s * (0.1 + run * 0.06) * Math.min(1, a); sp.rotation.x = 0.03 * a + run * 0.2 + (idle ? Math.sin(t * 1.7) * 0.015 : 0); }
   if (hd){ hd.rotation.y = idle ? Math.sin(t * 0.37) * 0.45 * Math.max(0, Math.sin(t * 0.13)) : -(sp ? sp.rotation.y : 0) * 0.9; hd.rotation.x = -(sp ? sp.rotation.x : 0) * 0.7; }
   if (wave){ A[0].rotation.x = 0; A[0].rotation.z = -0.1; A[0].userData.knee.rotation.x = -0.2; A[1].rotation.z = 2.6 + Math.sin(phase * 2) * 0.4; A[1].rotation.x = 0; A[1].userData.knee.rotation.x = -0.4; }

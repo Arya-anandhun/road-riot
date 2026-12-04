@@ -89,7 +89,7 @@ function afwLevel(x, z){
   return best === null ? 0 : best;
 }
 onHook('frame', (realDt) => {
-  if (inSpace) return;
+  if (game.inSpace) return;
   if ((AFW.scanT -= realDt) <= 0){ AFW.scanT = 3; afwScan(); }
   const cp = camera.position;
   if (AFW.job) afwStep();
@@ -141,9 +141,9 @@ override('waterSurf', function(x, z){
 // swan boats on the city lake leave small V wakes as they paddle about
 const AFSW = [];
 function afSwanWake(i, x, z){
-  if (!(gdt > 0) || game.state !== 'play') return; const p = AFSW[i] || (AFSW[i] = { x, z, t: Math.random() * 0.3 });
-  const vx = (x - p.x) / gdt, vz = (z - p.z) / gdt; p.x = x; p.z = z;
-  if ((p.t -= gdt) > 0) return; p.t = 0.3; const sp = Math.hypot(vx, vz); if (sp < 0.15 || sp > 15) return;
+  if (!(game.gdt > 0) || game.state !== 'play') return; const p = AFSW[i] || (AFSW[i] = { x, z, t: Math.random() * 0.3 });
+  const vx = (x - p.x) / game.gdt, vz = (z - p.z) / game.gdt; p.x = x; p.z = z;
+  if ((p.t -= game.gdt) > 0) return; p.t = 0.3; const sp = Math.hypot(vx, vz); if (sp < 0.15 || sp > 15) return;
   const sh = vx / sp, ch = vz / sp;
   for (const sd of [-1, 1]) wtWake.emit(x - sh * 1.7 + ch * sd * 0.8, 0.1, z - ch * 1.7 - sh * sd * 0.8, ch * sd * 0.5, -sh * sd * 0.5, 0.7, 2.6, 4, 0.2);
 }
@@ -151,18 +151,18 @@ function afSwanWake(i, x, z){
 // ---------- water sounds: engine muffled while floating, water sloshing round the hull, a splash going in ----------
 const AFS = { lp: null, ev: false, buf: null, sG: null, sBP: null, hG: null, fx: null, was: false, wasW: false, cd: 0 };
 function afsBuild(){
-  const A = actx, g = v => { const n = A.createGain(); n.gain.value = v; return n; };
+  const A = game.actx, g = v => { const n = A.createGain(); n.gain.value = v; return n; };
   AFS.buf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = AFS.buf.getChannelData(0); let b = 0;
   for (let i = 0; i < d.length; i++){ b = b * 0.97 + (Math.random() * 2 - 1) * 0.3; d[i] = b; }
   const src = () => { const s = A.createBufferSource(); s.buffer = AFS.buf; s.loop = true; s.start(0, Math.random() * 2); return s; };
   AFS.lp = A.createBiquadFilter(); AFS.lp.type = 'lowpass'; AFS.lp.frequency.value = 20000; AFS.lp.Q.value = 0.6;
-  engGain.disconnect(); engGain.connect(AFS.lp); toBus(AFS.lp, 0.07);
+  game.engGain.disconnect(); game.engGain.connect(AFS.lp); toBus(AFS.lp, 0.07);
   AFS.sBP = A.createBiquadFilter(); AFS.sBP.type = 'bandpass'; AFS.sBP.frequency.value = 380; AFS.sBP.Q.value = 0.9; AFS.sG = g(0); src().connect(AFS.sBP); AFS.sBP.connect(AFS.sG); toBus(AFS.sG, 0.15);
   const hp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; AFS.hG = g(0); src().connect(hp); hp.connect(AFS.hG); toBus(AFS.hG, 0.1);
   AFS.fx = g(1); toBus(AFS.fx, 0.25);
 }
 function afsSplash(v){
-  if (!actx || !AFS.fx || muted) return; const A = actx, t = A.currentTime;
+  if (!game.actx || !AFS.fx || game.muted) return; const A = game.actx, t = A.currentTime;
   const s = A.createBufferSource(); s.buffer = AFS.buf; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(300, t + 0.8);
   const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 1.4, t + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
   s.connect(f); f.connect(g); g.connect(AFS.fx); s.start(t, Math.random()); s.stop(t + 1.05);
@@ -172,17 +172,17 @@ function afsSplash(v){
     o.connect(og); og.connect(AFS.fx); o.start(t1); o.stop(t1 + 0.16); }
 }
 onHook('frame', (realDt) => {
-  if (!actx || !engGain) return;
+  if (!game.actx || !game.engGain) return;
   if (!AFS.lp){ try { afsBuild(); } catch(e){ AFS.lp = { off: 1 }; return; } }
   if (AFS.lp.off) return;
   if (!AFS.ev && typeof QE !== 'undefined' && QE.evOut){ AFS.ev = true; try { QE.evOut.disconnect(); QE.evOut.connect(AFS.lp); } catch(e){} }
-  const T = actx.currentTime, P = game.state === 'play' && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket, sp = P ? Math.abs(curSpeed) : 0;
+  const T = game.actx.currentTime, P = game.state === 'play' && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket, sp = P ? Math.abs(game.curSpeed) : 0;
   const fl = P && !!game.player.onWater, wade = P && !fl && game.player.surf === SURF.water;
   AFS.lp.frequency.setTargetAtTime(fl ? (game.player.spec.amphib ? 1600 : 520) : wade ? 3200 : 20000, T, 0.12);
-  const sw = 0.55 + 0.45 * Math.sin(time * 1.3) * Math.sin(time * 0.47 + 1);
-  AFS.sG.gain.setTargetAtTime(muted ? 0 : fl ? (0.05 + Math.min(0.09, sp * 0.004)) * sw : wade && sp > 1 ? Math.min(0.08, 0.02 + sp * 0.003) : 0, T, 0.15);
-  AFS.sBP.frequency.setTargetAtTime(300 + sp * 14 + 90 * Math.sin(time * 0.9), T, 0.2);
-  AFS.hG.gain.setTargetAtTime(muted ? 0 : (fl || wade) ? Math.min(0.05, sp * 0.0025) : 0, T, 0.15);
+  const sw = 0.55 + 0.45 * Math.sin(game.time * 1.3) * Math.sin(game.time * 0.47 + 1);
+  AFS.sG.gain.setTargetAtTime(game.muted ? 0 : fl ? (0.05 + Math.min(0.09, sp * 0.004)) * sw : wade && sp > 1 ? Math.min(0.08, 0.02 + sp * 0.003) : 0, T, 0.15);
+  AFS.sBP.frequency.setTargetAtTime(300 + sp * 14 + 90 * Math.sin(game.time * 0.9), T, 0.2);
+  AFS.hG.gain.setTargetAtTime(game.muted ? 0 : (fl || wade) ? Math.min(0.05, sp * 0.0025) : 0, T, 0.15);
   if (fl && !AFS.was){ afsSplash(clamp(0.35 + sp * 0.02, 0.35, 0.9)); afBuzz(45); }
   if (wade && !AFS.wasW && sp > 6 && AFS.cd <= 0){ afsSplash(clamp(0.2 + sp * 0.012, 0.2, 0.6)); AFS.cd = 1.2; }
   AFS.cd -= realDt; AFS.was = fl; AFS.wasW = wade;
@@ -235,7 +235,7 @@ new MutationObserver(() => afcApply()).observe($('touch'), { childList: true, su
 // steering: thumb wheel (drag it), tilt (the phone is the wheel), or the arrow buttons
 const AFT = { on: false, raw: 0, sm: 0, wheel: 0, wid: null, wx: 0, lk: false, rk: false, gasAuto: false, ctxT: 0, seen: 0, asked: false, hornN: null, hornG: null };
 addEventListener('deviceorientation', e => {
-  if (e.beta == null || e.gamma == null) return; AFT.on = true; AFT.seen = time;
+  if (e.beta == null || e.gamma == null) return; AFT.on = true; AFT.seen = game.time;
   const R = Math.PI / 180, b = e.beta * R, g = e.gamma * R, gx = Math.sin(g) * Math.cos(b), gy = -Math.sin(b);
   const th = ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) * R;
   AFT.raw = Math.asin(clamp(Math.cos(th) * gx - Math.sin(th) * gy, -1, 1)) / R;   // how far the screen is turned like a steering wheel, in degrees
@@ -256,7 +256,7 @@ afAsk.addEventListener('click', () => afTiltPerm(() => { afAsk.hidden = true; })
 afHornEl.addEventListener('pointerdown', e => { e.preventDefault(); afHorn(true); afHornEl.classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) afHornEl.addEventListener(ev, () => { afHorn(false); afHornEl.classList.remove('on'); });
 function afHorn(on){
-  if (!actx || muted) return; const A = actx, T = A.currentTime;
+  if (!game.actx || game.muted) return; const A = game.actx, T = A.currentTime;
   if (!AFT.hornG){ AFT.hornG = A.createGain(); AFT.hornG.gain.value = 0; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; AFT.hornG.connect(lp); toBus(lp, 0.12);
     for (const f of [392, 494]){ const o = A.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(AFT.hornG); o.start(); } }
   AFT.hornG.gain.setTargetAtTime(on ? 0.07 : 0, T, on ? 0.01 : 0.03);
@@ -265,12 +265,12 @@ function afHorn(on){
 
 onHook('frame', (realDt) => {
   if (!isTouch) return;
-  const play = game.state === 'play', B = document.body, car = play && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket;
+  const play = game.state === 'play', B = document.body, car = play && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket;
   // steering by tilt or wheel turns into the same smooth steering a game controller gives
-  const tiltOK = AFC.steer === 'tilt' && AFT.on && time - AFT.seen < 3;
+  const tiltOK = AFC.steer === 'tilt' && AFT.on && game.time - AFT.seen < 3;
   let st = null; if (play && !(PAD && PAD.on)){ if (tiltOK){ AFT.sm += (afTiltVal() - AFT.sm) * Math.min(1, realDt * 14); st = AFT.sm; } else if (AFC.steer === 'wheel') st = AFT.wheel; }
-  if (st !== null){ padSteer = Math.abs(st) < 0.02 ? 0 : -st; const L = st < -0.35, R = st > 0.35; if (L !== AFT.lk){ keys.left = L; AFT.lk = L; } if (R !== AFT.rk){ keys.right = R; AFT.rk = R; } }
-  else if (AFT.lk || AFT.rk || AFT.usedSt){ keys.left = keys.right = false; AFT.lk = AFT.rk = false; if (!(PAD && PAD.on)) padSteer = 0; }
+  if (st !== null){ game.padSteer = Math.abs(st) < 0.02 ? 0 : -st; const L = st < -0.35, R = st > 0.35; if (L !== AFT.lk){ keys.left = L; AFT.lk = L; } if (R !== AFT.rk){ keys.right = R; AFT.rk = R; } }
+  else if (AFT.lk || AFT.rk || AFT.usedSt){ keys.left = keys.right = false; AFT.lk = AFT.rk = false; if (!(PAD && PAD.on)) game.padSteer = 0; }
   AFT.usedSt = st !== null;
   // auto gas: the car drives itself forward; hold BRAKE to slow down or reverse (off in drag races: you launch on green yourself)
   const autoOn = AFC.auto && car && !(typeof RX !== 'undefined' && RX.drag);
@@ -284,15 +284,15 @@ onHook('frame', (realDt) => {
   // smart buttons: only the ones that make sense right now, with the right words on them
   if ((AFT.ctxT -= realDt) > 0) return; AFT.ctxT = 0.15;
   const q = id => document.querySelector(`#touch [data-k="${id}"], #touch [data-a="${id}"], #touch [data-af="${id}"]`), sm = AFC.ctx && !B.classList.contains('afEditing');
-  const sp = Math.abs(curSpeed || 0), foot = !!game.onFoot, fly = !!inPlane;
-  const vis = { use: !sm || foot || !!nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || nos > 0.25, hand: !sm || !fly, horn: !sm || car, zap: true };
+  const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane;
+  const vis = { use: !sm || foot || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || game.nos > 0.25, hand: !sm || !fly, horn: !sm || car, zap: true };
   for (const id in vis){ const el = q(id); if (el) el.classList.toggle('afHide', !vis[id]); }
   const lbl = { gas: foot ? 'GO' : 'GAS', brake: foot ? 'BACK' : 'BRAKE', hand: foot ? 'JUMP' : 'DRIFT', nos: foot ? 'RUN' : fly ? 'BOOST' : 'NOS' };
   for (const id in lbl){ const el = q(id); if (el && el.textContent !== lbl[id]) el.textContent = lbl[id]; }
   B.classList.toggle('afAuto', !!AFC.auto && !!car);
 });
 // a buzz on crashes (phones that can)
-wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === game.player && !game.onFoot && amt > 0.015 && (AFT.bz || 0) < time){ AFT.bz = time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; });
+wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === game.player && !game.onFoot && amt > 0.015 && (AFT.bz || 0) < game.time){ AFT.bz = game.time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; });
 
 // ---------- the button editor: drag buttons, make them bigger or smaller, reset ----------
 const AFE = { sel: null, id: null, drag: null };

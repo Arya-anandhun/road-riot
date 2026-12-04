@@ -180,14 +180,14 @@ function phRenderBase(soft){
       return b;
     }).join('');
   } else if (app === 'feed'){
-    P.seen = Date.now(); const me = (typeof netName === 'string' && netName) || 'You', handle = me.toLowerCase().replace(/\s+/g, '_');
+    P.seen = Date.now(); const me = (typeof game.netName === 'string' && game.netName) || 'You', handle = me.toLowerCase().replace(/\s+/g, '_');
     h = phHead('Macha!', 'city feed') + `<div class="phMe"><div class="phAv" style="background:var(--gold)">${phEsc(me[0].toUpperCase())}</div><div><b>@${phEsc(handle)}</b>Chennai's newest star</div><strong>${phNum(P.followers)}<small>FOLLOWERS</small></strong></div>`
       + (P.posts.length ? P.posts.map(phPostHtml).join('') : '<div class="phEmpty">Nobody is posting about you yet. Do a big drift, win a race or escape the police!</div>');
   } else if (app === 'map'){
     const f = focus() || { x: 0, z: 0 };
-    h = phHead('Map', 'tap a place for a route') + (waypoint ? `<div class="phActs"><button class="btn" data-clear="1">✕ Clear route: ${phEsc(waypoint.name)}</button></div>` : '');
+    h = phHead('Map', 'tap a place for a route') + (game.waypoint ? `<div class="phActs"><button class="btn" data-clear="1">✕ Clear route: ${phEsc(game.waypoint.name)}</button></div>` : '');
     phPlaces().forEach((p, i) => {
-      const d = Math.hypot(p.x - f.x, p.z - f.z), on = waypoint && Math.abs(waypoint.x - p.x) < 1 && Math.abs(waypoint.z - p.z) < 1;
+      const d = Math.hypot(p.x - f.x, p.z - f.z), on = game.waypoint && Math.abs(game.waypoint.x - p.x) < 1 && Math.abs(game.waypoint.z - p.z) < 1;
       if (p.sec) h += `<div class="phSec">${p.sec}</div>`;
       h += `<button class="phRow${on ? ' on' : ''}" data-pl="${i}"><div class="phAv" style="background:${p.col}">${p.ic}</div><div class="tx"><b>${phEsc(p.name)}</b><span>${phEsc(p.sub)}</span></div><span class="d">${phDist(d)}</span></button>`;
     });
@@ -223,7 +223,7 @@ $('phone').addEventListener('click', e => {
 });
 // Tab opens and closes the phone; Esc closes it (before the main key handler, so Esc doesn't also open the menu)
 addEventListener('keydown', e => {
-  if (rebinding) return;
+  if (game.rebinding) return;
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   if (e.code === 'Tab'){ if (game.state === 'play' || PH.open){ e.preventDefault(); if (!e.repeat) phOpen(); } return; }
   if (e.code === 'Escape' && PH.open){ e.preventDefault(); e.stopImmediatePropagation(); phOpen(false); }
@@ -270,11 +270,11 @@ onHook('event', (type, d) => {
 onHook('start', m => { PH.peak = 0; if (m === 'free' && !phData().welcomed) PH.welcomeT = 8; });
 onHook('play', (dt, speed) => {
   // a big crash: speed falls a lot faster than any brakes can manage
-  const sp = game.player && !game.onFoot && !inPlane ? Math.hypot(game.player.vx, game.player.vz) : 0;
+  const sp = game.player && !game.onFoot && !game.inPlane ? Math.hypot(game.player.vx, game.player.vz) : 0;
   if (game.mode === 'free' && PH.peak > 24 && sp < PH.peak - 16 && phCool('post-crash', 60)) phPost('crash');
   PH.peak = Math.max(sp, PH.peak - dt * 25);
   // mission offers arrive as texts every few minutes in Free Roam
-  if (game.mode === 'free' && !mission){ if ((PH.offerT -= dt) <= 0){ PH.offerT = 150 + Math.random() * 100; phOffer(); } }
+  if (game.mode === 'free' && !game.mission){ if ((PH.offerT -= dt) <= 0){ PH.offerT = 150 + Math.random() * 100; phOffer(); } }
   if (PH.welcomeT > 0 && (PH.welcomeT -= dt) <= 0){ phData().welcomed = 1; phText('rook', `New phone? ${isTouch ? 'Tap PHONE' : 'Press Tab'} to read texts, see who's posting about you and set routes on the Map 📱`); }
 });
 onHook('frame', realDt => {
@@ -309,10 +309,10 @@ const RADIO_TALK = {
     ads: ['Rocket Rasam! So spicy, your car goes faster. Results may vary!', 'Zoom Zoom Energy Laddu. Eat one, run a marathon. Eat two, run two marathons!', 'Thunder Tyres. They grip the road like paati grips the TV remote!', 'Turbo Toothpaste. Brush in ten seconds flat. Sparkle at top speed!', 'Flash Fix Garage. We fix dents so fast, the dent forgets it happened.', 'Whoosh Sneakers. Run so fast, you arrive before you leave!', 'Blast Off Bubble Gum. The biggest bubbles in Chennai. Pop responsibly!', 'Nitro Noodles. Ready in two minutes. Eaten in two seconds!', 'Crash Pad Helmets. Look cool, stay safe, be the boss!', 'Max Volume Speakers. So loud, the fish in the Bay of Bengal start dancing!', 'Mega Mango Juice. One sip and you\'re in mango heaven, macha!'] },
 };
 const RT = { t: 25, show: 0, speaking: false, safety: 0, st: -1, bags: {}, el: document.createElement('div') };
-let radioDuck = 1;   // the music gets quieter while the presenter talks
+game.radioDuck = 1;   // the music gets quieter while the presenter talks
 RT.el.id = 'radioTick'; RT.el.innerHTML = '<span></span>'; $('radio').after(RT.el);
 if (window.speechSynthesis) try { speechSynthesis.getVoices(); } catch(e){}
-function radioHush(){ if (RT.speaking && window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e){} RT.speaking = false; radioDuck = 1; }
+function radioHush(){ if (RT.speaking && window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e){} RT.speaking = false; game.radioDuck = 1; }
 function radioSay(){
   const S = STATIONS[game.save.radio], R = S && RADIO_TALK[S.name]; if (!R) return;
   const ad = Math.random() < 0.45, list = ad ? R.ads : R.talk, key = S.name + (ad ? ':ad' : ':talk');
@@ -324,25 +324,25 @@ function radioSay(){
   radioSpeak(line, R, ad);
 }
 function radioSpeak(text, R, ad){
-  const ss = window.speechSynthesis; if (!ss || muted || typeof SpeechSynthesisUtterance === 'undefined') return;
+  const ss = window.speechSynthesis; if (!ss || game.muted || typeof SpeechSynthesisUtterance === 'undefined') return;
   try {
     ss.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')), vs = ss.getVoices();
     const v = vs.find(v => /^en[-_]IN/i.test(v.lang)) || vs.find(v => /^en[-_]GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang));
     if (v){ u.voice = v; u.lang = v.lang; } else u.lang = 'en-IN';
     u.rate = R.rate * (ad ? 1.08 : 1); u.pitch = R.pitch * (ad ? 1.1 : 1); u.volume = 0.9;
-    u.onstart = () => { RT.speaking = true; radioDuck = 0.3; };
-    u.onend = u.onerror = () => { RT.speaking = false; radioDuck = 1; };
+    u.onstart = () => { RT.speaking = true; game.radioDuck = 0.3; };
+    u.onend = u.onerror = () => { RT.speaking = false; game.radioDuck = 1; };
     RT.speaking = true; RT.safety = 25; ss.speak(u);
-  } catch(e){ RT.speaking = false; radioDuck = 1; }
+  } catch(e){ RT.speaking = false; game.radioDuck = 1; }
 }
 onHook('play', dt => {
   if (game.save.radio !== RT.st){ if (RT.st >= 0){ radioHush(); RT.el.classList.remove('on'); RT.show = 0; RT.t = 15 + Math.random() * 15; } RT.st = game.save.radio; }
-  if (!game.save.radio || game.onFoot || inSpace) return;
+  if (!game.save.radio || game.onFoot || game.inSpace) return;
   if ((RT.t -= dt) <= 0){ RT.t = 40 + Math.random() * 50; if (document.body.classList.contains('chase') || (typeof cine !== 'undefined' && cine.active)) RT.t = 12; else radioSay(); }
 });
 onHook('frame', realDt => {
-  if (RT.speaking && (muted || game.state !== 'play' || !game.save.radio)) radioHush();
+  if (RT.speaking && (game.muted || game.state !== 'play' || !game.save.radio)) radioHush();
   if (RT.speaking && (RT.safety -= realDt) <= 0) radioHush();
   if (RT.show > 0 && (RT.show -= realDt) <= 0 && !RT.speaking) RT.el.classList.remove('on');
   if (RT.show <= 0 && !RT.speaking && RT.el.classList.contains('on')) RT.el.classList.remove('on');

@@ -20,7 +20,7 @@ function acG(geo, hex, x, y, z, rx, ry, rz, sx, sy, sz){
 const acBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const acCyl = (rt, rb, h, n, open) => new THREE.CylinderGeometry(rt, rb, h, n || 12, 1, !!open);
 const acVC = new THREE.MeshLambertMaterial({ vertexColors: true });
-const acVCs = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMap, envMapIntensity: 1.1 });
+const acVCs = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMap: game.envMap, envMapIntensity: 1.1 });
 const acLit = new THREE.MeshBasicMaterial({ vertexColors: true });
 const acMesh = (list, mat, shadow) => { const m = new THREE.Mesh(mergeColored(list), mat || acVC); if (shadow){ m.castShadow = true; m.receiveShadow = true; } return m; };
 function acCanvas(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
@@ -45,7 +45,7 @@ function acPath(pts, closed){
     s = closed ? ((s % len) + len) % len : clamp(s, 0, len); let lo = 0, hi = S.length - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
     const a = P[lo], b = P[hi], k = (s - S[lo]) / ((S[hi] - S[lo]) || 1); o = o || {}; o.x = a.x + (b.x - a.x) * k; o.z = a.z + (b.z - a.z) * k; o.h = Math.atan2(b.x - a.x, b.z - a.z); return o; } };
 }
-const acNight = () => clamp((darkness - 0.25) / 0.5, 0, 1);
+const acNight = () => clamp((game.darkness - 0.25) / 0.5, 0, 1);
 
 /* ---------- airliners: an original twin-jet with a peacock-feather tail. Four made-up airlines ---------- */
 const AC_LIVERIES = [
@@ -96,7 +96,7 @@ function acFuseTex(L, glow){
 }
 const AC_LMAT = AC_LIVERIES.map(L => {
   const map = acFuseTex(L, false), em = acFuseTex(L, true);
-  return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0, metalness: 0.3, roughness: 0.38, envMap, envMapIntensity: 1.2 });
+  return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0, metalness: 0.3, roughness: 0.38, envMap: game.envMap, envMapIntensity: 1.2 });
 });
 // opts: { gear: true if the wheels can fold away, lights: true for blinking beacons and strobes }
 function acMakeLiner(li, opts){
@@ -146,8 +146,8 @@ const acDotTex = acCanvas(64, 64, (g) => { const r = g.createRadialGradient(32, 
 // blink beacons and strobes, show the landing light and turn on the window glow at night
 function acLinerLights(m, landK){
   const ud = m.userData;
-  if (ud.beacon) ud.beacon.visible = (time * 1.1 + ud.li * 0.3) % 1 < 0.45;
-  if (ud.strobe) ud.strobe.visible = (time * 1.3 + ud.li * 0.17) % 1 < 0.07;
+  if (ud.beacon) ud.beacon.visible = (game.time * 1.1 + ud.li * 0.3) % 1 < 0.45;
+  if (ud.strobe) ud.strobe.visible = (game.time * 1.3 + ud.li * 0.17) % 1 < 0.07;
   if (ud.land) ud.land.material.opacity = (landK || 0) * (0.35 + 0.65 * acNight());
 }
 
@@ -172,7 +172,7 @@ function acMakeHeli(kind){
     for (const z of [-0.7, 1.1]) p.push(acG(acCyl(0.06, 0.06, 1.0, 6), 0x2a2d34, s * 0.88, 0.5, z, 0, 0, s * 0.35));
   }
   const body = acMesh(p, acVCs, true); g.add(body);
-  const glass = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0x18303e, metalness: 0.9, roughness: 0.08, envMap, envMapIntensity: 1.6, transparent: true, opacity: 0.86 }));
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0x18303e, metalness: 0.9, roughness: 0.08, envMap: game.envMap, envMapIntensity: 1.6, transparent: true, opacity: 0.86 }));
   glass.scale.set(1.12, 1.0, 1.35); glass.position.set(0, 1.62, 1.0); glass.rotation.x = 0.55; g.add(glass);
   // the main rotor: four blades (they blur into a see-through disc as they speed up) and a little fan in the tail ring
   const rotor = new THREE.Group(); rotor.position.set(0, 3.62, 0); g.add(rotor);
@@ -505,10 +505,10 @@ function acAiClearRunway(){
   AC.rwy = null;
 }
 /* ---------- jet engine sound for the AI planes: a roar and a turbine whine, louder when they're close ---------- */
-const acNoise = () => { const A = actx, b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++){ const w = Math.random() * 2 - 1; l = l * 0.96 + w * 0.04; d[i] = w * 0.5 + l * 3; } return b; };
+const acNoise = () => { const A = game.actx, b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++){ const w = Math.random() * 2 - 1; l = l * 0.96 + w * 0.04; d[i] = w * 0.5 + l * 3; } return b; };
 function acJetSound(P){
-  if (!actx) return null;
-  const A = actx, src = A.createBufferSource(); src.buffer = AC.noiseBuf || (AC.noiseBuf = acNoise()); src.loop = true;
+  if (!game.actx) return null;
+  const A = game.actx, src = A.createBufferSource(); src.buffer = AC.noiseBuf || (AC.noiseBuf = acNoise()); src.loop = true;
   const bp = A.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 700; const ng = A.createGain(); ng.gain.value = 0.6;
   const wh = A.createOscillator(); wh.type = 'sawtooth'; wh.frequency.value = 2400; const wlp = A.createBiquadFilter(); wlp.type = 'bandpass'; wlp.frequency.value = 2600; wlp.Q.value = 6; const wg = A.createGain(); wg.gain.value = 0.05;
   const out = A.createGain(); out.gain.value = 0;
@@ -516,10 +516,10 @@ function acJetSound(P){
   return { out, bp, wh, wlp };
 }
 function acAiSound(P){
-  if (!actx) return;
-  const d = Math.hypot(P.x - camera.position.x, P.y - camera.position.y, P.z - camera.position.z), on = P.m.visible && game.state === 'play' && !muted && !inSpace && d < 2200;
+  if (!game.actx) return;
+  const d = Math.hypot(P.x - camera.position.x, P.y - camera.position.y, P.z - camera.position.z), on = P.m.visible && game.state === 'play' && !game.muted && !game.inSpace && d < 2200;
   if (!P.snd){ if (!on) return; P.snd = acJetSound(P); if (!P.snd) return; }
-  const t = actx.currentTime, k = on ? Math.pow(clamp(1 - d / 2200, 0, 1), 2.2) * (0.12 + P.thr * 0.6) * 0.5 : 0;
+  const t = game.actx.currentTime, k = on ? Math.pow(clamp(1 - d / 2200, 0, 1), 2.2) * (0.12 + P.thr * 0.6) * 0.5 : 0;
   P.snd.out.gain.setTargetAtTime(k, t, 0.3); P.snd.bp.frequency.setTargetAtTime(300 + P.thr * 900, t, 0.4); P.snd.wh.frequency.setTargetAtTime(1600 + P.thr * 1700, t, 0.6); P.snd.wlp.frequency.setTargetAtTime(1700 + P.thr * 1800, t, 0.6);
 }
 
@@ -555,8 +555,8 @@ wrap('dragResults', _dr => function(){
 // start a runway race. cfg: { dist, n, jet }
 function acRunwayRace(cfg){
   if (!DRAG || !game.player) return;
-  if (game.mode !== 'free' || inPlane || inSpace || inRocket || inSurface) startMode('free');
-  if (mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); return; }
+  if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
+  if (game.mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); return; }
   if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return; }
   acAiClearRunway(); if (RX.drag) dragClear(); AC.rr.last = cfg;
@@ -569,7 +569,7 @@ function acRunwayRace(cfg){
     const jet = AC.raceJet || (AC.raceJet = acMakeLiner(0, { gear: true, lights: true })); jet.visible = true; D.acJet = jet;
     D.rivals.push({ car, label, name: 'Mayil Air jet ✈', spec, P: statsFor({ spec, owned: false }), gk: 1, df: 0, lat: 8, prog: 0, v: 0, gear: 0, cutT: 0, bogT: 0, react: 0.9, shiftAt: 9, fin: null, acJet: true });
     banner('RACE THE JET!', 'Beat the plane to the 700 m line before it takes off!', 'var(--cyan)');
-  } else banner('RUNWAY RACE · ' + cfg.dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
+  } else banner('RUNWAY RACE · ' + cfg.dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(game.userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
 }
 onHook('play', () => {
   const D = RX.drag; if (!D || !D.acJet) return;
@@ -578,10 +578,10 @@ onHook('play', () => {
   J.position.set(698, y, -400 + r.prog); J.rotation.set(-(r.v > 66 ? Math.min(0.17, (r.v - 66) * 0.02) : 0), 0, 0); J.userData.gear.visible = y < 25;
   r.label.position.set(698, y + 12, -400 + r.prog);
   acLinerLights(J, 1); D.acThr = r.prog > 0 ? 1 : 0.3;
-  if (AC.jetSnd === undefined && actx) AC.jetSnd = acJetSound();
-  if (AC.jetSnd){ const d = Math.hypot(J.position.x - camera.position.x, J.position.z - camera.position.z); AC.jetSnd.out.gain.setTargetAtTime(muted ? 0 : 0.6 * Math.pow(clamp(1 - d / 900, 0, 1), 1.6), actx.currentTime, 0.2); AC.jetSnd.bp.frequency.setTargetAtTime(1200, actx.currentTime, 0.5); AC.jetSnd.wh.frequency.setTargetAtTime(3300, actx.currentTime, 0.8); }
+  if (AC.jetSnd === undefined && game.actx) AC.jetSnd = acJetSound();
+  if (AC.jetSnd){ const d = Math.hypot(J.position.x - camera.position.x, J.position.z - camera.position.z); AC.jetSnd.out.gain.setTargetAtTime(game.muted ? 0 : 0.6 * Math.pow(clamp(1 - d / 900, 0, 1), 1.6), game.actx.currentTime, 0.2); AC.jetSnd.bp.frequency.setTargetAtTime(1200, game.actx.currentTime, 0.5); AC.jetSnd.wh.frequency.setTargetAtTime(3300, game.actx.currentTime, 0.8); }
 });
-onHook('frame', () => { if (AC.jetSnd && !(RX.drag && RX.drag.acJet) && actx) AC.jetSnd.out.gain.setTargetAtTime(0, actx.currentTime, 0.4); });
+onHook('frame', () => { if (AC.jetSnd && !(RX.drag && RX.drag.acJet) && game.actx) AC.jetSnd.out.gain.setTargetAtTime(0, game.actx.currentTime, 0.4); });
 // the picker
 function acRacePick(from){
   AC.rpFrom = from;
@@ -591,11 +591,11 @@ function acRacePick(from){
 }
 function acRacePickClose(go){
   $('acRacePick').hidden = true;
-  if (go){ if (AC.rpFrom === 'play') resume(); else { if (game.mode !== 'free' || game.onFoot || inPlane) startMode('free'); resume(); } acRunwayRace(go); }
+  if (go){ if (AC.rpFrom === 'play') resume(); else { if (game.mode !== 'free' || game.onFoot || game.inPlane) startMode('free'); resume(); } acRunwayRace(go); }
   else if (AC.rpFrom === 'play') resume(); else openMenu();
 }
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || game.onFoot || inPlane || Math.hypot(f.x - AC_RACE.x, f.z - AC_RACE.z) > 14) return null;
+  if (RX.drag || game.onFoot || game.inPlane || Math.hypot(f.x - AC_RACE.x, f.z - AC_RACE.z) > 14) return null;
   if (game.heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
   return { label: 'Runway races', go: () => { game.player.vx = game.player.vz = 0; acRacePick('play'); } };
 });
@@ -605,7 +605,7 @@ const acFare = (A, B) => 120 + Math.round(Math.hypot(A.rx - B.rx, (A.rz0 + A.rz1
 const acDeskOf = A => AC.desks.find(d => d.A === A);
 const acTk = { desk: null, to: null, hire: false, from: 'play' };
 function acTicketOpen(desk){
-  if (mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); return; }
+  if (game.mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); return; }
   if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
   acTk.desk = desk; acTk.to = null; game.state = 'result'; $('touch').hidden = true; for (const k in keys) keys[k] = false;
   $('acTkFrom').textContent = desk.A.name + ' · ticket desk';
@@ -623,7 +623,7 @@ function acTicketOpen(desk){
 function acTkRender(){
   document.querySelectorAll('#acTkList .acDest').forEach(b => b.classList.toggle('on', b.dataset.name === (acTk.to && acTk.to.name)));
   document.querySelectorAll('[data-acarr]').forEach(b => b.classList.toggle('primary', (b.dataset.acarr === 'car') === acTk.hire));
-  const f = acTk.to ? acFare(acTk.desk.A, acTk.to) + (acTk.hire ? 250 : 0) : 0, can = infMoney || game.cash >= f;
+  const f = acTk.to ? acFare(acTk.desk.A, acTk.to) + (acTk.hire ? 250 : 0) : 0, can = game.infMoney || game.cash >= f;
   $('acTkNote').textContent = acTk.to ? `${acTk.desk.A.name} → ${acTk.to.name} · ${fmtR(f)}${acTk.hire ? ' with a hire car' : ''}` + (can ? '' : ' · not enough rupees!') : 'Pick a place to fly to';
   $('acTkGo').disabled = !acTk.to || !can; $('acTkGo').style.opacity = $('acTkGo').disabled ? 0.45 : 1;
 }
@@ -646,16 +646,16 @@ function acPaxRoute(F, T){
 }
 function acPaxStart(F, T, hire){
   const fare = acFare(F, T) + (hire ? 250 : 0);
-  if (!infMoney && game.cash < fare){ banner('', 'Not enough rupees', 'var(--pink)'); return; }
+  if (!game.infMoney && game.cash < fare){ banner('', 'Not enough rupees', 'var(--pink)'); return; }
   addCash(-fare);
   if (!game.onFoot && game.player){ game.player.vx = game.player.vz = 0; if (!parked.includes(game.player)) parked.push(game.player); }
-  ped.mesh.visible = false; game.onFoot = false; setWaypoint(null);
+  game.ped.mesh.visible = false; game.onFoot = false; setWaypoint(null);
   const li = Math.floor(Math.random() * AC_LIVERIES.length);
   AC.paxMeshes = AC.paxMeshes || []; const mesh = AC.paxMeshes[li] || (AC.paxMeshes[li] = acMakeLiner(li, { gear: true, lights: true }));
   const R = acPaxRoute(F, T), o = R.taxi.at(0, {});
   const P = AC.pax = { acKind: 'pax', mesh, from: F, to: T, hire, R, ph: 'board', t: 0, s: 0, u: 0, x: o.x, y: 0, z: o.z, h: o.h, p: 0, r: 0, v: 0, thr: 0.15, crash: 0, out: false,
     view: 'window', no: AC_LIVERIES[li].code + ' ' + (100 + Math.floor(Math.random() * 899)), cp: new THREE.Vector3(), cl: new THREE.Vector3(), fadeT: 0, skip: false, land: 0 };
-  mesh.visible = true; inPlane = P; document.body.classList.add('acPax');
+  mesh.visible = true; game.inPlane = P; document.body.classList.add('acPax');
   $('acPaxRoute').textContent = `${AC_LIVERIES[li].name} ${P.no} · ${F.name} → ${T.name}`;
   $('acPaxHud').hidden = false; $('acWin').hidden = false; acFade(1, 0); setTimeout(() => acFade(0, 0.8), 60);
   P.cp.set(P.x - 40, 14, P.z - 40); acPaxPose(P);
@@ -669,14 +669,14 @@ function acPaxStep(dt){
   P.t += dt;
   if (P.ph === 'board'){ P.thr = 0.2 + P.t * 0.05; if (P.t > 2.2){ P.ph = 'taxi'; P.t = 0; } }
   else if (P.ph === 'taxi'){ P.thr = 0.3; P.v += (Math.min(11, Math.sqrt(2 * 1.5 * (P.R.taxi.len - P.s)) + 2) - P.v) * Math.min(1, dt * 2); P.s += P.v * dt; const o = P.R.taxi.at(P.s, _acO); P.x = o.x; P.z = o.z; P.h += wrapA(o.h - P.h) * Math.min(1, dt * 4); if (P.s >= P.R.taxi.len){ P.ph = 'roll'; P.t = 0; P.h = 0; } }
-  else if (P.ph === 'roll'){ P.thr = 1; P.land = 1; P.v += 5.5 * dt; P.z += P.v * dt; P.x = P.from.rx; if (P.v > 60) P.p = Math.min(0.12, P.p + dt * 0.12); shake = Math.max(shake, 0.05); if (P.z >= P.R.z0 + 445){ P.ph = 'air'; P.u = 0; P.t = 0; } }
+  else if (P.ph === 'roll'){ P.thr = 1; P.land = 1; P.v += 5.5 * dt; P.z += P.v * dt; P.x = P.from.rx; if (P.v > 60) P.p = Math.min(0.12, P.p + dt * 0.12); game.shake = Math.max(game.shake, 0.05); if (P.z >= P.R.z0 + 445){ P.ph = 'air'; P.u = 0; P.t = 0; } }
   else if (P.ph === 'air'){
     const L = P.R.L, s = P.u, v = clamp(Math.min(70 + s * 0.07, 70 + (L - s) * 0.055), 66, 300); P.v += (v - P.v) * Math.min(1, dt * 1.5); P.u = Math.min(L, P.u + P.v * dt);
     const k = P.u / L, pt = P.R.curve.getPointAt(k, _acV), tg = P.R.curve.getTangentAt(k, _acT);
     const h0 = P.h; P.x = pt.x; P.y = Math.max(0, pt.y); P.z = pt.z; P.h = Math.atan2(tg.x, tg.z); P.p += (Math.asin(clamp(tg.y, -1, 1)) + (P.y < 12 && k > 0.5 ? 0.07 : 0.02) - P.p) * Math.min(1, dt * 2);
     const w = wrapA(P.h - h0) / Math.max(dt, 1e-3); P.r += (clamp(Math.atan(w * P.v / 9.81), -0.55, 0.55) - P.r) * Math.min(1, dt * 1.5);
     P.thr = k < 0.25 ? 0.9 : k > 0.75 ? 0.3 : 0.6; P.land = P.y < 300 ? 1 : 0;
-    if (P.u >= L - 0.01){ P.ph = 'land'; P.t = 0; P.y = 0; P.h = P.R.dir > 0 ? 0 : Math.PI; P.r = 0; shake = Math.max(shake, 0.25); blip(120, .15, 'sawtooth'); }
+    if (P.u >= L - 0.01){ P.ph = 'land'; P.t = 0; P.y = 0; P.h = P.R.dir > 0 ? 0 : Math.PI; P.r = 0; game.shake = Math.max(game.shake, 0.25); blip(120, .15, 'sawtooth'); }
   } else if (P.ph === 'land'){ P.p = Math.max(0, P.p - dt * 0.08); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; P.thr = P.t < 4 ? 0.8 : 0.2; P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
   if (P.fadeT > 0){ P.fadeT -= dt; if (P.fadeT <= 0){ acPaxArrive(); return 0; } }
   P.mesh.updateMatrixWorld(); acPaxPose(P);
@@ -696,7 +696,7 @@ function acPaxCam(dt){
     _acM.lookAt(_acV0.set(0, 0, 0), _acV1.set(-1, -0.3, -0.32), UP); _acQ2.setFromRotationMatrix(_acM);
     M.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_acQ2);
     camera.position.set(-1.98, 3.7, 5.6).applyMatrix4(M.matrixWorld);
-    if (shake > 0){ camera.position.y += wobble(time * 31) * shake * 0.25; shake = Math.max(0, shake - dt * 2); }
+    if (game.shake > 0){ camera.position.y += wobble(game.time * 31) * game.shake * 0.25; game.shake = Math.max(0, game.shake - dt * 2); }
     camPos.copy(camera.position); return;
   }
   const fx = Math.sin(P.h), fz = Math.cos(P.h);
@@ -709,15 +709,15 @@ function acPaxView(){ const P = AC.pax; if (!P) return; P.view = P.view === 'win
 function acPaxArrive(){
   const P = AC.pax; if (!P) return; AC.pax = null;
   const T = P.to, d = acDeskOf(T), I = ISLANDS.find(I => I.name === T.name);
-  inPlane = null; P.mesh.visible = false; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true;
+  game.inPlane = null; P.mesh.visible = false; document.body.classList.remove('acPax'); $('acPaxHud').hidden = true; $('acWin').hidden = true;
   const sx = d ? d.x : T.rx + 30, sz = d ? d.z - 3 : T.rz0 + 100;
   if (P.hire){
     const pool = CARS.filter(c => !c.plane && !c.monster && !c.bike && !c.swat && c.size && c.max && (c.price || 0) <= 70000 && (c.price || 0) >= 6000);
     const spec = pool[Math.floor(Math.random() * pool.length)] || CARS[0], c = newCar(makeCar(spec, COLORS[Math.floor(Math.random() * COLORS.length)], 'traffic'), spec);
-    c.owned = false; game.player = c; game.onFoot = false; ped.mesh.visible = false; placePlayer(sx + 7, sz, Math.PI); nos = Math.min(nos, nosCap());
+    c.owned = false; game.player = c; game.onFoot = false; game.ped.mesh.visible = false; placePlayer(sx + 7, sz, Math.PI); game.nos = Math.min(game.nos, nosCap());
   } else {
-    Object.assign(ped, { x: sx, z: sz, h: 0, y: 0, vy: 0, vx: 0, vz: 0 }); game.onFoot = true; ped.mesh.visible = true;
-    camPos.set(sx, 3, sz - 7); camLook.set(sx, 1, sz); camH = 0;
+    Object.assign(game.ped, { x: sx, z: sz, h: 0, y: 0, vy: 0, vx: 0, vz: 0 }); game.onFoot = true; game.ped.mesh.visible = true;
+    camPos.set(sx, 3, sz - 7); camLook.set(sx, 1, sz); game.camH = 0;
   }
   acFade(0, 0.8);
   banner('WELCOME TO ' + T.name.toUpperCase(), P.hire ? 'Your hire car is ready · drive safe!' : (I ? 'Explore the island · the desk flies you back' : 'Welcome home to Chennai'), 'var(--cyan)');
@@ -725,7 +725,7 @@ function acPaxArrive(){
 }
 // C switches the view and Space skips during a flight (caught before the game's own keys)
 addEventListener('keydown', e => {
-  if (!AC.pax || game.state !== 'play' || e.repeat || rebinding) return;
+  if (!AC.pax || game.state !== 'play' || e.repeat || game.rebinding) return;
   const code = keyCode(e.code);
   if (code === 'KeyC'){ e.preventDefault(); e.stopImmediatePropagation(); acPaxView(); }
   else if (code === 'Space' || code === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); acPaxSkip(); }
@@ -763,31 +763,31 @@ function acHeliPlace(pad){
 function acHeliPose(H, dt){
   const M = H.mesh, ud = M.userData; M.position.set(H.x, H.y, H.z); M.rotation.set(H.p, H.h, H.r);
   ud.rotor.rotation.y += H.rotorK * 34 * dt; ud.tail.rotation.x += H.rotorK * 60 * dt;
-  ud.disc.material.opacity = clamp((H.rotorK - 0.4) * 0.5, 0, 0.28); ud.blades.visible = H.rotorK < 0.95 || (time * 30 % 1) < 0.5;
-  ud.beacon.visible = H.rotorK > 0.1 && (time * 1.2 % 1) < 0.4;
+  ud.disc.material.opacity = clamp((H.rotorK - 0.4) * 0.5, 0, 0.28); ud.blades.visible = H.rotorK < 0.95 || (game.time * 30 % 1) < 0.5;
+  ud.beacon.visible = H.rotorK > 0.1 && (game.time * 1.2 % 1) < 0.4;
   const S = acSurf(H.x, H.z, H.y + 1), alt = H.y - S.g; H.surf = S.g; H.water = S.water;
   H.sh.visible = M.visible && alt < 120; H.sh.position.set(H.x, S.g + 0.08, H.z); H.sh.rotation.z = H.h; const k = clamp(1 - alt / 120, 0, 1); H.sh.material.opacity = 0.55 * k; H.sh.scale.setScalar(1 + alt * 0.02);
   return alt;
 }
 function acHeliEnter(pad){
-  if (inPlane || inSpace || inRocket || inSurface) return;
+  if (game.inPlane || game.inSpace || game.inRocket || game.inSurface) return;
   if (game.mode !== 'free'){ startMode('free'); }
   if (RX.drag) dragAbort('');
   const H = AC.heli && AC.heli.mesh.visible && pad && Math.hypot(AC.heli.x - pad.x, AC.heli.z - pad.z) < 25 ? AC.heli : acHeliPlace(pad || AC.pads[0]);
   if (!game.onFoot && game.player){ game.player.vx = game.player.vz = 0; if (!parked.includes(game.player)) parked.push(game.player); }
-  inPlane = H; game.onFoot = false; ped.mesh.visible = false; H.inside = true; H.fleeT = 0; H.landed = H.y - acSurf(H.x, H.z, H.y + 1).g < 0.3;
+  game.inPlane = H; game.onFoot = false; game.ped.mesh.visible = false; H.inside = true; H.fleeT = 0; H.landed = H.y - acSurf(H.x, H.z, H.y + 1).g < 0.3;
   document.body.classList.add('flying', 'acHeli'); $('acHeliHud').hidden = false; acHeliKeys();
-  banner('KURUVI K-2', isTouch ? '▲ up · ▼ down · GAS forward · ◀ ▶ turn · NOS boost' : `${keyLabel(userKeys.hand || 'Space')} up · ${keyLabel(userKeys.heliDown || 'KeyG')} down · W forward · A/D turn · Shift boost`, 'var(--cyan)'); bannerT = 4;
+  banner('KURUVI K-2', isTouch ? '▲ up · ▼ down · GAS forward · ◀ ▶ turn · NOS boost' : `${keyLabel(game.userKeys.hand || 'Space')} up · ${keyLabel(game.userKeys.heliDown || 'KeyG')} down · W forward · A/D turn · Shift boost`, 'var(--cyan)'); game.bannerT = 4;
   blip(500, .15, 'triangle'); ST.acHeliFlights = (ST.acHeliFlights || 0) + 1;
 }
 function acHeliKeys(){
   const el = $('acHeliKeys'); if (!el) return; el.textContent = '';
   const parts = isTouch ? [['▲', 'up'], ['▼', 'down'], ['GAS', 'forward'], ['BRAKE', 'back'], ['◀ ▶', 'turn'], ['NOS', 'boost'], ['F', 'get out (landed)']]
-    : [[keyLabel(userKeys.hand || 'Space') + ' / ↑', 'up'], [keyLabel(userKeys.heliDown || 'KeyG') + ' / ↓', 'down'], ['W / S', 'forward / back'], ['A / D', 'turn'], ['Shift', 'boost'], ['F', 'get out'], ['C', 'camera'], ['R', 'safe hover']];
+    : [[keyLabel(game.userKeys.hand || 'Space') + ' / ↑', 'up'], [keyLabel(game.userKeys.heliDown || 'KeyG') + ' / ↓', 'down'], ['W / S', 'forward / back'], ['A / D', 'turn'], ['Shift', 'boost'], ['F', 'get out'], ['C', 'camera'], ['R', 'safe hover']];
   parts.forEach(([k, w], i) => { const b = document.createElement('kbd'); b.textContent = k; el.append(...(i ? [' · '] : []), b, ' ' + w); });
 }
 function acHeliOut(){
-  const H = AC.heli; inPlane = null; H.inside = false; document.body.classList.remove('flying', 'acHeli'); $('acHeliHud').hidden = true; H.rope.visible = false;
+  const H = AC.heli; game.inPlane = null; H.inside = false; document.body.classList.remove('flying', 'acHeli'); $('acHeliHud').hidden = true; H.rope.visible = false;
   if (AC.res) acRescueEnd(false, 'You left the helicopter');
 }
 function acHeliExit(){
@@ -796,19 +796,19 @@ function acHeliExit(){
   const pad = AC.pads.find(p => Math.hypot(p.x - H.x, p.z - H.z) < 11 && Math.abs(H.y - p.y) < 1.5), S = acSurf(H.x, H.z, H.y + 1);
   if (!pad && (S.roof || (H.y > 3 && !inHillBox(H.x, H.z)))){ banner('', 'Land on a helipad or the ground to get out', 'var(--peach)'); return; }
   acHeliOut(); H.vx = H.vz = H.vy = 0;
-  if (pad && pad.street){ Object.assign(ped, { x: pad.street.x, z: pad.street.z, h: pad.street.h || 0, y: 0, vy: 0, vx: 0, vz: 0 }); banner('', 'You took the lift down to the street', 'var(--cyan)'); }
-  else Object.assign(ped, { x: H.x + Math.cos(H.h) * 4.2, z: H.z - Math.sin(H.h) * 4.2, h: H.h, y: H.y, vy: 0, vx: 0, vz: 0 });
-  game.onFoot = true; ped.mesh.visible = true; collideWorld(ped, 0.6); ped.y = ped.gy || ped.y;
-  camPos.set(ped.x - Math.sin(ped.h) * 7, ped.y + 4, ped.z - Math.cos(ped.h) * 7); blip(300, .08, 'triangle');
+  if (pad && pad.street){ Object.assign(game.ped, { x: pad.street.x, z: pad.street.z, h: pad.street.h || 0, y: 0, vy: 0, vx: 0, vz: 0 }); banner('', 'You took the lift down to the street', 'var(--cyan)'); }
+  else Object.assign(game.ped, { x: H.x + Math.cos(H.h) * 4.2, z: H.z - Math.sin(H.h) * 4.2, h: H.h, y: H.y, vy: 0, vx: 0, vz: 0 });
+  game.onFoot = true; game.ped.mesh.visible = true; collideWorld(game.ped, 0.6); game.ped.y = game.ped.gy || game.ped.y;
+  camPos.set(game.ped.x - Math.sin(game.ped.h) * 7, game.ped.y + 4, game.ped.z - Math.cos(game.ped.h) * 7); blip(300, .08, 'triangle');
 }
 function acHeliReset(){
   const H = AC.heli; if (!H || H.landed) return; const s = H.safe || { x: H.x, y: H.surf + 30, z: H.z };
   Object.assign(H, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, p: 0, r: 0 }); banner('', 'Back to a safe hover', 'var(--cyan)');
 }
 function acBump(H, k, msg){
-  if (H.bumpT > 0) return; H.bumpT = 0.6; shake = Math.max(shake, 0.3 + k * 0.4);
+  if (H.bumpT > 0) return; H.bumpT = 0.6; game.shake = Math.max(game.shake, 0.3 + k * 0.4);
   emitSparks(H.x, H.y + 2, H.z, 10); blip(110, .18, 'sawtooth'); try { HFX.sfx(k > 0.6 ? 'crash_big' : 'crash_small', 0.5, 0.4); } catch (e){}
-  if (k > 0.6){ H.resetT = 1.3; banner('BUMP!', msg || 'Ouch! Back to a safe hover…', 'var(--pink)'); bannerT = 2; acFade(0.85, 0.6); }
+  if (k > 0.6){ H.resetT = 1.3; banner('BUMP!', msg || 'Ouch! Back to a safe hover…', 'var(--pink)'); game.bannerT = 2; acFade(0.85, 0.6); }
   else banner('', msg || 'Bump! Careful', 'var(--peach)');
 }
 function acHeliStep(dt){
@@ -817,12 +817,12 @@ function acHeliStep(dt){
   if (H.resetT > 0){ H.resetT -= dt; H.vx *= 0.9; H.vz *= 0.9; H.vy = 0; if (H.resetT <= 0){ const s = H.safe || { x: H.x, y: H.surf + 30, z: H.z }; Object.assign(H, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, p: 0, r: 0, landed: false }); acFade(0, 0.6); } acHeliPose(H, dt); return 0; }
   let pu = 0, pd = 0; if (PAD.on && navigator.getGamepads){ const g = [...navigator.getGamepads()].find(p => p && p.connected); if (g){ const ay = g.axes[1] || 0; if (ay < -0.5) pu = 1; if (ay > 0.5) pd = 1; } }
   const fwd = (raw.KeyW || (keys.gas && !raw.ArrowUp) ? 1 : 0) - (raw.KeyS || (keys.brake && !raw.ArrowDown) ? 1 : 0);
-  const turn = clamp((keys.left ? 1 : 0) - (keys.right ? 1 : 0) + (padSteer || 0), -1, 1), up = raw.ArrowUp || keys.up || keys.hand || pu, dn = raw.ArrowDown || keys.down || raw.KeyG || pd, boost = !!keys.nos;
+  const turn = clamp((keys.left ? 1 : 0) - (keys.right ? 1 : 0) + (game.padSteer || 0), -1, 1), up = raw.ArrowUp || keys.up || keys.hand || pu, dn = raw.ArrowDown || keys.down || raw.KeyG || pd, boost = !!keys.nos;
   H.rotorK = Math.min(1, H.rotorK + dt / 2.4);
   if (H.landed){
     H.vx *= Math.exp(-6 * dt); H.vz *= Math.exp(-6 * dt); H.vy = 0; H.yawV *= Math.exp(-6 * dt);
     if (up && H.rotorK > 0.8){ H.landed = false; H.vy = 2; }
-    else if (up && bannerT <= 0) banner('', 'Rotor spinning up…', 'var(--cyan)');
+    else if (up && game.bannerT <= 0) banner('', 'Rotor spinning up…', 'var(--cyan)');
   }
   if (!H.landed){
     H.yawV += (turn * 1.5 - H.yawV) * Math.min(1, dt * 4); H.h += H.yawV * dt;
@@ -833,9 +833,9 @@ function acHeliStep(dt){
     const tvy = up ? (boost ? 15 : 9) : dn ? -9 : 0; H.vy += (tvy - H.vy) * (1 - Math.exp(-2.5 * dt));
     H.p += (clamp(vf / 64, -0.25, 1) * 0.24 + (tf - vf) / 64 * 0.12 - H.p) * Math.min(1, dt * 3);
     H.r += (clamp(-H.yawV * Math.max(vf, 6) * 0.012, -0.4, 0.4) - H.r) * Math.min(1, dt * 3);
-    const ox = H.x, oz = H.z; H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt + Math.sin(time * 1.7) * 0.01;
-    if (H.y > 650){ H.y = 650; H.vy = Math.min(0, H.vy); if (bannerT <= 0) banner('', 'The air is too thin up here', 'var(--peach)'); }
-    if (Math.abs(H.x - 2500) > 7500 || Math.abs(H.z) > 6500){ H.x = ox; H.z = oz; H.vx *= -0.5; H.vz *= -0.5; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+    const ox = H.x, oz = H.z; H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt + Math.sin(game.time * 1.7) * 0.01;
+    if (H.y > 650){ H.y = 650; H.vy = Math.min(0, H.vy); if (game.bannerT <= 0) banner('', 'The air is too thin up here', 'var(--peach)'); }
+    if (Math.abs(H.x - 2500) > 7500 || Math.abs(H.z) > 6500){ H.x = ox; H.z = oz; H.vx *= -0.5; H.vz *= -0.5; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
     // walls: the body and the rotor tip in front of you
     const sp = Math.hypot(H.vx, H.vz), ax = sp > 0.5 ? H.vx / sp * 5 : 0, az = sp > 0.5 ? H.vz / sp * 5 : 0;
     const S1 = acSurf(H.x + ax, H.z + az, H.y + 3), S0 = acSurf(H.x, H.z, H.y + 3);
@@ -844,7 +844,7 @@ function acHeliStep(dt){
     // touching down
     const S = acSurf(H.x, H.z, H.y + 1);
     if (H.y <= S.g){
-      if (S.water){ H.y = S.g + 0.6; H.vy = 3.5; H.vx *= 0.6; H.vz *= 0.6; acSplash(H); if (bannerT <= 0) banner('SPLASH!', 'Keep the skids out of the water!', 'var(--cyan)'); }
+      if (S.water){ H.y = S.g + 0.6; H.vy = 3.5; H.vx *= 0.6; H.vz *= 0.6; acSplash(H); if (game.bannerT <= 0) banner('SPLASH!', 'Keep the skids out of the water!', 'var(--cyan)'); }
       else if (H.vy < -8.5 || sp > 16){ H.y = S.g + 0.5; H.vy = 4; acBump(H, clamp((-H.vy + sp) / 20, 0.3, 1), 'Hard landing!'); }
       else { H.y = S.g; H.vy = 0; H.landed = true; H.p = 0; H.r = 0; blip(180, .1, 'triangle'); acHeliLanded(H, S); }
     }
@@ -855,7 +855,7 @@ function acHeliStep(dt){
   H.ringT -= dt; if (alt < 16 && H.rotorK > 0.5 && H.ringT <= 0){ H.ringT = 0.16; const R = H.rings.find(r => r.t >= 1); if (R){ R.t = 0; R.m.visible = true; R.m.position.set(H.x, H.surf + 0.15, H.z); R.m.material.color.setHex(H.water ? 0xeaf6ff : H.surf > 2 ? 0xd8d4dc : 0xd8c8a8); R.k = 1 - alt / 16; } }
   for (const R of H.rings) if (R.t < 1){ R.t += dt * 1.1; R.m.scale.setScalar(3 + R.t * 18); R.m.material.opacity = (1 - R.t) * 0.5 * R.k; if (R.t >= 1) R.m.visible = false; }
   // the police can't follow you up here: stay high for a while to lose them (no bounty); they can't arrest you in the air
-  if (game.heat > 0 && !H.landed){ bustT = 0; if (alt > 25){ H.fleeT += dt; if (H.fleeT > 25){ H.fleeT = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (bannerT <= 0) banner('', `Stay up high to lose the police · ${Math.ceil(25 - H.fleeT)} s`); } }
+  if (game.heat > 0 && !H.landed){ game.bustT = 0; if (alt > 25){ H.fleeT += dt; if (H.fleeT > 25){ H.fleeT = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (game.bannerT <= 0) banner('', `Stay up high to lose the police · ${Math.ceil(25 - H.fleeT)} s`); } }
   if (AC.res) acRescueStep(H, dt, alt); acSightStep(H);
   const near = H.landed && AC.pads.find(p => Math.hypot(p.x - H.x, p.z - H.z) < 11 && Math.abs(H.y - p.y) < 1.5);
   setPrompt(H.landed ? (near || H.y < 3 ? keyName('use') + ' · Get out' + (near && near.kind === 'hospital' && !AC.res ? ' · or take off for a rescue!' : '') : 'Landed on a roof · take off again') : AC.res ? '' : alt < 6 ? 'Hover low · land gently' : '');
@@ -863,34 +863,34 @@ function acHeliStep(dt){
 }
 function acHeliLanded(H, S){
   const pad = AC.pads.find(p => Math.hypot(p.x - H.x, p.z - H.z) < 11 && Math.abs(H.y - p.y) < 1.5);
-  if (pad && !AC.res && bannerT <= 0) banner('', pad.name, 'var(--cyan)');
+  if (pad && !AC.res && game.bannerT <= 0) banner('', pad.name, 'var(--cyan)');
   if (S.roof && !pad && !islandBoxes.includes(S.roof) && !(AC.roofs || (AC.roofs = new Set())).has(S.roof)){ AC.roofs.add(S.roof); addXP(15, 'Rooftop landing'); banner('ROOFTOP LANDING', '+15 XP', 'var(--gold)'); ST.acRoofs = (ST.acRoofs || 0) + 1; }
 }
 function acSplash(H){ for (let k = 0; k < 3; k++){ const R = H.rings.find(r => r.t >= 1); if (R){ R.t = k * 0.15; R.m.visible = true; R.m.position.set(H.x, 0.3, H.z); R.m.material.color.setHex(0xffffff); R.k = 1; } } blip(240, .2, 'sine'); }
 const _acHQ = new THREE.Quaternion();
 function acHeliCam(dt){
-  const H = AC.heli, M = H.mesh, ud = M.userData, pov = camMode === 3;
+  const H = AC.heli, M = H.mesh, ud = M.userData, pov = game.camMode === 3;
   ud.body.visible = ud.glass.visible = ud.tail.visible = !pov;
   if (pov){ M.updateMatrixWorld(); M.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_acQ2.setFromAxisAngle(UP, Math.PI)); camera.rotateX(-0.12); camera.position.set(0.4, 2.15, 1.4).applyMatrix4(M.matrixWorld); camPos.copy(camera.position); return; }
-  const cfg = [[17, 6], [26, 9.5], [34, 24]][Math.min(2, camMode)] || [17, 6], fx = Math.sin(H.h), fz = Math.cos(H.h);
+  const cfg = [[17, 6], [26, 9.5], [34, 24]][Math.min(2, game.camMode)] || [17, 6], fx = Math.sin(H.h), fz = Math.cos(H.h);
   _acT.set(H.x - fx * cfg[0], H.y + cfg[1], H.z - fz * cfg[0]);
   const g = acSurf(_acT.x, _acT.z, _acT.y).g + 1.5; if (_acT.y < g) _acT.y = g;
   if (camPos.distanceTo(_acT) > 120) camPos.copy(_acT); else camPos.lerp(_acT, 1 - Math.exp(-4 * dt));
   camLook.lerp(_acV.set(H.x + fx * 6, H.y + 2.2, H.z + fz * 6), Math.min(1, (1 - Math.exp(-6 * dt))));
-  camera.position.copy(camPos); if (shake > 0){ camera.position.x += wobble(time * 23) * shake; camera.position.y += wobble(time * 19 + 7) * shake; shake = Math.max(0, shake - dt * 2); }
+  camera.position.copy(camPos); if (game.shake > 0){ camera.position.x += wobble(game.time * 23) * game.shake; camera.position.y += wobble(game.time * 19 + 7) * game.shake; game.shake = Math.max(0, game.shake - dt * 2); }
   camera.lookAt(camLook); camera.rotateZ(H.r * 0.2);
 }
 // rotor sound: chopped low noise (the blades), a turbine whine, louder when you're in it or close by
 function acHeliSound(H){
-  if (!actx || !H) return;
-  const d = H.inside ? 6 : Math.hypot(H.x - camera.position.x, H.y - camera.position.y, H.z - camera.position.z), on = H.mesh.visible && game.state === 'play' && !muted && H.rotorK > 0.02 && d < 700;
-  if (!H.snd){ if (!on) return; const A = actx, src = A.createBufferSource(); src.buffer = AC.noiseBuf || (AC.noiseBuf = acNoise()); src.loop = true;
+  if (!game.actx || !H) return;
+  const d = H.inside ? 6 : Math.hypot(H.x - camera.position.x, H.y - camera.position.y, H.z - camera.position.z), on = H.mesh.visible && game.state === 'play' && !game.muted && H.rotorK > 0.02 && d < 700;
+  if (!H.snd){ if (!on) return; const A = game.actx, src = A.createBufferSource(); src.buffer = AC.noiseBuf || (AC.noiseBuf = acNoise()); src.loop = true;
     const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 1.2; const am = A.createGain(); am.gain.value = 0.5;
     const lfo = A.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 1; const lg = A.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
     const wh = A.createOscillator(); wh.type = 'triangle'; wh.frequency.value = 900; const wg = A.createGain(); wg.gain.value = 0.03;
     const out = A.createGain(); out.gain.value = 0; src.connect(lp); lp.connect(am); am.connect(out); wh.connect(wg); wg.connect(out); toBus(out, 0.1); src.start(); lfo.start(); wh.start();
     H.snd = { out, lfo, wh, lp }; }
-  const t = actx.currentTime, k = on ? Math.pow(clamp(1 - d / 700, 0, 1), 1.5) * H.rotorK * (0.55 + H.thr * 0.35) : 0;
+  const t = game.actx.currentTime, k = on ? Math.pow(clamp(1 - d / 700, 0, 1), 1.5) * H.rotorK * (0.55 + H.thr * 0.35) : 0;
   H.snd.out.gain.setTargetAtTime(k * (H.inside ? 0.85 : 1), t, 0.2); H.snd.lfo.frequency.setTargetAtTime(4 + H.rotorK * 13 + H.thr * 3, t, 0.3); H.snd.wh.frequency.setTargetAtTime(500 + H.rotorK * 700 + H.thr * 250, t, 0.4); H.snd.lp.frequency.setTargetAtTime(260 + H.thr * 260, t, 0.3);
 }
 onHook('frame', (realDt, dt) => {
@@ -901,27 +901,27 @@ onHook('frame', (realDt, dt) => {
 // press F at a pad (in a car, or on foot)
 const acPadNear = (f, r) => AC.pads.find(p => p.street ? Math.hypot(p.street.x - f.x, p.street.z - f.z) < (r || 13) - 2 : Math.hypot(p.x - f.x, p.z - f.z) < (r || 13) && Math.abs((f.y || 0) - p.y) < 3);
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || inPlane) return null; const p = acPadNear(f); if (!p) return null;
+  if (RX.drag || game.inPlane) return null; const p = acPadNear(f); if (!p) return null;
   return { label: p.kind === 'hospital' ? 'Rescue helicopter · save people!' : p.street ? 'Take the lift up to the helicopter' : 'Fly the helicopter', go: () => { game.player.vx = game.player.vz = 0; acHeliEnter(p); if (p.kind === 'hospital') acRescueStart(); } };
 });
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || inPlane) return null; const d = AC.desks.find(d => Math.hypot(d.x - f.x, d.z - f.z) < 9); if (!d || !d.A) return null;
+  if (RX.drag || game.inPlane) return null; const d = AC.desks.find(d => Math.hypot(d.x - f.x, d.z - f.z) < 9); if (!d || !d.A) return null;
   return { label: 'Buy a plane ticket ✈', go: () => { game.player.vx = game.player.vz = 0; acTicketOpen(d); } };
 });
 // on foot: the same spots, plus walking up to the parked helicopter
 function acFootSpot(){
-  if (!game.onFoot || game.mode !== 'free' || inPlane) return null;
-  const d = AC.desks.find(d => Math.hypot(d.x - ped.x, d.z - ped.z) < 7); if (d && d.A) return { label: 'F · Buy a plane ticket ✈', go: () => acTicketOpen(d) };
-  const H = AC.heli; if (H && H.mesh.visible && !H.inside && Math.hypot(H.x - ped.x, H.z - ped.z) < 7 && Math.abs(H.y - ped.y) < 3) return { label: 'F · Fly the helicopter', go: () => acHeliEnter(H.pad && Math.hypot(H.pad.x - H.x, H.pad.z - H.z) < 3 ? H.pad : { x: H.x, z: H.z, y: H.y, h: H.h, name: 'here' }) };
-  const p = acPadNear(ped, 11); if (p) return { label: p.kind === 'hospital' ? 'F · Rescue helicopter · save people!' : 'F · Fly the helicopter', go: () => { acHeliEnter(p); if (p.kind === 'hospital') acRescueStart(); } };
+  if (!game.onFoot || game.mode !== 'free' || game.inPlane) return null;
+  const d = AC.desks.find(d => Math.hypot(d.x - game.ped.x, d.z - game.ped.z) < 7); if (d && d.A) return { label: 'F · Buy a plane ticket ✈', go: () => acTicketOpen(d) };
+  const H = AC.heli; if (H && H.mesh.visible && !H.inside && Math.hypot(H.x - game.ped.x, H.z - game.ped.z) < 7 && Math.abs(H.y - game.ped.y) < 3) return { label: 'F · Fly the helicopter', go: () => acHeliEnter(H.pad && Math.hypot(H.pad.x - H.x, H.pad.z - H.z) < 3 ? H.pad : { x: H.x, z: H.z, y: H.y, h: H.h, name: 'here' }) };
+  const p = acPadNear(game.ped, 11); if (p) return { label: p.kind === 'hospital' ? 'F · Rescue helicopter · save people!' : 'F · Fly the helicopter', go: () => { acHeliEnter(p); if (p.kind === 'hospital') acRescueStart(); } };
   return null;
 }
 wrap('updatePed', _upd => function(dt){ _upd.apply(this, arguments); const s = acFootSpot(); if (s) setPrompt(s.label); });
-wrap('useAction', _ua => function(){ if (game.state === 'play' && game.mode === 'free' && game.onFoot && !inPlane){ const s = acFootSpot(); if (s){ s.go(); return; } } return _ua.apply(this, arguments); });
-wrap('updatePlane', _up => function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxStep(dt); if (P && P.acKind === 'heli') return acHeliStep(dt); return _up.apply(this, arguments); });
-wrap('planeCam', _pc => function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxCam(dt); if (P && P.acKind === 'heli') return acHeliCam(dt); return _pc.apply(this, arguments); });
-wrap('exitPlane', _ep => function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliExit(); return _ep.apply(this, arguments); });
-wrap('resetCar', _rc => function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliReset(); return _rc.apply(this, arguments); });
+wrap('useAction', _ua => function(){ if (game.state === 'play' && game.mode === 'free' && game.onFoot && !game.inPlane){ const s = acFootSpot(); if (s){ s.go(); return; } } return _ua.apply(this, arguments); });
+wrap('updatePlane', _up => function(dt){ const P = game.inPlane; if (P && P.acKind === 'pax') return acPaxStep(dt); if (P && P.acKind === 'heli') return acHeliStep(dt); return _up.apply(this, arguments); });
+wrap('planeCam', _pc => function(dt){ const P = game.inPlane; if (P && P.acKind === 'pax') return acPaxCam(dt); if (P && P.acKind === 'heli') return acHeliCam(dt); return _pc.apply(this, arguments); });
+wrap('exitPlane', _ep => function(){ const P = game.inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliExit(); return _ep.apply(this, arguments); });
+wrap('resetCar', _rc => function(){ const P = game.inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliReset(); return _rc.apply(this, arguments); });
 
 /* ---------- rescue missions: people waving on roofs, in flooded streets and on the beach. Fly them to the hospital ---------- */
 const AC_SHIRTS = [0xff4fa3, 0x5ef2ff, 0xffd166, 0x9dff6a, 0xff8a3a, 0xb48cff];
@@ -947,7 +947,7 @@ function acRescueStart(){
     P.st = 'wait'; P.w = 0; P.ph = Math.random() * 6;
   }
   AC.res = { t: 180, people, aboard: 0, saved: 0, pay: 0 };
-  $('acResHud').hidden = false; banner('RESCUE MISSION', 'People need help! Hover low over them to winch them up, then land at the hospital', 'var(--pink)'); bannerT = 5;
+  $('acResHud').hidden = false; banner('RESCUE MISSION', 'People need help! Hover low over them to winch them up, then land at the hospital', 'var(--pink)'); game.bannerT = 5;
   gameEvent('acRescueStart', {});
 }
 function acRescueStep(H, dt, alt){
@@ -957,7 +957,7 @@ function acRescueStep(H, dt, alt){
     if (P.st === 'saved' || P.st === 'aboard') continue;
     const d = Math.hypot(H.x - P.x, H.z - P.z), dy = H.y - P.y, sp = Math.hypot(H.vx, H.vz);
     if (d < nd){ nd = d; nearest = P; }
-    P.mesh.rotation.y = Math.atan2(H.x - P.x, H.z - P.z); animPerson(P.mesh, time * 6 + P.ph, 0, true);
+    P.mesh.rotation.y = Math.atan2(H.x - P.x, H.z - P.z); animPerson(P.mesh, game.time * 6 + P.ph, 0, true);
     const winch = (d < 8 && dy > 1.5 && dy < 17 && sp < 7) || (H.landed && d < 13 && Math.abs(dy) < 2);
     P.w = clamp(P.w + (winch ? dt : -dt * 2), 0, 1.6);
     const k = P.w / 1.6; P.mesh.position.set(lerp(P.x, H.x, k * 0.6), P.y + Math.max(0, dy - 1.2) * k, lerp(P.z, H.z, k * 0.6));
@@ -966,7 +966,7 @@ function acRescueStep(H, dt, alt){
       banner('ON BOARD!', `${R.aboard} aboard · +15 s · ${R.people.filter(q => q.st === 'wait').length ? 'get the next one, or' : 'now'} fly to the hospital`, 'var(--cyan)'); blip(880, .12, 'triangle'); setTimeout(() => blip(1320, .16, 'triangle'), 110); }
   }
   if (!R.people.some(P => P.st === 'wait' && P.w > 0)) H.rope.visible = false;
-  for (const P of R.people) if (P.st === 'wait'){ P.lab.position.y = P.y + 3.6 + Math.sin(time * 4 + P.ph) * 0.3; P.beacon.userData.ring.rotation.z += dt; }
+  for (const P of R.people) if (P.st === 'wait'){ P.lab.position.y = P.y + 3.6 + Math.sin(game.time * 4 + P.ph) * 0.3; P.beacon.userData.ring.rotation.z += dt; }
   // dropping off at the hospital roof
   if (R.aboard > 0 && H.landed && Math.hypot(H.x - hp.x, H.z - hp.z) < 11 && Math.abs(H.y - hp.y) < 1.5){
     const n = R.aboard; R.saved += n; R.aboard = 0; for (const P of R.people) if (P.st === 'aboard') P.st = 'saved';
@@ -986,7 +986,7 @@ function acRescueEnd(won, msg){
   const R = AC.res; if (!R) return; AC.res = null;
   for (const P of R.people){ freeObj(P.mesh, P.lab); if (P.beacon.parent) P.beacon.parent.remove(P.beacon); if (P.extra) freeObj(...P.extra); }
   if (AC.heli) AC.heli.rope.visible = false; $('acResHud').hidden = true; AC.resGoal = null;
-  banner(won ? 'RESCUE COMPLETE!' : 'RESCUE OVER', msg, won ? 'var(--gold)' : 'var(--pink)'); bannerT = 4;
+  banner(won ? 'RESCUE COMPLETE!' : 'RESCUE OVER', msg, won ? 'var(--gold)' : 'var(--pink)'); game.bannerT = 4;
   if (won){ addXP(200, 'Rescue'); ST.acRescues = (ST.acRescues || 0) + 1; gameEvent('acRescue', { saved: R.saved }); }
   else if (R.saved) addXP(40 * R.saved, 'Rescue');
   persist();
@@ -1002,7 +1002,7 @@ function acBuildSights(){
 }
 function acSightStep(H){
   for (const S of AC.sights){ const d = Math.hypot(H.x - S.x, H.y - S.y, H.z - S.z); S.lab.visible = d < 900;
-    if (d < 9.5 && !(S.cd > time)){ S.cd = time + 6; const first = !(game.save.acSnaps || (game.save.acSnaps = {}))[S.name]; game.save.acSnaps[S.name] = 1; const pay = first ? 600 : 100; addCash(pay); addXP(first ? 40 : 5, 'Photo');
+    if (d < 9.5 && !(S.cd > game.time)){ S.cd = game.time + 6; const first = !(game.save.acSnaps || (game.save.acSnaps = {}))[S.name]; game.save.acSnaps[S.name] = 1; const pay = first ? 600 : 100; addCash(pay); addXP(first ? 40 : 5, 'Photo');
       const fl = $('acFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); blip(1800, .05, 'square'); setTimeout(() => blip(1200, .08, 'square'), 60);
       banner('📸 SNAP!', `${S.name} · +${fmtR(pay)}${first ? ' · new photo!' : ''} · ${Object.keys(game.save.acSnaps).length}/${AC.sights.length} photos`, 'var(--gold)'); ST.acPhotos = Object.keys(game.save.acSnaps).length; persist(); } }
 }
@@ -1011,25 +1011,25 @@ onHook('frame', (realDt, dt) => {
   if (!AC.built) return;
   const cp = camera.position, dA = Math.hypot(cp.x - AC_PIER.cx, cp.z - AC_PIER.cz);
   if ((AC.visT -= realDt) <= 0){ AC.visT = 0.3;
-    const live = !inSpace && !inSurface && (game.mode !== null || game.state === 'play');
+    const live = !game.inSpace && !game.inSurface && (game.mode !== null || game.state === 'play');
     acGrp.visible = live && dA < 750; acFar.visible = live && dA < 3800;
     for (const d of AC.desks) d.lab.visible = Math.hypot(cp.x - d.x, cp.z - d.z) < 260;
     for (const b of AC.streetBeacons) b.visible = Math.hypot(cp.x - b.position.x, cp.z - b.position.z) < 500 && game.mode === 'free';
     for (const [o, r] of AC_NEAR){ if (!o.userData.acC){ if (o.isSprite || !o.geometry) o.userData.acC = o.position; else { o.geometry.computeBoundingSphere(); o.userData.acC = o.geometry.boundingSphere.center.clone().add(o.position); } } const c = o.userData.acC; o.visible = Math.hypot(cp.x - c.x, cp.z - c.z) < r; }
-    AC.race.beacon.visible = AC.race.lab.visible = game.mode === 'free' && !RX.drag && !mission;
-    const flying = !!(inPlane && inPlane.acKind === 'heli'); if (AC.sightIM) AC.sightIM.visible = flying; if (!flying) for (const S of AC.sights) S.lab.visible = false;
+    AC.race.beacon.visible = AC.race.lab.visible = game.mode === 'free' && !RX.drag && !game.mission;
+    const flying = !!(game.inPlane && game.inPlane.acKind === 'heli'); if (AC.sightIM) AC.sightIM.visible = flying; if (!flying) for (const S of AC.sights) S.lab.visible = false;
     // lights: brighter as it gets dark
     const n = acNight(); for (const m of acGlassMats) m.emissiveIntensity = (m.userData.night || 0.75) * n + 0.08;
     for (const m of AC_SIGNS) m.emissiveIntensity = m.userData.signK * (0.4 + n * 1.4);
     for (const p of AC.pools){ p.material.opacity = 0.42 * n; p.visible = n > 0.02; } AC.hangarWarm.material.opacity = 0.28 * n; AC.hangarWarm.visible = n > 0.02;
     for (const m of AC_LMAT) m.emissiveIntensity = 1.1 * n;
   }
-  if (AC.glow){ const U = AC.glow.material.uniforms; U.uK.value = 0.12 + acNight() * 1.0; U.uT.value = time; U.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  if (AC.glow){ const U = AC.glow.material.uniforms; U.uK.value = 0.12 + acNight() * 1.0; U.uT.value = game.time; U.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
   const live = game.state === 'play' || game.state === 'menu' || game.state === 'result';
-  if (game.state === 'play' && !inSpace){
+  if (game.state === 'play' && !game.inSpace){
     if (acGrp.visible) acVehiclesStep(dt);
     for (const P of AC.ai){ acAiStep(P, dt); acAiSound(P); }
-  } else if (actx) for (const P of AC.ai) if (P.snd) P.snd.out.gain.setTargetAtTime(0, actx.currentTime, 0.2);
+  } else if (game.actx) for (const P of AC.ai) if (P.snd) P.snd.out.gain.setTargetAtTime(0, game.actx.currentTime, 0.2);
   if (!live) return;
 });
 // the heli and the rescue on the minimap and the world map; airport bits too
@@ -1041,7 +1041,7 @@ MAP_DRAWERS.push({
     for (const d of AC.desks) dot(d.x, d.z, 6, '#5ef2ff');
     const H = AC.heli; if (H && H.mesh.visible && !H.inside){ dot(H.x, H.z, 6, '#ff7a1a'); }
     if (AC.res){ const fl = (performance.now() / 250 | 0) % 2; for (const P of AC.res.people) if (P.st === 'wait') dot(P.x, P.z, 9, fl ? '#ff4fa3' : '#ffffff'); if (AC.hosp) dot(AC.hosp.x, AC.hosp.z, 10, '#2fd88a'); }
-    if (inPlane && inPlane.acKind === 'heli') for (const S of AC.sights) dot(S.x, S.z, 6, (game.save.acSnaps || {})[S.name] ? '#8a7a50' : '#ffd166');
+    if (game.inPlane && game.inPlane.acKind === 'heli') for (const S of AC.sights) dot(S.x, S.z, 6, (game.save.acSnaps || {})[S.name] ? '#8a7a50' : '#ffd166');
   },
   world(g, X, Z, k, label){
     if (game.mode !== 'free') return;
@@ -1076,12 +1076,12 @@ onHook('start', () => {
 /* ---------- menu tiles (Places) ---------- */
 {
   const tiles = $('menu').querySelector('.mPlaces .mtiles'), mk = (id, ic, txt, title) => { const b = $(id) || document.createElement('button'); b.className = 'mt'; b.id = id; b.dataset.ic = ic; b.textContent = txt; b.title = title; if (tiles) tiles.append(b); return b; };
-  const goFree = () => { if (game.mode !== 'free' || inPlane || inSpace || inRocket || inSurface) startMode('free'); else resume(); };
+  const goFree = () => { if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free'); else resume(); };
   mk('acMenuAirport', 'plane', 'Airport', 'Chennai International: buy a ticket to fly to an island, watch the planes, race on the runway').onclick = () => {
-    goFree(); resume(); if (game.onFoot){ game.onFoot = false; ped.mesh.visible = false; } placePlayer(640, 2, 0); banner('CHENNAI INTERNATIONAL', 'Ticket desk ahead · runway races at the far end · helipad over the runway', 'var(--cyan)'); };
+    goFree(); resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; } placePlayer(640, 2, 0); banner('CHENNAI INTERNATIONAL', 'Ticket desk ahead · runway races at the far end · helipad over the runway', 'var(--cyan)'); };
   mk('acMenuRace', 'flag', 'Runway races', 'Drag races down the airport runway, and a race against a jet taking off!').onclick = () => acRacePick('menu');
-  mk('acMenuHeli', 'heli', 'Helicopter', 'Fly the Kuruvi K-2 helicopter from the airport helipad').onclick = () => { goFree(); resume(); if (game.onFoot){ game.onFoot = false; ped.mesh.visible = false; } placePlayer(AC_HPAD.x, AC_HPAD.z + 16, Math.PI); acHeliEnter(AC.pads[0]); };
-  mk('acMenuRescue', 'heli', 'Heli rescue', 'Rescue missions from the City Hospital roof: winch people up, fly them to safety').onclick = () => { goFree(); resume(); if (game.onFoot){ game.onFoot = false; ped.mesh.visible = false; } if (AC.hosp && AC.hosp.carSpot) placePlayer(AC.hosp.carSpot.x, AC.hosp.carSpot.z + 8, Math.PI); acHeliEnter(AC.hosp || AC.pads[0]); acRescueStart(); };
+  mk('acMenuHeli', 'heli', 'Helicopter', 'Fly the Kuruvi K-2 helicopter from the airport helipad').onclick = () => { goFree(); resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; } placePlayer(AC_HPAD.x, AC_HPAD.z + 16, Math.PI); acHeliEnter(AC.pads[0]); };
+  mk('acMenuRescue', 'heli', 'Heli rescue', 'Rescue missions from the City Hospital roof: winch people up, fly them to safety').onclick = () => { goFree(); resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; } if (AC.hosp && AC.hosp.carSpot) placePlayer(AC.hosp.carSpot.x, AC.hosp.carSpot.z + 8, Math.PI); acHeliEnter(AC.hosp || AC.pads[0]); acRescueStart(); };
   document.querySelectorAll('#acRacePick [data-acrace]').forEach(b => b.onclick = () => { const [d, n, j] = b.dataset.acrace.split(','); acRacePickClose({ dist: +d, n: +n, jet: j === '1' }); });
   $('acRpBack').onclick = () => acRacePickClose(null);
   $('acResQuit').onclick = () => acRescueEnd(false, 'Rescue cancelled');

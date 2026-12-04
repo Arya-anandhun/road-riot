@@ -19,10 +19,10 @@ const ALX = (() => {
   const pd = o => Math.hypot(game.player.x - o.x, game.player.z - o.z);
   const spd = v => SET.mph ? Math.round(v * 2.237) + ' mph' : Math.round(v * 3.6) + ' km/h';
   const css = c => '#' + new THREE.Color(c).getHexString();
-  const racing = () => ahRaceOn() || !!(RX && RX.drag) || !!(RLY && RLY.run) || !!sprint || (game.mode === 'race' && race.state !== 'off');
+  const racing = () => ahRaceOn() || !!(RX && RX.drag) || !!(RLY && RLY.run) || !!game.sprint || (game.mode === 'race' && game.race.state !== 'off');
   // may a new event start now? (strict) / may an offered event stay? (looser: the phone being open is fine)
-  const keepOk = () => game.state === 'play' && game.mode === 'free' && !mission && !racing() && !RP.on && !inSpace && !inRocket && !inSurface && !!game.player;
-  const spawnOk = () => keepOk() && AL.on && !cine.active && !PH.open && !inPlane && !game.onFoot && !loopRun && game.heat < 2 && inCity(game.player.x, game.player.z) && (game.player.y || 0) < 1.5;
+  const keepOk = () => game.state === 'play' && game.mode === 'free' && !game.mission && !racing() && !RP.on && !game.inSpace && !game.inRocket && !game.inSurface && !!game.player;
+  const spawnOk = () => keepOk() && AL.on && !cine.active && !PH.open && !game.inPlane && !game.onFoot && !game.loopRun && game.heat < 2 && inCity(game.player.x, game.player.z) && (game.player.y || 0) < 1.5;
 
   // ---------- shared looks: one merged mesh per prop, cached geometry and materials ----------
   const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -172,7 +172,7 @@ const ALX = (() => {
         const b = car(E, pick(TRAFFIC_SPECS.slice(1).filter(s => !s.auto)), pick([0x1f9a5a, 0xffc21a, 0x333338]), q.x, q.z, R.h + PI + rnd(-0.5, 0.5));
         damageCar(a, 0.5, Math.sin(a.h), Math.cos(a.h)); damageCar(b, 0.4, -Math.sin(b.h), -Math.cos(b.h)); a.hp = 999; a.loose = b.loose = true; a.x0 = a.x; a.z0 = a.z; E.push = a; E.smk = a;
         const w = at(R, R.a + 3 * R.dir, R.side * 11); E.man = person(E, 0xffd166, w.x, w.z, R.h); E.bx = a.x; E.bz = a.z; },
-      tick(E, dt){ animPerson(E.man, time * 7, 0.2, true); },
+      tick(E, dt){ animPerson(E.man, game.time * 7, 0.2, true); },
       start(E, m){ m.limit = 70; m.reward = 3000; m.stage = 0; m.hold = 0; },
       upd(E, m, dt, sp){ const a = E.push;
         if (m.stage === 0){ const d = pd(a); if (d < 18 && sp < 1.6) m.hold += dt; else m.hold = 0; m.arrowTo = a;
@@ -213,7 +213,7 @@ const ALX = (() => {
     { id: 'kid', name: 'Lost kid', tag: 'LOST KID', icon: '🧒', col: 0xffd166, w: 0.9, accR: 14, sub: 'Give the kid a ride home',
       make(E){ const R = roadAhead(60, 120, true); if (!R) return false; E.dst = dest(280, 650); if (!E.dst) return false; E.vars = { d: E.dst.n };
         const p = at(R, R.a, R.side * 11); E.kid = person(E, pick([0xff4fa3, 0x5ef2ff, 0x9dff3a]), p.x, p.z, R.h + PI / 2, 0.62); E.bx = p.x; E.bz = p.z; },
-      tick(E){ animPerson(E.kid, time * 3, 0.15, Math.sin(time * 2) > 0); },
+      tick(E){ animPerson(E.kid, game.time * 3, 0.15, Math.sin(game.time * 2) > 0); },
       start(E, m){ m.limit = 60; m.reward = 3500; m.stage = 0; m.scared = 0; },
       onCrash(E, m, d){ if (m.stage === 1 && d.amt > 0.12 && (m.scT || 0) <= 0){ m.scared++; m.scT = 2; say('Kid', pick(['Anna, slow down! 😨', 'Ayyo! Careful! 😨', 'My tummy! 🤢']), '#ffd166'); } },
       upd(E, m, dt, sp){ m.scT = (m.scT || 0) - dt;
@@ -232,7 +232,7 @@ const ALX = (() => {
         const dr = prop(E, drumGeo(), null, 0, 0, 0, 1.0); E.drum = dr; E.walk[1].m.add(dr); E.keep = [dr]; dr.position.set(0, 1.0, 0.35); dr.rotation.y = 0;
         E.arch = prop(E, archGeo(), null, 0, 0, R.h); E.beatT = 0; E.follow = E.walk[0].m.position; },
       tick(E, dt){ const R = E.R; if (Math.abs(E.a + R.dir * 3) < CITY - 6) E.a += R.dir * 1.4 * dt;
-        for (const w of E.walk){ const p = at(R, E.a - w.back * R.dir, w.lat); w.m.position.set(p.x, Math.abs(Math.sin(time * 5 + w.ph)) * 0.12, p.z); w.m.rotation.y = R.h + Math.sin(time * 2 + w.ph) * 0.4; animPerson(w.m, time * 5 + w.ph, 0.5, w.lat > 1 && Math.sin(time * 3 + w.ph) > 0.2); }
+        for (const w of E.walk){ const p = at(R, E.a - w.back * R.dir, w.lat); w.m.position.set(p.x, Math.abs(Math.sin(game.time * 5 + w.ph)) * 0.12, p.z); w.m.rotation.y = R.h + Math.sin(game.time * 2 + w.ph) * 0.4; animPerson(w.m, game.time * 5 + w.ph, 0.5, w.lat > 1 && Math.sin(game.time * 3 + w.ph) > 0.2); }
         const p = at(R, E.a + 2.5 * R.dir, 0); E.arch.position.set(p.x, 0, p.z);
         if ((E.beatT -= dt) <= 0 && pd(E.walk[0].m.position) < 70){ E.beatT = 0.42; blip(Math.random() < 0.3 ? 220 : 110, .07, 'triangle'); } },
       start(E, m){ m.limit = 50; m.reward = 3000; m.need = 30; m.ok = 0; },
@@ -248,7 +248,7 @@ const ALX = (() => {
     { id: 'taxi', name: 'Passenger in a hurry', tag: 'TAXI?', icon: '🧳', col: 0xffd166, w: 0.9, accR: 14, sub: 'Give them a fast ride',
       make(E){ const R = roadAhead(60, 120, true); if (!R) return false; E.dst = dest(380, 800, /Station|Hospital/); if (!E.dst) return false; E.vars = { d: E.dst.n };
         const p = at(R, R.a, R.side * 11); E.pax = person(E, pick([0x2a6ad8, 0xffffff, 0x8e24aa]), p.x, p.z, R.h + PI / 2); E.bx = p.x; E.bz = p.z; },
-      tick(E){ animPerson(E.pax, time * 6, 0.1, true); },
+      tick(E){ animPerson(E.pax, game.time * 6, 0.1, true); },
       start(E, m){ m.limit = 60; m.reward = 2500; m.stage = 0; },
       upd(E, m, dt, sp){
         if (m.stage === 0){ const d = pd(E.pax.position); m.arrowTo = { x: E.pax.position.x, z: E.pax.position.z };
@@ -264,7 +264,7 @@ const ALX = (() => {
         const w = new THREE.Mesh(geo('water', () => new THREE.CircleGeometry(8.5, 32).rotateX(-PI / 2)), waterMat); w.position.set(c.x, 0.06, c.z); E.grp.add(w);
         const j = at(R, R.a + 2 * R.dir, R.side * 9.5); E.jet = new THREE.Mesh(geo('jet', () => new THREE.CylinderGeometry(0.12, 0.55, 5, 8, 1, true).translate(0, 2.5, 0)), jetMat); E.jet.position.set(j.x, 0, j.z); E.grp.add(E.jet); E.jx = j.x; E.jz = j.z;
         E.folk = []; for (let i = 0; i < 3; i++){ const p = at(R, R.a - (i - 1) * 2.2, R.side * 12); E.folk.push(person(E, pick([0xd81b60, 0x1565c0, 0xfdd835]), p.x, p.z, R.h + (R.side > 0 ? -PI / 2 : PI / 2))); } E.sprT = 0; },
-      tick(E, dt){ E.jet.scale.set(1, 0.85 + Math.sin(time * 9) * 0.15, 1); if ((E.sprT -= dt) <= 0 && pd(E) < 160){ E.sprT = 0.18; puff(E.jx, 4.6, E.jz, 0xdff4ff, -1.2, 2.2); } },
+      tick(E, dt){ E.jet.scale.set(1, 0.85 + Math.sin(game.time * 9) * 0.15, 1); if ((E.sprT -= dt) <= 0 && pd(E) < 160){ E.sprT = 0.18; puff(E.jx, 4.6, E.jz, 0xdff4ff, -1.2, 2.2); } },
       start(E, m){ m.limit = 45; m.reward = 1500; m.lim = 6.2; m.inW = false; m.max = 0; m.was = false; },
       upd(E, m, dt, sp){ const d = Math.hypot(game.player.x - E.cx, game.player.z - E.cz), inW = d < 8.6 && !game.onFoot;
         if (inW){ m.was = true; m.max = Math.max(m.max, sp); const k = Math.exp(-0.9 * dt); game.player.vx *= k; game.player.vz *= k; if (sp > 2 && Math.random() < dt * 10) puff(game.player.x, 0.3, game.player.z, 0xdff4ff, 1.5, 1.6);
@@ -279,8 +279,8 @@ const ALX = (() => {
         for (let i = 0; i < 5; i++){ const col = pick([0xf2ede4, 0xf2ede4, 0x8a5a3a, 0x3a2a24]), m = prop(E, cowGeo(col), null, 0, 0, 0); E.cows.push({ m, a: R.a + rnd(-5, 5), lat: -R.side * (10 + rnd(0, 1.5)), sp: rnd(1.0, 1.3), wait: i * 1.8 }); }
         const h = at(R, R.a + 6 * R.dir, -R.side * 12); E.herder = person(E, 0xffffff, h.x, h.z, R.h); const c = at(R, R.a, 0); E.bx = c.x; E.bz = c.z; E.cx = c.x; E.cz = c.z; },
       tick(E, dt){ const R = E.R; let n = 0;
-        for (const C of E.cows){ if ((C.wait -= dt) > 0){} else if (C.lat * R.side < 10) C.lat += R.side * C.sp * dt; else n++; const p = at(R, C.a, C.lat); C.m.position.set(p.x, 0, p.z); C.m.rotation.y = R.alongX ? (R.side > 0 ? 0 : PI) : (R.side > 0 ? PI / 2 : -PI / 2); C.m.rotation.z = Math.sin(time * 4 + C.a) * 0.03; }
-        E.done = n === E.cows.length; animPerson(E.herder, time * 4, 0.2, true); },
+        for (const C of E.cows){ if ((C.wait -= dt) > 0){} else if (C.lat * R.side < 10) C.lat += R.side * C.sp * dt; else n++; const p = at(R, C.a, C.lat); C.m.position.set(p.x, 0, p.z); C.m.rotation.y = R.alongX ? (R.side > 0 ? 0 : PI) : (R.side > 0 ? PI / 2 : -PI / 2); C.m.rotation.z = Math.sin(game.time * 4 + C.a) * 0.03; }
+        E.done = n === E.cows.length; animPerson(E.herder, game.time * 4, 0.2, true); },
       start(E, m){ m.limit = 60; m.reward = 1200; },
       upd(E, m, dt, sp){ const R = E.R;
         for (const C of E.cows) if (Math.hypot(C.m.position.x - game.player.x, C.m.position.z - game.player.z) < 2.9 && sp > 1.5){ blip(110, .5, 'sawtooth'); return { fail: L('cows', 'fail') }; }
@@ -301,7 +301,7 @@ const ALX = (() => {
       place(E, dt){ const T = E.trail, L0 = E.lead; const last = T[T.length - 1]; if (Math.hypot(L0.x - last.x, L0.z - last.z) > 1){ T.push({ x: L0.x, z: L0.z, h: L0.h }); if (T.length > 120) T.shift(); }
         E.fol.forEach((c, i) => { let need = 9 * (i + 1), j = T.length - 1; while (j > 0 && need > 0){ need -= Math.hypot(T[j].x - T[j - 1].x, T[j].z - T[j - 1].z); j--; }
           const q = T[j], ox = c.x, oz = c.z; c.x = q.x; c.z = q.z; c.h = q.h; if (dt > 0){ c.vx = (c.x - ox) / dt; c.vz = (c.z - oz) / dt; } syncMesh(c); });
-        const on = Math.sin(time * 14) > 0; E.lights[0].visible = on; E.lights[1].visible = !on; },
+        const on = Math.sin(game.time * 14) > 0; E.lights[0].visible = on; E.lights[1].visible = !on; },
       tick(E, dt){ stepRunner(E.lead, dt); this.place(E, dt); },
       start(E, m){ m.limit = 50; m.reward = 3500; m.need = 25; m.ok = 0; m.cars.push(E.lead, ...E.fol); m.onHit = m => { m.hitCar = true; }; E.lead.vmax = 14; },
       upd(E, m, dt, sp){ stepRunner(E.lead, dt); this.place(E, dt); if (m.hitCar) return { fail: L('vip', 'fail') };
@@ -316,12 +316,12 @@ const ALX = (() => {
     { id: 'dare', name: 'Stunt dare', tag: 'DARE!', icon: '📱', col: 0xff4fa3, w: 0.9, accR: 55, sub: 'Jump the ramp faster than 50 km/h',
       make(E){ const R = roadAhead(80, 140, true); if (!R) return false; makeRamp(E, R, R.a, R.lane);
         E.teens = []; for (let i = 0; i < 3; i++){ const p = at(R, R.a + (i - 1) * 2 + 8 * R.dir, R.side * 11.5); E.teens.push(person(E, pick([0xff4fa3, 0x5ef2ff, 0x1a1a22, 0x9dff3a]), p.x, p.z, R.h + (R.side > 0 ? -PI / 2 : PI / 2))); } },
-      tick(E){ E.teens.forEach((t, i) => animPerson(t, time * 5 + i, 0.15, i !== 1)); },
+      tick(E){ E.teens.forEach((t, i) => animPerson(t, game.time * 5 + i, 0.15, i !== 1)); },
       start(E, m){ m.limit = 40; m.reward = 2500; m.best = 0; },
-      upd(E, m){ m.best = Math.max(m.best, airT); m.arrowTo = airT > 0 ? null : { x: E.rpX, z: E.rpZ };
-        if (airT === 0 && m.best >= 0.9){ try { phPost('trick', { x: 'ramp jump' }); } catch (e){} return win(E, m, `${m.best.toFixed(1)} s of air!`); }
+      upd(E, m){ m.best = Math.max(m.best, game.airT); m.arrowTo = game.airT > 0 ? null : { x: E.rpX, z: E.rpZ };
+        if (game.airT === 0 && m.best >= 0.9){ try { phPost('trick', { x: 'ramp jump' }); } catch (e){} return win(E, m, `${m.best.toFixed(1)} s of air!`); }
         if (m.t > m.limit - 0.3) return { fail: L('dare', 'fail') };
-        return airT > 0 ? `Flying! ${airT.toFixed(1)} s` : `Jump the ramp (over ${spd(14)}) · best ${m.best.toFixed(1)} s / 0.9 s`; },
+        return game.airT > 0 ? `Flying! ${game.airT.toFixed(1)} s` : `Jump the ramp (over ${spd(14)}) · best ${m.best.toFixed(1)} s / 0.9 s`; },
       pay: { xp: 200, rep: 3 } },
 
     { id: 'food', name: 'Food boxes fell', tag: 'FOOD!', icon: '🍛', col: 0xff7a1a, w: 0.9, accR: 26, sub: 'Pick up the food boxes',
@@ -329,7 +329,7 @@ const ALX = (() => {
         E.scoot = prop(E, scooterGeo(), null, b.x, b.z, R.h + 0.4); E.scoot.rotation.order = 'YXZ'; E.scoot.rotation.z = 1.35; E.scoot.position.y = 0.32;
         const r = at(R, R.a - 2 * R.dir, R.side * 11.5); E.rider = person(E, 0xff7a1a, r.x, r.z, R.h + PI / 2); E.bx = b.x; E.bz = b.z;
         E.boxes = []; for (let i = 0; i < 4; i++){ const p = at(R, R.a + (12 + i * 12 + rnd(-3, 3)) * R.dir, rnd(-6.5, 6.5)); E.boxes.push(prop(E, parcelGeo(), null, p.x, p.z, rnd(0, TAU))); } },
-      tick(E){ animPerson(E.rider, time * 6, 0.12, true); for (const b of E.boxes) if (b.visible) b.position.y = 0.05 + Math.abs(Math.sin(time * 3 + b.position.x)) * 0.08; },
+      tick(E){ animPerson(E.rider, game.time * 6, 0.12, true); for (const b of E.boxes) if (b.visible) b.position.y = 0.05 + Math.abs(Math.sin(game.time * 3 + b.position.x)) * 0.08; },
       start(E, m){ m.limit = 60; m.reward = 2000; m.got = 0; },
       upd(E, m, dt, sp){
         for (const b of E.boxes) if (b.visible && Math.hypot(b.position.x - game.player.x, b.position.z - game.player.z) < 3.8 && !game.onFoot){ b.visible = false; m.got++; blip(900 + m.got * 120, .1, 'triangle'); }
@@ -361,11 +361,11 @@ const ALX = (() => {
         if (k === 'race' || k === 'final'){ const dp = pd(m.goal), dr = Math.hypot(c.x - m.goal.x, c.z - m.goal.z);
           if (!game.onFoot && dp < 14) return win(E, m, k === 'final' ? 'YOU ARE THE KING OF CHENNAI ROADS! 👑' : 'You beat Velu!'); if (dr < 22) return { fail: 'Velu got there first! 😜' };
           return `Race Velu to ${m.goal.n} · ${Math.round(dp)} m · ${dp < dr ? 'you are ahead!' : 'Velu is ahead'}`; }
-        if (k === 'drift'){ if (drift.on && inCar() && drift.pts > m.last) m.count += drift.pts - m.last; m.last = drift.on ? drift.pts : 0;
+        if (k === 'drift'){ if (game.drift.on && inCar() && game.drift.pts > m.last) m.count += game.drift.pts - m.last; m.last = game.drift.on ? game.drift.pts : 0;
           if (m.count >= m.need) return win(E, m, 'You out-drifted Velu!'); if (m.t > m.limit - 0.3) return { fail: `Velu wins · ${m.need.toLocaleString('en-IN')} vs ${Math.round(m.count).toLocaleString('en-IN')}` };
           return `Your drift ${Math.round(m.count).toLocaleString('en-IN')} · Velu ${m.need.toLocaleString('en-IN')} · hold Space and slide!`; }
-        m.best = Math.max(m.best, airT); m.arrowTo = airT > 0 ? null : { x: E.rpX, z: E.rpZ };
-        if (airT === 0 && m.best > m.need) return win(E, m, `${m.best.toFixed(2)} s beats Velu's ${m.need} s!`);
+        m.best = Math.max(m.best, game.airT); m.arrowTo = game.airT > 0 ? null : { x: E.rpX, z: E.rpZ };
+        if (game.airT === 0 && m.best > m.need) return win(E, m, `${m.best.toFixed(2)} s beats Velu's ${m.need} s!`);
         if (m.t > m.limit - 0.3) return { fail: `Velu wins · ${m.need} s vs ${m.best.toFixed(2)} s` };
         return `Jump the ramp! Your best ${m.best.toFixed(2)} s · Velu ${m.need} s`; },
       pay: { xp: 300, rep: 5 } },
@@ -393,9 +393,9 @@ const ALX = (() => {
     return true;
   }
   function accept(){
-    const E = AL.ev; if (!E || E.phase !== 'offer' || mission) return;
+    const E = AL.ev; if (!E || E.phase !== 'offer' || game.mission) return;
     const K = E.K; E.phase = 'run';
-    const m = mission = { g: AL_G, type: 'alEv', alE: E, noHeat: true, t: 0, count: 0, limit: 60, reward: 1000, cars: [], title: `${K.icon} ${E.name || K.name}`, upd: (m, dt, sp) => K.upd.call(K, E, m, dt, sp) };
+    const m = game.mission = { g: AL_G, type: 'alEv', alE: E, noHeat: true, t: 0, count: 0, limit: 60, reward: 1000, cars: [], title: `${K.icon} ${E.name || K.name}`, upd: (m, dt, sp) => K.upd.call(K, E, m, dt, sp) };
     E.m = m;
     objMarker.visible = false; $('missionBox').hidden = false; $('mTitle').textContent = m.title;
     if (E.beacon){ freeObj(E.beacon); E.beacon = null; }
@@ -430,7 +430,7 @@ const ALX = (() => {
     const roots = [E.beacon, ...E.objs, ...E.cars.map(c => c.mesh)].filter(Boolean); if (roots.length) freeObj(...roots);
     E.beacon = null; E.objs.length = 0; E.cars.length = 0; E.solid = []; AL_SOLID.length = 0;
   }
-  function cancel(why){ const E = AL.ev; if (!E) return; if (E.phase === 'run' && mission === E.m) endMission(false, why || ''); finish(E); }
+  function cancel(why){ const E = AL.ev; if (!E) return; if (E.phase === 'run' && game.mission === E.m) endMission(false, why || ''); finish(E); }
 
   // ---------- Velu between contests: texts, taunts, the daily challenge ----------
   function rivalAfter(E){
@@ -468,13 +468,13 @@ const ALX = (() => {
       E.t += dt;
       for (const c of E.solid) AL_SOLID.push(c);
       for (const c of E.cars) if (c.loose && (c.vx || c.vz)){ c.x += c.vx * dt; c.z += c.vz * dt; const k = Math.exp(-2.6 * dt); c.vx *= k; c.vz *= k; if (Math.abs(c.vx) + Math.abs(c.vz) < 0.05) c.vx = c.vz = 0; collideWorld(c); syncMesh(c); }
-      if (E.phase === 'run'){ if (mission !== E.m){ finish(E); return; } if (E.K.tick && E.K.id !== 'racer' && E.K.id !== 'rival' && E.K.id !== 'robbery' && E.K.id !== 'lorry' && E.K.id !== 'vip') E.K.tick.call(E.K, E, dt, sp);
+      if (E.phase === 'run'){ if (game.mission !== E.m){ finish(E); return; } if (E.K.tick && E.K.id !== 'racer' && E.K.id !== 'rival' && E.K.id !== 'robbery' && E.K.id !== 'lorry' && E.K.id !== 'vip') E.K.tick.call(E.K, E, dt, sp);
         if (E.smk && Math.random() < dt * 5) puff(E.smk.x + rnd(-0.5, 0.5), 1.2, E.smk.z + rnd(-0.5, 0.5), 0x6a6a70, 1.6, 2.5); return; }
       if (!keepOk()){ finish(E); return; }
       if (E.K.tick) E.K.tick.call(E.K, E, dt, sp);
       if (E.smk && Math.random() < dt * 5) puff(E.smk.x + rnd(-0.5, 0.5), 1.2, E.smk.z + rnd(-0.5, 0.5), 0x6a6a70, 1.6, 2.5);
       if (E.follow){ E.bx = E.follow.x; E.bz = E.follow.z; }
-      const b = E.beacon; if (b){ b.position.set(E.bx, 0, E.bz); b.userData.ring.rotation.z += dt * 2; const s = 1 + Math.sin(time * 6) * 0.08; b.userData.ring.scale.set(s, s, 1); }
+      const b = E.beacon; if (b){ b.position.set(E.bx, 0, E.bz); b.userData.ring.rotation.z += dt * 2; const s = 1 + Math.sin(game.time * 6) * 0.08; b.userData.ring.scale.set(s, s, 1); }
       const d = Math.hypot(game.player.x - E.bx, game.player.z - E.bz);
       if (inCar() && E.t > 0.6 && d < E.K.accR){ accept(); return; }
       if (d > 260 || E.t > 50 || (E.K.rival || E.K.id === 'racer') && pd(E.rc) > 140){ if (E.K.rival) setTimeout(() => phText('velu', 'You ran away?! 🐔 Hahaha. Next time!'), 2500); finish(E); }
@@ -490,13 +490,13 @@ const ALX = (() => {
       if (!R.met || Math.random() < 0.5){ R.ch = S.days; if (!tryRival()){ R.ch = -1; AL.retry = 4; AL.rvT = 4; } } else rivalText(); return; }
     // everyday surprises: only while you're really driving, slower when the police are after you
     if (sp < 2) return;
-    AL.next -= dt * (game.heat > 0 ? 0.3 : (drift.on || airT > 0 ? 0.5 : 1));
+    AL.next -= dt * (game.heat > 0 ? 0.3 : (game.drift.on || game.airT > 0 ? 0.5 : 1));
     if (AL.next > 0) return;
     const K = choose(); if (!K || !offer(K)) AL.retry = 3; else AL.next = rnd(45, 120);
   });
   onHook('event', (type, d) => {
     const E = AL.ev; if (!E || E.phase !== 'run') return;
-    if (type === 'mission' && mission === E.m && !d.ok) E.won = false;
+    if (type === 'mission' && game.mission === E.m && !d.ok) E.won = false;
     if (type === 'crash' && E.K.onCrash) E.K.onCrash(E, E.m, d);
   });
   onHook('start', () => { const E = AL.ev; if (E && E.phase === 'offer') finish(E); });
@@ -523,7 +523,7 @@ const ALX = (() => {
   if (logBtn) logBtn.onclick = () => { logOpen(); blip(660, .05, 'triangle'); };
   const closeBtn = $('alLogClose'); if (closeBtn) closeBtn.onclick = () => { $('alLog').hidden = true; };
 
-  return { AL, A, KINDS, KIND, why: () => ({ keep: keepOk(), spawn: spawnOk(), racing: racing(), heat: game.heat, cine: cine.active, ph: PH.open, loop: !!loopRun, foot: game.onFoot, plane: !!inPlane, city: inCity(game.player.x, game.player.z), y: game.player.y }), force: (id, opt) => { if (AL.ev) cancel(); return offer(KIND[id], opt); }, accept, cancel, rivalText, tryRival, logOpen, get ev(){ return AL.ev; }, landmarks, VELU, rvNeed, rvSpeed };
+  return { AL, A, KINDS, KIND, why: () => ({ keep: keepOk(), spawn: spawnOk(), racing: racing(), heat: game.heat, cine: cine.active, ph: PH.open, loop: !!game.loopRun, foot: game.onFoot, plane: !!game.inPlane, city: inCity(game.player.x, game.player.z), y: game.player.y }), force: (id, opt) => { if (AL.ev) cancel(); return offer(KIND[id], opt); }, accept, cancel, rivalText, tryRival, logOpen, get ev(){ return AL.ev; }, landmarks, VELU, rvNeed, rvSpeed };
 })();
 /* ===== /AL ===== */
 

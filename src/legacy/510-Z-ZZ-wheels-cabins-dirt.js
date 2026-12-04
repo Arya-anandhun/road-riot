@@ -122,7 +122,7 @@ const zzTyreTex = (() => {
   ng.putImageData(out, 0, 0); const nrm = new THREE.CanvasTexture(nc); nrm.wrapS = THREE.RepeatWrapping;
   return { map, nrm };
 })();
-const zzTyreBase = () => new THREE.MeshStandardMaterial({ map: zzTyreTex.map, normalMap: zzTyreTex.nrm, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.86, metalness: 0, side: THREE.DoubleSide, envMap, envMapIntensity: 0.35, emissive: 0xff5a00, emissiveIntensity: 0 });
+const zzTyreBase = () => new THREE.MeshStandardMaterial({ map: zzTyreTex.map, normalMap: zzTyreTex.nrm, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.86, metalness: 0, side: THREE.DoubleSide, envMap: game.envMap, envMapIntensity: 0.35, emissive: 0xff5a00, emissiveIntensity: 0 });
 const zzTyreShared = zzPlain(zzTyreBase(), 0.22);   // traffic and police tyres: a little road dust
 
 // ---------- tyre shape: a lathe with bulging sidewalls, rounded shoulders and real grooves (knobbly on chunky tyres) ----------
@@ -191,7 +191,7 @@ const zzDiscTex = (() => {
   g.fillStyle = '#202024'; for (let k = 0; k < 5; k++){ const a = k / 5 * 6.283; g.beginPath(); g.arc(C + Math.cos(a) * C * 0.32, C + Math.sin(a) * C * 0.32, 5, 0, 7); g.fill(); }
   const map = new THREE.CanvasTexture(c), glow = new THREE.CanvasTexture(e); map.anisotropy = 4; return { map, glow };
 })();
-const zzBrakeBase = () => new THREE.MeshStandardMaterial({ map: zzDiscTex.map, vertexColors: true, metalness: 0.55, roughness: 0.3, envMap, envMapIntensity: 0.9, emissive: 0xff3205, emissiveMap: zzDiscTex.glow, emissiveIntensity: 0 });
+const zzBrakeBase = () => new THREE.MeshStandardMaterial({ map: zzDiscTex.map, vertexColors: true, metalness: 0.55, roughness: 0.3, envMap: game.envMap, envMapIntensity: 0.9, emissive: 0xff3205, emissiveMap: zzDiscTex.glow, emissiveIntensity: 0 });
 const zzBrakeShared = zzBrakeBase();
 function zzBrakeGeo(Ri, hq, col, deep){
   const key = 'B' + [Ri, hq, col, deep].join('|'); if (zzGeo[key]) return zzGeo[key];
@@ -218,7 +218,7 @@ override('wkRate', function(id){
   const K = wkOf(id); if (!K) return null; const n = Object.keys(K.f).filter(k => k !== 'rc' && k !== 'ride' && k !== 'cal').length;
   return n >= 5 ? [0.8, 'That body kit is WILD 🔥'] : n >= 3 ? [0.5, 'Love the kit and the wheels!'] : n >= 1 ? [0.25, K.f.rim ? 'Those rims though 👌' : 'Nice parts on it!'] : null;
 });
-wrap('renderETab', _zzRT => function(){ const r = _zzRT(); if (eTab === 'wheels') document.querySelectorAll('#eTabBox [data-wk="cal"]').forEach(b => {
+wrap('renderETab', _zzRT => function(){ const r = _zzRT(); if (game.eTab === 'wheels') document.querySelectorAll('#eTabBox [data-wk="cal"]').forEach(b => {
     const S = WK_SLOTS.cal.st.find(s => s[0] === b.dataset.wv); if (S && !b.querySelector('.wkDot')) b.insertAdjacentHTML('afterbegin', `<i class="wkDot" style="background:${wkHex(S[3])}"></i>`); }); return r; });
 // group W places the wheels (tyre size, track, ride height); the meshes are built below for every car
 override('wkWheels', function(g, D, f){
@@ -262,7 +262,7 @@ wrap('buildFar', _zzBF => function(g){ try { zzWheels(g, null, 'traffic', {}, nu
 
 // ---------- see-through windows: dark glass with black frames and pillars ----------
 // zzG on the glass = (z from the middle pillar, height 0..1 up the glass, side -1..1 across, 1 when there is a middle pillar)
-const zzGlassMat = new THREE.MeshStandardMaterial({ color: 0x0c1018, metalness: 0.35, roughness: 0.05, envMap, envMapIntensity: 2.1, transparent: true, opacity: 0.5 });
+const zzGlassMat = new THREE.MeshStandardMaterial({ color: 0x0c1018, metalness: 0.35, roughness: 0.05, envMap: game.envMap, envMapIntensity: 2.1, transparent: true, opacity: 0.5 });
 zzGlassMat.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute vec4 zzG;\nattribute vec2 zzG2;\nvarying vec4 vZZg;\nvarying vec2 vZZe;\nvarying vec3 vZZn;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvZZn = objectNormal;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZZg = zzG; vZZe = zzG2;');
@@ -459,8 +459,8 @@ function zzRetro(g, spec, kind){
   } catch (e){ console.warn('zz retro', e); }
 }
 { const known = new Map();
-  for (const c of traffic) known.set(c.mesh, [c.spec, 'traffic']); for (const c of parked) known.set(c.mesh, [c.spec, 'traffic']);
-  for (const c of police) known.set(c.mesh, [c.spec, 'police']); for (const m of policePool) known.set(m, [COP, 'police']); for (const m of swatPool) known.set(m, [SWAT, 'police']);
+  for (const c of game.traffic) known.set(c.mesh, [c.spec, 'traffic']); for (const c of parked) known.set(c.mesh, [c.spec, 'traffic']);
+  for (const c of game.police) known.set(c.mesh, [c.spec, 'police']); for (const m of policePool) known.set(m, [COP, 'police']); for (const m of swatPool) known.set(m, [SWAT, 'police']);
   for (const [m, [sp, k]] of known) zzRetro(m, sp, k);
   const more = []; scene.traverse(o => { if (o.userData && o.userData.bodyG && o.userData.bodyMat && !o.userData.zzDims && !known.has(o)) more.push(o); });
   for (const o of more) zzRetro(o, null, o.userData.bar ? 'police' : 'traffic');
@@ -475,7 +475,7 @@ const _zzCam = new THREE.Vector3();
     const d2 = c.mesh.position.distanceToSquared(camera.position), me = c === game.player;
     const I = ud.zzInt;
     if (I){
-      I.visible = !ZZ.noInt && d2 < (ud.zzW && ud.zzOwn ? 70 * 70 : 45 * 45) && !(povOn === c && camMode === 3);
+      I.visible = !ZZ.noInt && d2 < (ud.zzW && ud.zzOwn ? 70 * 70 : 45 * 45) && !(game.povOn === c && game.camMode === 3);
       if (I.visible){ const U = I.material.zzU; U.uZZS.value = -(c.steerVis || 0) * 1.6; U.uZZDrv.value = (me ? !game.onFoot : !c.fixed && !parked.includes(c)) ? 1 : 0; }
     }
     const W = ud.zzW;
@@ -484,27 +484,27 @@ const _zzCam = new THREE.Vector3();
       // a car you took from the street gets its own tyre/brake materials the first time you drive it
       if (!ud.zzOwn){ const tm = zzPlain(zzTyreBase(), 0), rm = zzPlain(W[0].rim.material.clone(), 0), bm = zzBrakeBase(); ud.zzOwn = { tm, rm, bm }; ud.hotTire = tm; for (const w of W){ w.tyre.material = tm; w.rim.material = rm; w.brake.material = bm; } }
       // brakes: hard braking from high speed heats the discs until they glow, then they cool down over several seconds
-      const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), hard = keys.brake && !game.onFoot && !inPlane && vF > 9;
-      ud.zzHeat = clamp((ud.zzHeat || 0) + (hard ? gdt * (vF / 28) * 0.9 : -gdt * 0.11), 0, 1);
+      const vF = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h), hard = keys.brake && !game.onFoot && !game.inPlane && vF > 9;
+      ud.zzHeat = clamp((ud.zzHeat || 0) + (hard ? game.gdt * (vF / 28) * 0.9 : -game.gdt * 0.11), 0, 1);
       ud.zzOwn.bm.emissiveIntensity = Math.pow(ud.zzHeat, 1.6) * HDR * 1.7;
       const id = game.player.owned && game.player.spec && game.player.spec.id; zzSetDirt(ud, id ? zzDirtOf(id) : 0, id ? zzMudOf(id) : 0.35);
       ZZ_STK.uZZDirt.value = id ? zzDirtOf(id) : 0; ZZ_STK.uZZMud.value = id ? zzMudOf(id) : 0.35;
     }
   });
-onHook('frame', () => { const k = clamp((darkness - 0.25) / 0.45, 0, 1); ZZ.night.value = k; });
+onHook('frame', () => { const k = clamp((game.darkness - 0.25) / 0.45, 0, 1); ZZ.night.value = k; });
 
 // ---------- dirt builds up off the road and washes off in rain or at a mechanic ----------
 onHook('play', (dt, speed) => {
-  if (!game.player || !game.player.owned || game.onFoot || inPlane || !game.player.spec || !game.player.surf) return;
+  if (!game.player || !game.player.owned || game.onFoot || game.inPlane || !game.player.spec || !game.player.surf) return;
   const D = game.save.srDirt || (game.save.srDirt = {}), M = game.save.zzMud || (game.save.zzMud = {}), id = game.player.spec.id, s = game.player.surf, nm = s.name || '';
   let d = D[id] || 0, mud = M[id] != null ? M[id] : 0.35; const d0 = d;
   if (s !== SURF.road && nm !== 'water'){
     if (speed > 2){ const k = nm === 'sand' || nm === 'dirt' || nm === 'gravel' || nm === 'red soil' ? 0.00045 : nm === 'mud' ? 0.0006 : 0.00012; d += dt * speed * k;
-      const tgt = nm === 'mud' || (rainI > 0.4 && nm !== 'sand') ? 1 : nm === 'grass' || nm === 'dry grass' || nm === 'sugarcane' ? 0.55 : nm === 'red soil' ? 0.5 : 0.15;
+      const tgt = nm === 'mud' || (game.rainI > 0.4 && nm !== 'sand') ? 1 : nm === 'grass' || nm === 'dry grass' || nm === 'sugarcane' ? 0.55 : nm === 'red soil' ? 0.5 : 0.15;
       mud += (tgt - mud) * Math.min(1, dt * speed * 0.004); }
   } else if (nm === 'water' && speed > 2) d -= dt * speed * 0.0012;   // splashing through a river rinses it a bit
   else {
-    if (rainI > 0.2) d -= dt * 0.0012 * rainI * (speed > 3 ? 1 : 0.6);      // rain slowly washes it off (group S washes a little more while you drive)
+    if (game.rainI > 0.2) d -= dt * 0.0012 * game.rainI * (speed > 3 ? 1 : 0.6);      // rain slowly washes it off (group S washes a little more while you drive)
     else if (speed > 3 && d < 0.18) d += dt * speed * 0.000012;              // a little grime from the road
   }
   d = clamp(d, 0, 1); mud = clamp(mud, 0, 1);

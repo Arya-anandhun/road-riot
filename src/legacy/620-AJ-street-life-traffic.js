@@ -34,9 +34,9 @@ const AJ = (() => {
   // any kind of race running? (group AH clears the traffic for races; everything of ours hides too)
   function racing(){
     if (game.mode !== 'free') return true;
-    if ((typeof RX !== 'undefined' && RX.drag) || (typeof RLY !== 'undefined' && RLY.run) || (typeof CY !== 'undefined' && CY.drag) || (mission && mission.cy)) return true;
+    if ((typeof RX !== 'undefined' && RX.drag) || (typeof RLY !== 'undefined' && RLY.run) || (typeof CY !== 'undefined' && CY.drag) || (game.mission && game.mission.cy)) return true;
     if (typeof TTR !== 'undefined' && TTR && TTR.run) return true;
-    return race.state === 'running' || race.state === 'countdown';
+    return game.race.state === 'running' || game.race.state === 'countdown';
   }
   // speed factor for lane cars: slow on the arterials at rush hour, a bit quicker on empty night roads
   function spdK(t){ let k = 1; if (C.rush > 0) k = lerp(1, isMain(t.axis, t.c) ? 0.48 : 0.7, C.rush); if (C.night > 0) k *= lerp(1, 1.16, C.night); return k; }
@@ -71,11 +71,11 @@ const AJ = (() => {
   const parkable = t => t.cty >= 0 && !t.patrol && !t.owned && !(t.hit > 0) && !t.crushed && !t.abSA && t.mesh && t.mesh.parent;
   function parkOne(f, force){
     let best = null, bd = -1;
-    for (const t of traffic){ if (!parkable(t)) continue; const d = (t.x - f.x) ** 2 + (t.z - f.z) ** 2; if (d > bd && (force || (d > 35 * 35 && !seenByCam(t.x, t.z)) || d > 170 * 170)){ bd = d; best = t; } }
+    for (const t of game.traffic){ if (!parkable(t)) continue; const d = (t.x - f.x) ** 2 + (t.z - f.z) ** 2; if (d > bd && (force || (d > 35 * 35 && !seenByCam(t.x, t.z)) || d > 170 * 170)){ bd = d; best = t; } }
     if (!best) return false;
-    traffic.splice(traffic.indexOf(best), 1); scene.remove(best.mesh); Object.assign(best, { cNear: false, ov: null, turn: null, abSA: null, abN: false }); parkedFull.push(best); return true;
+    game.traffic.splice(game.traffic.indexOf(best), 1); scene.remove(best.mesh); Object.assign(best, { cNear: false, ov: null, turn: null, abSA: null, abN: false }); parkedFull.push(best); return true;
   }
-  function unparkOne(f){ const t = parkedFull.pop(); if (!t) return false; scene.add(t.mesh); traffic.push(t); placeTraffic(t, f); return true; }
+  function unparkOne(f){ const t = parkedFull.pop(); if (!t) return false; scene.add(t.mesh); game.traffic.push(t); placeTraffic(t, f); return true; }
   function newCrowd(){
     const spec = pick(TRAFFIC_SPECS), ty = OV_TYPES.indexOf(spec);
     return { ty, col: spec.auto ? 0xffc21a : pick(TCOL), x: 0, z: 0, h: 0, vx: 0, vz: 0, s: 0, c: 0, axis: 'z', dir: 1, lane: 0, speed: 0, baseSpeed: 14, turn: null, lastR: null, off: 0, hOff: 0, wait: 0, ghost: 0, stuck: 0, jw: 0, ov: null };
@@ -89,12 +89,12 @@ const AJ = (() => {
   // instant = at a mode start or a menu change (nobody is looking); otherwise a few cars at a time, out of sight
   function manage(f, instant){
     placed.length = 0;
-    const T = wantTotal(), fullAll = traffic.filter(t => t.cty >= 0 && !t.patrol).length + parkedFull.length, fullWant = Math.min(fullAll, T);
+    const T = wantTotal(), fullAll = game.traffic.filter(t => t.cty >= 0 && !t.patrol).length + parkedFull.length, fullWant = Math.min(fullAll, T);
     let cur = fullAll - parkedFull.length, n = instant ? 999 : 2;
     while (cur > fullWant && n-- > 0 && parkOne(f, instant)) cur--;
     n = instant ? 999 : 2;
     while (cur < fullWant && n-- > 0 && unparkOne(f)) cur++;
-    const cars = CROWD.cars, want = Math.max(0, T - traffic.length), A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) };
+    const cars = CROWD.cars, want = Math.max(0, T - game.traffic.length), A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) };
     let m = instant ? 9999 : 8;
     for (let i = cars.length - 1; i >= 0 && cars.length > want && m > 0; i--){ const k = cars[i]; if (instant || Math.hypot(k.x - f.x, k.z - f.z) > 200 || !seenByCam(k.x, k.z)){ cars.splice(i, 1); m--; } }
     m = instant ? 9999 : 10;
@@ -149,23 +149,23 @@ const AJ = (() => {
     bus: [[233, 294, 349], 'sawtooth', 1500, 0.045], truck: [[175, 220, 262], 'sawtooth', 1200, 0.05], bike: [[880, 1100], 'square', 3600, 0.006], auto: [[1180], 'square', 2600, 0.008] };
   const PAT = { short: [[0, 0.17]], double: [[0, 0.1], [0.17, 0.13]], long: [[0, 0.7]], angry: [[0, 0.09], [0.13, 0.09], [0.26, 0.55]], toot: [[0, 0.07], [0.11, 0.07]] };
   function hornPlay(kind, x, z, pat, pitch){
-    if (!actx || muted) return;
+    if (!game.actx || game.muted) return;
     const cp = camera.position, dx = x - cp.x, dz = z - cp.z, d = Math.hypot(dx, dz), big = kind === 'bus' || kind === 'truck', range = big ? 230 : 170;
     if (d > range) return;
     camera.getWorldDirection(V3); const fl = Math.hypot(V3.x, V3.z) || 1, fx = V3.x / fl, fz = V3.z / fl;
     const pan = clamp((dx * -fz + dz * fx) / Math.max(d, 4), -1, 1) * 0.85, behind = (dx * fx + dz * fz) < -0.3 * d;
-    const H = HORN[kind] || HORN.car, t0 = actx.currentTime + 0.01, vol = Math.pow(1 - d / range, 1.3) * (big ? 1.25 : kind === 'bike' ? 0.75 : 1);
-    const out = actx.createGain(); out.gain.value = vol;
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = H[2] * (behind ? 0.55 : 1); lp.connect(out);
+    const H = HORN[kind] || HORN.car, t0 = game.actx.currentTime + 0.01, vol = Math.pow(1 - d / range, 1.3) * (big ? 1.25 : kind === 'bike' ? 0.75 : 1);
+    const out = game.actx.createGain(); out.gain.value = vol;
+    const lp = game.actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = H[2] * (behind ? 0.55 : 1); lp.connect(out);
     let head = lp;
-    if (kind === 'auto'){ const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1650; bp.Q.value = 2.2; bp.connect(lp); head = bp; }
-    if (actx.createStereoPanner){ const pn = actx.createStereoPanner(); pn.pan.value = pan; out.connect(pn); toBus(pn, 0.1); } else toBus(out, 0.1);
+    if (kind === 'auto'){ const bp = game.actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1650; bp.Q.value = 2.2; bp.connect(lp); head = bp; }
+    if (game.actx.createStereoPanner){ const pn = game.actx.createStereoPanner(); pn.pan.value = pan; out.connect(pn); toBus(pn, 0.1); } else toBus(out, 0.1);
     for (const [st, len] of PAT[pat] || PAT.short){
       const a = t0 + st, e = a + len;
       for (const f0 of H[0]){
-        const o = actx.createOscillator(), g = actx.createGain(), f = f0 * (pitch || 1); o.type = H[1];
+        const o = game.actx.createOscillator(), g = game.actx.createGain(), f = f0 * (pitch || 1); o.type = H[1];
         if (kind === 'auto'){ o.frequency.setValueAtTime(f * 0.92, a); o.frequency.linearRampToValueAtTime(f * 1.04, a + 0.04); o.frequency.linearRampToValueAtTime(f * 0.88, e);
-          const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 37; lg.gain.value = f * 0.07; lfo.connect(lg); lg.connect(o.frequency); lfo.start(a); lfo.stop(e + 0.06); }   // the squeaky rattle of an auto's bulb horn
+          const lfo = game.actx.createOscillator(), lg = game.actx.createGain(); lfo.frequency.value = 37; lg.gain.value = f * 0.07; lfo.connect(lg); lg.connect(o.frequency); lfo.start(a); lfo.stop(e + 0.06); }   // the squeaky rattle of an auto's bulb horn
         else o.frequency.setValueAtTime(f, a);
         const pk = (kind === 'bus' || kind === 'truck' ? 0.05 : 0.06) / Math.sqrt(H[0].length);
         g.gain.setValueAtTime(0.0001, a); g.gain.linearRampToValueAtTime(pk, a + H[3]); g.gain.setValueAtTime(pk, e); g.gain.exponentialRampToValueAtTime(0.0001, e + 0.05);
@@ -178,14 +178,14 @@ const AJ = (() => {
     if (!o) return 'car'; if (o.isBus) return 'bus'; if (o.kind === 'bike') return 'bike'; if (o.kind === 'truck') return 'truck';
     const sp = o.spec || OV_TYPES[o.ty]; if (!sp) return 'car'; if (sp.auto) return 'auto'; if (sp.id === 'suv') return 'suv'; if (sp.id === 'compact') return 'small'; return 'car';
   }
-  const cool = o => !(o.ajHT > time) && !(o.slHC > 0);
-  const setCool = (o, s) => { o.ajHT = time + s; if (o.mesh) o.slHC = Math.max(o.slHC || 0, s); };
+  const cool = o => !(o.ajHT > game.time) && !(o.slHC > 0);
+  const setCool = (o, s) => { o.ajHT = game.time + s; if (o.mesh) o.slHC = Math.max(o.slHC || 0, s); };
   function honk(o, why, pat, force){
-    if (!o || (!force && time - HK.gT < 0.4)) return false; HK.gT = time;
+    if (!o || (!force && game.time - HK.gT < 0.4)) return false; HK.gT = game.time;
     const kind = hornKind(o); hornPlay(kind, o.x, o.z, pat || 'short', o.ajP || (o.ajP = 0.93 + Math.random() * 0.14));
-    if (why !== 'back' && why !== 'pass'){ HK.last = o; HK.lastT = time; }
+    if (why !== 'back' && why !== 'pass'){ HK.last = o; HK.lastT = game.time; }
     const f = focus(); HK.n++;
-    HK.log.push({ t: +time.toFixed(2), kind, why, pat: pat || 'short', d: f ? Math.round(Math.hypot(o.x - f.x, o.z - f.z)) : -1 }); if (HK.log.length > 40) HK.log.shift();
+    HK.log.push({ t: +game.time.toFixed(2), kind, why, pat: pat || 'short', d: f ? Math.round(Math.hypot(o.x - f.x, o.z - f.z)) : -1 }); if (HK.log.length > 40) HK.log.shift();
     gameEvent('aiHonk', { kind, why, x: o.x, z: o.z });
     return true;
   }
@@ -193,14 +193,14 @@ const AJ = (() => {
   
     wrap('slHorn', _h => function(x, z, auto, mine){
       if (mine || !C.on) return _h.apply(this, arguments);
-      const t = traffic.find(t => t.x === x && t.z === z); if (!t) return _h.apply(this, arguments);
-      if (time - (t.qT === undefined ? -9 : t.qT) < 1.5 && Math.random() < 0.75) return;
+      const t = game.traffic.find(t => t.x === x && t.z === z); if (!t) return _h.apply(this, arguments);
+      if (game.time - (t.qT === undefined ? -9 : t.qT) < 1.5 && Math.random() < 0.75) return;
       honk(t, 'block', Math.random() < 0.5 ? 'double' : 'short');
     });
 
   // the player's road: which lane, which way, how far from the centre line (q)
   function myRoad(){
-    if (!game.player || game.onFoot || inPlane || Math.abs(game.player.x) > 478 || Math.abs(game.player.z) > 478) return null;
+    if (!game.player || game.onFoot || game.inPlane || Math.abs(game.player.x) > 478 || Math.abs(game.player.z) > 478) return null;
     const v = Math.hypot(game.player.vx, game.player.vz), h = v > 1 ? Math.atan2(game.player.vx, game.player.vz) : game.player.h;
     const alongX = Math.abs(Math.sin(h)) > Math.abs(Math.cos(h)), axis = alongX ? 'x' : 'z', dir = (alongX ? Math.sign(Math.sin(h)) : Math.sign(Math.cos(h))) || 1;
     const c = nearestRoad(alongX ? game.player.z : game.player.x), p = alongX ? game.player.z : game.player.x; if (Math.abs(p - c) > 9) return null;
@@ -224,7 +224,7 @@ const AJ = (() => {
   const speedOf = o => o.speed !== undefined ? o.speed : Math.hypot(o.vx || 0, o.vz || 0);
   const baseOf = o => o.baseSpeed || o.base || 12;
   function honkStep(dt, f){
-    for (let i = HK.q.length - 1; i >= 0; i--){ const Q = HK.q[i]; if (time >= Q.at){ HK.q.splice(i, 1); honk(Q.o, Q.why, Q.pat, true); } }
+    for (let i = HK.q.length - 1; i >= 0; i--){ const Q = HK.q[i]; if (game.time >= Q.at){ HK.q.splice(i, 1); honk(Q.o, Q.why, Q.pat, true); } }
     const M = myRoad();
     if (M){
       // sitting at a green light: whoever is behind you honks, louder the longer you wait
@@ -239,39 +239,39 @@ const AJ = (() => {
       } else HK.slow = 0;
     } else HK.green = HK.slow = 0;
     // cutting in front of a car: it brakes and leans on the horn
-    if (game.player && !game.onFoot && !inPlane) for (const t of traffic){
+    if (game.player && !game.onFoot && !game.inPlane) for (const t of game.traffic){
       if (t.hit > 0 || t.axis === undefined || Math.abs(t.x - game.player.x) + Math.abs(t.z - game.player.z) > 40){ t.ajAh = false; t.ajLat = undefined; continue; }
       const fx = Math.sin(t.h), fz = Math.cos(t.h), dx = game.player.x - t.x, dz = game.player.z - t.z, al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx), ahead = al > 2 && al < 16 && lat < 2.4;
-      if (ahead && !t.ajAh){ t.ajAhT = time; t.ajAhA = al; t.ajAhL = t.ajLat; }
+      if (ahead && !t.ajAh){ t.ajAhT = game.time; t.ajAhA = al; t.ajAhL = t.ajLat; }
       t.ajAh = ahead; t.ajLat = lat;
-      if (ahead && time - t.ajAhT < 1 && t.ajAhA < 11 && t.ajAhL !== undefined && t.ajAhL > 2.4 && t.speed > 5 && game.player.vx * fx + game.player.vz * fz < t.speed - 1 && cool(t)){
+      if (ahead && game.time - t.ajAhT < 1 && t.ajAhA < 11 && t.ajAhL !== undefined && t.ajAhL > 2.4 && t.speed > 5 && game.player.vx * fx + game.player.vz * fz < t.speed - 1 && cool(t)){
         honk(t, 'cut', Math.random() < .5 ? 'long' : 'double'); setCool(t, 4); t.speed *= 0.8; t.ajAhT = -9;
       }
     }
   }
   // your horn: the driver in front moves over or honks back; whoever just honked at you honks back
   function playerHonked(){
-    if (!C.on || !game.player || game.onFoot || inPlane || time - HK.pT < 0.4) return; HK.pT = time;
+    if (!C.on || !game.player || game.onFoot || game.inPlane || game.time - HK.pT < 0.4) return; HK.pT = game.time;
     const fx = Math.sin(game.player.h), fz = Math.cos(game.player.h);
     let tgt = null, why = 'front';
-    if (HK.last && time - HK.lastT < 6 && Math.hypot(HK.last.x - game.player.x, HK.last.z - game.player.z) < 45){ tgt = HK.last; why = 'back'; }
+    if (HK.last && game.time - HK.lastT < 6 && Math.hypot(HK.last.x - game.player.x, HK.last.z - game.player.z) < 45){ tgt = HK.last; why = 'back'; }
     else {
       let bd = 1e9;
-      const look = o => { if (o === game.player || o.abBlk || (o.speed === undefined && !o.ajAg) || police.includes(o)) return; const v = o.ajAg || o; const dx = v.x - game.player.x, dz = v.z - game.player.z, al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); if (al > 2 && al < 32 && lat < al * 0.45 + 1.5 && al < bd){ bd = al; tgt = v; } };
+      const look = o => { if (o === game.player || o.abBlk || (o.speed === undefined && !o.ajAg) || game.police.includes(o)) return; const v = o.ajAg || o; const dx = v.x - game.player.x, dz = v.z - game.player.z, al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); if (al > 2 && al < 32 && lat < al * 0.45 + 1.5 && al < bd){ bd = al; tgt = v; } };
       CROWD.each(game.player.x - 34, game.player.z - 34, game.player.x + 34, game.player.z + 34, look);
       for (const B of ABX.buses) if (B.on) look(B);
     }
     if (!tgt) return;
     let react;
     const same = Math.cos(tgt.h - game.player.h) > 0.5, r = Math.random();
-    if (why === 'back' || tgt.isBus || tgt.kind === 'truck' || !same){ react = 'honk back'; HK.q.push({ at: time + rnd(0.25, 0.6), o: tgt, why: 'back', pat: why === 'back' && r < 0.6 ? 'angry' : 'double' }); }
-    else if (tgt.kind === 'bike'){ if (r < 0.65 && tgt.st === 'ride'){ tgt.qGoal = 7.4; tgt.qT = 2.5; react = 'move over'; } else { react = 'honk back'; HK.q.push({ at: time + rnd(0.2, 0.5), o: tgt, why: 'back', pat: 'toot' }); } }
+    if (why === 'back' || tgt.isBus || tgt.kind === 'truck' || !same){ react = 'honk back'; HK.q.push({ at: game.time + rnd(0.25, 0.6), o: tgt, why: 'back', pat: why === 'back' && r < 0.6 ? 'angry' : 'double' }); }
+    else if (tgt.kind === 'bike'){ if (r < 0.65 && tgt.st === 'ride'){ tgt.qGoal = 7.4; tgt.qT = 2.5; react = 'move over'; } else { react = 'honk back'; HK.q.push({ at: game.time + rnd(0.2, 0.5), o: tgt, why: 'back', pat: 'toot' }); } }
     else if (r < 0.62 && !tgt.turn && !tgt.ov && tgt.axis !== undefined && !(tgt.hit > 0)){ tgt.ov = { pull: true, off: (Math.sign(tgt.lane - tgt.c) || 1) * 2.4, ph: 0, T: -1.4 }; react = 'move over'; }
-    else { react = 'honk back'; HK.q.push({ at: time + rnd(0.25, 0.6), o: tgt, why: 'back', pat: r < 0.85 ? 'short' : 'double' }); }
-    HK.log.push({ t: +time.toFixed(2), kind: 'you', why: react, to: hornKind(tgt) }); if (HK.log.length > 40) HK.log.shift();
+    else { react = 'honk back'; HK.q.push({ at: game.time + rnd(0.25, 0.6), o: tgt, why: 'back', pat: r < 0.85 ? 'short' : 'double' }); }
+    HK.log.push({ t: +game.time.toFixed(2), kind: 'you', why: react, to: hornKind(tgt) }); if (HK.log.length > 40) HK.log.shift();
     gameEvent('honkBack', { react, kind: hornKind(tgt) });
   }
-  addEventListener('keydown', e => { if (e.repeat || rebinding || game.state !== 'play' || (e.target && e.target.id === 'adminIn')) return; if (keyCode(e.code) === 'KeyH') playerHonked(); });
+  addEventListener('keydown', e => { if (e.repeat || game.rebinding || game.state !== 'play' || (e.target && e.target.id === 'adminIn')) return; if (keyCode(e.code) === 'KeyH') playerHonked(); });
   onHook('event', type => { if (type === 'horn') playerHonked(); });   // the touch horn button
 
   // ---------------------------------------------------------------- two-wheelers and night lorries: the looks ----------------------------------------------------------------
@@ -440,7 +440,7 @@ const AJ = (() => {
     if (ax) CROWD.each(a.c - 11, lo, a.c + 11, hi, cb); else CROWD.each(lo, a.c - 11, hi, a.c + 11, cb);
     for (const B of ABX.buses) if (B.on && Math.abs(B.x - a.x) + Math.abs(B.z - a.z) < 60){ const [w, l] = ovHalf(B, a.axis); add(B.x, B.z, w, l, B.speed); }
     for (const o of AG) if (o !== a && o.on && Math.abs(o.x - a.x) + Math.abs(o.z - a.z) < 50){ const down = o.st !== 'ride'; add(o.x, o.z, down ? 0.95 : o.hw, down ? 1.2 : o.hl, down ? 0 : o.speed); }
-    if (game.onFoot) add(ped.x, ped.z, 0.45, 0.45, 0);
+    if (game.onFoot) add(game.ped.x, game.ped.z, 0.45, 0.45, 0);
   }
   function roomAt(a, q){
     let r = 40; blkP = false;
@@ -529,12 +529,12 @@ const AJ = (() => {
   function agBlocks(){
     for (const a of AG){ if (!a.on) continue;
       const n = a.blk.length, fx = Math.sin(a.h), fz = Math.cos(a.h), stopped = a.st !== 'ride' || a.atRed;
-      for (let k = 0; k < n; k++){ const b = a.blk[k], e = n > 1 ? (k - 1) * 2.75 : 0; b.x = a.x + fx * e; b.z = a.z + fz * e; b.h = a.h; b.speed = a.st === 'ride' ? a.speed : 0; b.qT = stopped && a.atRed ? time : -99; SL_BLOCK.push(b); }
+      for (let k = 0; k < n; k++){ const b = a.blk[k], e = n > 1 ? (k - 1) * 2.75 : 0; b.x = a.x + fx * e; b.z = a.z + fz * e; b.h = a.h; b.speed = a.st === 'ride' ? a.speed : 0; b.qT = stopped && a.atRed ? game.time : -99; SL_BLOCK.push(b); }
     }
   }
   // knocked over by you: tips over, slides a little, the rider sits up, stands, lifts the bike and rides on
   function knockCheck(a){
-    if (!game.player || game.onFoot || inPlane || a.st !== 'ride' || !isBike(a)) return;
+    if (!game.player || game.onFoot || game.inPlane || a.st !== 'ride' || !isBike(a)) return;
     const dx = a.x - game.player.x, dz = a.z - game.player.z; if (dx * dx + dz * dz > 36) return;
     const sz = game.player.spec.size || [2, 0.6, 4.4], s = Math.sin(game.player.h), c = Math.cos(game.player.h), lz = dx * s + dz * c, lx = dx * c - dz * s;
     if (Math.abs(lz) > sz[2] / 2 + 0.85 || Math.abs(lx) > sz[0] / 2 + 0.45) return;
@@ -589,7 +589,7 @@ const AJ = (() => {
       im.instanceMatrix.updateRange.count = n * 16; im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor){ im.instanceColor.updateRange.count = n * 3; im.instanceColor.needsUpdate = true; }
       const g = im.geometry.attributes; if (g.aShirt){ g.aShirt.updateRange.count = n * 3; g.aShirt.needsUpdate = true; g.aHelm.updateRange.count = n * 3; g.aHelm.needsUpdate = true; } }
-    U.uGlow.value = lerp(0.35, HDR * 1.25, clamp(darkness * 1.5 - 0.15, 0, 1));
+    U.uGlow.value = lerp(0.35, HDR * 1.25, clamp(game.darkness * 1.5 - 0.15, 0, 1));
   }
   function hideAll(){ for (const im of ALL){ im.visible = false; im.count = 0; } }
   COLLIDE_FNS.push((c, r) => {   // the lorries are solid
@@ -634,13 +634,13 @@ const AJ = (() => {
     for (let i = HAIL.spots.length - 1; i >= 0; i--){
       const H = HAIL.spots[i], p = H.p, t = H.auto; H.t += dt;
       const served = t.abSA && t.abSA.S === H.S, boarding = p.abB && p.abB.B === t;
-      if (p.abW === H.S && p.on && !boarding && p.m.visible && !(p.dodge > 0)){ animPerson(p.m, time * 5 + i, 0.03, true); p.m.rotation.y = p.ajFace; }   // waving the auto down
+      if (p.abW === H.S && p.on && !boarding && p.m.visible && !(p.dodge > 0)){ animPerson(p.m, game.time * 5 + i, 0.03, true); p.m.rotation.y = p.ajFace; }   // waving the auto down
       if (H.t > 45 || (!served && !boarding)){ if (p.abW === H.S && !boarding){ p.abW = null; p.stay = 0; } HAIL.spots.splice(i, 1); }
     }
     if ((HAIL.T -= dt) > 0 || HAIL.spots.length >= 2) return;
     HAIL.T = rnd(6, 12) * (C.night > 0.5 ? 1.6 : 1);
     let best = null, bd = 1e9;
-    for (const t of traffic){ if (!t.spec || !t.spec.auto || !t.abN || t.abSA || t.turn || t.ov || t.hit > 0 || t.speed < 4 || t.axis === undefined) continue;
+    for (const t of game.traffic){ if (!t.spec || !t.spec.auto || !t.abN || t.abSA || t.turn || t.ov || t.hit > 0 || t.speed < 4 || t.axis === undefined) continue;
       const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < 15 || d > 110) continue; const sc = d + (seenByCam(t.x, t.z) ? 0 : 70); if (sc < bd){ bd = sc; best = t; } }
     if (best) hail(best);
   }
@@ -663,7 +663,7 @@ const AJ = (() => {
       if (t.axis !== undefined && !t.turn && t.dir === U2.dir && t.axis === U2.axis){ const hL = t.axis === 'z' ? (t.dir > 0 ? 0 : Math.PI) : (t.dir > 0 ? Math.PI / 2 : -Math.PI / 2); t.hOff = clamp(wrapA(U2.hq - hL), -0.5, 0.5); }
       UT.list.splice(i, 1); }
     if ((UT.T -= dt) > 0) return; UT.T = rnd(10, 20);
-    for (const t of traffic){ if (!t.spec || !t.spec.auto || t.abSA || t.turn || t.ov || t.hit > 0 || t.axis === undefined || t.speed < 3) continue;
+    for (const t of game.traffic){ if (!t.spec || !t.spec.auto || t.abSA || t.turn || t.ov || t.hit > 0 || t.axis === undefined || t.speed < 3) continue;
       const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < 18 || d > 95 || Math.abs(t.s - nearestRoad(t.s)) < 24 || Math.abs(t.s) > 450 || !oppClear(t)) continue;
       uturn(t); break; }
   }
@@ -707,7 +707,7 @@ const AJ = (() => {
   // ---------------------------------------------------------------- every step ----------------------------------------------------------------
   let mT = 0, bT = 0, was = false;
   onHook('frame', () => clock());
-  function live(){ const f = focus(); return f && game.state === 'play' && !racing() && !inSpace && !inPlane && !inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 ? f : null; }
+  function live(){ const f = focus(); return f && game.state === 'play' && !racing() && !game.inSpace && !game.inPlane && !game.inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 ? f : null; }
   onHook('play', (dt) => {
     const f = live(); C.on = !!f;
     if (!f){ if (was){ was = false; hideAll(); for (const a of AG) a.on = false; } return; }
@@ -741,7 +741,7 @@ const AJ = (() => {
   rLabel();
   return {
     C, AG, HK, HAIL, UT, densAt, hornPlay, honk, playerHonked, hail, uturn, rudeOut, parkedFull, manage, agPlace,
-    stats(){ return { hour: +C.hour.toFixed(2), dens: +C.dens.toFixed(2), rush: +C.rush.toFixed(2), night: +C.night.toFixed(2), on: C.on, crowd: CROWD.cars.length, full: traffic.length, parked: parkedFull.length,
+    stats(){ return { hour: +C.hour.toFixed(2), dens: +C.dens.toFixed(2), rush: +C.rush.toFixed(2), night: +C.night.toFixed(2), on: C.on, crowd: CROWD.cars.length, full: game.traffic.length, parked: parkedFull.length,
       bikes: AG.filter(a => a.on && a.kind === 'bike').length, trucks: AG.filter(a => a.on && a.kind === 'truck').length, fallen: AG.filter(a => a.on && a.st !== 'ride').length, honks: HK.n,
       drawn: ALL.reduce((s, m) => s + (m.visible ? 1 : 0), 0) }; },
     get rushOn(){ return rushOn; },

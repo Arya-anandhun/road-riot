@@ -19,7 +19,7 @@ const ARS = (() => {
   const bump = (h, a, b, c, d) => sm(a, b, h) * (1 - sm(c, d, h));
 
   /* ---------- sound loops, generated once (22 kHz, not tied to a context so offline tests can use them too) ---------- */
-  function mkBuf(ch, n, sr){ try { return new AudioBuffer({ length: n, numberOfChannels: ch, sampleRate: sr }); } catch (e){ return actx.createBuffer(ch, n, sr); } }
+  function mkBuf(ch, n, sr){ try { return new AudioBuffer({ length: n, numberOfChannels: ch, sampleRate: sr }); } catch (e){ return game.actx.createBuffer(ch, n, sr); } }
   function norm(d, pk){ let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); if (m > 0){ const k = pk / m; for (let i = 0; i < d.length; i++) d[i] *= k; } }
   // continuous noise: the end is cross-faded into the start so the loop has no click
   function loopNoise(sec, gen){ const n = Math.round(sec * SR), X = 3000, b = mkBuf(2, n, SR);
@@ -95,7 +95,7 @@ const ARS = (() => {
 
   /* ---------- the mixer: IN -> muffle (cockpit) -> OUT (ambience volume) -> the game's bus ---------- */
   function A0(){
-    if (!actx) return false; if (A === actx) return true; A = actx;
+    if (!game.actx) return false; if (A === game.actx) return true; A = game.actx;
     IN = A.createGain(); LP = A.createBiquadFilter(); LP.type = 'lowpass'; LP.frequency.value = 18000; LP.Q.value = 0.5; OUT = A.createGain(); OUT.gain.value = 0;
     IN.connect(LP); LP.connect(OUT); toBus(OUT, 0.08);
     ROOF = A.createGain(); ROOF.connect(OUT);
@@ -105,7 +105,7 @@ const ARS = (() => {
   }
   function rv(on){
     if (on === rvOn) return; rvOn = on;
-    try { if (on){ RVS.connect(RV); tapped = typeof engGain !== 'undefined' && engGain ? engGain : null; if (tapped) tapped.connect(RVS); }
+    try { if (on){ RVS.connect(RV); tapped = typeof game.engGain !== 'undefined' && game.engGain ? game.engGain : null; if (tapped) tapped.connect(RVS); }
       else { RVS.disconnect(RV); if (tapped) tapped.disconnect(RVS); tapped = null; } } catch (e){}
   }
 
@@ -273,7 +273,7 @@ const ARS = (() => {
   const MAXEV = 10;
   function rel(x, z){ const c = camera.position, e = camera.matrixWorld.elements, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1; return { d, pan: clamp((dx * e[0] + dz * e[2]) / d, -1, 1) * 0.85 }; }
   function emit(name, x, z, o){
-    if (!A0() || muted || !K.on) return null; const fn = SYN[name]; if (!fn) return null; o = o || {};
+    if (!A0() || game.muted || !K.on) return null; const fn = SYN[name]; if (!fn) return null; o = o || {};
     const now = A.currentTime; for (let i = live.length - 1; i >= 0; i--) if (live[i] < now) live.splice(i, 1);
     if (live.length >= MAXEV) return null;
     const r = rel(x, z), lv = LV[name] || [0.2, 10], g = (o.vol || 1) * lv[0] * lv[1] / (lv[1] + r.d);
@@ -287,7 +287,7 @@ const ARS = (() => {
 
   /* ---------- thunder: close = a tearing crack and a boom; far = long soft low rolls ---------- */
   function thunderAR(dist){
-    if (!A0() || muted) return;
+    if (!A0() || game.muted) return;
     const t = A.currentTime + Math.min(dist / 343, 6), close = dist < 650, far = dist > 1300, peak = clamp(1.4 - dist / 1700, 0.25, 1.15) * 0.5;
     const out = A.createGain(); let tail = out; if (A.createStereoPanner){ const p = A.createStereoPanner(); p.pan.value = (rnd() * 2 - 1) * 0.6; out.connect(p); tail = p; } tail.connect(IN); tail.connect(TH);
     if (close){ n_(A, 'highpass', 2400, 0.7, t, 0.12, peak * 1.3, out, 0.002); for (let k = 0; k < 5; k++) n_(A, 'bandpass', 1500 + rnd() * 2500, 0.8, t + 0.03 + rnd() * 0.3, 0.05 + rnd() * 0.08, peak * (0.5 + rnd() * 0.5), out, 0.002); }
@@ -318,18 +318,18 @@ const ARS = (() => {
   }
   const nearest = (P, x, z) => { let b = null, bd = 1e9; for (const p of P){ const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd){ bd = d; b = p; } } return [b, bd]; };
   const around = (x, z, r0, r1) => { const a = rnd() * TAU, r = r0 + rnd() * (r1 - r0); return [x + Math.cos(a) * r, z + Math.sin(a) * r]; };
-  const racing = () => game.mode !== 'free' || (typeof RX !== 'undefined' && RX && RX.drag) || (typeof RLY !== 'undefined' && RLY && RLY.run) || (typeof race !== 'undefined' && race && (race.state === 'running' || race.state === 'countdown'));
+  const racing = () => game.mode !== 'free' || (typeof RX !== 'undefined' && RX && RX.drag) || (typeof RLY !== 'undefined' && RLY && RLY.run) || (typeof game.race !== 'undefined' && game.race && (game.race.state === 'running' || game.race.state === 'countdown'));
 
   /* ---------- every quarter second: where am I, what time is it, what should I hear ---------- */
   let seaT = 0, gustT = 0, gust = 1, wave = { t: 99, P: 8 }, lastHr = -1, aqN = 0, trainHorn = {};
   function zone(dt){
     const t = A.currentTime;
-    const play = game.state === 'play' && !muted && !inSpace && !inRocket && S.vol > 0;
+    const play = game.state === 'play' && !game.muted && !game.inSpace && !game.inRocket && S.vol > 0;
     if (!play){ if (K.on){ K.on = false; OUT.gain.setTargetAtTime(0, t, 0.3); } for (const k in L) lSet(L[k], 0, 0.3); rv(false); return; }
     K.on = true; lists();
     const f = focus(), x = f.x, z = f.z, y = f.y || 0, h = K.hour = ((game.dayT * 24) % 24 + 24) % 24;
     K.race = racing();
-    K.alt = inPlane ? clamp(1 - (y - 8) / 150, 0, 1) : 1;
+    K.alt = game.inPlane ? clamp(1 - (y - 8) / 150, 0, 1) : 1;
     // the city, towns and villages
     const dOut = Math.hypot(Math.max(0, -497 - x, x - 568), Math.max(0, -497 - z, z - 497));
     K.city = 1 - sm(0, 260, dOut);
@@ -343,7 +343,7 @@ const ARS = (() => {
     // the sea and lakes (land checks in a ring round you, once a second)
     seaT -= dt; if (seaT <= 0){ seaT = 1; let wn = 0, wt = 0, bw = 0;
       for (let i = 0; i < 8; i++){ const a = i * TAU / 8 + 0.3; for (const [r, w] of [[45, 1.4], [130, 1], [260, 0.6]]){ const wet = !onLand(x + Math.cos(a) * r, z + Math.sin(a) * r); wt += w; if (wet){ wn += w; if (r === 260) bw++; } } }
-      K.sea = inPlane ? 0 : onLand(x, z) ? wn / wt : 1; K.big = bw / 8; }
+      K.sea = game.inPlane ? 0 : onLand(x, z) ? wn / wt : 1; K.big = bw / 8; }
     K.port = 1 - sm(380, 700, Math.hypot(x - 70, z + 1960));
     K.air = 1 - sm(0, 900, Math.hypot(Math.max(0, Math.abs(x - 690) - 30), Math.max(0, Math.abs(z) - 460)));
     K.rural = clamp(1 - K.urban - K.hill * 0.5, 0, 1) * (1 - K.sea);
@@ -351,12 +351,12 @@ const ARS = (() => {
     K.dawn = bump(h, 4.8, 6, 7.5, 8.8); K.dusk = bump(h, 16.8, 17.6, 18.6, 19.4); K.night = h >= 12 ? sm(18.3, 19.6, h) : 1 - sm(4.8, 6, h); const day = 1 - K.night;
     if (typeof AJ !== 'undefined' && AJ && AJ.C){ K.dens = AJ.C.dens; K.rush = AJ.C.rush; } else { K.dens = 0.2 + actH(h, 'city') * 1.2; K.rush = bump(h, 7.5, 8.5, 9.5, 10.5) + bump(h, 17.5, 18.5, 19.5, 20.5); }
     // weather
-    K.rain = rainI; K.wet = Math.max(rainI, roadWet);
+    K.rain = game.rainI; K.wet = Math.max(game.rainI, game.roadWet);
     // inside: closed car in cockpit view, or under a roof / flyover / bridge, or the container maze
-    const car = !game.onFoot && !inPlane && game.player && game.player.spec ? game.player.spec : null;
+    const car = !game.onFoot && !game.inPlane && game.player && game.player.spec ? game.player.spec : null;
     K.open = !car || !!(car.bike || car.auto || car.monster);
-    K.seal = (camMode === 3 && !game.onFoot && !K.open) || !!inPlane;
-    const cov = !inPlane && (!!(typeof hideSpotAt === 'function' && hideSpotAt(x, z)) || groundAt(x, z, y + 80) > y + 3.5);
+    K.seal = (game.camMode === 3 && !game.onFoot && !K.open) || !!game.inPlane;
+    const cov = !game.inPlane && (!!(typeof hideSpotAt === 'function' && hideSpotAt(x, z)) || groundAt(x, z, y + 80) > y + 3.5);
     K.cover = cov ? 1 : 0;
     const maze = x > -330 && x < 328 && z > -2092 && z < -1858 ? 0.55 : 0;
     K.encl += ((cov ? 1 : maze) - K.encl) * 0.35;
@@ -366,12 +366,12 @@ const ARS = (() => {
     OUT.gain.setTargetAtTime(S.vol * K.alt, t, 0.5);
     LP.frequency.setTargetAtTime(K.seal ? 900 : 18000, t, 0.15); IN.gain.setTargetAtTime(K.seal ? 0.55 : 1, t, 0.15);
     RVS.gain.setTargetAtTime(K.encl * 0.6, t, 0.2); rv(K.encl > 0.04);
-    if (rvOn && typeof engGain !== 'undefined' && engGain && tapped !== engGain){ try { if (tapped) tapped.disconnect(RVS); engGain.connect(RVS); tapped = engGain; } catch (e){} }
+    if (rvOn && typeof game.engGain !== 'undefined' && game.engGain && tapped !== game.engGain){ try { if (tapped) tapped.disconnect(RVS); game.engGain.connect(RVS); tapped = game.engGain; } catch (e){} }
     // --- the bed ---
     lSet(L.hum, 0.075 * (K.city * 0.85 + K.urban * 0.3) * (0.3 + 0.7 * clamp(K.dens / 1.6, 0, 1)) * busy * (1 - 0.6 * K.sea) * (0.8 + 0.4 * rnd()), 1.2);
     lSet(L.crowd, 0.09 * K.crowd * (S.busy ? (K.race ? 0.3 : 1) : 0) * (1 - K.rain * 0.6), 1);
     gustT -= dt; if (gustT <= 0){ gustT = 1.5 + rnd() * 3; gust = 0.4 + rnd() * 0.9; if (L.wind.n) L.wind.n.f.frequency.setTargetAtTime(300 + gust * 450, t, 0.9); }
-    K.wind = clamp(clamp((WX.wind - 3) / 10, 0, 1) * 0.6 + (WX.storm || 0) * 0.5 + K.sea * 0.3 + K.hill * 0.4 + K.rain * 0.2, 0, 1.2);
+    K.wind = clamp(clamp((game.WX.wind - 3) / 10, 0, 1) * 0.6 + (game.WX.storm || 0) * 0.5 + K.sea * 0.3 + K.hill * 0.4 + K.rain * 0.2, 0, 1.2);
     lSet(L.wind, 0.045 * K.wind * gust, 0.9);
     lSet(L.waves, K.sea > 0.04 ? 1 : 0);
     if (L.waves.src){ wave.t += dt; if (wave.t >= wave.P){ wave.t = 0; wave.P = L.waves.t0 > t - 1 ? 1.5 : 6 + rnd() * 5; const g = L.waves.g.gain, lp = L.waves.n.f.frequency, P = wave.P, base = 0.24 * Math.sqrt(K.sea), c = K.big, tc = t + P * 0.55;
@@ -381,7 +381,7 @@ const ARS = (() => {
     const heavy = sm(0.45, 1, K.rain);
     lSet(L.patter, 0.07 * Math.pow(K.rain, 0.6) * (1 - 0.4 * heavy) * (K.cover ? 0.5 : 1), 0.5);
     lSet(L.roar, 0.09 * heavy, 0.6);
-    const roofK = K.seal && !inPlane ? 1 : K.cover ? 0.8 : 0;
+    const roofK = K.seal && !game.inPlane ? 1 : K.cover ? 0.8 : 0;
     if (L.roof.src){ L.roof.n.f.frequency.setTargetAtTime(K.cover && !K.seal ? 1500 : 5500, t, 0.3); L.roof.src.playbackRate.setTargetAtTime(K.cover && !K.seal ? 0.6 : 0.85 + 0.35 * K.rain, t, 0.5); }
     lSet(L.roof, 0.12 * roofK * Math.pow(K.rain, 0.7), 0.3);
     lSet(L.hiss, 0.05 * K.wet * clamp((K.speed - 3) / 27, 0, 1), 0.2); if (L.hiss.n) L.hiss.n.f.frequency.setTargetAtTime(2400 + K.speed * 40, t, 0.2);
@@ -430,7 +430,7 @@ const ARS = (() => {
     // cows (group AK)
     try { if (typeof AKX !== 'undefined' && AKX.COWS) for (const C of AKX.COWS){ if (C.on !== false && C.x !== undefined && Math.abs(C.x - x) < 60 && Math.abs(C.z - z) < 60){ R('moo', 0.03, dt, () => [C.x, C.z]); break; } } } catch (e){}
     // drips after rain or from a shelter while it rains; spray from the tyres on a wet road
-    R('drip', (K.rain < 0.08 && roadWet > 0.12 ? 1.2 * roadWet : 0) + (K.cover && K.rain > 0.1 ? 2 * K.rain : 0), dt, near(2, 12));
+    R('drip', (K.rain < 0.08 && game.roadWet > 0.12 ? 1.2 * game.roadWet : 0) + (K.cover && K.rain > 0.1 ? 2 * K.rain : 0), dt, near(2, 12));
     if (K.wet > 0.3 && K.speed > 8 && !K.seal) R('spray', 1.5 * K.wet, dt, () => [game.player.x + (rnd() - 0.5) * 3, game.player.z + (rnd() - 0.5) * 3]);
   }
 
@@ -443,7 +443,7 @@ const ARS = (() => {
       if (kind === 'car'){ if (sp < 0.7){ if (d < i1d){ i2 = i1; i2d = i1d; i1 = o; i1d = d; } else if (d < i2d){ i2 = o; i2d = d; } } }
       else if (kind === 'auto'){ if (d < aud){ au = o; aud = d; } } else if (kind === 'bike'){ if (d < bkd){ bk = o; bkd = d; } } else if (d < hvd){ hv = o; hvd = d; } };
     if (!quiet){
-      for (const t of traffic) if (t !== game.player && !t.gone) see(t, t.spec && t.spec.auto ? 'auto' : t.isBus ? 'heavy' : 'car', Math.abs(t.speed || 0));
+      for (const t of game.traffic) if (t !== game.player && !t.gone) see(t, t.spec && t.spec.auto ? 'auto' : t.isBus ? 'heavy' : 'car', Math.abs(t.speed || 0));
       if (typeof CROWD !== 'undefined' && !CROWD.asleep) for (const c of CROWD.cars) see(c, c.ty === 0 ? 'auto' : 'car', Math.abs(c.speed || 0));
       if (typeof AJ !== 'undefined' && AJ.C && AJ.C.on) for (const a of AJ.AG) if (a.on) see(a, a.kind === 'bike' ? 'bike' : a.kind === 'auto' ? 'auto' : a.kind === 'truck' || a.kind === 'bus' ? 'heavy' : 'car', Math.abs(a.speed || 0));
       if (typeof ABX !== 'undefined' && ABX.buses) for (const Bu of ABX.buses) if (Bu.on){ see(Bu, 'heavy', Math.abs(Bu.speed || 0));
@@ -471,7 +471,7 @@ const ARS = (() => {
 
   let zT = 0, vT = 0;
   onHook('frame', (realDt) => {
-    if (!actx || !A0()) return; const dt = Math.min(0.1, realDt || 0.016);
+    if (!game.actx || !A0()) return; const dt = Math.min(0.1, realDt || 0.016);
     zT -= dt; vT -= dt;
     if (zT <= 0){ zT = 0.25; zone(0.25); }
     if (vT <= 0 && K.on){ vT = 0.1; voices(); }

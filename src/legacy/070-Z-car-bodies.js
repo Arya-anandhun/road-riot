@@ -353,10 +353,10 @@ const zbFill = kind => cached('zbFill' + kind, () => {
   else if (kind === 'bar'){ for (let x = 0; x < 64; x += 16){ const gr = g.createLinearGradient(x, 0, x + 9, 0); gr.addColorStop(0, '#6c6e76'); gr.addColorStop(0.5, '#f0f2f8'); gr.addColorStop(1, '#55575f'); g.fillStyle = gr; g.fillRect(x + 3, 0, 9, 64); } cell = 0.07; }
   else if (kind === 'dots'){ g.fillStyle = '#26272d'; for (let y = 8; y < 64; y += 16) for (let x = (y / 16 | 0) % 2 * 8 + 8; x < 64; x += 16){ g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); } cell = 0.05; }
   const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / cell, 1 / cell); tx.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map: tx, metalness: 0.7, roughness: 0.35, envMap, envMapIntensity: 0.8 });
+  return new THREE.MeshStandardMaterial({ map: tx, metalness: 0.7, roughness: 0.35, envMap: game.envMap, envMapIntensity: 0.8 });
 });
-const zbReflMat = cached('zbRefl', () => new THREE.MeshStandardMaterial({ color: 0x2c2e36, metalness: 1, roughness: 0.22, envMap, envMapIntensity: 1.4 }));
-const zbRevMat = cached('zbRev', () => new THREE.MeshStandardMaterial({ color: 0xc8ccd6, emissive: 0x1c1e24, metalness: 0.4, roughness: 0.12, envMap }));
+const zbReflMat = cached('zbRefl', () => new THREE.MeshStandardMaterial({ color: 0x2c2e36, metalness: 1, roughness: 0.22, envMap: game.envMap, envMapIntensity: 1.4 }));
+const zbRevMat = cached('zbRev', () => new THREE.MeshStandardMaterial({ color: 0xc8ccd6, emissive: 0x1c1e24, metalness: 0.4, roughness: 0.12, envMap: game.envMap }));
 // invented brand badges: simple original shapes (a drop, kolam dots, a wave, a leaf, a hexagon, wings, a bolt, a crown)
 function zbBadge(k, s){
   const P = [];
@@ -744,7 +744,7 @@ function makeCarBase(spec, color, kind, target, opts){
   if (spec.amphib){
     // boat hull under the body and an outboard motor on the back
     const hull = new THREE.Shape(); hull.moveTo(-L, bb + 0.25); hull.lineTo(L - 0.3, bb + 0.25); hull.lineTo(L + 0.45, bb + 0.55); hull.lineTo(L - 0.1, bb - 0.15); hull.lineTo(-L + 0.2, bb - 0.15); hull.lineTo(-L, bb + 0.25);
-    add(extrudeSide(hull, w * 0.98, 0.05, false), new THREE.MeshStandardMaterial({ color: 0xf4f0ea, metalness: 0.1, roughness: 0.35, envMap }), 0, 0, 0);
+    add(extrudeSide(hull, w * 0.98, 0.05, false), new THREE.MeshStandardMaterial({ color: 0xf4f0ea, metalness: 0.1, roughness: 0.35, envMap: game.envMap }), 0, 0, 0);
     for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.08, l * 0.9), new THREE.MeshBasicMaterial({ color: 0x5ef2ff }), sx * (w / 2 + 0.01), bb + 0.12, 0);
     add(new THREE.BoxGeometry(0.42, 0.6, 0.4), trimMat, 0, bb + 0.35, -L - 0.25); add(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 8), chromeMat, 0, bb - 0.2, -L - 0.3);
     g.userData.prop = add(new THREE.BoxGeometry(0.5, 0.06, 0.1), chromeMat, 0, bb - 0.45, -L - 0.42);
@@ -844,7 +844,7 @@ function addNitroFx(g, bodyG, tips, width){
   g.userData.flames = flames; g.userData.nitroFx = { flames, road, sparks, sp, sv, sl, tips, n: 0 };
 }
 function updateNitroFx(ud, on, dt){
-  const N = ud.nitroFx; nitroU.uTime.value = time;
+  const N = ud.nitroFx; nitroU.uTime.value = game.time;
   if (!N){ if (ud.flames) ud.flames.forEach(f => { f.visible = on; f.scale.set(1, 0.7 + Math.random() * 0.6, 1); }); return; }
   for (const f of N.flames){ f.visible = on; if (on){ const k = (0.8 + Math.random() * 0.45) * (f.userData.lenK || 1); f.scale.set(0.9 + Math.random() * 0.2, 0.9 + Math.random() * 0.2, k); } }
   N.road.material.opacity += ((on ? 0.55 : 0) - N.road.material.opacity) * Math.min(1, dt * 12);
@@ -867,9 +867,9 @@ function makeBike(spec, color, kind, target, opts){
   // a round bar between two points (frame tubes, forks, exhaust pipes)
   const tube = (a, b, r, mat, r2) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = add(new THREE.CylinderGeometry(r2 || r, r, d.length(), 10), mat);
     m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
-  const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: 0.4, roughness: 0.55 }), alu = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.3, envMap });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.25, envMap }), carbon = new THREE.MeshStandardMaterial({ color: 0x24242a, metalness: 0.6, roughness: 0.35, envMap });
-  const smoked = new THREE.MeshStandardMaterial({ color: 0x1a2030, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55, envMap, envMapIntensity: 1.5, side: THREE.DoubleSide });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: 0.4, roughness: 0.55 }), alu = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.3, envMap: game.envMap });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.25, envMap: game.envMap }), carbon = new THREE.MeshStandardMaterial({ color: 0x24242a, metalness: 0.6, roughness: 0.35, envMap: game.envMap });
+  const smoked = new THREE.MeshStandardMaterial({ color: 0x1a2030, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55, envMap: game.envMap, envMapIntensity: 1.5, side: THREE.DoubleSide });
   const hq = fancy;
   // ---- fairing: a sculpted side profile, narrow and pointed at the nose, hiding most of the engine ----
   const fs = new THREE.Shape(), FP = [[1.13, 0.93], [1.03, 1.07], [0.76, 1.17], [0.52, 1.1], [0.4, 0.96], [0.12, 0.64], [-0.06, 0.37], [0.28, 0.27], [0.46, 0.48], [0.56, 0.8], [0.9, 0.87]];
@@ -936,10 +936,10 @@ function makeBike(spec, color, kind, target, opts){
   const hump = add(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5 }), 0, 1.58, -0.12, ru.root); hump.scale.set(1, 1.4, 0.6);
   for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.025, 0.5, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), sx * 0.12, 1.3, 0.11, ru.root);
   // full-face helmet: shell, chin bar, a big shiny visor, a stripe and a little spoiler on the back
-  const hMat = new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.25, envMap });
+  const hMat = new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.25, envMap: game.envMap });
   const helmet = add(new THREE.SphereGeometry(0.165, 22, 16), hMat, 0, 1.79, 0.0, ru.root); helmet.scale.set(1, 1.04, 1.13);
   const chin = add(new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.4), hMat, 0, 1.72, 0.06, ru.root); chin.scale.set(1.1, 0.9, 1.15);
-  const visor = add(new THREE.SphereGeometry(0.172, 20, 10, -0.95, 1.9, 1.05, 0.62), new THREE.MeshStandardMaterial({ color: 0x0a0a14, metalness: 1, roughness: 0.05, envMap, envMapIntensity: 2 }), 0, 1.79, 0.012, ru.root); visor.scale.set(1, 1.04, 1.13);
+  const visor = add(new THREE.SphereGeometry(0.172, 20, 10, -0.95, 1.9, 1.05, 0.62), new THREE.MeshStandardMaterial({ color: 0x0a0a14, metalness: 1, roughness: 0.05, envMap: game.envMap, envMapIntensity: 2 }), 0, 1.79, 0.012, ru.root); visor.scale.set(1, 1.04, 1.13);
   add(new THREE.TorusGeometry(0.166, 0.012, 6, 30, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0, 1.8, -0.005, ru.root).rotation.set(0, Math.PI / 2, 0);
   const spoiler = add(new THREE.BoxGeometry(0.16, 0.03, 0.08), hMat, 0, 1.86, -0.18, ru.root); spoiler.rotation.x = 0.5;
   // wheels: slim tyres, gold spokes on your own bike

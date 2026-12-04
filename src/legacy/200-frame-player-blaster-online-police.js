@@ -2,13 +2,13 @@
 function updatePlayerCar(...a){ return api.updatePlayerCar.apply(this, a); }   // wrappable: wrap('updatePlayerCar', next => …)
 function updatePlayerCarBase(dt){
   if (rewindCar(dt)) return Math.hypot(game.player.vx, game.player.vz);   // holding B: play your car backwards (group D)
-  const frozen = (game.mode === 'race' && race.state === 'countdown') || cine.active;
+  const frozen = (game.mode === 'race' && game.race.state === 'countdown') || cine.active;
   if (frozen){ game.player.vx = game.player.vz = 0; }
   const P = statsFor(game.player), grip0 = P.grip;
   // real tyres: grip comes from the ground (sand, grass, snow, ice) and drops on a wet road; the rally car's tyres cope better
   const surf = game.player.onWater ? SURF.water : surfaceAt(game.player.x, game.player.z); game.player.surf = surf;
-  const wetK = surf === SURF.road ? 1 - rainI * (game.player.spec.rain ? 0.12 : 0.3) - puddleAt(game.player.x, game.player.z) * rainI * Math.min(1, Math.hypot(game.player.vx, game.player.vz) / 40) * 0.35 : 1 - rainI * 0.1;
-  Object.assign(P, { real: true, arcade: driveArcade, gk: (1.12 + (grip0 - 8) * 0.085 + (game.player.spec.rain && surf !== SURF.road ? 0.18 : 0) + (game.player.spec.monster && surf !== SURF.road ? 0.25 : 0)) * (1 + (P.susp || 0) * (surf === SURF.road ? 0.06 : -0.12)),
+  const wetK = surf === SURF.road ? 1 - game.rainI * (game.player.spec.rain ? 0.12 : 0.3) - puddleAt(game.player.x, game.player.z) * game.rainI * Math.min(1, Math.hypot(game.player.vx, game.player.vz) / 40) * 0.35 : 1 - game.rainI * 0.1;
+  Object.assign(P, { real: true, arcade: game.driveArcade, gk: (1.12 + (grip0 - 8) * 0.085 + (game.player.spec.rain && surf !== SURF.road ? 0.18 : 0) + (game.player.spec.monster && surf !== SURF.road ? 0.25 : 0)) * (1 + (P.susp || 0) * (surf === SURF.road ? 0.06 : -0.12)),
     df: (game.player.spec.size[1] <= 0.55 ? 0.00011 : 0.00003) * (P.dfK || 1), wb: Math.max(1.4, game.player.spec.size[2] * 0.6), roll: surf.roll * (game.player.spec.monster || game.player.spec.rain ? 0.4 : 1) * (P.rollK || 1), mu: surf.mu * wetK });
   game.player.susK = 1 - (P.susp || 0) * 0.5;   // tuned springs: soft ones lean more
   P.mu *= 1 - floodAt(game.player.x, game.player.z) * Math.min(1, Math.hypot(game.player.vx, game.player.vz) / 30) * 0.4;   // flood water: the tyres skim (aquaplaning)
@@ -16,12 +16,12 @@ function updatePlayerCarBase(dt){
   // spun out by a police car (PIT): the back steps out and the car rotates for a moment
   if (game.player.pit > 0){ game.player.pit -= dt; P.grip *= 0.3; game.player.h += game.player.pitR * Math.min(1, game.player.pit / 0.35) * dt; }
   const cap = nosCap();
-  nosOn = !!keys.nos && nos > 0 && !frozen && !game.onFoot;
-  if (nosOn){ P.accel *= 1.9; P.max *= 1.32; nos = Math.max(0, nos - dt); } else nos = Math.min(cap, nos + dt * (keys.hand && Math.hypot(game.player.vx, game.player.vz) > 15 ? 0.35 : 0.12));
-  if (admin.infNitro) nos = cap;
+  game.nosOn = !!keys.nos && game.nos > 0 && !frozen && !game.onFoot;
+  if (game.nosOn){ P.accel *= 1.9; P.max *= 1.32; game.nos = Math.max(0, game.nos - dt); } else game.nos = Math.min(cap, game.nos + dt * (keys.hand && Math.hypot(game.player.vx, game.player.vz) > 15 ? 0.35 : 0.12));
+  if (admin.infNitro) game.nos = cap;
   P.max *= admin.speed; P.accel *= admin.speed;
   if (typeof mfxCarMods === 'function') mfxCarMods(P, dt);   // damage, empty tank, standing at the mechanic (group M)
-  const inp = frozen ? { gas: 0, brake: 0, steer: 0, hand: 0 } : { gas: keys.gas || nosOn, brake: keys.brake, hand: keys.hand, steer: padSteer || (keys.left ? 1 : 0) - (keys.right ? 1 : 0) };
+  const inp = frozen ? { gas: 0, brake: 0, steer: 0, hand: 0 } : { gas: keys.gas || game.nosOn, brake: keys.brake, hand: keys.hand, steer: game.padSteer || (keys.left ? 1 : 0) - (keys.right ? 1 : 0) };
   // keys are on/off, so the wheel turns in over a moment (and comes back to centre a bit quicker), like a real steering wheel
   const sIn = inp.steer, back = sIn === 0 || Math.sign(sIn) !== Math.sign(game.player.steerVis);
   game.player.steerVis += (sIn - game.player.steerVis) * (1 - Math.exp(-(back ? 11 : 6.5) * dt));
@@ -29,11 +29,11 @@ function updatePlayerCarBase(dt){
   if (game.mode === 'race') raceAidsCar(P, inp, dt);   // tyre wear, pit stop, stability + auto-brake helpers (group D)
   if (typeof qDriveMods === 'function') qDriveMods(P, inp, dt);   // drifts you can hold (group Q)
   let speed = 0, pitch = 0;
-  if (loopRun){
-    if (loopRun.run) return loopRun.run(dt);   // stunt park lock-ons: loops, corkscrew, half-pipe, wall ride (group S)
-    loopRun.t += dt; const L = loopRun.L, th = Math.min(1, loopRun.t / loopRun.dur) * Math.PI * 2; const [x, y, z] = L.pos(th);
-    game.player.x = x; game.player.y = y; game.player.z = z; game.player.h = Math.PI; pitch = -th; speed = loopRun.speed;
-    if (loopRun.t >= loopRun.dur){ game.player.y = 0; game.player.vx = 0; game.player.vz = -loopRun.speed; loopRun = null; addStyle('LOOP THE LOOP', 1000); blip(1100, .3, 'triangle'); }
+  if (game.loopRun){
+    if (game.loopRun.run) return game.loopRun.run(dt);   // stunt park lock-ons: loops, corkscrew, half-pipe, wall ride (group S)
+    game.loopRun.t += dt; const L = game.loopRun.L, th = Math.min(1, game.loopRun.t / game.loopRun.dur) * Math.PI * 2; const [x, y, z] = L.pos(th);
+    game.player.x = x; game.player.y = y; game.player.z = z; game.player.h = Math.PI; pitch = -th; speed = game.loopRun.speed;
+    if (game.loopRun.t >= game.loopRun.dur){ game.player.y = 0; game.player.vx = 0; game.player.vz = -game.loopRun.speed; game.loopRun = null; addStyle('LOOP THE LOOP', 1000); blip(1100, .3, 'triangle'); }
     syncMesh(game.player, pitch);
     return speed;
   }
@@ -70,8 +70,8 @@ function updatePlayerCarBase(dt){
     // scraping along a wall turns the nose to follow it instead of grinding to a stop
     if (vF > 4 && hit < 11){ const along = Math.atan2(game.player.vx, game.player.vz); if (Math.abs(wrapA(along - game.player.h)) < 1.2) game.player.h += wrapA(along - game.player.h) * Math.min(1, dt * 6); }
     const cx = game.player.x - nx * 1.1, cz = game.player.z - nz * 1.1;
-    if (hit > 11){ shake = Math.min(1, hit / 30); blip(90, .2, 'sawtooth'); emitSparks(cx, 0.8, cz, 10); damageCar(game.player, (hit - 9) / 55 * dmgK, -nx, -nz); }
-    else if (speed > 9){ scrapeT -= dt; if (scrapeT <= 0){ scrapeT = 0.03; emitSparks(cx, 0.45, cz, 2); } if (Math.random() < dt * 8) blip(300 + Math.random() * 200, .05, 'sawtooth'); }
+    if (hit > 11){ game.shake = Math.min(1, hit / 30); blip(90, .2, 'sawtooth'); emitSparks(cx, 0.8, cz, 10); damageCar(game.player, (hit - 9) / 55 * dmgK, -nx, -nz); }
+    else if (speed > 9){ game.scrapeT -= dt; if (game.scrapeT <= 0){ game.scrapeT = 0.03; emitSparks(cx, 0.45, cz, 2); } if (Math.random() < dt * 8) blip(300 + Math.random() * 200, .05, 'sawtooth'); }
   }
   if (hit > 16) comboBreak();
   if (game.player.onWater !== wasWater){ for (let k = 0; k < 14; k++) emitSpray(1); blip(game.player.onWater ? 140 : 260, .25, 'triangle'); if (game.player.onWater) banner('SPLASH!', 'You are sailing. Drive to any island', 'var(--cyan)'); }
@@ -95,7 +95,7 @@ function updatePlayerCarBase(dt){
   // loops
   for (const L of loops){
     if (Math.abs(game.player.x - L.lx) < 4 && Math.abs(game.player.z - L.lz) < 2.5 && game.player.y < 0.5 && Math.abs(wrapA(game.player.h - Math.PI)) < 0.7 && game.player.vz < 0){
-      if (speed > 22){ loopRun = { L, t: 0, speed, dur: clamp(Math.PI * 2 * L.R / speed * 1.15, 0.9, 2.2) }; }
+      if (speed > 22){ game.loopRun = { L, t: 0, speed, dur: clamp(Math.PI * 2 * L.R / speed * 1.15, 0.9, 2.2) }; }
       else if (!L.warned){ L.warned = 2; banner('', 'Need more speed for the loop!'); }
     }
     if (L.warned) L.warned = Math.max(0, L.warned - dt);
@@ -103,19 +103,19 @@ function updatePlayerCarBase(dt){
   // rings
   for (const g of rings){ g.cd -= dt; g.mesh.rotation.z += dt; if (g.cd <= 0 && Math.hypot(game.player.x - g.x, game.player.y + 1 - g.y, game.player.z - g.z) < 4.2){ g.cd = 3; addStyle('AIR RING', 500); blip(1500, .15, 'triangle'); } }
   const air = game.player.y - (game.player.gy || 0) > 0.02 && !game.player.onRamp;
-  if (air){ airT += dt; if (mission && mission.type === 'stunt') mission.count += dt; }
+  if (air){ game.airT += dt; if (game.mission && game.mission.type === 'stunt') game.mission.count += dt; }
   else if (wasAir){
-    if (game.mode === 'free') statJump(airT);
-    if (airT > 0.6 && game.mode === 'free'){ addStyle(`BIG AIR ${airT.toFixed(1)}s`, Math.round(airT * 300)); nos = Math.min(nosCap(), nos + 0.5); }
-    if (airT > 0.4) shake = 0.4;
-    if (airT > 0.3) landThud(airT * 0.8);
-    airT = 0;
+    if (game.mode === 'free') statJump(game.airT);
+    if (game.airT > 0.6 && game.mode === 'free'){ addStyle(`BIG AIR ${game.airT.toFixed(1)}s`, Math.round(game.airT * 300)); game.nos = Math.min(nosCap(), game.nos + 0.5); }
+    if (game.airT > 0.4) game.shake = 0.4;
+    if (game.airT > 0.3) landThud(game.airT * 0.8);
+    game.airT = 0;
   }
   if (game.player.onRamp){ pitch = -Math.atan2(game.player.onRamp.h, game.player.onRamp.len); }
   else if (air) pitch = clamp(-game.player.vy * 0.025, -0.4, 0.4) + game.player.slopeP;
   else pitch = game.player.slopeP;
   // collisions with cars
-  heatCD -= dt;
+  game.heatCD -= dt;
   const mass = game.player.spec.mass || 1;
   const bump = (o, kind) => {
     const dx = game.player.x - o.x, dz = game.player.z - o.z, d2 = dx * dx + dz * dz;
@@ -124,11 +124,11 @@ function updatePlayerCarBase(dt){
     game.player.x += nx * ov * .6; game.player.z += nz * ov * .6; o.x -= nx * ov * .4; o.z -= nz * ov * .4;
     const rel = (game.player.vx - o.vx) * nx + (game.player.vz - o.vz) * nz;
     if (game.player.spec.monster && kind === 'traffic' && !o.crushed && Math.hypot(game.player.vx, game.player.vz) > 6){
-      o.crushed = true; o.mesh.scale.y = 0.32; o.hit = 4; o.vx *= 0.1; o.vz *= 0.1; o.spin = 0; game.player.vy = 3.1; game.player.y = 0.05; shake = 0.5;
+      o.crushed = true; o.mesh.scale.y = 0.32; o.hit = 4; o.vx *= 0.1; o.vz *= 0.1; o.spin = 0; game.player.vy = 3.1; game.player.y = 0.05; game.shake = 0.5;
       emitSparks(o.x, 0.6, o.z, 12); emitShards(o.x, 1, o.z, 18, 0, 0); blip(80, .3, 'sawtooth'); blip(1900, .08, 'square');
       if (game.mode === 'free') addStyle('CRUSHED!', 400);
-      if (mission && mission.type === 'smash') mission.count++;
-      else if (game.mode === 'free' && heatCD <= 0){ heatCD = 2; slCrime('a crushed car', 1, o.x, o.z); }
+      if (game.mission && game.mission.type === 'smash') game.mission.count++;
+      else if (game.mode === 'free' && game.heatCD <= 0){ game.heatCD = 2; slCrime('a crushed car', 1, o.x, o.z); }
       return;
     }
     if (rel >= 0) return;
@@ -136,37 +136,37 @@ function updatePlayerCarBase(dt){
     const m1 = massKg(game.player), m2 = o.parkedHeavy ? 6000 : massKg(o), J = -(1.25) * rel / (1 / m1 + 1 / m2);
     game.player.vx += J * nx / m1; game.player.vz += J * nz / m1;
     if (kind === 'traffic'){ const fresh = !o.hit; o.vx -= J * nx / m2; o.vz -= J * nz / m2; if (m2 < 500 && -rel > 9){ o.vy = Math.min(6, -rel * 0.18); o.y = (o.y || 0) + 0.05; } o.hit = 3; o.spin = (Math.random() - .5) * 7; if (fresh && -rel > 5 && game.mode === 'free') addStyle('TAKEDOWN', 150);
-      if (fresh && -rel > 5 && mission && mission.type === 'smash'){ mission.count++; blip(500 + mission.count * 60, .1); } }
+      if (fresh && -rel > 5 && game.mission && game.mission.type === 'smash'){ game.mission.count++; blip(500 + game.mission.count * 60, .1); } }
     else { o.vx -= J * nx / m2 * 0.85; o.vz -= J * nz / m2 * 0.85; if (kind === 'story') storyHit(o, -rel); }
     if (kind === 'police'){
       // ram a police car hard enough and it's wrecked
       if (-rel > 7) hurtCop(o, (-rel - 5) / 13 * mass, nx, nz, true);
       // a police car tapping your back corner spins you out
       const r = relToPlayer(o), sp = Math.hypot(game.player.vx, game.player.vz);
-      if (o.wreckT === undefined && o.role !== 'box' && game.heat >= 2 && pitCD <= 0 && sp > 10 && r.lf < -0.8 && r.lf > -4.4 && Math.abs(r.lr) > 0.8 && !admin.god){
-        pitCD = 7; game.player.pit = 0.8; game.player.pitR = Math.sign(r.lr) * 2.8; shake = Math.max(shake, 0.5); blip(150, .25, 'sawtooth');
+      if (o.wreckT === undefined && o.role !== 'box' && game.heat >= 2 && game.pitCD <= 0 && sp > 10 && r.lf < -0.8 && r.lf > -4.4 && Math.abs(r.lr) > 0.8 && !admin.god){
+        game.pitCD = 7; game.player.pit = 0.8; game.player.pitR = Math.sign(r.lr) * 2.8; game.shake = Math.max(game.shake, 0.5); blip(150, .25, 'sawtooth');
         banner('', 'SPUN OUT BY POLICE! Steer to recover', 'var(--pink)');
       }
     }
-    if (-rel > 8){ shake = Math.min(1, -rel / 25); blip(120, .18, 'sawtooth'); damageCar(game.player, (-rel - 7) / 70 * dmgK, -nx, -nz); }
-    if (game.mode === 'free' && (kind === 'traffic' || kind === 'police') && -(game.player.vx * nx + game.player.vz * nz) > 6 && (keys.gas || nosOn) && heatCD <= 0 && !(mission && mission.type === 'smash')){ heatCD = 2; if (kind === 'police' || o.patrol) slRaise(1, game.player.x, game.player.z); else slCrime('a car crash', 1, o.x, o.z); }
+    if (-rel > 8){ game.shake = Math.min(1, -rel / 25); blip(120, .18, 'sawtooth'); damageCar(game.player, (-rel - 7) / 70 * dmgK, -nx, -nz); }
+    if (game.mode === 'free' && (kind === 'traffic' || kind === 'police') && -(game.player.vx * nx + game.player.vz * nz) > 6 && (keys.gas || game.nosOn) && game.heatCD <= 0 && !(game.mission && game.mission.type === 'smash')){ game.heatCD = 2; if (kind === 'police' || o.patrol) slRaise(1, game.player.x, game.player.z); else slCrime('a car crash', 1, o.x, o.z); }
   };
-  for (const t of traffic) bump(t, 'traffic');
-  for (const p of police) bump(p, 'police');
+  for (const t of game.traffic) bump(t, 'traffic');
+  for (const p of game.police) bump(p, 'police');
   for (const w of wrecks) bump(w, 'parked');
   for (const p of parked) bump(p, 'parked');
-  for (const r of rivals) bump(r, 'rival');
-  if (mission && mission.cars) for (const c of mission.cars) bump(c, 'story');
+  for (const r of game.rivals) bump(r, 'rival');
+  if (game.mission && game.mission.cars) for (const c of game.mission.cars) bump(c, 'story');
   for (const c of AL_SOLID) bump(c, 'al');   // group AL: cars of a street surprise
   // spikes
   for (const s of spikes){ const dx = game.player.x - s.x, dz = game.player.z - s.z, along = dx * Math.sin(s.h) + dz * Math.cos(s.h), across = dx * Math.cos(s.h) - dz * Math.sin(s.h);
-    if (Math.abs(along) < 1.2 && Math.abs(across) < (s.half || 8.5) && game.player.y < (s.y || 0) + 0.5 && !(game.player.burst > 0) && !admin.god){ game.player.burst = 8; banner('TYRES BURST!', 'Slow for 8 seconds', 'var(--pink)'); blip(160, .5, 'sawtooth'); shake = .6; } }
+    if (Math.abs(along) < 1.2 && Math.abs(across) < (s.half || 8.5) && game.player.y < (s.y || 0) + 0.5 && !(game.player.burst > 0) && !admin.god){ game.player.burst = 8; banner('TYRES BURST!', 'Slow for 8 seconds', 'var(--pink)'); blip(160, .5, 'sawtooth'); game.shake = .6; } }
   game.player.slip = vR; funCar(dt, speed, vR); engineSmoke(dt, game.player);
   // flames + neon underglow
   const ud = game.player.mesh.userData;
-  updateNitroFx(ud, nosOn, dt);
-  if (ud.under) ud.under.material.opacity = ud.glow && !game.player.onWater ? 0.12 + darkness * 0.78 : 0;
-  const wheelie = game.player.spec.bike && nosOn && !air && !game.player.onRamp && speed > 8;
+  updateNitroFx(ud, game.nosOn, dt);
+  if (ud.under) ud.under.material.opacity = ud.glow && !game.player.onWater ? 0.12 + game.darkness * 0.78 : 0;
+  const wheelie = game.player.spec.bike && game.nosOn && !air && !game.player.onRamp && speed > 8;
   if (wheelie) pitch = -0.3;
   syncMesh(game.player, pitch);
   if (wheelie) game.player.mesh.position.y += 0.3;
@@ -177,19 +177,19 @@ function updatePlayerCarBase(dt){
 function updatePed(...a){ return api.updatePed.apply(this, a); }   // wrappable: wrap('updatePed', next => …)
 function updatePedBase(dt){
   const run = keys.nos ? 8 : 4.6, fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
-  ped.h += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * 3 * dt;
-  const tx = Math.sin(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1), tz = Math.cos(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1);
-  const pg = ped.gy || 0, k = ped.y > pg + 0.02 ? 0.02 : Math.min(1, dt * 10);
-  ped.vx += (tx - ped.vx) * k; ped.vz += (tz - ped.vz) * k;
-  ped.x += ped.vx * dt; ped.z += ped.vz * dt;
-  if (keys.hand && ped.y <= pg + 0.01){ ped.vy = 4.2; ped.y = pg + 0.01; }
-  collideWorld(ped, 0.6);
-  const g = ped.gy || 0;
-  if (ped.y < g || (ped.vy <= 0 && ped.y - g < 0.4)){ ped.y = g; ped.vy = Math.max(0, ped.vy); }
-  if (ped.y > g || ped.vy > 0){ ped.vy -= GRAV * dt; ped.y += ped.vy * dt; if (ped.y <= g){ ped.y = g; ped.vy = 0; } }
-  const sp = Math.hypot(ped.vx, ped.vz); ped.phase += sp * dt * 1.6;
-  animPerson(ped.mesh, ped.phase, Math.min(1, sp / 5), false);
-  ped.mesh.position.set(ped.x, ped.y, ped.z); ped.mesh.rotation.y = ped.h; ped.mesh.userData.blob.position.y = 0.04 + (ped.gy || 0) - ped.y;
+  game.ped.h += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * 3 * dt;
+  const tx = Math.sin(game.ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1), tz = Math.cos(game.ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1);
+  const pg = game.ped.gy || 0, k = game.ped.y > pg + 0.02 ? 0.02 : Math.min(1, dt * 10);
+  game.ped.vx += (tx - game.ped.vx) * k; game.ped.vz += (tz - game.ped.vz) * k;
+  game.ped.x += game.ped.vx * dt; game.ped.z += game.ped.vz * dt;
+  if (keys.hand && game.ped.y <= pg + 0.01){ game.ped.vy = 4.2; game.ped.y = pg + 0.01; }
+  collideWorld(game.ped, 0.6);
+  const g = game.ped.gy || 0;
+  if (game.ped.y < g || (game.ped.vy <= 0 && game.ped.y - g < 0.4)){ game.ped.y = g; game.ped.vy = Math.max(0, game.ped.vy); }
+  if (game.ped.y > g || game.ped.vy > 0){ game.ped.vy -= game.GRAV * dt; game.ped.y += game.ped.vy * dt; if (game.ped.y <= g){ game.ped.y = g; game.ped.vy = 0; } }
+  const sp = Math.hypot(game.ped.vx, game.ped.vz); game.ped.phase += sp * dt * 1.6;
+  animPerson(game.ped.mesh, game.ped.phase, Math.min(1, sp / 5), false);
+  game.ped.mesh.position.set(game.ped.x, game.ped.y, game.ped.z); game.ped.mesh.rotation.y = game.ped.h; game.ped.mesh.userData.blob.position.y = 0.04 + (game.ped.gy || 0) - game.ped.y;
   const near = findEnterable();
   setPrompt(near ? (near[1] === 'rocket' ? 'F · Board the rocket' : near[1] === 'plane' ? 'F · Fly the Storm Hawk X-9' : near[1] === 'parked' ? 'F · Get in' : near[1] === 'police' ? 'F · Steal police car (+2 stars)' : 'F · Steal this car') : 'Walk up to any car');
 }
@@ -199,7 +199,7 @@ function updatePedBase(dt){
 const bolts = [], boltGeo = new THREE.BoxGeometry(0.16, 0.16, 2.4);
 let zapCD = 0, zapStun = 0, zapHeatCD = 0;
 const BLASTER_MODES = ['free', 'park'];
-const canBlast = () => game.state === 'play' && game.player && BLASTER_MODES.includes(game.mode) && !inPlane && !inSpace && !inRocket && !inSurface && !loopRun && zapStun <= 0;
+const canBlast = () => game.state === 'play' && game.player && BLASTER_MODES.includes(game.mode) && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !game.loopRun && zapStun <= 0;
 function spawnBolt(o, d, col, mine){
   let b = bolts.find(q => !q.on);
   if (!b){ b = { m: new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), on: false }; scene.add(b.m); bolts.push(b); }
@@ -210,8 +210,8 @@ function spawnBolt(o, d, col, mine){
 function blastTargets(){
   const T = [];
   for (const p of peds) if (p.on && p.m.visible && !(p.ko > 0)) T.push({ kind: 'ped', o: p, x: p.x, y: p.y + 1, z: p.z, r: 0.9 });
-  for (const c of traffic) if (c.mesh.visible) T.push({ kind: 'traffic', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
-  for (const c of police) T.push({ kind: 'police', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
+  for (const c of game.traffic) if (c.mesh.visible) T.push({ kind: 'traffic', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
+  for (const c of game.police) T.push({ kind: 'police', o: c, x: c.x, y: c.y + 0.9, z: c.z, r: 2.1 });
   for (const R of netRemotes.values()) if (R.shown) T.push({ kind: 'player', o: R, x: R.x, y: R.y + (R.foot ? 1 : 0.9), z: R.z, r: R.foot ? 1 : 2.1 });
   return T;
 }
@@ -236,7 +236,7 @@ function zapTarget(t){
   if (t.kind === 'ped'){ const p = t.o; p.ko = 2.2; p.dodge = 0; p.vy = 0; p.y = 0; blip(320, .12, 'triangle'); }
   else if (t.kind === 'player'){ netHit(t.o); }
   else { const c = t.o; c.vx *= 0.15; c.vz *= 0.15; c.spin = (c.spin || 0) + 4; c.hit = 0.6; blip(180, .15, 'sawtooth'); }
-  if (free && t.kind !== 'player' && zapHeatCD <= 0 && !(mission && mission.type === 'smash')){ zapHeatCD = 3; if (t.kind === 'police'){ setHeat(game.heat + 1); if (game.heat === 1) banner('', 'The police saw that!', 'var(--pink)'); } else slCrime('a blaster zap', 1, t.x, t.z, t.kind === 'ped' ? t.o : null); }
+  if (free && t.kind !== 'player' && zapHeatCD <= 0 && !(game.mission && game.mission.type === 'smash')){ zapHeatCD = 3; if (t.kind === 'police'){ setHeat(game.heat + 1); if (game.heat === 1) banner('', 'The police saw that!', 'var(--pink)'); } else slCrime('a blaster zap', 1, t.x, t.z, t.kind === 'ped' ? t.o : null); }
 }
 function updateBlaster(dt){
   zapCD -= dt; zapHeatCD -= dt;
@@ -257,42 +257,42 @@ function updateBlaster(dt){
   // getting zapped: the car spins out, or you fall over for a moment on foot
   if (zapStun > 0){
     zapStun -= dt;
-    if (game.onFoot){ ped.mesh.rotation.x = zapStun > 0 ? -1.4 : 0; ped.vx = ped.vz = 0; }
-    else if (game.player && !inPlane && !inSpace && !inRocket){ game.player.h += dt * 9 * Math.min(1, zapStun); game.player.vx *= Math.exp(-3 * dt); game.player.vz *= Math.exp(-3 * dt); }
+    if (game.onFoot){ game.ped.mesh.rotation.x = zapStun > 0 ? -1.4 : 0; game.ped.vx = game.ped.vz = 0; }
+    else if (game.player && !game.inPlane && !game.inSpace && !game.inRocket){ game.player.h += dt * 9 * Math.min(1, zapStun); game.player.vx *= Math.exp(-3 * dt); game.player.vz *= Math.exp(-3 * dt); }
   }
 }
-addEventListener('keydown', e => { if (!rebinding && keyCode(e.code) === 'KeyJ' && !e.repeat && game.state === 'play' && !(e.target && e.target.id === 'adminIn')) fireBlaster(); });
+addEventListener('keydown', e => { if (!game.rebinding && keyCode(e.code) === 'KeyJ' && !e.repeat && game.state === 'play' && !(e.target && e.target.id === 'adminIn')) fireBlaster(); });
 // clicking the game only focuses it: the blaster is the J key (remappable) or the ZAP button on phones (group AG)
 
 /* ================= online play ================= */
 // on the claude.ai page, everyone who has the game open drives in the same city and sees each other live;
 // anywhere else (a saved file) the room never answers and the game just stays single-player
-let netRoom = null, netMe = '', netShot = null, netZap = null, netScore = 0, netSendT = 0, netBoardT = 0, netLastKey = '';
+game.netRoom = null; game.netMe = ''; let netShot = null, netZap = null, netScore = 0, netSendT = 0, netBoardT = 0; game.netLastKey = '';
 const netRemotes = new Map(), netSeenZap = {}, netSeenShot = {};
-let netName = (store.get('roadRiot.name') || '').slice(0, 14) || 'Racer ' + (10 + Math.floor(Math.random() * 90));
-$('nameIn').value = netName;
-$('nameIn').addEventListener('input', () => { netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', netName); netSend(true); cloudSave(); });
+game.netName = (store.get('roadRiot.name') || '').slice(0, 14) || 'Racer ' + (10 + Math.floor(Math.random() * 90));
+$('nameIn').value = game.netName;
+$('nameIn').addEventListener('input', () => { game.netName = $('nameIn').value.replace(/[^\w .!-]/g, '').slice(0, 14) || 'Racer'; store.set('roadRiot.name', game.netName); netSend(true); cloudSave(); });
 $('nameIn').addEventListener('keydown', e => e.stopPropagation());
-bootDone = true; acctUI(); acctInit().then(slotsCloud);
+game.bootDone = true; acctUI(); acctInit().then(slotsCloud);
 function netStatus(t){ $('netStatus').textContent = t; }
-let netLobby = null;   // the game's lobby room: who's online and invites (group X); netRoom is the crew you drive with
+game.netLobby = null;   // the game's lobby room: who's online and invites (group X); netRoom is the crew you drive with
 (async () => {
   if (!window.claude || !window.claude.use){ netStatus('Offline · play together on the claude.ai page'); return; }
   netStatus('Connecting…');
   let room = null; try { room = await window.claude.use('room'); } catch (e){}
   if (!room){ netStatus('Offline · sign in to claude.ai to play together'); return; }
-  netLobby = room; netStatus('Online');
+  game.netLobby = room; netStatus('Online');
   crewLobby(room);
 })();
 // what everyone else sees of you
 function netSend(force){
-  if (!netRoom) return;
-  const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : inSpace || inSurface || inRocket && rocket.y > 200 ? 'space' : 'city';
-  const P = { v: 1, name: netName, col: COLORS[game.save.color], score: netScore, world,
+  if (!game.netRoom) return;
+  const f = game.player ? focus() : null, world = !game.player || game.state === 'menu' && !game.mode ? 'menu' : game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city';
+  const P = { v: 1, name: game.netName, col: COLORS[game.save.color], score: netScore, world,
     x: f ? Math.round(f.x * 10) / 10 : 0, y: f ? Math.round((f.y || 0) * 10) / 10 : 0, z: f ? Math.round(f.z * 10) / 10 : 0, h: f ? Math.round(f.h * 100) / 100 : 0,
-    foot: !!game.onFoot, plane: !!inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: raceNet, ...crewSendExtra(f) };
-  const key = JSON.stringify(P); if (!force && key === netLastKey) return; netLastKey = key;
-  netRoom.presence(P).catch(() => {});
+    foot: !!game.onFoot, plane: !!game.inPlane, car: game.player && game.player.spec ? game.player.spec.id : 'sedan', stun: zapStun > 0, shot: netShot, zap: netZap, look: cleanLook(game.save.look), race: game.raceNet, ...crewSendExtra(f) };
+  const key = JSON.stringify(P); if (!force && key === game.netLastKey) return; game.netLastKey = key;
+  game.netRoom.presence(P).catch(() => {});
 }
 function netUpdatePeer(p){
   const P = p.presence; if (!P || P.v !== 1) return;
@@ -311,9 +311,9 @@ function netUpdatePeer(p){
   // only believe a zap that could really have happened: not too often, and the target near the shooter.
   // Their score on your board is the zaps you saw them make, not the number they say they have
   if (P.zap && P.zap.n !== netSeenZap[p.peer]){ netSeenZap[p.peer] = P.zap.n;
-    const me = P.zap.to === netMe, T = me ? (game.player ? focus() : null) : netRemotes.get(P.zap.to), real = T && R.world === 'city' && time - (R.zapT || -9) > 0.9 && Math.hypot((me ? T.x : T.tx) - R.tx, (me ? T.z : T.tz) - R.tz) < 120;
-    if (real){ R.zapT = time; R.zaps = (R.zaps || 0) + 1; R.score = R.zaps; }
-    if (real && me && game.state === 'play' && !inSpace && !inSurface){ zapStun = 1.4; shake = 1; banner('ZAPPED!', `${name} got you!`, 'var(--pink)'); blip(140, .4, 'sawtooth'); } }
+    const me = P.zap.to === game.netMe, T = me ? (game.player ? focus() : null) : netRemotes.get(P.zap.to), real = T && R.world === 'city' && game.time - (R.zapT || -9) > 0.9 && Math.hypot((me ? T.x : T.tx) - R.tx, (me ? T.z : T.tz) - R.tz) < 120;
+    if (real){ R.zapT = game.time; R.zaps = (R.zaps || 0) + 1; R.score = R.zaps; }
+    if (real && me && game.state === 'play' && !game.inSpace && !game.inSurface){ zapStun = 1.4; game.shake = 1; banner('ZAPPED!', `${name} got you!`, 'var(--pink)'); blip(140, .4, 'sawtooth'); } }
 }
 function netBuild(R, foot, carId, col){
   if (R.mesh){ freeObj(R.mesh); }
@@ -328,9 +328,9 @@ function netBuild(R, foot, carId, col){
 function netDrop(peer){ const R = netRemotes.get(peer); if (!R) return; freeObj(R.mesh, R.label); netRemotes.delete(peer); }
 function netHit(R){ netZap = { to: R.peer, n: (netZap ? netZap.n : 0) + 1 }; netScore++; netSend(true); banner('ZAP!', `You got ${R.name} · ${netScore} zap${netScore === 1 ? '' : 's'}`, 'var(--cyan)'); blip(1200, .15, 'triangle'); }
 function updateNet(dt){
-  if (!netRoom) return;
+  if (!game.netRoom) return;
   netSendT -= dt; if (netSendT <= 0){ netSendT = 1 / 10; netSend(false); }
-  const myWorld = inSpace || inSurface || inRocket && rocket.y > 200 ? 'space' : 'city', list = [];
+  const myWorld = game.inSpace || game.inSurface || game.inRocket && rocket.y > 200 ? 'space' : 'city', list = [];
   for (const R of netRemotes.values()){
     R.shown = game.state !== 'menu' && myWorld === 'city' && R.world === 'city' && !R.plane;
     // glide smoothly toward where they should be by now (their last position plus a little of their speed)
@@ -338,14 +338,14 @@ function updateNet(dt){
     const k = 1 - Math.exp(-12 * dt); R.x += (px - R.x) * k; R.y += (R.ty - R.y) * k; R.z += (pz - R.z) * k; R.h += wrapA(R.th - R.h) * k;
     if (Math.hypot(R.tx - R.x, R.tz - R.z) > 60){ R.x = R.tx; R.z = R.tz; }
     const far = game.player && Math.hypot(R.x - focus().x, R.z - focus().z) > 450;
-    if (R.mesh){ R.mesh.visible = R.shown && !far; if (R.car){ Object.assign(R.car, { x: R.x, y: R.y, z: R.z, h: R.h }); syncMesh(R.car, 0); R.mesh.rotation.z = R.stun ? Math.sin(time * 30) * 0.15 : 0; } else { R.mesh.position.set(R.x, R.y, R.z); R.mesh.rotation.y = R.h; R.mesh.rotation.x = R.stun ? -1.4 : 0; animPerson(R.mesh, time * 6, 0.6, false); } }
+    if (R.mesh){ R.mesh.visible = R.shown && !far; if (R.car){ Object.assign(R.car, { x: R.x, y: R.y, z: R.z, h: R.h }); syncMesh(R.car, 0); R.mesh.rotation.z = R.stun ? Math.sin(game.time * 30) * 0.15 : 0; } else { R.mesh.position.set(R.x, R.y, R.z); R.mesh.rotation.y = R.h; R.mesh.rotation.x = R.stun ? -1.4 : 0; animPerson(R.mesh, game.time * 6, 0.6, false); } }
     if (R.label){ R.label.visible = R.shown && !far; R.label.position.set(R.x, R.y + (R.foot ? 2.6 : 3.2), R.z); }
     if (R.world) list.push(R);
   }
   // scoreboard, refreshed a few times a second
   if ((netBoardT -= dt) > 0) return; netBoardT = 0.4;
   const el = $('netInfo'); el.hidden = !list.length; if (!list.length) return;
-  const rows = [{ name: netName + ' (you)', score: netScore }].concat(list).sort((a, b) => b.score - a.score).slice(0, 6);
+  const rows = [{ name: game.netName + ' (you)', score: netScore }].concat(list).sort((a, b) => b.score - a.score).slice(0, 6);
   el.replaceChildren(document.createTextNode('Online · zaps'), ...rows.flatMap(r => [document.createElement('br'), Object.assign(document.createElement('b'), { textContent: r.name }), document.createTextNode(' ' + r.score)]));
 }
 
@@ -355,17 +355,17 @@ let swatT = 0;
 const copLightR = new THREE.PointLight(0xff2040, 0, 26, 2), copLightB = new THREE.PointLight(0x2f6bff, 0, 26, 2); scene.add(copLightR, copLightB);
 function copGlow(m, red, d){
   if (!m || d > 90){ copLightR.intensity = copLightB.intensity = 0; return; }
-  const k = darkness * 5 + 0.4; copLightR.position.set(m.position.x, m.position.y + 2.2, m.position.z); copLightB.position.copy(copLightR.position);
+  const k = game.darkness * 5 + 0.4; copLightR.position.set(m.position.x, m.position.y + 2.2, m.position.z); copLightB.position.copy(copLightR.position);
   copLightR.intensity = red ? k : 0; copLightB.intensity = red ? 0 : k * 1.3;
 }
 // light bar strobe: the reds double-flash (outer, inner), then the blues; returns true while red is showing
 function copLights(m, ph){
   const b = m.userData.bar; if (!b) return false;
-  const k = ((time + ph) * 11 | 0) % 8, on = [k === 0 || k === 2, k === 1 || k === 3, k === 4 || k === 6, k === 5 || k === 7];
+  const k = ((game.time + ph) * 11 | 0) % 8, on = [k === 0 || k === 2, k === 1 || k === 3, k === 4 || k === 6, k === 5 || k === 7];
   b.forEach((mat, i) => mat.color.setHex(on[i] ? (i < 2 ? (SET.cb ? 0xffa000 : 0xff2040) : 0x2f6bff) : (i < 2 ? (SET.cb ? 0x2a1a00 : 0x2a0810) : 0x0a1030)).multiplyScalar(on[i] ? HDR : 1));
   return k < 4;
 }
-function copFlash(m, on){ const f = m.userData.flash; if (!f) return; f.material.color.setHex(on ? (SET.cb ? 0xffa000 : 0xff2040) : 0x2f6bff); f.material.opacity = 0.25 + darkness * 0.45; }
+function copFlash(m, on){ const f = m.userData.flash; if (!f) return; f.material.color.setHex(on ? (SET.cb ? 0xffa000 : 0xff2040) : 0x2f6bff); f.material.opacity = 0.25 + game.darkness * 0.45; }
 // Police drive the streets: straight at you when nothing is in the way, otherwise along the roads to your street,
 // slowing for the corner so they don't plough into buildings
 function lineClear(ax, az, bx, bz){ const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 4); for (let k = 1; k < n; k++){ const u = k / n; if (inBuilding(ax + (bx - ax) * u, az + (bz - az) * u, 1)) return false; } return true; }
@@ -392,16 +392,16 @@ function copTarget(p, f){
   return { x: w.x, z: w.z, way: true };
 }
 function updateHeat(dt, speed){
-  updateWrecks(dt); pitCD -= dt;
-  if (game.mode !== 'free' || game.heat <= 0){ if (actx) sirenGain.gain.setTargetAtTime(0, actx.currentTime, .1); copGlow(null); return; }
+  updateWrecks(dt); game.pitCD -= dt;
+  if (game.mode !== 'free' || game.heat <= 0){ if (game.actx) game.sirenGain.gain.setTargetAtTime(0, game.actx.currentTime, .1); copGlow(null); return; }
   const f = focus();
   const AP = AHP(), want = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units);   // more units on Normal / Hard (group AH)
-  if (police.length < want) spawnPolice();
-  swatT -= dt; if (game.heat >= 5 && swatT <= 0 && police.filter(p => p.swat).length < 2){ spawnPolice(true); swatT = 8; }
+  if (game.police.length < want) spawnPolice();
+  swatT -= dt; if (game.heat >= 5 && swatT <= 0 && game.police.filter(p => p.swat).length < 2){ spawnPolice(true); swatT = 8; }
   chase.t += dt;
   const PP = { accel: 21 * AP.acc, max: 56 + game.heat * 2.5 + AP.vmax, grip: 7, turn: 2.5 }, PS = { accel: 27 * AP.acc, max: 60 + game.heat * 3 + AP.vmax, grip: 8, turn: 2.3 };
   let nearest = 1e9, glowD = 1e9, glowM = null, glowRed = false, copSeen = false;
-  for (const p of police.slice()){
+  for (const p of game.police.slice()){
     const dist = Math.hypot(f.x - p.x, f.z - p.z), T = SLS.on ? slSearchTarget(p, dt) : copTactic(p, copTarget(p, f), f, dist), tx = T.x, tz = T.z, pvF = p.vx * Math.sin(p.h) + p.vz * Math.cos(p.h);
     const diff = wrapA(Math.atan2(tx - p.x, tz - p.z) - p.h);
     const corner = T.way && Math.hypot(tx - p.x, tz - p.z) < 45 && pvF > 20;
@@ -417,10 +417,10 @@ function updateHeat(dt, speed){
     // slamming into a wall at speed wrecks a police car (and you get the credit if you were close)
     if (wallHit > 12){ hurtCop(p, (wallHit - 9) / 14, Math.sin(p.h), Math.cos(p.h), dist < 70); if (p.wreckT !== undefined) continue; }
     // shove traffic and other police cars aside instead of driving through them
-    for (const o of traffic){ const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = 3.6 - d; p.x -= dx / d * ov * 0.5; p.z -= dz / d * ov * 0.5; if (!o.hit){ o.hit = 1.5; o.vx = p.vx * 0.6 + dx / d * 4; o.vz = p.vz * 0.6 + dz / d * 4; o.spin = (Math.random() - .5) * 4; } } }
-    for (const o of police){ if (o === p) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = (3.6 - d) * 0.5; p.x -= dx / d * ov; p.z -= dz / d * ov; o.x += dx / d * ov; o.z += dz / d * ov; } }
+    for (const o of game.traffic){ const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = 3.6 - d; p.x -= dx / d * ov * 0.5; p.z -= dz / d * ov * 0.5; if (!o.hit){ o.hit = 1.5; o.vx = p.vx * 0.6 + dx / d * 4; o.vz = p.vz * 0.6 + dz / d * 4; o.spin = (Math.random() - .5) * 4; } } }
+    for (const o of game.police){ if (o === p) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = (3.6 - d) * 0.5; p.x -= dx / d * ov; p.z -= dz / d * ov; o.x += dx / d * ov; o.z += dz / d * ov; } }
     for (const o of wrecks){ const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = 3.6 - d; p.x -= dx / d * ov; p.z -= dz / d * ov; } }
-    if (game.onFoot && dist < 2.6){ ped.vx += (ped.x - p.x) * 3; ped.vz += (ped.z - p.z) * 3; }
+    if (game.onFoot && dist < 2.6){ game.ped.vx += (game.ped.x - p.x) * 3; game.ped.vz += (game.ped.z - p.z) * 3; }
     if (Math.abs(pv) < 4 && dist > 15) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
     // a car that is truly stuck gets called off, but only once it's out of sight, so cars don't vanish in front of you
     if (p.stuck > 3.5 && (dist > 70 || !seenByCam(p.x, p.z))){ removePolice(p); continue; }
@@ -431,8 +431,8 @@ function updateHeat(dt, speed){
   for (const rb of roadblocks){ rb.cars.forEach((m, i) => { const red = copLights(m, i * 0.4); copFlash(m, red); const d = Math.hypot(f.x - m.position.x, f.z - m.position.z); if (d < glowD){ glowD = d; glowM = m; glowRed = red; } }); nearest = Math.min(nearest, Math.hypot(f.x - rb.x, f.z - rb.z) + 30); }
   copGlow(glowM, glowRed, glowD);
   // spikes and roadblocks
-  if (game.heat >= AP.spikeAt){ spikeT -= dt; if (spikeT <= 0){ spawnSpike(); spikeT = 14; } }   // 4 stars: spike strips and roadblocks (group R; sooner on Normal / Hard, group AH)
-  if (game.heat >= AP.blockAt){ blockT -= dt; if (blockT <= 0){ spawnRoadblock(); blockT = AP.blockT; } }
+  if (game.heat >= AP.spikeAt){ game.spikeT -= dt; if (game.spikeT <= 0){ spawnSpike(); game.spikeT = 14; } }   // 4 stars: spike strips and roadblocks (group R; sooner on Normal / Hard, group AH)
+  if (game.heat >= AP.blockAt){ game.blockT -= dt; if (game.blockT <= 0){ spawnRoadblock(); game.blockT = AP.blockT; } }
   for (let i = spikes.length - 1; i >= 0; i--){ const s = spikes[i]; s.life -= dt; if (s.life <= 0){ scene.remove(s.mesh); spikes.splice(i, 1); } }
   for (let i = roadblocks.length - 1; i >= 0; i--){ const rb = roadblocks[i]; rb.life -= dt; if (rb.life <= 0 && Math.hypot(f.x - rb.x, f.z - rb.z) > 60){ rb.cars.forEach(m => { m.visible = false; policePool.push(m); }); roadblocks.splice(i, 1); rebuildStatics(); } }
   // helicopter
@@ -442,18 +442,18 @@ function updateHeat(dt, speed){
   else if (heli.active) heliOff();
   // bust / evade
   // hiding under a car wash roof: the police and the helicopter lose sight of you (unless they're right next to you)
-  hidNow = !!hideSpotAt(f.x, f.z) && nearest > 25;
-  if (hidNow){ nearest = Math.max(nearest, 200); heliSees = false; }
+  game.hidNow = !!hideSpotAt(f.x, f.z) && nearest > 25;
+  if (game.hidNow){ nearest = Math.max(nearest, 200); heliSees = false; }
   const bustNeed = game.onFoot ? 1.2 : 2.2;
-  const ring = police.filter(p => Math.hypot(p.x - f.x, p.z - f.z) < 7.5).length;
-  if (nearest < 8 && (game.onFoot || speed < 5)) bustT += dt; else if (ring >= 3 && speed < 11) bustT += dt * 0.8; else bustT = Math.max(0, bustT - dt);
-  if (admin.god) bustT = 0;
-  if (bustT > bustNeed){ ahBusted(); return; }   // caught: pay the fine or talk your way out (group AH)
+  const ring = game.police.filter(p => Math.hypot(p.x - f.x, p.z - f.z) < 7.5).length;
+  if (nearest < 8 && (game.onFoot || speed < 5)) game.bustT += dt; else if (ring >= 3 && speed < 11) game.bustT += dt * 0.8; else game.bustT = Math.max(0, game.bustT - dt);
+  if (admin.god) game.bustT = 0;
+  if (game.bustT > bustNeed){ ahBusted(); return; }   // caught: pay the fine or talk your way out (group AH)
   const need = (game.heat >= 4 ? 10 : 8) * AP.need;
   const escaped = slSearch(dt, f, copSeen || heliSees, need);   // out of sight: the police search a circle where they last saw you
-  const busting = bustT > 0.05, ef = $('evadeFill');
-  $('evade').hidden = false; ef.style.width = (busting ? bustT / bustNeed : evadeT / need) * 100 + '%'; ef.classList.toggle('bust', busting);
-  const lab = busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && AP.cool ? ahCoolLabel(AP) : slEvadeLabel(need), el = $('evade').querySelector('b');
+  const busting = game.bustT > 0.05, ef = $('evadeFill');
+  $('evade').hidden = false; ef.style.width = (busting ? game.bustT / bustNeed : game.evadeT / need) * 100 + '%'; ef.classList.toggle('bust', busting);
+  const lab = busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : game.hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && AP.cool ? ahCoolLabel(AP) : slEvadeLabel(need), el = $('evade').querySelector('b');
   if (el.textContent !== lab) el.textContent = lab;
   const bt = 'BOUNTY ' + fmtR(chasePay()); if ($('evBounty').textContent !== bt) $('evBounty').textContent = bt;
   if (ahCoolStep(escaped, dt, AP, need)){   // stars drop one at a time while you stay hidden (group AH)
@@ -462,8 +462,8 @@ function updateHeat(dt, speed){
     setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down', true);
     banner('GOT AWAY!', `+${fmtR(r)} · ${tk} takedown${tk === 1 ? '' : 's'} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} chase`, 'var(--cyan)');
     blip(660, .2, 'triangle'); setTimeout(() => blip(990, .3, 'triangle'), 120); setTimeout(() => blip(1320, .4, 'triangle'), 260);
-    if (!game.onFoot && !inPlane) getaway = { t: 0, dur: 3 };
+    if (!game.onFoot && !game.inPlane) game.getaway = { t: 0, dur: 3 };
   }
-  if (actx){ const sd = clamp(1 - nearest / 180, 0, 1); siren.frequency.setTargetAtTime(700 + 260 * Math.sin(time * 5), actx.currentTime, .03); if (siren2) siren2.frequency.setTargetAtTime(700 + 260 * Math.sin(time * 5), actx.currentTime, .03); sirenGain.gain.setTargetAtTime(muted ? 0 : sd * 0.03, actx.currentTime, .1); }
+  if (game.actx){ const sd = clamp(1 - nearest / 180, 0, 1); game.siren.frequency.setTargetAtTime(700 + 260 * Math.sin(game.time * 5), game.actx.currentTime, .03); if (game.siren2) game.siren2.frequency.setTargetAtTime(700 + 260 * Math.sin(game.time * 5), game.actx.currentTime, .03); game.sirenGain.gain.setTargetAtTime(game.muted ? 0 : sd * 0.03, game.actx.currentTime, .1); }
 }
 

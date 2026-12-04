@@ -9,3 +9,4 @@ dist-artifact/
 dist-test/
 test-results/
 playwright-report/
+.scratch/

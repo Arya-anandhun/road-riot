@@ -312,7 +312,7 @@ SURF_FNS.push((x, z) => {
 });
 // R puts you back on the nearest road out here
 RESET_FNS.push(() => {
-  if (game.onFoot || inPlane || !game.player || !inReg(game.player.x, game.player.z)) return false;
+  if (game.onFoot || game.inPlane || !game.player || !inReg(game.player.x, game.player.z)) return false;
   let best = null, bd = 1e18;
   for (const R of L.roads) for (let i = 4; i < R.n - 4; i += 2){ const d = (R.x[i] - game.player.x) ** 2 + (R.z[i] - game.player.z) ** 2; if (d < bd){ bd = d; best = [R, i]; } }
   if (!best) return false;
@@ -1025,7 +1025,7 @@ L.movers.push((c, r) => {
   const dx = c.x - RAIL.ax, dz = c.z - RAIL.az, t = dx * RAIL.ux + dz * RAIL.uz; if (t < -10 || t > RAIL.len + 10) return 0;
   const lat = dx * RAIL.uz - dz * RAIL.ux, m = 1.6 + r; if (Math.abs(lat) >= m || Math.abs(t - TRAIN.t) > TRAIN.half + r * 0.6 || (c.y || 0) > railY(t) + 4.5) return 0;
   const sg = Math.sign(lat) || 1, nx = RAIL.uz * sg, nz = -RAIL.ux * sg, over = m - Math.abs(lat); c.x += nx * over; c.z += nz * over;
-  if (TRAIN.v > 1){ c.vx += (nx * 9 + RAIL.ux * TRAIN.dir * TRAIN.v * 0.4); c.vz += (nz * 9 + RAIL.uz * TRAIN.dir * TRAIN.v * 0.4); if (c === game.player && !game.onFoot && TRAIN.hitCd <= 0){ TRAIN.hitCd = 1.5; shake = Math.max(shake, 0.6); blip(90, .35, 'sawtooth'); if (typeof damageCar === 'function') damageCar(game.player, 0.15, nx, nz); banner('', 'Watch out for trains!', 'var(--pink)'); } }
+  if (TRAIN.v > 1){ c.vx += (nx * 9 + RAIL.ux * TRAIN.dir * TRAIN.v * 0.4); c.vz += (nz * 9 + RAIL.uz * TRAIN.dir * TRAIN.v * 0.4); if (c === game.player && !game.onFoot && TRAIN.hitCd <= 0){ TRAIN.hitCd = 1.5; game.shake = Math.max(game.shake, 0.6); blip(90, .35, 'sawtooth'); if (typeof damageCar === 'function') damageCar(game.player, 0.15, nx, nz); banner('', 'Watch out for trains!', 'var(--pink)'); } }
   return wallBounce(c, nx, nz) + (TRAIN.v > 1 ? 6 : 0);
 });
 TRAIN.hitCd = 0;
@@ -1042,7 +1042,7 @@ function trainStep(dt, f){
   if (shut && LC.shut < 0.5 && Math.hypot(f.x - RAIL.cross.x, f.z - RAIL.cross.z) < 300) blip(1200, .08, 'square');
   LC.shut = clamp(LC.shut + (shut ? 0.6 : -0.5) * dt, 0, 1);
   for (const b of LC.booms) b.rotation.z = (1 - LC.shut) * 1.45;
-  const on = LC.shut > 0.02 && (time * 2.5 | 0) % 2; LC.lights.forEach((l, k) => l.material.color.setHex(LC.shut > 0.02 && ((k >> 1) % 2 ? on : !on) ? 0xff2020 : 0x401010));
+  const on = LC.shut > 0.02 && (game.time * 2.5 | 0) % 2; LC.lights.forEach((l, k) => l.material.color.setHex(LC.shut > 0.02 && ((k >> 1) % 2 ? on : !on) ? 0xff2020 : 0x401010));
   if (T.v > 8 && dc > 0 && dc < 260 && T.horn <= 0 && Math.hypot(f.x - RAIL.cross.x, f.z - RAIL.cross.z) < 600){ T.horn = 12; blip(392, .6, 'square'); setTimeout(() => blip(330, .8, 'square'), 650); }
   T.horn -= dt;
 }
@@ -1069,7 +1069,7 @@ const freeAt = (x, z, r) => { const l = SOL.get(skey(Math.floor(x / SC), Math.fl
       return `Chests: ${m.count} / ${m.picks.length} · ${d < 40 ? 'hot! very close' : d < 120 ? 'warm' : 'cold'} · ${Math.round(d)} m`; } });
   ACTL.push({ I: CRYS, name: 'Crystal Smash', color: 0xff6ad5, desc: 'Smash 12 glowing crystals in 90 seconds', limit: 90, reward: 9000, at: [CRYS.x + 120, CRYS.z + 360],
     setup(m){ m.picks = placeOn(CRYS, 12, 40, CRYS.r - 25, 45, 3).map(([x, z], i) => { const P = crys[i]; P.on = true; P.x = x; P.z = z; P.g.position.set(x, 0, z); P.g.visible = true; return P; }); },
-    upd(m, dt){ const f = focus(); for (const P of m.picks){ if (!P.on) continue; P.m.rotation.y += dt * 1.5; if (!game.onFoot && Math.hypot(f.x - P.x, f.z - P.z) < 4.5){ P.on = false; P.g.visible = false; m.count++; blip(500 + m.count * 70, .12, 'square'); emitSparks(P.x, 2, P.z, 24); shake = Math.max(shake, 0.25); } }
+    upd(m, dt){ const f = focus(); for (const P of m.picks){ if (!P.on) continue; P.m.rotation.y += dt * 1.5; if (!game.onFoot && Math.hypot(f.x - P.x, f.z - P.z) < 4.5){ P.on = false; P.g.visible = false; m.count++; blip(500 + m.count * 70, .12, 'square'); emitSparks(P.x, 2, P.z, 24); game.shake = Math.max(game.shake, 0.25); } }
       if (m.count >= m.picks.length) return true; return `Crystals smashed: ${m.count} / ${m.picks.length}` + (game.onFoot ? ' · get in a car to smash them' : ''); } });
   ACTL.push({ I: WIND, name: 'Wind Run', color: 0x5ef2ff, desc: 'Race through 10 gates round the windmills', limit: 95, reward: 8000, at: [WIND.x + 60, WIND.z + 375],
     setup(m){ const pts = []; const a0 = Math.atan2(m.lact.at[1] - WIND.z, m.lact.at[0] - WIND.x);
@@ -1082,16 +1082,16 @@ const freeAt = (x, z, r) => { const l = SOL.get(skey(Math.floor(x / SC), Math.fl
   for (const A of ACTL){ A.g = { name: A.name, cd: 0, color: A.color, x: A.at[0], z: A.at[1] }; A.beacon = makeBeacon(A.color, A.name.toUpperCase()); A.beacon.position.set(A.at[0], 0, A.at[1]); }
 }
 function lStartAct(A){
-  if (mission) return;
-  mission = { g: A.g, type: 'L_act', lact: A, t: 0, count: 0, limit: A.limit, reward: A.reward, title: A.name, upd: (m, dt, sp) => { const f = focus(); if (Math.hypot(f.x - A.I.x, f.z - A.I.z) > A.I.r + 140) return { fail: 'You left ' + A.I.name }; return A.upd(m, dt, sp); } };
-  objMarker.visible = false; A.setup(mission); setHeat(0);
+  if (game.mission) return;
+  game.mission = { g: A.g, type: 'L_act', lact: A, t: 0, count: 0, limit: A.limit, reward: A.reward, title: A.name, upd: (m, dt, sp) => { const f = focus(); if (Math.hypot(f.x - A.I.x, f.z - A.I.z) > A.I.r + 140) return { fail: 'You left ' + A.I.name }; return A.upd(m, dt, sp); } };
+  objMarker.visible = false; A.setup(game.mission); setHeat(0);
   banner(A.name.toUpperCase(), A.desc, '#' + new THREE.Color(A.color).getHexString()); blip(660, .15, 'triangle');
   $('missionBox').hidden = false; $('mTitle').textContent = A.name;
 }
 MARK_FINDERS.push((speed, f) => {
   for (const A of ACTL) if (A.beacon.visible && A.g.cd <= 0 && Math.hypot(f.x - A.at[0], f.z - A.at[1]) < 11) return { label: 'Start ' + A.name, go: () => { if (game.player){ game.player.vx = game.player.vz = 0; } lStartAct(A); } };
   if (DHABA.spot && !game.onFoot && Math.hypot(f.x - DHABA.spot.x, f.z - DHABA.spot.z) < 16) return { label: 'Tea break · ' + fmtR(10), go: () => {
-    if (!infMoney && game.cash < 10){ banner('', 'Tea costs ' + fmtR(10)); return; }
+    if (!game.infMoney && game.cash < 10){ banner('', 'Tea costs ' + fmtR(10)); return; }
     addCash(-10); game.player.vx = game.player.vz = 0; if (game.player.dmg && typeof repairCar === 'function') repairCar(game.player);
     banner('CHAI TIME!', 'Hot sweet tea. You and the car feel brand new', 'var(--gold)'); blip(520, .15, 'triangle'); setTimeout(() => blip(780, .2, 'triangle'), 160); } };
   return null;
@@ -1159,7 +1159,7 @@ MAP_DRAWERS.push({
     }
     if (Math.hypot(f.x - FORT.x, f.z - FORT.z) < FORT.r + 900){ mm.fillStyle = '#9a8a70'; mm.fill(MP.fort); }
     if (Math.hypot(f.x - WIND.x, f.z - WIND.z) < WIND.r + 900){ mm.fillStyle = '#e8a0b8'; mm.fill(MP.fields); }
-    if (game.mode === 'free' && !mission) for (const A of ACTL) if (Math.hypot(f.x - A.at[0], f.z - A.at[1]) < 1500){ mm.fillStyle = '#' + new THREE.Color(A.color).getHexString(); mm.beginPath(); mm.arc(A.at[0], A.at[1], 9 / s, 0, Math.PI * 2); mm.fill(); }
+    if (game.mode === 'free' && !game.mission) for (const A of ACTL) if (Math.hypot(f.x - A.at[0], f.z - A.at[1]) < 1500){ mm.fillStyle = '#' + new THREE.Color(A.color).getHexString(); mm.beginPath(); mm.arc(A.at[0], A.at[1], 9 / s, 0, Math.PI * 2); mm.fill(); }
   },
   world(g, wmX, wmZ, k, label){
     const H = g.canvas.height;
@@ -1200,24 +1200,24 @@ onHook('frame', (realDt, dt) => {
   const cam = camera.position;
   // far scenery and props are hidden; the ground and the big roads stay much longer
   if ((LS.vis -= realDt) <= 0){ LS.vis = 0.2; const ff = fog.far + 250; for (const C of L.chunks){ const d = Math.hypot(C.x - cam.x, C.z - cam.z); C.o.visible = d < Math.min(C.far, ff) && d >= (C.near || 0); } }
-  if (inSpace || game.state === 'menu' && !game.player) return;
+  if (game.inSpace || game.state === 'menu' && !game.player) return;
   const f = focus(); if (!f) return;
   if (dt > 0){
     TOLL_OPEN(dt, f); trainStep(dt, f);
     if (Math.hypot(cam.x - WIND.x, cam.z - WIND.z) < 3200){ const R = WIND.rotors; R.a += dt * 1.1; R.at.forEach(([x, y, z], k) => { _Q.setFromEuler(_E.set(0, 0, R.a + k * 0.7)); _M.compose(_V.set(x, y, z), _Q, _S.set(1, 1, 1)); R.m.setMatrixAt(k, _M); }); R.m.instanceMatrix.needsUpdate = true; WIND.sails.rotation.z += dt * 0.5; }
     if ((game.mode === 'free' || game.mode === 'fly') && !ahRaceOn()) htStep(dt, f); else if (HT.on){ HT.on = false; for (const c of HT.cars) c.mesh.visible = false; }
   }
-  for (const A of ACTL){ A.g.cd -= dt; A.beacon.visible = game.mode === 'free' && !mission; if (A.beacon.visible) A.beacon.userData.ring.rotation.z += dt; }
-  if (!mission || mission.type !== 'L_act') L.cleanupActs();
+  for (const A of ACTL){ A.g.cd -= dt; A.beacon.visible = game.mode === 'free' && !game.mission; if (A.beacon.visible) A.beacon.userData.ring.rotation.z += dt; }
+  if (!game.mission || game.mission.type !== 'L_act') L.cleanupActs();
 });
 onHook('play', (dt, speed) => {
-  const f = focus(); if (!f || inPlane) { LS.lastS = null; return; }
+  const f = focus(); if (!f || game.inPlane) { LS.lastS = null; return; }
   LS.tollCd -= dt; LS.trapCd -= dt;
   // passing the toll plaza and the speed trap
   const hn = !game.onFoot && near(f, 20) ? hwyNear(f.x, f.z) : null;
   if (hn && Math.abs(hn.lat) < HW && Math.abs(hn.y - (f.y || 0)) < 3){
     if (LS.lastS !== null && Math.abs(LS.lastS - hn.s) < 80){
-      if ((LS.lastS - TOLL.s) * (hn.s - TOLL.s) <= 0 && LS.tollCd <= 0 && game.mode === 'free'){ LS.tollCd = 15; const pay = infMoney || game.cash >= 20; if (pay) addCash(-20); banner('', pay ? `Toll paid ${fmtR(20)} · have a safe trip!` : 'Toll: pay next time!', 'var(--cyan)'); blip(1500, .06, 'square'); setTimeout(() => blip(1500, .06, 'square'), 120); }
+      if ((LS.lastS - TOLL.s) * (hn.s - TOLL.s) <= 0 && LS.tollCd <= 0 && game.mode === 'free'){ LS.tollCd = 15; const pay = game.infMoney || game.cash >= 20; if (pay) addCash(-20); banner('', pay ? `Toll paid ${fmtR(20)} · have a safe trip!` : 'Toll: pay next time!', 'var(--cyan)'); blip(1500, .06, 'square'); setTimeout(() => blip(1500, .06, 'square'), 120); }
       if ((LS.lastS - TRAP.s) * (hn.s - TRAP.s) <= 0 && LS.trapCd <= 0){ LS.trapCd = 4; trapPass(Math.round(speed * 3.6)); }
     }
     LS.lastS = hn.s;
@@ -1228,7 +1228,7 @@ onHook('play', (dt, speed) => {
   if (hn && Math.abs(hn.lat) < HW + 2 && (!A || A.r > 100)) A = { name: 'South Expressway', sub: 'Six lanes, ' + (HWY.len / 1000).toFixed(1) + ' km · go fast!' };
   const name = A ? A.name : null;
   if (name !== LS.area){ LS.area = name;
-    if (A && game.mode === 'free' && !mission && (!LS.seen[name] || time - LS.seen[name] > 90)){ LS.seen[name] = time; banner(name.toUpperCase(), A.sub || '', 'var(--peach)'); } }
+    if (A && game.mode === 'free' && !game.mission && (!LS.seen[name] || game.time - LS.seen[name] > 90)){ LS.seen[name] = game.time; banner(name.toUpperCase(), A.sub || '', 'var(--peach)'); } }
 });
 onHook('start', () => { HT.on = false; for (const c of HT.cars) c.mesh.visible = false; LS.lastS = null; LS.area = null; const sv = game.save && game.save.lTrap; TRAP.best = sv ? sv.best : 0; TRAP.draw('SPEED TRAP', 'Best: ' + (TRAP.best ? TRAP.best + ' km/h' : '--')); });
 

@@ -84,17 +84,17 @@ const CROWD = (() => {
   const blobSz = types.map(s => s.auto ? [2.2, 3.4] : [s.size[0] + 1.0, s.size[2] + 1.2]);
 
   // ---- the full cars: as many as this computer should run, then take over their drawing when they're far away
-  while (traffic.length < N_FULL) addTraffic();
-  while (traffic.length > N_FULL){ const t = traffic.pop(), i = lodCars.indexOf(t.mesh); if (i >= 0) lodCars.splice(i, 1); freeObj(t.mesh); }
+  while (game.traffic.length < N_FULL) addTraffic();
+  while (game.traffic.length > N_FULL){ const t = game.traffic.pop(), i = lodCars.indexOf(t.mesh); if (i >= 0) lodCars.splice(i, 1); freeObj(t.mesh); }
   const MID = [], LOW = [];
-  types.forEach((s, ty) => { const t = traffic.find(c => c.spec === s); MID[ty] = MID_D && t ? inst(midGeo(t), MID_CAP) : null; LOW[ty] = inst(lowGeo(s), CAP); });
+  types.forEach((s, ty) => { const t = game.traffic.find(c => c.spec === s); MID[ty] = MID_D && t ? inst(midGeo(t), MID_CAP) : null; LOW[ty] = inst(lowGeo(s), CAP); });
   function adopt(t){
     const g = t.mesh, ud = g.userData, i = lodCars.indexOf(g); if (i >= 0) lodCars.splice(i, 1);
     if (ud.farLit){ ud.far = false; ud.bodyG.visible = true; for (const w of ud.wheels) w.pivot.visible = true; g.remove(ud.farLit); ud.farLit.geometry.dispose(); if (ud.farGlow){ g.remove(ud.farGlow); ud.farGlow.geometry.dispose(); } }
     ud.farLit = ud.farGlow = null;
     t.cty = types.indexOf(t.spec); t.ccol = t.spec.auto ? 0xffc21a : ud.bodyMat.color.getHex();
   }
-  for (const t of traffic) adopt(t);
+  for (const t of game.traffic) adopt(t);
   wrap('addTraffic', _addTraffic => away => { const t = _addTraffic(away); adopt(t); return t; });
   // give a full car another car's colour (the instanced look it had must match when it swaps)
   function paint(F, col){
@@ -109,10 +109,10 @@ const CROWD = (() => {
   function gAdd(o, cheap){ if (gN >= 1024) return; const i = Math.floor((o.x + GO) / GC), j = Math.floor((o.z + GO) / GC); if (i < 0 || j < 0 || i >= GN || j >= GN) return; const c = i * GN + j; gObj[gN] = o; gCheap[gN] = cheap; gNext[gN] = gHead[c]; gHead[c] = gN++; }
   function gBuild(){
     gHead.fill(-1); gN = 0;
-    for (const k of cars) gAdd(k, 1); for (const t of traffic) gAdd(t, 0); for (const p of police) gAdd(p, 0); for (const w of wrecks) gAdd(w, 0);
+    for (const k of cars) gAdd(k, 1); for (const t of game.traffic) gAdd(t, 0); for (const p of game.police) gAdd(p, 0); for (const w of wrecks) gAdd(w, 0);
     if (SL_BLOCK) for (const b of SL_BLOCK) gAdd(b, 0);
     for (const p of parked) gAdd(p, 0);
-    if (game.player && !game.onFoot && !inPlane) gAdd(game.player, 0);
+    if (game.player && !game.onFoot && !game.inPlane) gAdd(game.player, 0);
   }
   // distance to the closest thing ahead of t in its lane (just crowd cars when onlyCheap)
   function gGap(t, fx, fz, onlyCheap){
@@ -148,7 +148,7 @@ const CROWD = (() => {
     if (!give){ t.jw = 0; return 1e9; }
     if (!t.jw) t.jw = now; else if (now - t.jw > 12) return 1e9;   // waited ages: just go
     if (now - jWl[j * 2 + me] > 1) jWs[j * 2 + me] = now; jWl[j * 2 + me] = now;
-    t.qT = time; return a - 9;   // stops about 15 m from the middle, before it starts to turn
+    t.qT = game.time; return a - 9;   // stops about 15 m from the middle, before it starts to turn
   }
   wrap('trafficGap', _trafficGap => (t, fx, fz) => {
     let g = _trafficGap(t, fx, fz);
@@ -210,14 +210,14 @@ const CROWD = (() => {
       for (const k of cars){ const d = (k.x - f.x) ** 2 + (k.z - f.z) ** 2; if (d < kd){ kd = d; kb = k; } }
       if (!kb) return;
       const lim = (Math.sqrt(kd) + 15) ** 2; let same = null, sd = lim, any = null, ad = lim;
-      for (const t of traffic){ if (t.cty === undefined || t.cty < 0 || t.hit > 0 || t.crushed || t.y > 0.3) continue; const d = (t.x - f.x) ** 2 + (t.z - f.z) ** 2; if (d > ad){ ad = d; any = t; } if (t.cty === kb.ty && d > sd){ sd = d; same = t; } }
+      for (const t of game.traffic){ if (t.cty === undefined || t.cty < 0 || t.hit > 0 || t.crushed || t.y > 0.3) continue; const d = (t.x - f.x) ** 2 + (t.z - f.z) ** 2; if (d > ad){ ad = d; any = t; } if (t.cty === kb.ty && d > sd){ sd = d; same = t; } }
       const F = same || (force || kd > 90 * 90 || kd < 60 * 60 || !seenByCam(kb.x, kb.z) ? any : null);
       if (!F) return;
       swap(F, kb);
     }
   }
   function resize(f){
-    const want = Math.max(0, LEVELS[level] - traffic.length), A = f ? anchor(f) : { x: 0, z: 0 };
+    const want = Math.max(0, LEVELS[level] - game.traffic.length), A = f ? anchor(f) : { x: 0, z: 0 };
     while (cars.length > want) cars.pop();
     while (cars.length < want){ const k = newRec(); placeAt(k, A.x, A.z, f ? 90 : 0, f ? KEEP : 680, !!f); cars.push(k); }
   }
@@ -226,10 +226,10 @@ const CROWD = (() => {
     const f = focus(); if (!f) return; const A = anchor(f), taken = new Set();
     resize(f);
     for (const k of cars) placeAt(k, A.x, A.z, 70, KEEP, false, taken);
-    for (const t of traffic) if (t.cty >= 0 && !(t.hit > 0) && !t.crushed){ placeAt(t, A.x, A.z, 70, KEEP, false, taken); Object.assign(t, { y: 0, vy: 0, spin: 0, sus: null, stk: 0 }); }
+    for (const t of game.traffic) if (t.cty >= 0 && !(t.hit > 0) && !t.crushed){ placeAt(t, A.x, A.z, 70, KEEP, false, taken); Object.assign(t, { y: 0, vy: 0, spin: 0, sus: null, stk: 0 }); }
     swapPass(f, 60, true);
   }
-  { const taken = new Set(); for (let i = 0; i < LEVELS[level] - traffic.length; i++){ const k = newRec(); placeAt(k, 0, 0, 0, 680, false, taken); cars.push(k); } }
+  { const taken = new Set(); for (let i = 0; i < LEVELS[level] - game.traffic.length; i++){ const k = newRec(); placeAt(k, 0, 0, 0, 680, false, taken); cars.push(k); } }
 
   // ---- drawing
   const camDir = new THREE.Vector3(), cnt = { mid: new Int32Array(types.length), low: new Int32Array(types.length) };
@@ -252,13 +252,13 @@ const CROWD = (() => {
   function draw(){
     cnt.mid.fill(0); cnt.low.fill(0); nBlob = 0;
     // full cars that left the traffic list (stolen) must be visible again
-    for (const t of hidden) if (!traffic.includes(t)) t.mesh.visible = true;
+    for (const t of hidden) if (!game.traffic.includes(t)) t.mesh.visible = true;
     hidden.length = 0;
     const cp = camera.position, det = dyn.detail || 1, nearD = NEAR_D * det, nearCap = Math.round(NEAR_CAP * det), midD2 = (MID_D * det) ** 2, farD2 = FAR_D * FAR_D;
     camera.getWorldDirection(camDir);
     const giant = abuseOn('giant') ? 2.6 : 1;
     nearList.length = 0;
-    for (const t of traffic) if (t.cty >= 0){ t.cD2 = (t.x - cp.x) ** 2 + (t.z - cp.z) ** 2; nearList.push(t); }
+    for (const t of game.traffic) if (t.cty >= 0){ t.cD2 = (t.x - cp.x) ** 2 + (t.z - cp.z) ** 2; nearList.push(t); }
     nearList.sort((a, b) => a.cD2 - b.cD2);
     nearList.forEach((t, i) => {
       const lim = t.cNear ? nearD + 6 : nearD, near = i < (t.cNear ? nearCap + 2 : nearCap) && t.cD2 < lim * lim;   // a little slack so two cars at the same distance don't flicker
@@ -282,9 +282,9 @@ const CROWD = (() => {
   let swapT = 0, tick = 0;
   function post(dt){
     const f = focus(), A = f ? anchor(f) : null;
-    asleep = !!(inSpace || (f && Math.hypot(f.x - A.x, f.z - A.z) > 700));
+    asleep = !!(game.inSpace || (f && Math.hypot(f.x - A.x, f.z - A.z) > 700));
     if (!asleep){
-      for (const t of traffic){
+      for (const t of game.traffic){
         if (t.cty === undefined && t.mesh && t.mesh.userData.farLit && types.includes(t.spec)) adopt(t);
         if (t.hit > 0 || t.cty === undefined) continue;
         jClaim(t);
@@ -292,7 +292,7 @@ const CROWD = (() => {
         if (t.speed < 0.5){ t.stk = (t.stk || 0) + dt; if (t.stk > 25 && f && Math.hypot(t.x - f.x, t.z - f.z) > 100 && !seenByCam(t.x, t.z)){ placeTraffic(t, f); t.stk = 0; } } else t.stk = 0;
       }
       // you hold a junction too while you drive across it
-      if (game.player && !game.onFoot && !inPlane && Math.hypot(game.player.vx, game.player.vz) > 2){ const cx = nearestRoad(game.player.x), cz = nearestRoad(game.player.z); if (Math.abs(game.player.x - cx) < 9 && Math.abs(game.player.z - cz) < 9){ if (Math.abs(game.player.vx) > Math.abs(game.player.vz)) claim('x', cz, cx); else claim('z', cx, cz); } }
+      if (game.player && !game.onFoot && !game.inPlane && Math.hypot(game.player.vx, game.player.vz) > 2){ const cx = nearestRoad(game.player.x), cz = nearestRoad(game.player.z); if (Math.abs(game.player.x - cx) < 9 && Math.abs(game.player.z - cz) < 9){ if (Math.abs(game.player.vx) > Math.abs(game.player.vz)) claim('x', cz, cx); else claim('z', cx, cz); } }
       tick++;
       for (let i = 0; i < cars.length; i++){
         const k = cars[i], d = A ? Math.hypot(k.x - A.x, k.z - A.z) : 0;
@@ -311,7 +311,7 @@ const CROWD = (() => {
 
   // ---- minimap: crowd cars close to you, all in one path
   function mini(mm, s, f, range){
-    if (asleep || !cars.length || inPlane) return;
+    if (asleep || !cars.length || game.inPlane) return;
     const r2 = (range * 0.55) ** 2, rad = 3.2 / s; mm.fillStyle = '#9a8ab0'; mm.beginPath();
     for (const k of cars){ const dx = k.x - f.x, dz = k.z - f.z; if (dx * dx + dz * dz > r2) continue; mm.moveTo(k.x + rad, k.z); mm.arc(k.x, k.z, rad, 0, Math.PI * 2); }
     mm.fill();

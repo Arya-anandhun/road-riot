@@ -39,12 +39,12 @@ function slBubbles(dt){
 }
 
 // ---- sounds: a shout, car horns, drums and a pipe tune ----
-function slVol(x, z, range){ if (!actx || muted) return 0; return clamp(1 - Math.hypot(x - camera.position.x, z - camera.position.z) / range, 0, 1); }
-function slOut(v){ const o = actx.createGain(); o.gain.value = v; toBus(o, 0.12); return o; }
+function slVol(x, z, range){ if (!game.actx || game.muted) return 0; return clamp(1 - Math.hypot(x - camera.position.x, z - camera.position.z) / range, 0, 1); }
+function slOut(v){ const o = game.actx.createGain(); o.gain.value = v; toBus(o, 0.12); return o; }
 function slVoice(x, z, hi){
   const v = slVol(x, z, 70); if (v < 0.03) return;
-  const t = actx.currentTime + 0.01, out = slOut(v), bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = hi ? 1400 : 1000; bp.Q.value = 1.4; bp.connect(out);
-  const base = (hi ? 290 : 190) * (0.9 + Math.random() * 0.25), o = actx.createOscillator(), g = actx.createGain();
+  const t = game.actx.currentTime + 0.01, out = slOut(v), bp = game.actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = hi ? 1400 : 1000; bp.Q.value = 1.4; bp.connect(out);
+  const base = (hi ? 290 : 190) * (0.9 + Math.random() * 0.25), o = game.actx.createOscillator(), g = game.actx.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * 1.5, t + 0.07); o.frequency.linearRampToValueAtTime(base * 0.75, t + 0.3);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.setValueAtTime(0.5, t + 0.18); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
   o.connect(g); g.connect(bp); o.start(t); o.stop(t + 0.4);
@@ -52,20 +52,20 @@ function slVoice(x, z, hi){
 function slHorn(...a){ return api.slHorn.apply(this, a); }   // wrappable: wrap('slHorn', next => …)
 function slHornBase(x, z, auto, mine){
   const v = mine ? 1 : slVol(x, z, 150); if (v < 0.03) return;
-  const t = actx.currentTime + 0.01, out = slOut(v * 0.8), lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(out);
+  const t = game.actx.currentTime + 0.01, out = slOut(v * 0.8), lp = game.actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(out);
   const fr = auto ? [640, 720] : [392, 494];
-  for (let k = 0; k < (auto ? 2 : 1); k++) for (const f of fr){ const o = actx.createOscillator(), g = actx.createGain(), t0 = t + k * 0.19, L = auto ? 0.13 : 0.42;
+  for (let k = 0; k < (auto ? 2 : 1); k++) for (const f of fr){ const o = game.actx.createOscillator(), g = game.actx.createGain(), t0 = t + k * 0.19, L = auto ? 0.13 : 0.42;
     o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.07, t0 + 0.015); g.gain.setValueAtTime(0.07, t0 + L); g.gain.exponentialRampToValueAtTime(0.0001, t0 + L + 0.05);
     o.connect(g); g.connect(lp); o.start(t0); o.stop(t0 + L + 0.08); }
 }
-function slClick(x, z){ const v = slVol(x, z, 40); if (v < 0.05) return; const t = actx.currentTime + 0.005, out = slOut(v * 0.5); sfxOsc('square', 2600, t, 0.03, 0.05, out); sfxNoise('highpass', 4000, 0.7, t + 0.02, 0.05, 0.05, out); }
+function slClick(x, z){ const v = slVol(x, z, 40); if (v < 0.05) return; const t = game.actx.currentTime + 0.005, out = slOut(v * 0.5); sfxOsc('square', 2600, t, 0.03, 0.05, out); sfxNoise('highpass', 4000, 0.7, t + 0.02, 0.05, 0.05, out); }
 function slMusic(dt, x, z, wed){
   SL.beat -= dt; if (SL.beat > 0) return; SL.beat = Math.max(0, SL.beat) + (wed ? 0.27 : 0.19); const n = SL.beatN++;
   const v = slVol(x, z, 150); if (v < 0.03) return;
-  const t = actx.currentTime + 0.02, out = slOut(v);
+  const t = game.actx.currentTime + 0.02, out = slOut(v);
   const drum = wed ? [1, 0, 1, 1, 0, 1, 0, 1] : [1, 1, 0, 1, 1, 0, 1, 1];
   if (drum[n % 8]){ sfxOsc('sine', n % 4 ? 150 : 95, t, 0.2, 0.45, out, 0.002, 60); sfxNoise('bandpass', 2200, 1.2, t, 0.05, 0.1, out); }
-  if (wed && n % 2 === 0){ const tune = [0, 2, 4, 7, 4, 2, 4, 0, 7, 9, 7, 4, 2, 4, 2, 0], f = 440 * Math.pow(2, tune[(n / 2) % 16] / 12), lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(out);
+  if (wed && n % 2 === 0){ const tune = [0, 2, 4, 7, 4, 2, 4, 0, 7, 9, 7, 4, 2, 4, 2, 0], f = 440 * Math.pow(2, tune[(n / 2) % 16] / 12), lp = game.actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(out);
     sfxOsc('sawtooth', f, t, 0.5, 0.05, lp, 0.03); sfxOsc('square', f * 1.004, t, 0.5, 0.025, lp, 0.03); }
   if (!wed && n % 8 === 0){ sfxOsc('sine', 1568, t, 0.7, 0.05, out, 0.002); sfxOsc('sine', 2352, t, 0.45, 0.025, out, 0.002); }   // temple bell
 }
@@ -145,7 +145,7 @@ const SLCAM = [];
   J.forEach(([jx, jz], i) => {
     const x = jx + (slHash(i) < .5 ? -10.4 : 10.4), z = jz + (slHash(i + 9) < .5 ? -10.4 : 10.4);
     q.setFromAxisAngle(Y, Math.atan2(jx - x, jz - z)); M4.compose(v.set(x, 0, z), q, s1); im.setMatrixAt(i, M4); lm.setMatrixAt(i, M4); lm.setColorAt(i, col);
-    SLCAM.push({ x, z, flash: 0 }); statics.push({ x, z, r: 0.3, perm: true });
+    SLCAM.push({ x, z, flash: 0 }); game.statics.push({ x, z, r: 0.3, perm: true });
   });
   im.castShadow = GFX_HIGH; lm.frustumCulled = im.frustumCulled = false; scene.add(im, lm); SL.camLED = lm;
 }
@@ -162,13 +162,13 @@ function slRaise(n, x, z){
   if (game.mode !== 'free') return; const was = game.heat;
   if (!was){ SLS.lx = x; SLS.lz = z; SL.crimeSet = true; }
   setHeat(game.heat + n);
-  if (!was && game.heat && bannerT < 0.6) banner('WANTED', 'Lose the police to escape', 'var(--pink)');
+  if (!was && game.heat && game.bannerT < 0.6) banner('WANTED', 'Lose the police to escape', 'var(--pink)');
 }
 function slCrime(...a){ return api.slCrime.apply(this, a); }   // wrappable: wrap('slCrime', next => …)
 function slCrimeBase(kind, n, x, z, victim){
-  if (game.mode !== 'free' || (mission && mission.type === 'smash')) return;
+  if (game.mode !== 'free' || (game.mission && game.mission.type === 'smash')) return;
   // in a chase, a police car close by sees it for itself
-  if (game.heat > 0 && police.some(p => Math.hypot(p.x - x, p.z - z) < 95)){ slRaise(n, x, z); return; }
+  if (game.heat > 0 && game.police.some(p => Math.hypot(p.x - x, p.z - z) < 95)){ slRaise(n, x, z); return; }
   const cam = SLCAM.find(c => Math.hypot(c.x - x, c.z - z) < 40 && lineClear(c.x, c.z, x, z));
   if (cam){ cam.flash = 2; slRaise(n, x, z); slNote('📹 CCTV SAW YOU!', 'var(--pink)'); dispatchMsg('Camera caught ' + kind); return; }
   let w = null, bd = 35;
@@ -198,35 +198,35 @@ function slSeenBy(p, f, dist, dt){
 function slSearchTarget(p, dt){
   p.sT = (p.sT || 0) - dt;
   if (p.sGen !== SLS.gen || p.sT <= 0 || Math.hypot(p.x - p.sx, p.z - p.sz) < 16){
-    const AP = AHP(), n = Math.max(1, police.length), slot = police.indexOf(p);   // group AH: on Normal / Hard each car takes its own slice of the circle
+    const AP = AHP(), n = Math.max(1, game.police.length), slot = game.police.indexOf(p);   // group AH: on Normal / Hard each car takes its own slice of the circle
     const a = AP.fan && slot >= 0 ? (slot + 0.15 + Math.random() * 0.7) / n * Math.PI * 2 + SLS.gen : Math.random() * Math.PI * 2, rr = (AP.fan ? 0.35 + Math.random() * 0.6 : Math.sqrt(Math.random())) * SLS.r * 0.85; let x = SLS.x + Math.sin(a) * rr, z = SLS.z + Math.cos(a) * rr;
     if (Math.abs(SLS.x) < 480 && Math.abs(SLS.z) < 480){ x = clamp(x, -470, 470); z = clamp(z, -470, 470); if (Math.random() < .5) x = nearestRoad(x); else z = nearestRoad(z); }
     p.sx = x; p.sz = z; p.sT = 12; p.sGen = SLS.gen;
   }
   return copTarget(p, { x: p.sx, z: p.sz, vx: 0, vz: 0 });
 }
-function slHeliAim(f){ if (!SLS.on) return f; const a = time * 0.45, r = SLS.r * 0.55; return { x: SLS.x + Math.sin(a) * r, z: SLS.z + Math.cos(a) * r }; }
+function slHeliAim(f){ if (!SLS.on) return f; const a = game.time * 0.45, r = SLS.r * 0.55; return { x: SLS.x + Math.sin(a) * r, z: SLS.z + Math.cos(a) * r }; }
 // returns true when you've escaped: the timer is full and you're outside the circle (or hiding in a car wash)
 function slSearch(dt, f, seen, need){
   if (!SLS.live){ SLS.live = true; if (!SL.crimeSet){ SLS.lx = f.x; SLS.lz = f.z; } SL.crimeSet = false; }
   for (const rb of roadblocks) if (Math.hypot(f.x - rb.x, f.z - rb.z) < 65) seen = true;
-  if (hidNow) seen = false;
+  if (game.hidNow) seen = false;
   // group AH: on Normal / Hard the police keep track of you for a moment after losing sight (radio chatter, guesses)
-  const AP = AHP(); if (seen) SLS.ahSeen = time; else if (AP.keep && !hidNow && time - (SLS.ahSeen === undefined ? -99 : SLS.ahSeen) < AP.keep && police.some(p => Math.abs(p.x - f.x) + Math.abs(p.z - f.z) < AP.seeR * 1.3)) seen = true;   // (only while a car is still close behind you)
+  const AP = AHP(); if (seen) SLS.ahSeen = game.time; else if (AP.keep && !game.hidNow && game.time - (SLS.ahSeen === undefined ? -99 : SLS.ahSeen) < AP.keep && game.police.some(p => Math.abs(p.x - f.x) + Math.abs(p.z - f.z) < AP.seeR * 1.3)) seen = true;   // (only while a car is still close behind you)
   if (seen){
     SLS.lx = f.x; SLS.lz = f.z; SLS.vx = f.vx || 0; SLS.vz = f.vz || 0;
     if (SLS.on){ SLS.on = false; if (SLS.t > 1.5){ dispatchMsg('Suspect spotted! All units, move in'); slNote('SPOTTED!', 'var(--pink)'); } }
-    evadeT = Math.max(0, evadeT - dt * 1.5); SLS.in = false; return false;
+    game.evadeT = Math.max(0, game.evadeT - dt * 1.5); SLS.in = false; return false;
   }
   if (!SLS.on){ SLS.on = true; SLS.x = SLS.lx; SLS.z = SLS.lz; SLS.t = 0; SLS.gen++; if (chase.t > 3) dispatchMsg(AP.drift ? 'Lost visual. Search where they were heading!' : 'Lost visual. Search the area!'); }
   SLS.t += dt; SLS.r = Math.min(170, AP.r0 + SLS.t * AP.grow);
   // the search zone slides on from where they last saw you, the way you were going (group AH, Normal / Hard)
   if (AP.drift && SLS.t < AP.drift && SLS.vx !== undefined){ const v = Math.hypot(SLS.vx, SLS.vz), k = v > 22 ? 22 / v : 1; SLS.x += SLS.vx * k * 0.8 * dt; SLS.z += SLS.vz * k * 0.8 * dt; }
   SLS.in = Math.hypot(f.x - SLS.x, f.z - SLS.z) < SLS.r;
-  evadeT = Math.min(need, evadeT + dt * (hidNow ? 2 : 1));
-  return evadeT >= need && (!SLS.in || hidNow);
+  game.evadeT = Math.min(need, game.evadeT + dt * (game.hidNow ? 2 : 1));
+  return game.evadeT >= need && (!SLS.in || game.hidNow);
 }
-function slEvadeLabel(need){ return !SLS.on ? 'LOSE THE POLICE' : SLS.in ? (evadeT >= need ? 'GET OUT OF THE CIRCLE!' : 'LEAVE THE RED CIRCLE') : 'ESCAPING…'; }
+function slEvadeLabel(need){ return !SLS.on ? 'LOSE THE POLICE' : SLS.in ? (game.evadeT >= need ? 'GET OUT OF THE CIRCLE!' : 'LEAVE THE RED CIRCLE') : 'ESCAPING…'; }
 
 // ---- shops pull their shutters down at night and open them in the morning ----
 {
@@ -271,7 +271,7 @@ function slRoadAhead(f, dmin, dmax){
   return { axis: alongZ ? 'z' : 'x', c, s, dir };
 }
 function slPuff(x, y, z){
-  const p = smokePool[smokeIdx++ % smokePool.length]; p.s.position.set(x, y, z); p.life = 1.8; p.vx = (Math.random() - .5) * 0.8; p.vz = (Math.random() - .5) * 0.8;
+  const p = smokePool[game.smokeIdx++ % smokePool.length]; p.s.position.set(x, y, z); p.life = 1.8; p.vx = (Math.random() - .5) * 0.8; p.vz = (Math.random() - .5) * 0.8;
   p.s.visible = true; p.s.scale.setScalar(0.6); p.s.material.rotation = Math.random() * 6.28; p.spinR = Math.random() - .5; p.s.material.color.setRGB(0.32, 0.3, 0.34);
 }
 // the player's car shoves a loose thing (x, z, vx, vz) out of the way
@@ -290,7 +290,7 @@ function slKnock(E, o){
 function slKoPose(o, dt){ o.ko -= dt; o.m.rotation.x = o.ko > 0 ? -Math.PI / 2 + 0.1 : 0; o.y = o.ko > 0 ? 0.15 : 0; }
 // a slow, careful drive past an event earns a bonus
 function slPassBonus(E, d, speed, label, cashR, nearD){
-  if (d < nearD){ E.near = (E.near || 0) + gdt; E.maxV = Math.max(E.maxV || 0, speed); }
+  if (d < nearD){ E.near = (E.near || 0) + game.gdt; E.maxV = Math.max(E.maxV || 0, speed); }
   if (!E.done && E.near > 1.2 && d > nearD + 18){
     E.done = true;
     if (!E.crashed && E.maxV < 9){ addCash(cashR); addStyle(label, 300); addXP(80, label.toLowerCase()); ST.kindDrives = (ST.kindDrives || 0) + 1;
@@ -312,14 +312,14 @@ const SLEV_KINDS = {
     },
     update(E, dt, f, speed){
       const L = E.lady, B = E.bike;
-      L.h = Math.atan2(f.x - L.x, f.z - L.z); animPerson(L.m, time * 5, 0.05, true); slSync(L);
+      L.h = Math.atan2(f.x - L.x, f.z - L.z); animPerson(L.m, game.time * 5, 0.05, true); slSync(L);
       if (E.stage === 0){
         stepRunner(B, dt);
         const d = Math.hypot(B.x - f.x, B.z - f.z);
-        if (!game.onFoot && !inPlane && game.player && d < 3.4){
+        if (!game.onFoot && !game.inPlane && game.player && d < 3.4){
           const nx = (B.x - game.player.x) / (d || 1), nz = (B.z - game.player.z) / (d || 1), rel = (game.player.vx - B.vx) * nx + (game.player.vz - B.vz) * nz;
           if (rel > 2.5 || speed > 10){
-            E.stage = 1; B.vx = game.player.vx * 0.5 + nx * 6; B.vz = game.player.vz * 0.5 + nz * 6; emitSparks(B.x, 1, B.z, 18); shake = 0.5; blip(110, .25, 'sawtooth');
+            E.stage = 1; B.vx = game.player.vx * 0.5 + nx * 6; B.vz = game.player.vz * 0.5 + nz * 6; emitSparks(B.x, 1, B.z, 18); game.shake = 0.5; blip(110, .25, 'sawtooth');
             slSay(B, 'Aiyo! Caught!', 2.5, '#ffe9a8', 2.4); slVoice(B.x, B.z, false); addStyle('THIEF STOPPED', 300); banner('GOTCHA!', 'Now take the chain back to the lady', 'var(--gold)'); E.tgt = L;
           }
         }
@@ -353,14 +353,14 @@ const SLEV_KINDS = {
     update(E, dt, f, speed){
       const A = E.auto, D = E.drv, G = garageSpot;
       if (E.stage < 3 && (E.puff = (E.puff || 0) - dt) <= 0){ E.puff = 0.2; slPuff(A.x - Math.sin(A.h) * 1.1, 1.0, A.z - Math.cos(A.h) * 1.1); }
-      if (!game.onFoot && !inPlane && game.player && E.stage !== 2){ const rel = slPush(A, 3.3); if (rel > 14 && !(E.ouch > 0)){ E.ouch = 2; slSay(A, 'Gently! Gently!', 1.6, '#ffe9a8', 2.6); } }
+      if (!game.onFoot && !game.inPlane && game.player && E.stage !== 2){ const rel = slPush(A, 3.3); if (rel > 14 && !(E.ouch > 0)){ E.ouch = 2; slSay(A, 'Gently! Gently!', 1.6, '#ffe9a8', 2.6); } }
       E.ouch = (E.ouch || 0) - dt;
       A.vx *= Math.exp(-1.3 * dt); A.vz *= Math.exp(-1.3 * dt); A.x += A.vx * dt; A.z += A.vz * dt;
       const sp = Math.hypot(A.vx, A.vz); if (sp > 0.5){ let th = Math.atan2(A.vx, A.vz); if (Math.abs(wrapA(th - A.h)) > Math.PI / 2) th += Math.PI; A.h += wrapA(th - A.h) * Math.min(1, dt * 1.5) * Math.min(1, sp / 4); }
       collideWorld(A); syncMesh(A); SL_BLOCK.push({ x: A.x, z: A.z });
       const dG = Math.hypot(A.x - G.x, A.z - G.z), dA = Math.hypot(f.x - A.x, f.z - A.z);
       if (E.stage === 0){
-        D.h = Math.atan2(f.x - D.x, f.z - D.z); animPerson(D.m, time * 5, 0.05, true); slSync(D);
+        D.h = Math.atan2(f.x - D.x, f.z - D.z); animPerson(D.m, game.time * 5, 0.05, true); slSync(D);
         if ((E.say -= dt) <= 0){ E.say = 5; slSay(D, slPick(['Help! Engine kaput!', 'Anna, help please!', 'Push me to the garage?']), 3, '#ffe9a8'); }
         if (Math.hypot(A.x - E.home.x, A.z - E.home.z) > 4){ E.stage = 1; D.m.visible = false; banner('', 'Keep pushing! Get the auto to the garage', 'var(--gold)'); }
         E.hud = dA > 30 ? `Help Auto Anna · ${Math.round(dA)} m` : 'Stop by him and press F for a lift · or push the auto';
@@ -376,7 +376,7 @@ const SLEV_KINDS = {
           Object.assign(D, { x: game.player.x + Math.cos(game.player.h) * 2.4, z: game.player.z - Math.sin(game.player.h) * 2.4 }); D.m.visible = true; slSay(D, 'Nandri! Here, for petrol!', 3.5, '#d8ffe0');
           banner('NANDRI ANNA!', `You gave Auto Anna a lift · +${fmtR(r)}`, 'var(--cyan)'); blip(990, .15, 'triangle'); setTimeout(() => blip(1320, .25, 'triangle'), 140); }
       } else {
-        D.h = Math.atan2(f.x - D.x, f.z - D.z); animPerson(D.m, time * 5, 0.05, true); slSync(D); E.hud = 'Auto Anna says thank you!';
+        D.h = Math.atan2(f.x - D.x, f.z - D.z); animPerson(D.m, game.time * 5, 0.05, true); slSync(D); E.hud = 'Auto Anna says thank you!';
         if ((E.t3 += dt) > 3.5) return { msg: '' };
       }
       if (E.t > E.limit && E.stage < 3) return { msg: 'TOO LATE', sub: 'Auto Anna called a tow truck', css: 'var(--pink)' };
@@ -443,7 +443,7 @@ const SLEV_KINDS = {
     },
     update(E, dt, f, speed){
       const R = E.R, cen = slXZ(R, E.s, 0), d = Math.hypot(f.x - cen.x, f.z - cen.z); E.tgt = cen;
-      const car = !game.onFoot && game.player && !inPlane, latP = R.axis === 'z' ? f.x - R.c : f.z - R.c, sP = R.axis === 'z' ? f.z : f.x;
+      const car = !game.onFoot && game.player && !game.inPlane, latP = R.axis === 'z' ? f.x - R.c : f.z - R.c, sP = R.axis === 'z' ? f.z : f.x;
       for (const o of E.mem){
         if (o.ko > 0){ slKoPose(o, dt); slSync(o); continue; }
         // people near your car step aside to make a path
@@ -456,7 +456,7 @@ const SLEV_KINDS = {
       }
       for (const ds of [-9, -4.5, 0, 4.5, 9]) for (const lat of [-4.5, 4.5]) SL_BLOCK.push(slXZ(R, E.s + ds, lat));
       if ((E.blT = (E.blT || 0) - dt) <= 0){ E.blT = 0.25; E.blN = (E.blN || 0) + 1; const C = [0xffd166, 0xff4fa3, 0x5ef2ff, 0x9dff6a, 0xff8a3a], col = new THREE.Color();
-        for (let i = 0; i < E.bulbs.count; i++) E.bulbs.setColorAt(i, col.setHex(C[(i + E.blN) % C.length]).multiplyScalar(HDR * lerp(0.7, 1.4, darkness))); E.bulbs.instanceColor.needsUpdate = true; }
+        for (let i = 0; i < E.bulbs.count; i++) E.bulbs.setColorAt(i, col.setHex(C[(i + E.blN) % C.length]).multiplyScalar(HDR * lerp(0.7, 1.4, game.darkness))); E.bulbs.instanceColor.needsUpdate = true; }
       slMusic(dt, cen.x, cen.z, false);
       if ((E.say = (E.say || 0) - dt) <= 0 && d < 60){ E.say = 2 + Math.random() * 2; slSay(slPick(E.mem), slPick(['Jolly!', 'Festival time!', 'Dance!', 'Semma!', 'Drums louder!']), 1.6, '#f0e0ff'); }
       slPassBonus(E, d, speed, 'FESTIVAL FRIEND', 800, 14);
@@ -466,7 +466,7 @@ const SLEV_KINDS = {
 };
 function slEventOK(){
   const f = focus();
-  return game.state === 'play' && game.mode === 'free' && !mission && game.heat === 0 && !sprint && !loopRun && !inPlane && !inSpace && !inRocket && !game.onFoot && !!game.player && Math.abs(f.x) < 440 && Math.abs(f.z) < 440;
+  return game.state === 'play' && game.mode === 'free' && !game.mission && game.heat === 0 && !game.sprint && !game.loopRun && !game.inPlane && !game.inSpace && !game.inRocket && !game.onFoot && !!game.player && Math.abs(f.x) < 440 && Math.abs(f.z) < 440;
 }
 function slEventStart(kind){
   if (SLEV.cur) slEventEnd(null);
@@ -493,14 +493,14 @@ function slEventTick(dt, f, speed){
     if (SLEV.wait <= 0){ if (!slEventOK() || !slEventStart(slPick(Object.keys(SLEV_KINDS).filter(k => k !== SLEV.last)))) SLEV.wait = 8; }
     return;
   }
-  if (game.mode !== 'free' || mission || game.heat >= 3 || inSpace || inRocket){ slEventEnd(null); return; }
+  if (game.mode !== 'free' || game.mission || game.heat >= 3 || game.inSpace || game.inRocket){ slEventEnd(null); return; }
   E.t += dt; E.fineT = (E.fineT || 0) - dt;
   const r = E.K.update(E, dt, f, speed);
   if (r){ slEventEnd(r.msg, r.sub, r.css); return; }
   if (E.tgt){
     E.beacon.visible = true; E.beacon.position.set(E.tgt.x, 0, E.tgt.z); E.beacon.userData.ring.rotation.z += dt;
-    const d = Math.hypot(E.tgt.x - f.x, E.tgt.z - f.z); slArrow.visible = d > 24 && !inPlane;
-    if (slArrow.visible){ slArrow.position.set(f.x + (f.vx || 0) * dt, (f.y || 0) + (game.onFoot ? 3 : 4.2) + (waypoint ? 1.4 : 0) + Math.sin(time * 4) * .15, f.z + (f.vz || 0) * dt); slArrow.rotation.y = Math.atan2(E.tgt.x - f.x, E.tgt.z - f.z); }
+    const d = Math.hypot(E.tgt.x - f.x, E.tgt.z - f.z); slArrow.visible = d > 24 && !game.inPlane;
+    if (slArrow.visible){ slArrow.position.set(f.x + (f.vx || 0) * dt, (f.y || 0) + (game.onFoot ? 3 : 4.2) + (game.waypoint ? 1.4 : 0) + Math.sin(game.time * 4) * .15, f.z + (f.vz || 0) * dt); slArrow.rotation.y = Math.atan2(E.tgt.x - f.x, E.tgt.z - f.z); }
   } else { E.beacon.visible = false; slArrow.visible = false; }
   if ($('slEvO').textContent !== E.hud) $('slEvO').textContent = E.hud;
 }
@@ -513,7 +513,7 @@ MARK_FINDERS.push((speed, f) => {
 // ---- your horn (H): people notice, festival crowds cheer ----
 function slPlayerHorn(...a){ return api.slPlayerHorn.apply(this, a); }   // wrappable: wrap('slPlayerHorn', next => …)
 function slPlayerHornBase(){
-  if (SL.hornCD > 0 || !game.player || game.onFoot || inPlane || inSpace || inRocket) return; SL.hornCD = 0.35;
+  if (SL.hornCD > 0 || !game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket) return; SL.hornCD = 0.35;
   slHorn(game.player.x, game.player.z, game.player.spec && (game.player.spec.auto || game.player.spec.bike), true);
   const E = SLEV.cur;
   if (E && E.kind === 'festival' && Math.hypot(game.player.x - E.tgt.x, game.player.z - E.tgt.z) < 40 && E.horns < 6){ E.horns++; addStyle('FESTIVAL HORN', 120); slSay(slPick(E.mem), slPick(['Ohhh!', 'Super!', 'Again!', 'Jolly!']), 1.4, '#f0e0ff'); }
@@ -521,8 +521,8 @@ function slPlayerHornBase(){
   else { const p = peds.find(p => p.on && p.m.visible && !p.slRole && !(p.ko > 0) && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 14); if (p && Math.random() < 0.6) slSay(p, slPick(['Hey!', 'What?!', 'Dei!']), 1.2); }
 }
 addEventListener('keydown', e => {
-  if (e.repeat || rebinding || game.state !== 'play' || (e.target && e.target.id === 'adminIn')) return;
-  if (keyCode(e.code) === 'KeyH' && !inSpace && !inRocket) slPlayerHorn();
+  if (e.repeat || game.rebinding || game.state !== 'play' || (e.target && e.target.id === 'adminIn')) return;
+  if (keyCode(e.code) === 'KeyH' && !game.inSpace && !game.inRocket) slPlayerHorn();
 });
 
 // ---- minimap and world map: search circle, CCTV, the event marker ----
@@ -531,7 +531,7 @@ function slMinimap(dot, s){
     mm.strokeStyle = 'rgba(255,90,216,.35)'; mm.lineWidth = 1.5 / s; for (const c of SLCAM){ mm.beginPath(); mm.arc(c.x, c.z, 40, 0, Math.PI * 2); mm.stroke(); }
     for (const c of SLCAM){ mm.fillStyle = c.flash > 0 ? '#ffffff' : '#ff5ad8'; mm.fillRect(c.x - 4 / s, c.z - 4 / s, 8 / s, 8 / s); }
   }
-  if (SLS.on && game.heat > 0){ const a = 0.55 - 0.35 * clamp(evadeT / 10, 0, 1) + 0.12 * Math.sin(time * 5);
+  if (SLS.on && game.heat > 0){ const a = 0.55 - 0.35 * clamp(game.evadeT / 10, 0, 1) + 0.12 * Math.sin(game.time * 5);
     mm.fillStyle = `rgba(255,48,72,${(a * 0.7).toFixed(3)})`; mm.beginPath(); mm.arc(SLS.x, SLS.z, SLS.r, 0, Math.PI * 2); mm.fill();
     mm.strokeStyle = (performance.now() / 300 | 0) % 2 ? 'rgba(255,48,72,.9)' : 'rgba(47,107,255,.9)'; mm.lineWidth = 4 / s; mm.stroke(); }
   for (const c of SL.calls) dot(c.p.x, c.p.z, 6, '#ffd166');
@@ -541,7 +541,7 @@ function slTgt(){ const E = SLEV.cur; return E && E.tgt ? [E.tgt.x, E.tgt.z, '#'
 function slWorldMap(g, k){
   for (const c of SLCAM){ g.fillStyle = '#ff5ad8'; g.fillRect(wmX(c.x) - 2, wmZ(c.z) - 2, 4, 4); }
   if (SLS.on && game.heat > 0){ g.fillStyle = 'rgba(255,48,72,.35)'; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.arc(wmX(SLS.x), wmZ(SLS.z), Math.max(8, SLS.r * k), 0, Math.PI * 2); g.fill(); g.stroke(); }
-  const E = SLEV.cur; if (E && E.tgt){ g.fillStyle = '#' + new THREE.Color(E.K.color).getHexString(); g.beginPath(); g.arc(wmX(E.tgt.x), wmZ(E.tgt.z), 7 + Math.sin(time * 5) * 2, 0, Math.PI * 2); g.fill(); }
+  const E = SLEV.cur; if (E && E.tgt){ g.fillStyle = '#' + new THREE.Color(E.K.color).getHexString(); g.beginPath(); g.arc(wmX(E.tgt.x), wmZ(E.tgt.z), 7 + Math.sin(game.time * 5) * 2, 0, Math.PI * 2); g.fill(); }
 }
 
 // ---- every frame ----
@@ -553,7 +553,7 @@ onHook('frame', (realDt, dt) => {
 onHook('start', () => { slEventEnd(null); SLEV.wait = 75; SL.calls.length = 0; for (const p of peds) if (p.slRole) slEndRole(p); SLS.on = SLS.live = false; });
 onHook('event', (type, d) => { if ((type === 'trick' && d.pts >= 250) || type === 'takedown') slFilm(focus()); });
 onHook('play', (dt, speed) => {
-  const f = focus(); SL_BLOCK.length = 0; if (!f || !game.player || inSpace || inRocket || inPlane){ SL.lastV = 0; return; }
+  const f = focus(); SL_BLOCK.length = 0; if (!f || !game.player || game.inSpace || game.inRocket || game.inPlane){ SL.lastV = 0; return; }
   SL.shoutT -= dt; SL.filmCD -= dt; SL.hitCD -= dt; SL.hornCD -= dt;
   const car = !game.onFoot;
   // people who stopped to film, call or argue
@@ -573,7 +573,7 @@ onHook('play', (dt, speed) => {
   if (game.mode === 'free'){ if ((SL.argueT -= dt) <= 0){ SL.argueT = 18 + Math.random() * 14; slArgue(f); } slCalls(dt, f); }
   slEventTick(dt, f, speed);
   // traffic honks when you (or a parade) block the road
-  for (const t of traffic){
+  for (const t of game.traffic){
     t.slHC = (t.slHC || 0) - dt; if (t.hit > 0 || Math.abs(t.x - f.x) + Math.abs(t.z - f.z) > 110){ t.slB = 0; continue; }
     const fx = Math.sin(t.h), fz = Math.cos(t.h), ahead = (x, z, r) => { const dx = x - t.x, dz = z - t.z, a = dx * fx + dz * fz; return a > 0 && a < r && Math.abs(dx * fz - dz * fx) < 3; };
     const byMe = ahead(f.x, f.z, 16), blocked = t.speed < 1.5 && (byMe || SL_BLOCK.some(b => ahead(b.x, b.z, 26)));

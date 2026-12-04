@@ -11,7 +11,7 @@ const MFX_PRICE = { petrol: 10, power: 6 };   // rupees per litre / per kWh (kid
 const mfxEV = s => !!(s && (s.ev || (typeof carType === 'function' && carType(s) === 'ev')));
 
 // ---------- damage: loose parts on your own car ----------
-const mfxBrokenLampMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, map: crackTex, metalness: 0.3, roughness: 0.4, envMap });
+const mfxBrokenLampMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, map: crackTex, metalness: 0.3, roughness: 0.4, envMap: game.envMap });
 const mfxRay = new THREE.Raycaster(), mfxV = new THREE.Vector3(), mfxD = new THREE.Vector3(), mfxZ = new THREE.Vector3(0, 0, 1);
 const MFX_GLSL = `float mfxH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float mfxN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -180,7 +180,7 @@ function mfxCarModsBase(P, dt){
 
 // ---------- fuel ----------
 function mfxFuelActive(...a){ return api.mfxFuelActive.apply(this, a); }   // wrappable: wrap('mfxFuelActive', next => …)
-function mfxFuelActiveBase(){ return MFX.fuelOn && game.mode === 'free' && !!game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !!game.player.spec && !!game.player.spec.size; }
+function mfxFuelActiveBase(){ return MFX.fuelOn && game.mode === 'free' && !!game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !!game.player.spec && !!game.player.spec.size; }
 function mfxCap(s){ if (mfxEV(s)) return Math.round(40 + clamp((s.max - 50) * 0.8, 0, 40)); if (s.bike) return 12; if (s.auto) return 10; return Math.round(30 + clamp((s.max - 50) * 0.8, 0, 40) + (s.mass ? 15 : 0)); }
 // litres (or kWh) per km, game-sized: a full tank lasts about 15 to 25 km; big fast engines drink more
 function mfxRate(s){ return (0.05 + Math.max(0, s.max - 45) * 0.0022 + Math.max(0, s.accel - 15) * 0.002 + (s.mass ? 0.03 : 0)) * 20 * (s.bike ? 0.4 : s.auto ? 0.45 : 1) * (mfxEV(s) ? 0.8 : 1); }
@@ -399,7 +399,7 @@ function mfxSiteNear(f, kinds){
   return best ? { S: best, d: bd } : null;
 }
 MARK_FINDERS.push((speed, f) => {
-  if (game.onFoot || inPlane || MFX.busy || !game.player || !game.player.spec || !game.player.spec.size) return null;
+  if (game.onFoot || game.inPlane || MFX.busy || !game.player || !game.player.spec || !game.player.spec.size) return null;
   const N = mfxSiteNear(f);
   if (N && N.d < 11){
     const S = N.S;
@@ -415,7 +415,7 @@ MARK_FINDERS.push((speed, f) => {
 function mfxPush(){ if (MFX.pushT > 0.4) return; MFX.pushT = 1.1; blip(110, .25, 'triangle'); setTimeout(() => blip(80, .2, 'sine'), 120); }
 function mfxRepair(S, cost){
   if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
-  if (!infMoney && game.cash < cost){ banner('NOT ENOUGH CASH', `The repair costs ${fmtR(cost)}`, 'var(--pink)'); return; }
+  if (!game.infMoney && game.cash < cost){ banner('NOT ENOUGH CASH', `The repair costs ${fmtR(cost)}`, 'var(--pink)'); return; }
   addCash(-cost); game.player.vx = game.player.vz = 0;
   MFX.busy = { kind: 'mech', S, t: 0, dur: clamp(1.6 + (game.player.dmg || 0) * 2.6, 1.8, 4.2), cost, fx: 0 };
   mfxBusyUI(true, `🔧 ${S.name} is fixing your car…`);
@@ -435,7 +435,7 @@ function mfxOpenPump(S){
 function mfxClosePump(){ $('mfxPanel').hidden = true; MFX.panel = null; if (game.state === 'mfx'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
 function mfxPickPump(i){
   const P = MFX.panel, o = P && P.opts[i]; if (!o) return;
-  if (!infMoney && game.cash < o.amt){ banner('NOT ENOUGH CASH', `That costs ${fmtR(o.amt)}`, 'var(--pink)'); return; }
+  if (!game.infMoney && game.cash < o.amt){ banner('NOT ENOUGH CASH', `That costs ${fmtR(o.amt)}`, 'var(--pink)'); return; }
   mfxClosePump(); addCash(-o.amt);
   const cap = mfxCap(game.player.spec), from = mfxFuel(game.player);
   MFX.busy = { kind: 'fuel', S: P.S, t: 0, dur: clamp(1.2 + o.add * 0.06, 1.5, 4.5), from, to: Math.min(1, from + o.add / cap), add: o.add, amt: o.amt, fx: 0 };
@@ -454,7 +454,7 @@ function mfxFuelCan(){
   if (!game.player || game.onFoot || !game.player.spec || !game.player.spec.size){ banner('', 'Get in a car first', 'var(--gold)'); return; }
   if (MFX.canT > 0){ banner('', 'Your fuel can is on the way!', 'var(--gold)'); return; }
   if (mfxFuel(game.player) > 0.9){ banner('', 'Your tank is nearly full', 'var(--gold)'); return; }
-  if (!infMoney && game.cash < 150){ banner('NOT ENOUGH CASH', 'A fuel can costs ' + fmtR(150), 'var(--pink)'); return; }
+  if (!game.infMoney && game.cash < 150){ banner('NOT ENOUGH CASH', 'A fuel can costs ' + fmtR(150), 'var(--pink)'); return; }
   addCash(-150); MFX.canT = 4; MFX.canCar = game.player; banner('ON THE WAY!', mfxEV(game.player.spec) ? 'A charge van is coming' : 'A scooter is bringing a fuel can', 'var(--cyan)'); blip(660, .1, 'triangle');
 }
 
@@ -467,7 +467,7 @@ onHook('frame', (realDt, dt) => {
   if (game.player && !game.onFoot && game.player.mesh && game.player.mesh.userData.mx) mfxAnimParts(game.player, dt);
   if (MFX.dirty && (MFX.saveT -= realDt) <= 0){ MFX.saveT = MFX.dirty > 1 ? 1.5 : 10; MFX.dirty = 0; persist(); }
   // far-away shops are hidden; staff appear when you come close
-  if ((MFX.visT -= realDt) <= 0){ MFX.visT = 0.5; const f = focus() || { x: 0, z: 0 }, show = game.state !== 'menu' && !inSpace;
+  if ((MFX.visT -= realDt) <= 0){ MFX.visT = 0.5; const f = focus() || { x: 0, z: 0 }, show = game.state !== 'menu' && !game.inSpace;
     for (const m of MFX.cityMeshes) m.visible = show && Math.abs(f.x) < 900 && Math.abs(f.z) < 900;
     for (const S of MFX.sites){ const d = Math.hypot(f.x - S.cx, f.z - S.cz); for (const m of S.meshes) m.visible = show && d < 550;
       if (d < 140 && show && !S.man){ const col = S.kind === 'fuel' ? 0x3a5a3a : 0x2f6bff, p = makePerson(0, cleanLook({ skin: 1 + (S.ni % 5), hair: 0x1a1018, style: 'short', hat: 'cap', hatCol: S.kind === 'fuel' ? 0xffd166 : 0xc8102e, glasses: 'none', shirt: col, pants: 0x2a3a5a, shoes: 0x1a1a22 })); const [px, pz] = mfxW(S, S.per[0], S.per[1]); p.position.set(px, S.gy, pz); p.rotation.y = S.th - Math.PI / 2; p.userData.home = [px, pz, S.th - Math.PI / 2]; scene.add(p); S.man = p; }
@@ -480,8 +480,8 @@ onHook('play', (dt, speed) => {
   // (a damaged car pulling to one side and the steering wobble are in group AI: aiDriveMods)
   // fuel
   if (mfxFuelActive() && !MFX.busy){
-    const s = game.player.spec, gas = !!(keys.gas || nosOn), dist = speed * dt;
-    const L = typeof aiFuelL === 'function' ? aiFuelL(s, speed, dt, gas) : mfxRate(s) * dist / 1000 * (gas ? 1.15 : 0.35) * (nosOn ? 1.8 : 1) + (gas && speed < 1 ? 0.004 * dt : 0);   // group AI: use depends on revs, load, nitro, towing
+    const s = game.player.spec, gas = !!(keys.gas || game.nosOn), dist = speed * dt;
+    const L = typeof aiFuelL === 'function' ? aiFuelL(s, speed, dt, gas) : mfxRate(s) * dist / 1000 * (gas ? 1.15 : 0.35) * (game.nosOn ? 1.8 : 1) + (gas && speed < 1 ? 0.004 * dt : 0);   // group AI: use depends on revs, load, nitro, towing
     const was = mfxFuel(game.player); if (L > 0 && was > 0){ const v = Math.max(0, was - L / mfxCap(s)); mfxSetFuel(game.player, v);
       if (v < 0.15 && !MFX.lowWarn){ MFX.lowWarn = true; banner(mfxEV(s) ? 'LOW BATTERY' : 'LOW FUEL', typeof aiFuelTip === 'function' ? aiFuelTip() : 'Find a Chennai Fuels bunk on the map', 'var(--gold)'); blip(520, .12, 'square'); setTimeout(() => blip(520, .12, 'square'), 200); }
       if (v <= 0 && !MFX.outWarn){ MFX.outWarn = true; banner(mfxEV(s) ? 'OUT OF CHARGE!' : 'OUT OF PETROL!', `${keyName('use')} to push · Tab ▸ Roadside for a fuel can`, 'var(--pink)'); blip(140, .5, 'sawtooth'); } }
@@ -527,7 +527,7 @@ onHook('start', () => { if (MFX.busy) mfxFinish(true); mfxClosePump(); MFX.pushT
 }
 function mfxHud(dt){
   if ((MFX.hudT -= dt) > 0) return; MFX.hudT = 0.12;
-  const inCar = game.state === 'play' && game.player && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && game.player.spec && game.player.spec.size;
+  const inCar = game.state === 'play' && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && game.player.spec && game.player.spec.size;
   $('mfxHud').hidden = !inCar; if (!inCar) return;
   const hp = Math.round((1 - (game.player.dmg || 0)) * 100), hc = hp > 70 ? '#7ef29a' : hp > 35 ? 'var(--gold)' : 'var(--pink)';
   if (MFX.uiHp !== hp){ MFX.uiHp = hp; $('mfxHpFill').style.width = hp + '%'; $('mfxHpFill').style.background = hc; $('mfxHp').style.color = hc; $('mfxHpTxt').textContent = hp + '%'; $('mfxHp').classList.toggle('low', hp <= 35); }

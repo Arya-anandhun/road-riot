@@ -6,13 +6,13 @@
    car-on-car scrapes, a bumpy camera on rough ground, and two switches in Settings. Particles are two instanced meshes
    (one draw call each) instead of one sprite per puff. */
 const FXS = Object.assign({ speed: true, shake: true }, (() => { try { return JSON.parse(store.get('roadRiot.fxP') || '{}') || {}; } catch(e){ return {}; } })());
-let camShakeK = FXS.shake ? 1 : 0;
+game.camShakeK = FXS.shake ? 1 : 0;
 {
   const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'justify-content:flex-start;gap:8px';
   row.innerHTML = '<button class="btn" id="setSpdFx"></button><button class="btn" id="setShake"></button>';
   $('setSec').appendChild(row);
   const lab = () => { $('setSpdFx').textContent = 'Speed effects: ' + (FXS.speed ? 'On' : 'Off'); $('setShake').textContent = 'Camera shake: ' + (FXS.shake ? 'On' : 'Off'); };
-  const sv = () => { store.set('roadRiot.fxP', JSON.stringify(FXS)); camShakeK = FXS.shake ? 1 : 0; lab(); };
+  const sv = () => { store.set('roadRiot.fxP', JSON.stringify(FXS)); game.camShakeK = FXS.shake ? 1 : 0; lab(); };
   $('setSpdFx').onclick = () => { FXS.speed = !FXS.speed; sv(); };
   $('setShake').onclick = () => { FXS.shake = !FXS.shake; sv(); };
   lab();
@@ -55,7 +55,7 @@ const PX = (() => {
     D.r[i] = r; D.gg[i] = gg; D.b[i] = b; D.a[i] = a; D.rot[i] = Math.random() * 6.28; D.spin[i] = (Math.random() - 0.5) * 1.6; D.rise[i] = rise; D.drag[i] = drag;
   }
   function update(dt){
-    let n = 0; const L = 1 - darkness * 0.72 + LT.flash * 0.8;
+    let n = 0; const L = 1 - game.darkness * 0.72 + LT.flash * 0.8;
     for (let i = 0; i < N; i++){
       if (D.age[i] >= D.life[i]) continue;
       const age = D.age[i] += dt; if (age >= D.life[i]) continue;
@@ -121,8 +121,8 @@ override('emitSparks', function(x, y, z, n){
   if (near) PW.scrape = Math.min(1, PW.scrape + n * 0.12);
 });
 override('emitSparksAt', function(x, y, z){ SPK.emit(x, y, z, 18, 0, 0, true); });
-const wetAmt = () => Math.max(rainI, roadWet);
-const pov3 = () => camMode === 3 && !game.onFoot && !inPlane && !inRocket;
+const wetAmt = () => Math.max(game.rainI, game.roadWet);
+const pov3 = () => game.camMode === 3 && !game.onFoot && !game.inPlane && !game.inRocket;
 // what the tyres throw up depends on the ground: grey smoke on tarmac, spray on a wet road, dust on dirt and sand
 function tyrePuff(...a){ return api.tyrePuff.apply(this, a); }   // wrappable: wrap('tyrePuff', next => …)
 function tyrePuffBase(x, z, k, hard){
@@ -138,14 +138,14 @@ function tyrePuffBase(x, z, k, hard){
   else if (s === SURF.grass) PX.emit(x, gy + 0.25, z, j() * 2 - vx * 0.1, 0.6, j() * 2 - vz * 0.1, 1.2, 0.6, 3.5, 0.55, 0.58, 0.4, 0.4 * k, 0.2, 1.5);
   else if (s === SURF.snow || s === SURF.ice) PX.emit(x, gy + 0.3, z, j() * 2.5 - vx * 0.1, 1.2, j() * 2.5 - vz * 0.1, 1.4, 0.6, 4.5, 0.96, 0.98, 1, 0.6 * k, -0.4, 1.4);
 }
-let pSmokeAcc = 0, pSide = 1;
+game.pSmokeAcc = 0; game.pSide = 1;
 override('emitSmoke', function(dt, rate){
-  pSmokeAcc += dt * 34 * rate * (pHigh() ? 1 : 0.6);
-  while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide); tyrePuff(x, z, 1, true); }
+  game.pSmokeAcc += dt * 34 * rate * (pHigh() ? 1 : 0.6);
+  while (game.pSmokeAcc > 1){ game.pSmokeAcc--; game.pSide = -game.pSide; const [x, z] = rearWheel(game.pSide); tyrePuff(x, z, 1, true); }
 });
 override('emitSpray', function(n){
-  pSmokeAcc += n * 1.6;
-  while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide); const j = () => Math.random() - 0.5;
+  game.pSmokeAcc += n * 1.6;
+  while (game.pSmokeAcc > 1){ game.pSmokeAcc--; game.pSide = -game.pSide; const [x, z] = rearWheel(game.pSide); const j = () => Math.random() - 0.5;
     PX.emit(x, 0.15, z, j() * 4 - game.player.vx * 0.15, 1.5 + Math.random() * 2.5, j() * 4 - game.player.vz * 0.15, 0.9, 0.4, 2.2, 0.88, 0.94, 1, 0.5, -6, 1); }
 });
 
@@ -193,15 +193,15 @@ const PUD_U = { uPudW: { value: 0 }, uPudT: { value: 0 }, uPudR: { value: 0 }, u
 let pScrapeSnd = null;
 function pScrapeAudio(dt){
   PW.scrape = Math.max(0, PW.scrape - dt * 5);
-  if (!actx) return;
-  if (!pScrapeSnd){ const src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; const g = actx.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); toBus(g, 0.1); src.start(); pScrapeSnd = { g, bp }; }
-  const v = muted || game.state !== 'play' ? 0 : PW.scrape * 0.16;
-  pScrapeSnd.g.gain.setTargetAtTime(v, actx.currentTime, 0.04); pScrapeSnd.bp.frequency.setTargetAtTime(1800 + PW.speed * 30 + Math.random() * 600, actx.currentTime, 0.05);
+  if (!game.actx) return;
+  if (!pScrapeSnd){ const src = game.actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true; const bp = game.actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; const g = game.actx.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); toBus(g, 0.1); src.start(); pScrapeSnd = { g, bp }; }
+  const v = game.muted || game.state !== 'play' ? 0 : PW.scrape * 0.16;
+  pScrapeSnd.g.gain.setTargetAtTime(v, game.actx.currentTime, 0.04); pScrapeSnd.bp.frequency.setTargetAtTime(1800 + PW.speed * 30 + Math.random() * 600, game.actx.currentTime, 0.05);
 }
 function pSplashSnd(k){
-  if (!actx || muted) return;
-  const t = actx.currentTime, src = actx.createBufferSource(); src.buffer = noiseBuffer(); const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.5);
-  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35 * k, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+  if (!game.actx || game.muted) return;
+  const t = game.actx.currentTime, src = game.actx.createBufferSource(); src.buffer = noiseBuffer(); const lp = game.actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.5);
+  const g = game.actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35 * k, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
   src.connect(lp); lp.connect(g); toBus(g, 0.15); src.start(t, Math.random()); src.stop(t + 0.6);
 }
 
@@ -236,11 +236,11 @@ const BOLT = (() => {
 {
   wrap('runAdmin', _ra => function(line){
     const [cmd, a0] = line.trim().split(/\s+/), c = (cmd || '').toLowerCase(), arg = (a0 || '').toLowerCase();
-    if (adminOk && (c === 'storm' || c === 'fog')){
+    if (game.adminOk && (c === 'storm' || c === 'fog')){
       adminLog('› ' + line, 'dim');
       if (c === 'storm'){
-        if (arg === 'on'){ PW.stormForce = 1; WX.storm = 1; WX.manual = true; rainTarget = 1; rainI = Math.max(rainI, 0.6); weatherT = 600; LT.next = 0.5; adminLog('Thunderstorm on', 'ok'); }
-        else if (arg === 'off'){ PW.stormForce = null; WX.storm = 0; adminLog('Thunderstorm off', 'ok'); }
+        if (arg === 'on'){ PW.stormForce = 1; game.WX.storm = 1; game.WX.manual = true; game.rainTarget = 1; game.rainI = Math.max(game.rainI, 0.6); game.weatherT = 600; LT.next = 0.5; adminLog('Thunderstorm on', 'ok'); }
+        else if (arg === 'off'){ PW.stormForce = null; game.WX.storm = 0; adminLog('Thunderstorm off', 'ok'); }
         else adminLog('Type storm on or storm off', 'bad');
       } else {
         if (arg === 'on'){ PW.fogForce = 1; adminLog('Fog on', 'ok'); } else if (arg === 'off'){ PW.fogForce = 0; adminLog('Fog off', 'ok'); } else if (arg === 'auto'){ PW.fogForce = null; adminLog('Fog comes on some mornings', 'ok'); }
@@ -249,36 +249,36 @@ const BOLT = (() => {
       return;
     }
     _ra(line);
-    if (adminOk && c === 'help') adminLog('storm on/off · fog on/off/auto', 'dim');
+    if (game.adminOk && c === 'help') adminLog('storm on/off · fog on/off/auto', 'dim');
   });
 }
-wrap('wxDesc', _wx => function(){ return PW.fogK > 0.45 && rainI < 0.2 ? 'Fog' : _wx(); });
+wrap('wxDesc', _wx => function(){ return PW.fogK > 0.45 && game.rainI < 0.2 ? 'Fog' : _wx(); });
 
 // ---------- every frame: weather ----------
 const _fogC = new THREE.Color(), _pC = new THREE.Color();
 onHook('frame', (realDt, dt) => {
   // the game sky changes on its own too: rain comes in different strengths and some of it brings thunder
-  if (rainTarget > 0 && PW.lastRainT <= 0){
-    if (!WX.live && !WX.manual) rainTarget = 0.35 + Math.random() * 0.65;
-    if (!WX.live) WX.storm = rainTarget > 0.6 && Math.random() < 0.55 ? 1 : 0;
-  } else if (rainTarget <= 0 && PW.lastRainT > 0 && !WX.live) WX.storm = 0;
-  PW.lastRainT = rainTarget;
-  if (PW.stormForce != null) WX.storm = PW.stormForce;
+  if (game.rainTarget > 0 && PW.lastRainT <= 0){
+    if (!game.WX.live && !game.WX.manual) game.rainTarget = 0.35 + Math.random() * 0.65;
+    if (!game.WX.live) game.WX.storm = game.rainTarget > 0.6 && Math.random() < 0.55 ? 1 : 0;
+  } else if (game.rainTarget <= 0 && PW.lastRainT > 0 && !game.WX.live) game.WX.storm = 0;
+  PW.lastRainT = game.rainTarget;
+  if (PW.stormForce != null) game.WX.storm = PW.stormForce;
   // morning fog: some days (more in the cool months) a thick mist sits over the city until the sun burns it off
   if (game.dayT < PW.lastDayT - 0.5) PW.gameDay++; PW.lastDayT = game.dayT;
   let fogT = 0;
   if (PW.fogForce != null) fogT = PW.fogForce;
   else {
-    const t = IST(), day = WX.live && WX.clock ? t.mo * 31 + t.d + t.y * 400 : PW.gameDay * 7 + 3, mo = WX.live && WX.clock ? t.mo : PW.gameDay % 12;
+    const t = IST(), day = game.WX.live && game.WX.clock ? t.mo * 31 + t.d + t.y * 400 : PW.gameDay * 7 + 3, mo = game.WX.live && game.WX.clock ? t.mo : PW.gameDay % 12;
     const chance = [0.55, 0.45, 0.3, 0.12, 0.08, 0.08, 0.1, 0.1, 0.12, 0.2, 0.4, 0.55][mo];
     const morning = clamp((game.dayT - 0.19) / 0.04, 0, 1) * (1 - clamp((game.dayT - 0.31) / 0.07, 0, 1));
-    fogT = (hash3(day, 41, 7) < chance ? morning : 0) * (1 - clamp(rainI * 2, 0, 1));
-    if (WX.live && WX.haze > 0.8) fogT = Math.max(fogT, 0.6);
+    fogT = (hash3(day, 41, 7) < chance ? morning : 0) * (1 - clamp(game.rainI * 2, 0, 1));
+    if (game.WX.live && game.WX.haze > 0.8) fogT = Math.max(fogT, 0.6);
   }
   PW.fogK += clamp(fogT - PW.fogK, -dt * 0.04, dt * 0.04) + (PW.fogForce != null ? (fogT - PW.fogK) * Math.min(1, realDt * 0.6) : 0);
-  const fk = PW.fogK * (inSpace ? 0 : 1) * (1 - clamp((camera.position.y - 60) / 200, 0, 1));
+  const fk = PW.fogK * (game.inSpace ? 0 : 1) * (1 - clamp((camera.position.y - 60) / 200, 0, 1));
   if (fk > 0.003){
-    _fogC.copy(env.fog).lerp(_pC.setRGB(0.84, 0.86, 0.88), 0.75).multiplyScalar(1 - darkness * 0.75);
+    _fogC.copy(env.fog).lerp(_pC.setRGB(0.84, 0.86, 0.88), 0.75).multiplyScalar(1 - game.darkness * 0.75);
     fog.near = lerp(fog.near, 1, fk); fog.far = lerp(fog.far, 95, fk); fog.color.lerp(_fogC, fk);
     skyU.uTop.value.copy(env.top).lerp(_fogC, fk * 0.7); skyU.uMid.value.copy(env.mid).lerp(_fogC, fk * 0.9); skyU.uBot.value.copy(env.bot).lerp(_fogC, fk);
     sunSprite.material.opacity *= 1 - fk * 0.8; cloudU.uOp.value *= 1 - fk * 0.7; skyU.uSunCol.value.multiplyScalar(1 - fk * 0.6);
@@ -287,27 +287,27 @@ onHook('frame', (realDt, dt) => {
   BOLT.mesh.visible = lightning.visible; if (BOLT.mesh.visible) BOLT.mat.uniforms.uK.value = Math.random() < 0.8 ? 1 : 0.3;
   // wet ground: puddles fill when it rains and dry up slowly
   const wa = wetAmt();
-  PUD_U.uPudW.value = clamp(wa * 1.4 - 0.1, 0, 1); PUD_U.uPudR.value = pHigh() ? clamp(rainI * 1.5, 0, 1) : 0; PUD_U.uPudT.value = time % 1000; PUD_U.uPudSky.value.copy(env.mid).lerp(env.fog, 0.4);
+  PUD_U.uPudW.value = clamp(wa * 1.4 - 0.1, 0, 1); PUD_U.uPudR.value = pHigh() ? clamp(game.rainI * 1.5, 0, 1) : 0; PUD_U.uPudT.value = game.time % 1000; PUD_U.uPudSky.value.copy(env.mid).lerp(env.fog, 0.4);
   PX.update(dt); SPK.update(dt); pScrapeAudio(realDt);
   // screen raindrops: build up in the rain, dry off slowly after
-  const pov = camMode === 3 && !game.onFoot && !inPlane && !inRocket;
-  const lensT = inSpace || inSurface ? 0 : rainI * (pov ? 1 : inPlane ? 0.8 : 0.6);
+  const pov = game.camMode === 3 && !game.onFoot && !game.inPlane && !game.inRocket;
+  const lensT = game.inSpace || game.inSurface ? 0 : game.rainI * (pov ? 1 : game.inPlane ? 0.8 : 0.6);
   PW.lens += (lensT - PW.lens) * Math.min(1, realDt * (lensT > PW.lens ? 0.6 : 0.08));
-  PW.wipeOn = pov && (rainI > 0.1 || PW.lens > 0.15) ? 1 : 0;
-  if (PW.wipeOn || PW.wipeP > 0){ PW.wipeP += realDt / (rainI > 0.6 ? 1.1 : 1.7); if (PW.wipeP >= 1) PW.wipeP = PW.wipeOn ? PW.wipeP - 1 : 0; }
+  PW.wipeOn = pov && (game.rainI > 0.1 || PW.lens > 0.15) ? 1 : 0;
+  if (PW.wipeOn || PW.wipeP > 0){ PW.wipeP += realDt / (game.rainI > 0.6 ? 1.1 : 1.7); if (PW.wipeP >= 1) PW.wipeP = PW.wipeOn ? PW.wipeP - 1 : 0; }
 });
 
 // ---------- while driving: smoke, dust, spray, puddles, scrapes, bumpy ground ----------
 onHook('play', (dt, speed) => {
   PW.speed = speed;
-  if (!game.player || game.onFoot || inPlane || inRocket || inSpace || inSurface || loopRun) { PW.inPud = false; return; }
+  if (!game.player || game.onFoot || game.inPlane || game.inRocket || game.inSpace || game.inSurface || game.loopRun) { PW.inPud = false; return; }
   const air = game.player.y - (game.player.gy || 0) > 0.05, s = game.player.surf || SURF.road, q = pHigh() ? 1 : 0.55, fwd = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h);
   // dust trail on dirt, sand and snow; spray rooster-tails on a wet road
   if (!air && speed > 8){
     const dusty = s === SURF.sand || s === SURF.dirt || s === SURF.snow || (s === SURF.grass && speed > 16);
     const wet = s === SURF.road && wetAmt() > 0.3 && !game.player.onWater;
     if (dusty || wet){ PW.trail = (PW.trail || 0) + dt * Math.min(24, speed * (dusty ? 0.5 : 0.4 * wetAmt())) * q;
-      while (PW.trail > 1){ PW.trail--; pSide = -pSide; const [x, z] = rearWheel(pSide); tyrePuff(x, z, dusty ? 0.9 : 0.8, false); } }
+      while (PW.trail > 1){ PW.trail--; game.pSide = -game.pSide; const [x, z] = rearWheel(game.pSide); tyrePuff(x, z, dusty ? 0.9 : 0.8, false); } }
   }
   // hard braking at speed locks the wheels for a moment: smoke and dark marks
   if (keys.brake && !keys.gas && fwd > 16 && !air){ PW.brakeT += dt; if (PW.brakeT < 0.9){ emitSmoke(dt, 0.45); placeSkid(dt); } } else PW.brakeT = 0;
@@ -324,7 +324,7 @@ onHook('play', (dt, speed) => {
   } else PW.inPud = false;
   // other cars throw spray on a wet road too (only the ones near you)
   if (wetAmt() > 0.35 && q > 0.9){ let c = 0;
-    for (const t of traffic){ if (c > 6) break; const dx = t.x - camera.position.x, dz = t.z - camera.position.z; if (dx * dx + dz * dz > 3600) continue; const v = Math.hypot(t.vx || 0, t.vz || 0); if (v < 8 || Math.random() > dt * v * 0.5) continue; c++;
+    for (const t of game.traffic){ if (c > 6) break; const dx = t.x - camera.position.x, dz = t.z - camera.position.z; if (dx * dx + dz * dz > 3600) continue; const v = Math.hypot(t.vx || 0, t.vz || 0); if (v < 8 || Math.random() > dt * v * 0.5) continue; c++;
       PX.emit(t.x - (t.vx / v) * 2 + (Math.random() - .5), 0.3, t.z - (t.vz / v) * 2 + (Math.random() - .5), -t.vx * 0.1, 1, -t.vz * 0.1, 0.7, 0.4, 2.2, 0.85, 0.9, 0.95, 0.3, -4, 1.4); } }
   // scraping along another car: a shower of sparks for as long as you touch, and a bang when you first hit
   if (speed > 5){
@@ -333,11 +333,11 @@ onHook('play', (dt, speed) => {
       const nx = dx / (d || 1), nz = dz / (d || 1), rvx = game.player.vx - (o.vx || 0), rvz = game.player.vz - (o.vz || 0), tang = Math.abs(rvx * -nz + rvz * nx), cx = game.player.x + nx * 1.6, cz = game.player.z + nz * 1.6;
       if (!PW.contact.has(o)){ PW.contact.add(o); if (Math.hypot(rvx, rvz) > 6) emitSparks(cx, 0.7, cz, 8); }
       else if (tang > 4 && Math.random() < dt * 30) emitSparks(cx, 0.55, cz, 2); };
-    for (const t of traffic) chk(t); for (const p of police) chk(p); for (const r of rivals) chk(r);
+    for (const t of game.traffic) chk(t); for (const p of game.police) chk(p); for (const r of game.rivals) chk(r);
   } else PW.contact.clear();
   if (PW.contact.size > 40) PW.contact.clear();
   // bumpy ride off the tarmac
-  if (FXS.shake && !air && s !== SURF.road && s !== SURF.ice && speed > 4) shake = Math.max(shake, Math.min(0.08, (s === SURF.dirt ? 0.0025 : 0.0018) * speed));
+  if (FXS.shake && !air && s !== SURF.road && s !== SURF.ice && speed > 4) game.shake = Math.max(game.shake, Math.min(0.08, (s === SURF.dirt ? 0.0025 : 0.0018) * speed));
 });
 
 // ---------- the picture: raindrops, wipers, speed lines (hidden in photo mode and menus) ----------
@@ -345,12 +345,12 @@ onHook('play', (dt, speed) => {
   const _render = post.render;
   post.render = function(sc, cam, thr){
     const U = post.u, live = sc === scene && game.state === 'play' && !PHO.on;
-    U.uDropT.value = time % 1000;
+    U.uDropT.value = game.time % 1000;
     U.uDrop.value = live ? clamp(PW.lens * 1.25, 0, 1) : 0;
     U.uDropV.value = clamp(PW.speed / 45, 0, 1) * (game.onFoot ? 0 : 1);
-    U.uWipe.value = live && PW.wipeOn && povOn ? (rainI > 0.6 ? 1.1 : 1.7) : 0; U.uWipeP.value = PW.wipeP;
-    const vehicle = !game.onFoot && !inSpace, base = inPlane ? clamp((PW.speed - 70) / 90, 0, 1) : clamp((PW.speed - 30) / 35, 0, 1);
-    U.uLines.value = live && vehicle && FXS.speed ? Math.min(1, base * 0.7 + (nosOn ? 0.55 : 0)) * (povOn ? 0.5 : 1) * (pHigh() ? 1 : 0.7) : 0;
+    U.uWipe.value = live && PW.wipeOn && game.povOn ? (game.rainI > 0.6 ? 1.1 : 1.7) : 0; U.uWipeP.value = PW.wipeP;
+    const vehicle = !game.onFoot && !game.inSpace, base = game.inPlane ? clamp((PW.speed - 70) / 90, 0, 1) : clamp((PW.speed - 30) / 35, 0, 1);
+    U.uLines.value = live && vehicle && FXS.speed ? Math.min(1, base * 0.7 + (game.nosOn ? 0.55 : 0)) * (game.povOn ? 0.5 : 1) * (pHigh() ? 1 : 0.7) : 0;
     if (!FXS.speed && sc === scene) U.uSpeed.value = 0;
     return _render.call(this, sc, cam, thr);
   };

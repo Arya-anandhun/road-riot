@@ -1,4 +1,5 @@
-// One-shot codemod (refactor Step 3): move top-level legacy `let`s into the shared state object `game` (src/core/state.ts).
+// Codemod (refactor Steps 3 and 4a): move top-level legacy `let`s (and shared `const` singletons such as `race` or
+// `police`) into the shared state object `game` (src/core/state.ts).
 //
 //   let player = null, onFoot = false, nos = 3;     →   game.player = null; game.onFoot = false; let nos = 3;
 //   player.x += 1; if (onFoot) …; ({ player })      →   game.player.x += 1; if (game.onFoot) …; ({ player: game.player })
@@ -28,7 +29,7 @@ for (const name of names){
   const V = top.set.get(name);
   if (!V) throw new Error(name + ': not a top-level binding');
   const d = V.defs[0];
-  if (V.defs.length !== 1 || d.type !== 'Variable' || d.parent.kind !== 'let') throw new Error(name + ': not a single top-level let');
+  if (V.defs.length !== 1 || d.type !== 'Variable' || d.parent.kind === 'var') throw new Error(name + ': not a single top-level let / const');
   if (parent.get(d.parent) !== P.iife.body) throw new Error(name + ': declaration not directly in the game IIFE');
   if (!decls.has(d.parent)) decls.set(d.parent, new Set());
   decls.get(d.parent).add(d.node);

@@ -93,7 +93,7 @@ function amProgress(){ const s = amS(), R = RANKS[s.rank]; let sum = 0, met = 0,
   return { R, s, frac: R.next.length ? sum / R.next.length : 1, met, all: R.next.length > 0 && met === R.next.length, nx }; }
 
 // money you earn (not the rewards a rank-up gives) counts for the "Earn" milestones
-wrap('addCash', _ac => function(n){ if (n > 0 && !infMoney && bootDone && !AM.noEarn && game.save){ amS().earned += n; } return _ac(n); });
+wrap('addCash', _ac => function(n){ if (n > 0 && !game.infMoney && game.bootDone && !AM.noEarn && game.save){ amS().earned += n; } return _ac(n); });
 
 // ---------- placing a save: new players start at the bottom, old ones where their record puts them ----------
 function amPlace(){
@@ -104,7 +104,7 @@ function amPlace(){
   for (const k in S) if (S[k] > 0){ const J = jobById(+k); if (!J) continue; if (DEL_T.includes(J.tk)) del++; else if (J.tk === 'taxi') ride++; }
   const other = Math.max(0, ST.missions - ST.jobRuns - (game.save.story || 0)); del += Math.ceil(other / 2); ride += Math.floor(other / 2);
   s.ct.del = Math.max(s.ct.del || 0, del); s.ct.ride = Math.max(s.ct.ride || 0, ride);
-  let worth = infMoney ? 0 : game.cash; for (const id of game.save.owned){ const c = CARS.find(q => q.id === id); if (c && c.price) worth += c.price; }
+  let worth = game.infMoney ? 0 : game.cash; for (const id of game.save.owned){ const c = CARS.find(q => q.id === id); if (c && c.price) worth += c.price; }
   try { const P = propSave().owned; for (const p of PROPS) if (P[p.id]) worth += p.price; } catch (e){}
   s.earned = Math.max(s.earned, Math.round(worth));
   let r = 0; while (r < RANKS.length - 1){ const ms = RANKS[r].next, met = ms.filter(M => amVal(M[0]) >= M[2]).length; if (met >= ms.length - 1) r++; else break; }   // one milestone may be missing per rank
@@ -117,7 +117,7 @@ function amSpotOk(x, z, w, d){
   const R = Math.max(w, d) / 2 + 2, g0 = groundAt(x, z) || 0;
   for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25){ const px = x + a * R, pz = z + b * R;
     if (!onLand(px, pz) || inBuilding(px, pz, 1) || inBuilding(px, pz, 6) || raisedAt(px, pz) || amRoad(px, pz) || Math.abs((groundAt(px, pz) || 0) - g0) > 0.6) return false; }
-  for (const s of statics) if (Math.abs(s.x - x) < R + s.r && Math.abs(s.z - z) < R + s.r) return false;
+  for (const s of game.statics) if (Math.abs(s.x - x) < R + s.r && Math.abs(s.z - z) < R + s.r) return false;
   return true;
 }
 // where the garage door faces: the nearest road (snapped to the four directions so the walls stay square)
@@ -238,17 +238,17 @@ function amRefill(){ const s = amS(); s.board = []; amBoard(); persist(); }
 
 // ---------- running a board job: K's job underneath, the twists on top ----------
 function amStart(C, risky){
-  const J = jobById(C.job); if (!J || mission || !game.player || game.mode !== 'free') return false;
+  const J = jobById(C.job); if (!J || game.mission || !game.player || game.mode !== 'free') return false;
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return false; }
   const s = amS(), rank = s.rank, mods = C.mods.slice(), T0 = J.T;
-  if (mods.includes('night') && !jbNight()){ WX.clock = false; game.dayT = 21.5 / 24; skyTimer = 0; }
-  if (mods.includes('rain')){ WX.manual = true; rainTarget = 1; rainI = Math.max(rainI, 0.55); weatherT = 300; }
+  if (mods.includes('night') && !jbNight()){ game.WX.clock = false; game.dayT = 21.5 / 24; game.skyTimer = 0; }
+  if (mods.includes('rain')){ game.WX.manual = true; game.rainTarget = 1; game.rainI = Math.max(game.rainI, 0.55); game.weatherT = 300; }
   const vip = mods.includes('vip') ? (J.tk === 'taxi' && J.pass ? 'VIP ' + J.pass : jbPick(Math.random, VIPS)) : null;
   const T2 = Object.create(T0), base = jbR50(C.pay * (risky ? 1.5 : 1)), J2 = Object.assign({}, J, { T: T2, night: false, rain: false, lv: 1, reward: base });
   if (vip && J.tk === 'taxi'){ J2.pass = vip; J2.kind = 'picky'; }
   T2.stars = m => amStars(m);
   jbStart(J2);
-  const m = mission; if (!m || m.job !== J2) return false;
+  const m = game.mission; if (!m || m.job !== J2) return false;
   const A = m.am = { C, mods, risky: !!risky, T0, base, B: 0, last: 0, bcd: 0, mood: 100, vip, sayT: 5, happyT: 11, fast: 0, air: false, chased: false, rivalWon: false, stage: 'go', f: 1, lim: 0, allow: rank >= 3 ? 2 : 3 };
   A.f = Math.max(0.7, (mods.includes('rush') ? 0.75 : 1) * (C.route ? (risky ? 0.8 : 1.25) : 1) * (1 - 0.03 * rank));
   m.limit = Math.max(25, Math.round(m.limit * A.f)); A.lim = m.limit;
@@ -259,9 +259,9 @@ function amStart(C, risky){
   if (mods.includes('rival') && m.goal && J.area.city){ const f = focus(); m.cars.push(spawnRunner(SEDAN, 0xffa040, f.x + 12, f.z + 12, 'goal', { goal: m.goal, vmax: 23 + rank * 2.2, hp: 99, ring: 0xffa040 })); A.rival = m.cars[m.cars.length - 1]; }
   if (mods.includes('chase') || risky) A.chaseAt = m.limit * (risky && !mods.includes('chase') ? 0.2 : 0.45);
   m.upd = amUpd;
-  if (vip) setTimeout(() => { if (mission === m) jbSay(vip, J.tk === 'taxi' ? 'I am VERY important. Drive smoothly. I am watching.' : 'I am riding along today. Impress me!', '#ff8fd0'); }, 4800);
-  else if (A.stage === 'stop') setTimeout(() => { if (mission === m) jbSay(J.giver.name, 'First pick up the cargo at the shop marker, then bring it here!', J.giver.col); }, 4800);
-  else if (A.rival) setTimeout(() => { if (mission === m && A.rival) jbSay(J.giver.name, 'A rival courier wants this job too! Beat the orange ring to the drop!', J.giver.col); }, 4800);
+  if (vip) setTimeout(() => { if (game.mission === m) jbSay(vip, J.tk === 'taxi' ? 'I am VERY important. Drive smoothly. I am watching.' : 'I am riding along today. Impress me!', '#ff8fd0'); }, 4800);
+  else if (A.stage === 'stop') setTimeout(() => { if (game.mission === m) jbSay(J.giver.name, 'First pick up the cargo at the shop marker, then bring it here!', J.giver.col); }, 4800);
+  else if (A.rival) setTimeout(() => { if (game.mission === m && A.rival) jbSay(J.giver.name, 'A rival courier wants this job too! Beat the orange ring to the drop!', J.giver.col); }, 4800);
   $('amMods').hidden = false; amChips(m);
   return true;
 }
@@ -279,7 +279,7 @@ function amUpd(m, dt, sp){
   if (A.vip && (J.tk !== 'taxi' || m.stage === 'drop')){
     A.sayT -= dt; A.happyT -= dt;
     if (!game.onFoot && sp > 36){ A.fast += dt; if (A.fast > 2.5){ A.fast = 0; A.mood -= 6; if (A.sayT <= 0){ A.sayT = 4; jbSay(A.vip, jbPick(Math.random, VIP_FAST), '#ff8fd0'); } } } else A.fast = Math.max(0, A.fast - dt);
-    const up = airT > 0.6; if (up && !A.air){ A.mood -= 10; A.sayT = 3; jbSay(A.vip, jbPick(Math.random, VIP_AIR), '#ff8fd0'); } A.air = up;
+    const up = game.airT > 0.6; if (up && !A.air){ A.mood -= 10; A.sayT = 3; jbSay(A.vip, jbPick(Math.random, VIP_AIR), '#ff8fd0'); } A.air = up;
     if (A.happyT <= 0){ A.happyT = 12; A.mood = Math.min(100, A.mood + 5); if (A.sayT <= 0){ A.sayT = 4; jbSay(A.vip, jbPick(Math.random, VIP_HAPPY), '#ff8fd0'); } }
     if (A.mood <= 0) return { fail: `${A.vip} got out in a huff!` };
   }
@@ -330,8 +330,8 @@ function amDone(m){
   if (A.bon && A.bon.length) setTimeout(() => banner('', 'Bonus: ' + A.bon.join(' · '), 'var(--gold)', 1), 3600);
 }
 onHook('event', (type, d) => {
-  if (type !== 'mission' || !mission) return;
-  const m = mission;
+  if (type !== 'mission' || !game.mission) return;
+  const m = game.mission;
   if (m.am){ $('amMods').hidden = true; if (d.ok) amDone(m); }
   if (!d.ok) return;
   const tk = m.job ? m.job.tk : m.type, s = amS();
@@ -341,7 +341,7 @@ onHook('event', (type, d) => {
 function amGoNow(C, risky){
   const J = jobById(C.job); if (!J) return;
   if (game.mode !== 'free') startMode('free'); else if (game.state === 'menu') resume();
-  if (mission) endMission(false, '');
+  if (game.mission) endMission(false, '');
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return; }
   if (game.heat > 0) setHeat(0);
   placePlayer(J.spot.lane.x, J.spot.lane.z, J.spot.lane.h); setWaypoint(null); AM.pend = null; amStart(C, risky);
@@ -352,7 +352,7 @@ function amDrive(C, risky){
   AM.pend = { C, risky }; setWaypoint({ x: J.spot.x, z: J.spot.z, name: 'Board job · ' + J.name }); banner('ROUTE SET', 'Drive to the marker and press ' + keyName('use'), 'var(--cyan)'); blip(880, .1, 'triangle');
 }
 MARK_FINDERS.unshift((speed, f) => {
-  if (game.mode !== 'free' || mission) return null;
+  if (game.mode !== 'free' || game.mission) return null;
   const P = AM.pend; if (P){ const J = jobById(P.C.job); if (J && Math.hypot(f.x - J.spot.x, f.z - J.spot.z) < 11) return { label: `Board job: ${J.name} · ${fmtR(jbR50(P.C.pay * (P.risky ? 1.5 : 1)))}`, go: () => { AM.pend = null; setWaypoint(null); game.player.vx = game.player.vz = 0; amStart(P.C, P.risky); } }; }
   const B = AM.g; if (B && B.grp.visible && Math.hypot(f.x - B.G.door.x, f.z - B.G.door.z) < 10){
     const mech = amS().rank >= 4 && !game.onFoot && game.player;
@@ -399,7 +399,7 @@ function amWelcome(){
 // ---------- the goal card, top left ----------
 function amCard(){
   const el = $('amGoal'); if (!el) return;
-  const show = game.state === 'play' && game.mode === 'free' && !mission && !ahRaceOn() && !cine.active && !inSpace && !inRocket && !inPlane && !(typeof PHO !== 'undefined' && PHO.on) && !document.body.classList.contains('aaRp');
+  const show = game.state === 'play' && game.mode === 'free' && !game.mission && !ahRaceOn() && !cine.active && !game.inSpace && !game.inRocket && !game.inPlane && !(typeof PHO !== 'undefined' && PHO.on) && !document.body.classList.contains('aaRp');
   if (el.hidden === show) el.hidden = !show; if (!show) return;
   const P = amProgress(), R = P.R, nx = RANKS[P.s.rank + 1];
   const key = [P.s.rank, Math.round(P.frac * 100), P.nx ? amMsShow(P.nx[0], P.nx[1]) : ''].join('|'); if (el.dataset.k === key) return; el.dataset.k = key;
@@ -486,7 +486,7 @@ $('tl').appendChild($('amGoal'));
 // ---------- every step: garage on and off, crew help in chases, rank checks ----------
 onHook('start', () => { $('amMods').hidden = true; AM.crewT = 0; AM.crewDone = false; });
 onHook('play', dt => {
-  if (game.mode !== 'free' || game.heat <= 0 || amS().rank < 3 || ahRaceOn() || (mission && mission.job && mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
+  if (game.mode !== 'free' || game.heat <= 0 || amS().rank < 3 || ahRaceOn() || (game.mission && game.mission.job && game.mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
   AM.crewT += dt;
   if (AM.crewT > 14 && !AM.crewDone){ AM.crewDone = true; setHeat(game.heat - 1); banner('', 'Your crew blocked a police car! One star less', 'var(--cyan)', 1); blip(880, .12, 'triangle'); }
 });
@@ -495,10 +495,10 @@ onHook('frame', realDt => {
   if ((AM.visT -= realDt) <= 0){ AM.visT = 0.4;
     if (!AM.ready && game.state === 'play' && game.mode === 'free' && game.player){ AM.ready = true; amPlace(); amGarage(); }
     const B = AM.g;
-    if (B){ const f = focus(), d = f ? Math.hypot(f.x - B.G.x, f.z - B.G.z) : 1e9, on = game.mode === 'free' && !ahRaceOn() && !inSpace && !inRocket && d < 1100;
-      B.grp.visible = on; B.beacon.visible = on && !mission;
+    if (B){ const f = focus(), d = f ? Math.hypot(f.x - B.G.x, f.z - B.G.z) : 1e9, on = game.mode === 'free' && !ahRaceOn() && !game.inSpace && !game.inRocket && d < 1100;
+      B.grp.visible = on; B.beacon.visible = on && !game.mission;
       const pOn = on && d < 90; if (pOn) amPeople(B); for (const p of B.people) p.visible = pOn; B.pOn = pOn; }
-    if (AM.ready && game.state === 'play' && game.mode === 'free' && !mission && !cine.active && !AM.wait && !ahRaceOn() && !inPlane && !inSpace && !inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
+    if (AM.ready && game.state === 'play' && game.mode === 'free' && !game.mission && !cine.active && !AM.wait && !ahRaceOn() && !game.inPlane && !game.inSpace && !game.inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
       const s = amS();
       if (s.rank !== AM.gi) amGarage();
       if (s.newbie === 1){ if ((AM.introT = (AM.introT || 0) + 0.4) > 2) amIntro(); }

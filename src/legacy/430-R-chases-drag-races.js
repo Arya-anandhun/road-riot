@@ -39,35 +39,35 @@ function patrolLights(m, on){
 function addPatrol(f){
   const m = policePool.pop() || makeCar(COP, 0, 'police'); m.visible = true; m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
   const t = newCar(m, COP); t.patrol = true; t.cty = -1; placeTraffic(t, f); t.baseSpeed = t.speed = 11 + Math.random() * 3;
-  patrolLights(m, false); traffic.push(t); syncMesh(t); return t;
+  patrolLights(m, false); game.traffic.push(t); syncMesh(t); return t;
 }
 // a patrol car near you hears the call and joins the chase
 function patrolToChase(t){
-  const i = traffic.indexOf(t); if (i < 0) return; traffic.splice(i, 1);
+  const i = game.traffic.indexOf(t); if (i < 0) return; game.traffic.splice(i, 1);
   const c = newCar(t.mesh, COP); t.mesh.scale.set(1, 1, 1); t.mesh.visible = true;
-  Object.assign(c, { x: t.x, z: t.z, y: 0, h: t.h, vx: t.vx || 0, vz: t.vz || 0, stuck: 0, swat: false, ph: Math.random(), role: COP_ROLES[copN++ % COP_ROLES.length], side: Math.random() < 0.5 ? -1 : 1, hp: 1 });
-  patrolLights(t.mesh, true); police.push(c);
+  Object.assign(c, { x: t.x, z: t.z, y: 0, h: t.h, vx: t.vx || 0, vz: t.vz || 0, stuck: 0, swat: false, ph: Math.random(), role: COP_ROLES[game.copN++ % COP_ROLES.length], side: Math.random() < 0.5 ? -1 : 1, hp: 1 });
+  patrolLights(t.mesh, true); game.police.push(c);
 }
 // far away a patrol car is just a blue dot on the minimap (saves drawing it)
-onHook('frame', () => { const cp = camera.position; for (const t of traffic) if (t.patrol) t.mesh.visible = Math.abs(t.x - cp.x) + Math.abs(t.z - cp.z) < 190; });
+onHook('frame', () => { const cp = camera.position; for (const t of game.traffic) if (t.patrol) t.mesh.visible = Math.abs(t.x - cp.x) + Math.abs(t.z - cp.z) < 190; });
 onHook('play', dt => {
   if (game.mode !== 'free' || !game.player) return;
   let n = 0, near = null, nd = 220; const f = focus();
-  for (const t of traffic) if (t.patrol){ n++; if (game.heat > 0 && !(t.hit > 0)){ const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < nd){ nd = d; near = t; } } }
+  for (const t of game.traffic) if (t.patrol){ n++; if (game.heat > 0 && !(t.hit > 0)){ const d = Math.hypot(t.x - f.x, t.z - f.z); if (d < nd){ nd = d; near = t; } } }
   if (game.heat === 0){ if (n < PATROL_N && (RX.patT -= dt) <= 0){ RX.patT = 2.5; addPatrol(f); } }
-  else if (near && police.length < Math.min(1 + Math.floor(game.heat * 1.1), 6)) patrolToChase(near);
+  else if (near && game.police.length < Math.min(1 + Math.floor(game.heat * 1.1), 6)) patrolToChase(near);
   // police radio chatter during a chase, a new line every few seconds
   if (game.heat > 0){
     if ((RX.chatT -= dt) <= 0){ RX.chatT = 9 + Math.random() * 6; rxSay(rxPick(RX_LINES[game.heat])); }
-    let sw = 0; for (const p of police) if (p.swat) sw++;
+    let sw = 0; for (const p of game.police) if (p.swat) sw++;
     if (sw > RX.swatN){ rxSay(rxPick(RX_LINES.swat)); RX.chatT = Math.max(RX.chatT, 5); }
     RX.swatN = sw;
   } else { RX.chatT = 6; RX.swatN = 0; }
 });
 // patrol cars see you jump a red light too
 wrap('jumpedRed', _jr => (x, z) => {
-    if (game.mode === 'free' && game.heat === 0 && !(mission && mission.type === 'smash')){
-      const pc = traffic.find(t => t.patrol && !(t.hit > 0) && Math.hypot(t.x - x, t.z - z) < 85 && lineClear(t.x, t.z, x, z));
+    if (game.mode === 'free' && game.heat === 0 && !(game.mission && game.mission.type === 'smash')){
+      const pc = game.traffic.find(t => t.patrol && !(t.hit > 0) && Math.hypot(t.x - x, t.z - z) < 85 && lineClear(t.x, t.z, x, z));
       if (pc){
         RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1; blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);
         slRaise(1, x, z); slNote('🚦 A PATROL CAR SAW YOU!', 'var(--pink)'); rxSay(rxPick(RX_LINES.patrol));
@@ -85,17 +85,17 @@ function copAtRed(p, pvF){
   const dx = S.x - p.x, dz = S.z - p.z; if (Math.abs(dx) > 44 || Math.abs(dz) > 44) return false;
   const ax = Math.abs(p.vx) > Math.abs(p.vz) ? 'x' : 'z', a = ax === 'x' ? dx * Math.sign(p.vx) : dz * Math.sign(p.vz);
   if (Math.abs(ax === 'x' ? dz : dx) > 10) return false;      // not on the road through this crossing
-  if (a > -8 && a < 22 && pvF > 2) S.copT = time;             // crossing now: everybody else holds
+  if (a > -8 && a < 22 && pvF > 2) S.copT = game.time;             // crossing now: everybody else holds
   if (a < 9 || a > 42 || SIG.light(S, ax) === 0) return false;
   const slow = pvF > 10 + (a - 9) * 0.6;                      // about 36 km/h at the line, siren on
-  if (slow && time > RX.redMsgT && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 110){ RX.redMsgT = time + 25; rxSay(rxPick(RX_LINES.red)); }
+  if (slow && game.time > RX.redMsgT && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 110){ RX.redMsgT = game.time + 25; rxSay(rxPick(RX_LINES.red)); }
   return slow;
 }
 { const _rule = SIG.rule; SIG.rule = (t, R, a) => {
     const r = _rule(t, R, a);
     if (r === undefined || r < 1e9 || a < 14.6 || a > 46) return r;
     const S = t.axis === 'z' ? SIG.at(t.c, R) : SIG.at(R, t.c);
-    if (S && S.copT !== undefined && time - S.copT < 0.7){ t.qT = time; return a - 10; }   // a police car with its siren on is crossing
+    if (S && S.copT !== undefined && game.time - S.copT < 0.7){ t.qT = game.time; return a - 10; }   // a police car with its siren on is crossing
     return r;
   }; }
 
@@ -129,19 +129,19 @@ function heliStep(dt, f){
   if (d > 0.1){ heli.x += dx / d * sp * dt; heli.z += dz / d * sp * dt; }
   H.y += (Math.max(0, f.y || 0) + 44 - H.y) * Math.min(1, dt * 0.8);
   const face = d > 4 ? Math.atan2(dx, dz) : Math.atan2(f.x - heli.x, f.z - heli.z); H.rot += wrapA(face - H.rot) * Math.min(1, dt * 2);
-  heli.mesh.position.set(heli.x, H.y + Math.sin(time * 1.3) * 0.8, heli.z); heli.mesh.rotation.y = H.rot; heli.mesh.rotation.x = clamp(sp / 42, 0, 1) * 0.18;
-  heli.rotor.rotation.y += dt * 30; heli.tail.rotation.x += dt * 30; heli.light.visible = (time * 3 | 0) % 2 === 0;
+  heli.mesh.position.set(heli.x, H.y + Math.sin(game.time * 1.3) * 0.8, heli.z); heli.mesh.rotation.y = H.rot; heli.mesh.rotation.x = clamp(sp / 42, 0, 1) * 0.18;
+  heli.rotor.rotation.y += dt * 30; heli.tail.rotation.x += dt * 30; heli.light.visible = (game.time * 3 | 0) % 2 === 0;
   heli.light.material.color.setHex(SET.cb ? 0xffa000 : 0xff2040);
   // the searchlight swings onto you when you're close enough, otherwise it sweeps the ground
   const hd = Math.hypot(f.x - heli.x, f.z - heli.z), lock = !cov && hd < (SLS.on ? AHP().heliS : 75);   // searching: it spots you if it flies close
-  const wx = lock ? f.x : heli.x + Math.sin(time * 0.7) * 20, wz = lock ? f.z : heli.z + Math.cos(time * 0.9) * 20, k = Math.min(1, dt * (lock ? 6 : 2));
+  const wx = lock ? f.x : heli.x + Math.sin(game.time * 0.7) * 20, wz = lock ? f.z : heli.z + Math.cos(game.time * 0.9) * 20, k = Math.min(1, dt * (lock ? 6 : 2));
   H.tx += (wx - H.tx) * k; H.tz += (wz - H.tz) * k; H.ty += ((lock ? f.y || 0 : groundAt(H.tx, H.tz)) - H.ty) * k;
   const sees = !cov && hd < 75 && Math.hypot(f.x - H.tx, f.z - H.tz) < AHP().heliR;
-  if (RX.heliSaw !== null && sees !== RX.heliSaw && time > RX.heliMsgT){ RX.heliMsgT = time + 8; rxSay(rxPick(sees ? RX_LINES.heliSee : RX_LINES.heliLost)); }
-  if (cov && RX.heliSaw && bannerT <= 0) banner('', 'Hidden from the helicopter!', 'var(--cyan)');
+  if (RX.heliSaw !== null && sees !== RX.heliSaw && game.time > RX.heliMsgT){ RX.heliMsgT = game.time + 8; rxSay(rxPick(sees ? RX_LINES.heliSee : RX_LINES.heliLost)); }
+  if (cov && RX.heliSaw && game.bannerT <= 0) banner('', 'Hidden from the helicopter!', 'var(--cyan)');
   RX.heliSaw = sees;
   // at night: a beam of light from the helicopter down to a bright spot on the ground
-  const night = clamp((darkness - 0.12) / 0.3, 0, 1);
+  const night = clamp((game.darkness - 0.12) / 0.3, 0, 1);
   heli.cone.visible = false;
   heli.spot.position.set(0, -2, 0); heli.spot.target.position.set(H.tx, H.ty, H.tz); heli.spot.intensity = 1.5 * night;
   const sx = heli.x, sy = H.y - 1.8, sz = heli.z, L = Math.hypot(H.tx - sx, H.ty - sy, H.tz - sz);
@@ -159,10 +159,10 @@ function heliStep(dt, f){
 function heliOff(){ heli.active = false; heli.mesh.visible = false; heli.spot.intensity = 0; RX.heli.cone.visible = RX.heli.disc.visible = false; }
 // rotor noise: filtered noise chopped by a slow beat (the blades), louder as it gets closer
 function heliSound(on, d){
-  if (!actx) return;
+  if (!game.actx) return;
   if (!RX.hs){
     if (!on) return;
-    const A = actx, n = A.createBuffer(1, A.sampleRate, A.sampleRate), ch = n.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const A = game.actx, n = A.createBuffer(1, A.sampleRate, A.sampleRate), ch = n.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     const src = A.createBufferSource(); src.buffer = n; src.loop = true;
     const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 0.9;
     const am = A.createGain(); am.gain.value = 0.55; const lfo = A.createOscillator(); lfo.frequency.value = 11.5; const lfoG = A.createGain(); lfoG.gain.value = 0.55; lfo.connect(lfoG); lfoG.connect(am.gain);
@@ -171,21 +171,21 @@ function heliSound(on, d){
     src.connect(lp); lp.connect(am); hum.connect(humG); humG.connect(am); am.connect(out); toBus(out, 0.12);
     src.start(); lfo.start(); hum.start(); RX.hs = { out };
   }
-  const v = on && !muted ? Math.pow(clamp(1 - d / 480, 0, 1), 1.6) * 0.55 : 0;
-  RX.hs.out.gain.setTargetAtTime(v, actx.currentTime, 0.25);
+  const v = on && !game.muted ? Math.pow(clamp(1 - d / 480, 0, 1), 1.6) * 0.55 : 0;
+  RX.hs.out.gain.setTargetAtTime(v, game.actx.currentTime, 0.25);
 }
 onHook('frame', () => {
   const H = RX.heli;
   if (!heli.active){ if (H.cone.visible || H.disc.visible) H.cone.visible = H.disc.visible = false; if (RX.hsOn){ RX.hsOn = false; heliSound(false, 0); } return; }
   RX.hsOn = true;
-  heliSound(game.state === 'play' && !inSpace, Math.hypot(heli.x - camera.position.x, H.y - camera.position.y, heli.z - camera.position.z));
+  heliSound(game.state === 'play' && !game.inSpace, Math.hypot(heli.x - camera.position.x, H.y - camera.position.y, heli.z - camera.position.z));
 });
 // minimap: the helicopter (spinning rotor over a flashing dot) and the patch of ground its light is on
 function heliMini(mm, s){
   const k = 1 / s, H = RX.heli, red = SET.cb ? '#ffa000' : '#ff2040';
   mm.fillStyle = 'rgba(255,246,216,.28)'; mm.strokeStyle = 'rgba(255,246,216,.85)'; mm.lineWidth = 1.5 * k; mm.beginPath(); mm.arc(H.tx, H.tz, 11, 0, Math.PI * 2); mm.fill(); mm.stroke();
   mm.save(); mm.translate(heli.x, heli.z); mm.fillStyle = (performance.now() / 300 | 0) % 2 ? red : '#2f6bff'; mm.beginPath(); mm.arc(0, 0, 4.5 * k, 0, Math.PI * 2); mm.fill();
-  mm.rotate(time * 9); mm.strokeStyle = '#f4f4f4'; mm.lineWidth = 2 * k; mm.beginPath(); mm.moveTo(-10 * k, 0); mm.lineTo(10 * k, 0); mm.moveTo(0, -10 * k); mm.lineTo(0, 10 * k); mm.stroke();
+  mm.rotate(game.time * 9); mm.strokeStyle = '#f4f4f4'; mm.lineWidth = 2 * k; mm.beginPath(); mm.moveTo(-10 * k, 0); mm.lineTo(10 * k, 0); mm.moveTo(0, -10 * k); mm.lineTo(0, 10 * k); mm.stroke();
   mm.restore();
 }
 
@@ -249,11 +249,11 @@ function dragLamps(on){
 // show the strip only when you're near it; F starts a drag race at the start line
 onHook('frame', realDt => {
   if (!DRAG || (DRAG.visT -= realDt) > 0) return; DRAG.visT = 0.4;
-  const cp = camera.position, near = (game.mode === 'free' || !!RX.drag) && !inSpace && Math.hypot(cp.x - DRAG.mid.x, cp.z - DRAG.mid.z) < 1500;
-  DRAG.grp.visible = near; DRAG.beacon.visible = near && !RX.drag && !mission && game.mode === 'free';
+  const cp = camera.position, near = (game.mode === 'free' || !!RX.drag) && !game.inSpace && Math.hypot(cp.x - DRAG.mid.x, cp.z - DRAG.mid.z) < 1500;
+  DRAG.grp.visible = near; DRAG.beacon.visible = near && !RX.drag && !game.mission && game.mode === 'free';
 });
 MARK_FINDERS.push((speed, f) => {
-  if (!DRAG || RX.drag || game.onFoot || inPlane || Math.hypot(f.x - DRAG.spot.x, f.z - DRAG.spot.z) > 16) return null;
+  if (!DRAG || RX.drag || game.onFoot || game.inPlane || Math.hypot(f.x - DRAG.spot.x, f.z - DRAG.spot.z) > 16) return null;
   if (game.heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
   return { label: 'Drag race · 400 m or 800 m', go: () => openDragPick('play') };
 });
@@ -278,7 +278,7 @@ function renderDragPick(){
   document.querySelectorAll('#dpRiv button').forEach(b => b.classList.toggle('primary', +b.dataset.dr === dragCfg.n));
   const B = dragBest(), pi = carPI(game.save.current), c = classOf(pi);
   $('dpBest').textContent = `Your car: class ${c[0]} ${pi} · rivals drive the same class · Best 400 m: ${B.b400 ? dSec(B.b400) : 'none yet'} · Best 800 m: ${B.b800 ? dSec(B.b800) : 'none yet'}` + (game.player && (game.player.dmg || 0) > 0.35 ? ' · Your car is damaged and slower: a mechanic 🔧 can fix it' : '');
-  $('dpKeys').textContent = rxTouch() ? 'Press GAS when the light turns GREEN. Tap SHIFT when the shift light glows!' : `Press ${keyName('gas')} when the light turns GREEN. Press ${keyLabel(userKeys.gearup || 'KeyK')} to change gear when the shift light glows!`;
+  $('dpKeys').textContent = rxTouch() ? 'Press GAS when the light turns GREEN. Tap SHIFT when the shift light glows!' : `Press ${keyName('gas')} when the light turns GREEN. Press ${keyLabel(game.userKeys.gearup || 'KeyK')} to change gear when the shift light glows!`;
 }
 document.querySelectorAll('#dpDist button').forEach(b => b.onclick = () => { dragCfg.dist = +b.dataset.dd; store.set('roadRiot.dragDist', String(dragCfg.dist)); renderDragPick(); });
 document.querySelectorAll('#dpRiv button').forEach(b => b.onclick = () => { dragCfg.n = +b.dataset.dr; store.set('roadRiot.dragN', String(dragCfg.n)); renderDragPick(); });
@@ -287,8 +287,8 @@ $('dpGo').onclick = () => { $('dragPick').hidden = true; dragGo(); };
 $('mDrag').onclick = () => openDragPick('menu');
 function dragGo(){
   // from the menu: make sure we're driving a car in Free Roam first
-  if (game.mode === 'free' && !inPlane && !inSpace && !inRocket && !inSurface){
-    if (mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); openMenu(); return; }
+  if (game.mode === 'free' && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface){
+    if (game.mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); openMenu(); return; }
     if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); if (dragCfg.from === 'play') resume(); else openMenu(); return; }
     if (game.onFoot){ if (dragCfg.from !== 'play'){ startMode('free'); } else { resume(); banner('', 'Get in a car first', 'var(--pink)'); return; } }
     else resume();
@@ -306,7 +306,7 @@ function dragBeginBase(dist, n){
   for (let k = pool.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
   const names = DRAG_NAMES.slice().sort(() => Math.random() - 0.5), D = RX.drag = {
     dist, st: 'stage', t: 0, gear: 0, gears: DRAG.gears, vmax: Math.max(10, P.max * 1.05), u: 0, limT: 0, boostT: 0, bogT: 0, holdT: 0,
-    react: null, jump: false, launch: '', shifts: [], t100: null, top: 0, fin: null, prog: 0, lat: DRAG.lanes[0], nosSave: nos, rivals: [], treeAt: 0, msg: '', rateT: 0, padB: false
+    react: null, jump: false, launch: '', shifts: [], t100: null, top: 0, fin: null, prog: 0, lat: DRAG.lanes[0], nosSave: game.nos, rivals: [], treeAt: 0, msg: '', rateT: 0, padB: false
   };
   for (let k = 0; k < n && k < pool.length; k++){
     const spec = pool[k].c, st = statsFor({ spec, owned: false }), car = newCar(makeCar(spec, DRAG_COLS[k % DRAG_COLS.length], 'player', null, { rim: [RIMS.black, RIMS.silver, RIMS.bronze][k % 3], glow: 0 }), spec);
@@ -316,17 +316,17 @@ function dragBeginBase(dist, n){
   }
   DRAG.setArch(dist);
   const S = DRAG.at(0, D.lat); placePlayer(S.x, S.z, S.h); game.player.vx = game.player.vz = 0; game.player.burst = 0;
-  nos = 0; setWaypoint(null); dragRivalsStep(0);
+  game.nos = 0; setWaypoint(null); dragRivalsStep(0);
   $('dragHud').hidden = false; $('dragHud').classList.toggle('cb', !!SET.cb); $('dragShift').hidden = !rxTouch();
   $('dhDist').textContent = dist + ' m'; dragLamps([0, 0, 0, 0, 0, 0, 0]); dragTree([0, 0, 0, 0, 0, 0, 0], 'Line up…');
-  banner('DRAG RACE · ' + dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
+  banner('DRAG RACE · ' + dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(game.userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
   ST.dragRaces = (ST.dragRaces || 0) + 1;
 }
 function dragClear(...a){ return api.dragClear.apply(this, a); }   // wrappable: wrap('dragClear', next => …)
 function dragClearBase(){
   const D = RX.drag; if (!D) return;
   for (const r of D.rivals) freeObj(r.car.mesh, r.label);
-  RX.drag = null; nos = Math.max(nos, D.nosSave || 0);
+  RX.drag = null; game.nos = Math.max(game.nos, D.nosSave || 0);
   $('dragHud').hidden = true; $('dragShift').hidden = true;
 }
 function dragAbort(msg){ dragClear(); if (msg) banner('DRAG RACE OVER', msg, 'var(--pink)'); }
@@ -339,7 +339,7 @@ function dragPos(c, lat){
 }
 // the rivals: one line of physics each (the same engine and tyre sums as your car, gear changes included)
 function rivalAcc(r, v){
-  const arc = driveArcade, P = r.P, mu = 1 - rainI * 0.3, gripA = mu * GRAV * r.gk * (arc ? 1.9 : 1) * (1 + r.df * v * v);
+  const arc = game.driveArcade, P = r.P, mu = 1 - game.rainI * 0.3, gripA = mu * game.GRAV * r.gk * (arc ? 1.9 : 1) * (1 + r.df * v * v);
   const a0 = Math.min(P.accel * (arc ? 0.85 : 0.45), gripA * (arc ? 1.6 : 1.05)), pw = a0 * P.max * (arc ? 0.75 : 0.4), roll = SURF.road.roll, drag = Math.max(0, pw / P.max - roll) / (P.max * P.max);
   return Math.min(a0, pw / Math.max(v, 1)) - drag * v * v - (v > 0.1 ? roll : 0);
 }
@@ -379,7 +379,7 @@ function dragShift(){
   dragRate(q, RATE_COL[q]);
 }
 addEventListener('keydown', e => {
-  if (rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return;
+  if (game.rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return;
   if (keyCode(e.code) === 'KeyK' && game.state === 'play' && RX.drag){ e.preventDefault(); dragShift(); }
 });
 $('dragShift').addEventListener('pointerdown', e => { e.preventDefault(); dragShift(); });
@@ -395,14 +395,14 @@ wrap('mfxCarMods', _mods => (P, dt) => {
   });
 onHook('play', dt => {
   const D = RX.drag; if (!D) return;
-  if (game.mode !== 'free' || !game.player || game.onFoot || inPlane || inSpace || inRocket){ dragAbort(''); return; }
-  if (game.heat > 0) setHeat(0); nos = 0;
+  if (game.mode !== 'free' || !game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket){ dragAbort(''); return; }
+  if (game.heat > 0) setHeat(0); game.nos = 0;
   // keep the strip clear of the expressway's own traffic going our way
   for (const c of LX.cars) if (c.dir < 0 && c.s > DRAG.S0 - D.dist - 380 && c.s < DRAG.S0 + 160){ c.s = DRAG.S0 - D.dist - 520 - Math.random() * 300; c.mesh.visible = false; }
   const pos = dragPos(game.player, D.lat), vF = vFr(game.player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
   if (Math.abs(pos.e) > 24 || pos.prog < -40 || pos.prog > D.dist + 700){ dragAbort('You left the drag strip'); return; }
   // lane keeping: hands off the steering and the car stays in its lane
-  if (!keys.left && !keys.right && !padSteer && (D.st === 'run' || D.st === 'done')){
+  if (!keys.left && !keys.right && !game.padSteer && (D.st === 'run' || D.st === 'done')){
     const k = Math.min(1, dt * 2.2); game.player.h += wrapA(pos.h - game.player.h) * Math.min(1, dt * 4);
     game.player.x -= Math.cos(pos.h) * pos.e * k; game.player.z += Math.sin(pos.h) * pos.e * k;
   }
@@ -457,16 +457,16 @@ onHook('play', dt => {
   dragRivalsStep(dt);
   // the dashboard: gear, revs, shift light, distance left and your place
   if (game.state !== 'play' || !RX.drag) return;
-  const rpm = D.st === 'run' && D.react !== null ? clamp(0.2 + D.u * 0.78, 0, 1) : keys.gas && D.st !== 'done' ? 0.5 + Math.sin(time * 30) * 0.05 : 0.15;
+  const rpm = D.st === 'run' && D.react !== null ? clamp(0.2 + D.u * 0.78, 0, 1) : keys.gas && D.st !== 'done' ? 0.5 + Math.sin(game.time * 30) * 0.05 : 0.15;
   $('dhRpm').style.width = (rpm * 100).toFixed(1) + '%';
   const shiftNow = D.st === 'run' && D.react !== null && D.u >= 0.86 && D.gear < G.length - 2;
-  $('dhLight').classList.toggle('on', shiftNow); $('dhLight').classList.toggle('lim', shiftNow && D.u >= 0.999 && (time * 10 | 0) % 2 === 0);
+  $('dhLight').classList.toggle('on', shiftNow); $('dhLight').classList.toggle('lim', shiftNow && D.u >= 0.999 && (game.time * 10 | 0) % 2 === 0);
   $('dhGear').textContent = D.gear + 1;
   const left = Math.max(0, D.dist - D.prog); $('dhLeft').textContent = D.st === 'done' ? 'FINISHED' : Math.round(left) + ' m to go';
   let place = 1; for (const r of D.rivals) if (r.prog > D.prog + 0.5) place++;
   $('dhPlace').textContent = D.st === 'stage' || D.st === 'tree' ? '' : ord(place) + ' / ' + (D.rivals.length + 1);
   $('dhTime').textContent = D.st === 'run' ? D.tg.toFixed(2) + ' s' : D.st === 'done' && D.fin !== null ? D.fin.toFixed(3) + ' s' : '';
-  $('dhHint').textContent = shiftNow ? (rxTouch() ? 'SHIFT!' : 'SHIFT! ' + keyLabel(userKeys.gearup || 'KeyK')) : '';
+  $('dhHint').textContent = shiftNow ? (rxTouch() ? 'SHIFT!' : 'SHIFT! ' + keyLabel(game.userKeys.gearup || 'KeyK')) : '';
   // a game controller's right bumper changes gear too
   if (PAD.on && navigator.getGamepads){ const g = [...navigator.getGamepads()].find(p => p && p.connected), b = !!(g && g.buttons[5] && g.buttons[5].pressed); if (b && !D.padB) dragShift(); D.padB = b; }
 });

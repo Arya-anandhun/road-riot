@@ -28,7 +28,7 @@ function crewSendExtra(f){
   if (M) o.col = M.color.getHex();
   return o;
 }
-function frWorld(){ return game.state === 'menu' && !game.mode || !game.player ? 'menu' : inSpace || inSurface || inRocket ? 'space' : game.mode === 'race' ? 'race' : 'city'; }
+function frWorld(){ return game.state === 'menu' && !game.mode || !game.player ? 'menu' : game.inSpace || game.inSurface || game.inRocket ? 'space' : game.mode === 'race' ? 'race' : 'city'; }
 
 /* ---------- the lobby: who's online and invites ---------- */
 async function crewLobby(room){
@@ -43,12 +43,12 @@ async function crewLobby(room){
 function frLobbySend(force){
   if (!FR.lobby) return;
   const now = Date.now(); FR.inv = FR.inv.filter(i => now - i.at < 60000);
-  const P = { lb: 1, nick: netName, uid: FR.myId, crew: FR.code || null, world: frWorld(), inv: FR.inv.map(i => ({ to: i.to, n: i.n })) };
+  const P = { lb: 1, nick: game.netName, uid: FR.myId, crew: FR.code || null, world: frWorld(), inv: FR.inv.map(i => ({ to: i.to, n: i.n })) };
   const key = JSON.stringify(P); if (!force && key === FR.lobbyKey) return; FR.lobbyKey = key;
   FR.lobby.presence(P).catch(() => {});
 }
 function frLobbyPeers(ch){
-  const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) netMe = me.peer;
+  const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) game.netMe = me.peer;
   for (const p of ch.left) FR.people.delete(p.peer);
   for (const p of ch.peers){
     if (p.isMe || p.kind !== 'viewer') continue;
@@ -58,9 +58,9 @@ function frLobbyPeers(ch){
     FR.people.set(p.peer, o);
     // an invite for me? (only one popup per invite, and never for the crew I'm already in)
     if (Array.isArray(P.inv) && o.crew && o.crew !== FR.code) for (const e of P.inv.slice(0, 16)){
-      if (!e || e.to !== netMe || frInt(e.n) < 0) continue;
+      if (!e || e.to !== game.netMe || frInt(e.n) < 0) continue;
       const k = p.peer + ':' + e.n; if (FR.seenInv[k]) continue; FR.seenInv[k] = 1;
-      if (time - (FR.seenInv[p.peer] || -99) < 20) continue; FR.seenInv[p.peer] = time;   // one invite popup per person every 20 s
+      if (game.time - (FR.seenInv[p.peer] || -99) < 20) continue; FR.seenInv[p.peer] = game.time;   // one invite popup per person every 20 s
       FR.invShow = { from: o, code: o.crew }; FR.invT = 30; frShowInvite();
     }
   }
@@ -102,7 +102,7 @@ async function crewJoin(code, made){
   try { r = await FR.lobby.join('crew-' + code.toLowerCase()); } catch(e){ why = e && e.code; }
   FR.busy = false;
   if (!r){ banner('', why === 'limit_reached' ? 'Too busy right now, try again' : 'Could not join that crew', 'var(--pink)'); frRender(); return false; }
-  FR.room = netRoom = r; FR.code = code; FR.seen = {}; FR.feed = []; FR.follow = null; netLastKey = '';
+  FR.room = game.netRoom = r; FR.code = code; FR.seen = {}; FR.feed = []; FR.follow = null; game.netLastKey = '';
   FR.offs.push(r.onPeers(ch => crewPeers(ch), () => { if (FR.room === r){ crewLeave(true); banner('', 'Lost the crew connection', 'var(--pink)'); } }));
   netSend(true); frLobbySend(true);
   banner('CREW ' + code, made ? 'Share the code or invite friends' : 'You are driving together', 'var(--cyan)'); blip(990, .1, 'triangle');
@@ -110,7 +110,7 @@ async function crewJoin(code, made){
 }
 async function crewLeave(quiet){
   const r = FR.room; if (!r) return;
-  FR.room = netRoom = null; FR.code = ''; FR.follow = null; FR.feed = []; FR.inv = [];
+  FR.room = game.netRoom = null; FR.code = ''; FR.follow = null; FR.feed = []; FR.inv = [];
   const offs = FR.offs.splice(1); for (const o of offs){ try { o(); } catch(e){} }
   for (const [peer, R] of [...netRemotes]){ if (R.bub) freeObj(R.bub); netDrop(peer); }
   try { await r.leave(); } catch(e){}
@@ -119,7 +119,7 @@ async function crewLeave(quiet){
   frRender();
 }
 function crewPeers(ch){
-  const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) netMe = me.peer;
+  const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) game.netMe = me.peer;
   for (const p of ch.left){ const R = netRemotes.get(p.peer); if (R && R.bub){ freeObj(R.bub); R.bub = null; } netDrop(p.peer); if (FR.follow === p.peer){ FR.follow = null; setWaypoint(null); } }
   const ids = [];
   for (const p of ch.peers){
@@ -131,10 +131,10 @@ function crewPeers(ch){
     R.nick = frNick(P.name); R.id = p.by || frId(P.uid); if (R.id) ids.push(R.id);
     // horn, chat and following: counters, so each one plays once (and not when you first see them)
     const S = FR.seen[p.peer] || (FR.seen[p.peer] = { hn: frInt(P.hn), ch: P.ch ? frInt(P.ch.n) : -1, fol: false });
-    const hn = frInt(P.hn); if (hn !== S.hn){ S.hn = hn; if (hn >= 0 && R.shown && actx && !muted) slHorn(R.x, R.z, !!(R.car && R.car.spec && (R.car.spec.auto || R.car.spec.bike)), false); }
+    const hn = frInt(P.hn); if (hn !== S.hn){ S.hn = hn; if (hn >= 0 && R.shown && game.actx && !game.muted) slHorn(R.x, R.z, !!(R.car && R.car.spec && (R.car.spec.auto || R.car.spec.bike)), false); }
     const c = P.ch && typeof P.ch === 'object' ? P.ch : null, cn = c ? frInt(c.n) : -1;
     if (cn !== S.ch){ S.ch = cn; const m = c ? frInt(c.m) : -1; if (cn >= 0 && m >= 0 && m < FR_SAY.length) frSaid(R, FR_SAY[m]); }
-    const fol = !!(P.follow && P.follow.of === netMe); if (fol && !S.fol) frFeed(crewShowName(R.id, R.nick), 'is following you'); S.fol = fol;
+    const fol = !!(P.follow && P.follow.of === game.netMe); if (fol && !S.fol) frFeed(crewShowName(R.id, R.nick), 'is following you'); S.fol = fol;
     if (R.id && !FR.list.some(f => f.id === R.id && Date.now() - f.t < 60000)) frRecent(R.id);
   }
   frResolve(ids).then(() => { for (const R of netRemotes.values()) if (R.label && R.name !== crewShowName(R.by, R.nick)){ R.name = crewShowName(R.by, R.nick); freeObj(R.label); R.label = makeLabel(R.name, '#5ef2ff', 1); R.label.scale.set(5.2, 1.3, 1); scene.add(R.label); } });
@@ -142,8 +142,8 @@ function crewPeers(ch){
 }
 // crew chat: set phrases only (no typing), shown in the crew box and above the car
 function frSay(i){
-  if (!FR.room || !(i >= 0 && i < FR_SAY.length) || time - FR.chatT < 1.2) return;
-  FR.chatT = time; FR.chatN++; FR.chatM = i; netSend(true); frFeed('You', FR_SAY[i]);
+  if (!FR.room || !(i >= 0 && i < FR_SAY.length) || game.time - FR.chatT < 1.2) return;
+  FR.chatT = game.time; FR.chatN++; FR.chatM = i; netSend(true); frFeed('You', FR_SAY[i]);
 }
 function frSaid(R, text){
   const who = crewShowName(R.id || R.by, R.nick); frFeed(who, text); blip(740, .06, 'sine');
@@ -248,7 +248,7 @@ $('frBody').addEventListener('click', e => {
   else if (a === 'follow'){ FR.follow = FR.follow === arg ? null : arg; if (!FR.follow) setWaypoint(null); else { const R = netRemotes.get(arg); if (R) banner('FOLLOW', crewShowName(R.id, R.nick), 'var(--cyan)'); } netSend(true); frRender(); }
   else if (a === 'race' && FR.room && TRACKS.some(t => t.id === arg)){
     frClose(true); $('menu').hidden = true; $('racePick').hidden = true;
-    raceCfg.track = arg; raceCfg.online = { id: (netMe || 'me') + ':' + Date.now(), at: Date.now() + 15000, host: true }; startMode('race');
+    game.raceCfg.track = arg; game.raceCfg.online = { id: (game.netMe || 'me') + ':' + Date.now(), at: Date.now() + 15000, host: true }; startMode('race');
     banner('CREW RACE', 'Your crew has 15 seconds to join', 'var(--cyan)');
   }
 });
@@ -284,19 +284,19 @@ onHook('frame', (realDt) => {
   if (FR.follow){
     const R = netRemotes.get(FR.follow), f = game.player ? focus() : null;
     if (!R || R.world !== 'city'){ FR.follow = null; setWaypoint(null); netSend(true); }
-    else if (f && game.mode === 'free' && !mission){ const d = Math.hypot(R.x - f.x, R.z - f.z); if (d > 75) setWaypoint({ x: R.x, z: R.z, name: 'Following ' + crewShowName(R.id, R.nick) }); else if (waypoint) setWaypoint(null); }
+    else if (f && game.mode === 'free' && !game.mission){ const d = Math.hypot(R.x - f.x, R.z - f.z); if (d > 75) setWaypoint({ x: R.x, z: R.z, name: 'Following ' + crewShowName(R.id, R.nick) }); else if (game.waypoint) setWaypoint(null); }
   }
   if (!$('frPanel').hidden && FR.room) frSoon();
 });
 // friends' cars are solid, but only bump you: no damage, no wrecks
 onHook('play', () => {
-  if (!FR.room || !game.player || game.onFoot || inPlane || inSpace || inRocket) return;
+  if (!FR.room || !game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket) return;
   for (const R of netRemotes.values()){
     if (!R.car || !R.shown || !R.mesh || !R.mesh.visible || Math.abs((R.y || 0) - (game.player.y || 0)) > 2) continue;
     const dx = game.player.x - R.x, dz = game.player.z - R.z, d = Math.hypot(dx, dz), D = 3.3; if (d >= D || d < 0.01) continue;
     const nx = dx / d, nz = dz / d; game.player.x += nx * (D - d) * 0.7; game.player.z += nz * (D - d) * 0.7;
     const vn = (game.player.vx - (R.vx || 0)) * nx + (game.player.vz - (R.vz || 0)) * nz;
-    if (vn < 0){ game.player.vx -= vn * nx * 1.3; game.player.vz -= vn * nz * 1.3; if (-vn > 4 && time - (R.bumpT || -9) > 0.4){ R.bumpT = time; blip(110, .12, 'square'); shake = Math.max(shake, Math.min(0.6, -vn / 40)); } }
+    if (vn < 0){ game.player.vx -= vn * nx * 1.3; game.player.vz -= vn * nz * 1.3; if (-vn > 4 && game.time - (R.bumpT || -9) > 0.4){ R.bumpT = game.time; blip(110, .12, 'square'); game.shake = Math.max(game.shake, Math.min(0.6, -vn / 40)); } }
   }
 });
 // your horn (H) is heard by your crew

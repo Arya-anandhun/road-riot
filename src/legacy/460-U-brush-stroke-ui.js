@@ -150,8 +150,8 @@ const RRUI = (() => {
   for (const [p, sel] of [['places', '.mPlaces'], ['stuff', '.mStuff'], ['opts', '.mOpts']]){ const s = menu.querySelector(sel); if (s) s.addEventListener('click', () => { if (menu.dataset.upage !== p) page(p); }, true); }
   function renderOnline(){
     const n = [...netRemotes.values()].filter(R => R.world).length;
-    $('uOnNote').textContent = !netRoom ? 'Play together on the claude.ai game page when you are signed in. Pick your player name below.' : n ? `${n} friend${n === 1 ? '' : 's'} online now. Start a race and they can join!` : 'No friends online right now. When they open the game, you can race them.';
-    $('uOnRace').disabled = !netRoom || !n;
+    $('uOnNote').textContent = !game.netRoom ? 'Play together on the claude.ai game page when you are signed in. Pick your player name below.' : n ? `${n} friend${n === 1 ? '' : 's'} online now. Start a race and they can join!` : 'No friends online right now. When they open the game, you can race them.';
+    $('uOnRace').disabled = !game.netRoom || !n;
   }
   page('main');
   // the hint line under the strips shows what the strip you point at does
@@ -167,7 +167,7 @@ const RRUI = (() => {
     const list = CARS.filter(c => !c.secret && !ownedS.has(c.id) && c.price > 0);
     const can = list.filter(c => c.price <= game.cash).sort((a, b) => b.price - a.price)[0], next = can || list.filter(c => c.price > game.cash).sort((a, b) => a.price - b.price)[0];
     if (next) out.push({ id: 'car', kick: can ? 'Buy it now!' : 'Next car', title: next.name, sub: can ? fmtR(next.price) : 'Save ' + fmtR(next.price - game.cash) + ' more', car: next,
-      go: () => { openGarage('menu'); showId = next.id; rebuildShowCar(); } });
+      go: () => { openGarage('menu'); game.showId = next.id; rebuildShowCar(); } });
     const D = daily(); out.push({ id: 'daily', kick: 'Today', title: 'Daily challenges', sub: D.done.length + ' of ' + D.list.length + ' done', done: D.done.length,
       go: () => { page('stuff'); if ($('dailySec').hidden) $('dailyBtn').click(); } });
     if ($('mRally')) out.push({ id: 'rally', kick: 'Rally', title: 'Rally Country', sub: 'Dirt, jumps and dust', go: () => $('mRally').click() });
@@ -235,7 +235,7 @@ const RRUI = (() => {
   }
   const menuUp = () => game.state === 'menu' && !menu.hidden;
   addEventListener('keydown', e => {
-    if (!menuUp() || rebinding) return;
+    if (!menuUp() || game.rebinding) return;
     const t = e.target, typing = t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
     if (dir && !typing && !(t && t.type === 'range' && dir[0])){ e.preventDefault(); e.stopImmediatePropagation(); navKbd = true; move(dir[0], dir[1]); return; }
@@ -359,11 +359,11 @@ const RRUI = (() => {
     hemiL.color.copy(hemi.color); hemiL.groundColor.copy(hemi.groundColor); hemiL.intensity = hemi.intensity;
     sunL.color.copy(sun.color); sunL.intensity = sun.intensity * 1.15;
     _v.copy(sunDir).applyAxisAngle(YA, -S.H); sunL.position.set(x + _v.x * 60, Math.max(10, _v.y * 60), _v.z * 60); sunL.target.position.set(x, 0, 1);
-    headL.intensity = darkness * 2.6; headL.position.set(x + sh * (S.len / 2 + 3), 0.9, ch * (S.len / 2 + 3));
-    rimL.intensity = darkness * 1.6; rimL.position.set(x - 3.5, 2.6, -gap * 0.55);
-    glowL.intensity = S.glow * (0.5 + darkness); glowL.position.set(x, 0.25, 0);
+    headL.intensity = game.darkness * 2.6; headL.position.set(x + sh * (S.len / 2 + 3), 0.9, ch * (S.len / 2 + 3));
+    rimL.intensity = game.darkness * 1.6; rimL.position.set(x - 3.5, 2.6, -gap * 0.55);
+    glowL.intensity = S.glow * (0.5 + game.darkness); glowL.position.set(x, 0.25, 0);
     sc.fog.color.copy(fog.color); sc.fog.far = Math.min(fog.far * 0.45, 1300); sc.fog.near = Math.min(fog.near * 0.5, sc.fog.far * 0.3);
-    sky.position.copy(cam.position); stars.position.copy(cam.position); stars.material.opacity = clamp((darkness - 0.45) * 2, 0, 1) * (1 - rainI);
+    sky.position.copy(cam.position); stars.position.copy(cam.position); stars.material.opacity = clamp((game.darkness - 0.45) * 2, 0, 1) * (1 - game.rainI);
     const el = Math.sin((game.dayT - 0.25) * Math.PI * 2), sunEl = el > -0.05 ? el : 0.35;
     sunS.position.set(cam.position.x - 1800, cam.position.y + Math.max(30, sunEl * 1100) - 60, cam.position.z - 200); sunS.scale.copy(sunSprite.scale);
     cl.position.set(cam.position.x, 650, cam.position.z); cl.visible = HQ;
@@ -376,7 +376,7 @@ const RRUI = (() => {
     // the picture is cut from the middle of the screen at 16:10; aim for a 40 degree wide view inside that cut
     const A = W / H, cw = A >= 1.6 ? H * 1.6 : W; snapCam.aspect = A; snapCam.fov = 2 * Math.atan(Math.tan(20 * Math.PI / 180) * (W / cw) / A) * 180 / Math.PI;
     snapCam.position.copy(toWorld(m.position.x + 3.4 * k, 1.35 * k, 30 + 5.6 * k)); snapCam.lookAt(toWorld(m.position.x, 0.55 * k, 30)); snapCam.updateProjectionMatrix();
-    post.u.uSpeed.value = 0; post.render(sc, snapCam, lerp(1.7, 1.0, darkness));
+    post.u.uSpeed.value = 0; post.render(sc, snapCam, lerp(1.7, 1.0, game.darkness));
     const src = renderer.domElement, dw = cw / W * src.width, dh = dw / 1.6, g = job.c.getContext('2d');
     try { g.drawImage(src, (src.width - dw) / 2, (src.height - dh) / 2, dw, dh, 0, 0, job.c.width, job.c.height); } catch(e){}
     freeObj(m); S.car.visible = vis;
@@ -388,9 +388,9 @@ const RRUI = (() => {
     // keep the same sideways view on narrow screens (an upright phone would otherwise zoom right in on the car)
     cam.aspect = W / H; cam.fov = W / H < 1.2 ? 2 * Math.atan(Math.tan(23 * Math.PI / 180) * 1.2 / (W / H)) * 180 / Math.PI : 46;
     cam.setViewOffset(W, H, -(S.fx - 0.5) * W, -(S.fy - 0.5) * H, W, H); cam.updateProjectionMatrix();
-    post.u.uSpeed.value = 0.3 * S.ease; post.u.uHeatK.value = 0; post.u.uBloom.value = (floatRT ? 1 : 0.55) * lerp(0.6, 1.15, darkness);
+    post.u.uSpeed.value = 0.3 * S.ease; post.u.uHeatK.value = 0; post.u.uBloom.value = (floatRT ? 1 : 0.55) * lerp(0.6, 1.15, game.darkness);
     px.visible = PX.mesh.visible;
-    post.render(sc, cam, lerp(1.7, 1.0, darkness));
+    post.render(sc, cam, lerp(1.7, 1.0, game.darkness));
     return true;
   }
 

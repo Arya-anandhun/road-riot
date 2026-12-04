@@ -89,7 +89,7 @@ function makeHangar(x, z, col){
 }
 // Chennai Intl, up close: a glass terminal on the west side of the pier with jet bridges, a concrete apron with yellow
 // taxi lines and two parked fighters, approach lights before each end, glide-slope lights beside the touchdown zone, a windsock
-let windSock = null;
+game.windSock = null;
 function chennaiAirportDetail(){
   const M4 = new THREE.Matrix4();
   const apronTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#8a8890'; g.fillRect(0, 0, 128, 1024);
@@ -122,7 +122,7 @@ function chennaiAirportDetail(){
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 6, 8), chromeMat); pole.position.set(714, 3, -330); scene.add(pole);
   const sockTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); for (let k = 0; k < 5; k++){ g.fillStyle = k % 2 ? '#ffffff' : '#ff6a1a'; g.fillRect(k * 12.8, 0, 12.8, 8); } return new THREE.CanvasTexture(c); })();
   const sockG = new THREE.CylinderGeometry(0.45, 0.22, 2.6, 16, 1, true); sockG.rotateZ(Math.PI / 2); sockG.translate(1.3, 0, 0); { const uv = sockG.attributes.uv, q = sockG.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, q.getX(i) / 2.6, 0.5); }
-  windSock = new THREE.Mesh(sockG, new THREE.MeshLambertMaterial({ map: sockTex, side: THREE.DoubleSide })); windSock.position.set(714, 5.7, -330); scene.add(windSock);
+  game.windSock = new THREE.Mesh(sockG, new THREE.MeshLambertMaterial({ map: sockTex, side: THREE.DoubleSide })); game.windSock.position.set(714, 5.7, -330); scene.add(game.windSock);
 }
 // islands
 const TREE_SPOTS = [];
@@ -137,7 +137,7 @@ function instTrees(spots, parts){
 }
 function snowCone(x, z, R, H, low, high, snow){
   const m = new THREE.Mesh(mountainGeo(R, H, low, high, snow, x * 0.01, null, 0), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, -0.5, z); scene.add(m);
-  skyCones.push({ x, z, R, H }); statics.push({ x, z, r: R * 0.8, perm: true });
+  skyCones.push({ x, z, R, H }); game.statics.push({ x, z, r: R * 0.8, perm: true });
   return m;
 }
 const G = {
@@ -183,11 +183,11 @@ function buildIsland(I){
     const sandStone = lambert(0xd8a860);
     for (const [px, pz, R, H] of [[I.x + 160, I.z - 150, 75, 85], [I.x + 260, I.z - 20, 52, 60], [I.x + 90, I.z - 30, 36, 42]]){
       const m = new THREE.Mesh(new THREE.ConeGeometry(R, H, 4), sandStone); m.rotation.y = Math.PI / 4; m.position.set(px, H / 2, pz); m.castShadow = true; scene.add(m);
-      skyCones.push({ x: px, z: pz, R: R * 1.1, H }); statics.push({ x: px, z: pz, r: R * 0.75, perm: true });
+      skyCones.push({ x: px, z: pz, R: R * 1.1, H }); game.statics.push({ x: px, z: pz, r: R * 0.75, perm: true });
     }
     const ox = I.x + 70, oz = I.z + 220;
     const pond = new THREE.Mesh(new THREE.CircleGeometry(42, 40), makeWaterMat(true, 0x2f9cb0)); pond.rotation.x = -Math.PI / 2; pond.position.set(ox, 0.05, oz); scene.add(pond);
-    statics.push({ x: ox, z: oz, r: 40, perm: true });
+    game.statics.push({ x: ox, z: oz, r: 40, perm: true });
     const palms = []; for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; palms.push([ox + Math.cos(a) * 50, oz + Math.sin(a) * 50, 0.9 + rand() * 0.3]); }
     instTrees(palms, [{ geo: G.palmTrunk, mat: lambert(0x7a5a3a) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x2f7a3a, side: THREE.DoubleSide }) }]);
     const cs = spots(60, 60, I.r - 25, (x, z) => far(I.x + 160, I.z - 150, 90)(x, z) || far(I.x + 260, I.z - 20, 65)(x, z) || far(I.x + 90, I.z - 30, 48)(x, z) || far(ox, oz, 60)(x, z));
@@ -200,7 +200,7 @@ function buildIsland(I){
     const iceMat = new THREE.MeshPhongMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.75, shininess: 100, emissive: 0x1a4a5a });
     for (let k = 0; k < 14; k++){ const a = k / 14 * Math.PI * 2, x = lx + Math.cos(a) * 85, z = lz + Math.sin(a) * 85; const c = new THREE.Mesh(new THREE.OctahedronGeometry(2.5, 0), iceMat); c.scale.set(1, 2.6 + rand() * 2, 1); c.position.set(x, 4, z); c.rotation.y = rand(); scene.add(c); }
     const snowMat = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 30 });
-    for (const [x, z] of [[I.x - 40, I.z + 60], [I.x - 20, I.z + 100], [I.x + 10, I.z + 70], [I.x - 60, I.z + 120], [I.x + 30, I.z + 130]]){ const ig = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat); ig.position.set(x, 0, z); ig.castShadow = true; scene.add(ig); statics.push({ x, z, r: 4.5, perm: true }); }
+    for (const [x, z] of [[I.x - 40, I.z + 60], [I.x - 20, I.z + 100], [I.x + 10, I.z + 70], [I.x - 60, I.z + 120], [I.x + 30, I.z + 130]]){ const ig = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat); ig.position.set(x, 0, z); ig.castShadow = true; scene.add(ig); game.statics.push({ x, z, r: 4.5, perm: true }); }
     instTrees(spots(140, 50, I.r - 25, (x, z) => far(mx, mz, 215)(x, z) || far(lx, lz, 100)(x, z) || (x > I.x - 75 && x < I.x + 45 && z > I.z + 45 && z < I.z + 140)), [
       { geo: G.pineTrunk, mat: lambert(0x4a3428) }, { geo: G.pineA, mat: lambert(0x1f4a3a) }, { geo: G.pineB, mat: lambert(0x24583f) }, { geo: G.pineTip, mat: lambert(0xffffff) }]);
   } else if (I.theme === 'volcano'){
@@ -213,11 +213,11 @@ function buildIsland(I){
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a2a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.set(180, 120, 1); glow.position.set(vx, H + 20, vz); scene.add(glow);
     const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff4a10 });
     for (const a of [0.4, 1.9, 3.6]){ const len = Math.hypot(R - 42, H); const s = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, len), lavaMat); const mx = vx + Math.cos(a) * (42 + R) / 2, mz = vz + Math.sin(a) * (42 + R) / 2; s.position.set(mx, H / 2 + 1.5, mz); s.rotation.order = 'YXZ'; s.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)); s.rotation.x = Math.atan2(H, R - 42); scene.add(s); }
-    skyCones.push({ x: vx, z: vz, R, H }); statics.push({ x: vx, z: vz, r: R * 0.85, perm: true });
+    skyCones.push({ x: vx, z: vz, R, H }); game.statics.push({ x: vx, z: vz, r: R * 0.85, perm: true });
     I.smoke = []; const smokeMat = new THREE.MeshLambertMaterial({ color: 0x6a6070, transparent: true, opacity: 0.5 });
     for (let k = 0; k < 8; k++){ const s = new THREE.Mesh(new THREE.SphereGeometry(14 + k * 3, 10, 8), smokeMat); s.position.set(vx, H + 15 + k * 22, vz); s.userData.base = k * 22; scene.add(s); I.smoke.push(s); }
     const hutWall = lambert(0x8a6a4a), hutRoof = lambert(0xd8b46a);
-    for (let k = 0; k < 8; k++){ const a = -0.6 + k * 0.22, x = I.x - 40 + Math.cos(a) * 120, z = I.z + 160 + Math.sin(a) * 60; const w = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 4, 10), hutWall); w.position.set(x, 2, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(5.5, 4, 10), hutRoof); r.position.set(x, 6, z); scene.add(r); statics.push({ x, z, r: 4, perm: true }); }
+    for (let k = 0; k < 8; k++){ const a = -0.6 + k * 0.22, x = I.x - 40 + Math.cos(a) * 120, z = I.z + 160 + Math.sin(a) * 60; const w = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 4, 10), hutWall); w.position.set(x, 2, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(5.5, 4, 10), hutRoof); r.position.set(x, 6, z); scene.add(r); game.statics.push({ x, z, r: 4, perm: true }); }
     instTrees(spots(90, 60, I.r - 20, (x, z) => far(vx, vz, R + 10)(x, z) || far(I.x + 50, I.z + 170, 90)(x, z)), [
       { geo: G.palmTrunk, mat: lambert(0x6a4a32) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x2f7a3a, side: THREE.DoubleSide }) }]);
   } else buildNewIsland(I, rx, rz0, rz1, spots, far);
@@ -264,7 +264,7 @@ function islandDetail(I){
   const rocks = [];
   for (let k = 0, tries = 0; k < 140 && tries < 600; tries++){ const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * (I.r - 40), x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, r = 0.3 + Math.pow(Math.random(), 3) * 2.6;
     if (!clearAt(x, z, r + 1) || Math.abs(Math.hypot(x - I.x, z - I.z) - 307) < 12 || Math.abs(x - (I.x - 170)) < 26) continue;
-    rocks.push([x, r * 0.25, z, r]); if (r > 1.4) statics.push({ x, z, r: r * 0.8, perm: true }); k++; }
+    rocks.push([x, r * 0.25, z, r]); if (r > 1.4) game.statics.push({ x, z, r: r * 0.8, perm: true }); k++; }
   if (rocks.length){ const im = new THREE.InstancedMesh(rockGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), rocks.length);
     rocks.forEach(([x, y, z, r], i) => { Q.setFromEuler(E.set(Math.random() * 0.4, Math.random() * 6, Math.random() * 0.4)); M4.compose(V.set(x, y, z), Q, S.set(r, r, r)); im.setMatrixAt(i, M4); im.setColorAt(i, col.setHex(STYLE.rock).offsetHSL(0, 0, (Math.random() - 0.5) * 0.1)); });
     im.castShadow = im.receiveShadow = true; im.userData.cell = 320; im.userData.maxD = 420; scene.add(im); }
@@ -356,7 +356,7 @@ function buildNewIsland(I, rx, rz0, rz1, spots, far){
       islandBoxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8, h: H });
     }
     const arch = new THREE.Mesh(new THREE.TorusGeometry(26, 6, 10, 28, Math.PI), lambert(0xb8603a)); arch.position.set(I.x + 20, 0, I.z - 200); arch.rotation.y = Math.PI / 2; arch.castShadow = GFX_HIGH; scene.add(arch);
-    statics.push({ x: I.x + 20, z: I.z - 226, r: 6, perm: true }, { x: I.x + 20, z: I.z - 174, r: 6, perm: true });
+    game.statics.push({ x: I.x + 20, z: I.z - 226, r: 6, perm: true }, { x: I.x + 20, z: I.z - 174, r: 6, perm: true });
     addKick(I.x - 20, I.z + 90, 'x'); addKick(I.x + 60, I.z - 60, 'z'); addKick(I.x - 80, I.z + 200, 'z');
     instTrees(spots(70, 40, I.r - 20, (x, z) => Math.hypot(x - I.x - 120, z - I.z + 150) < 70 || Math.hypot(x - I.x - 230, z - I.z - 60) < 55), [{ geo: G.cactus, mat: lambert(0x4a7a3a) }, { geo: G.cactusArm, mat: lambert(0x4a7a3a) }]);
     I.blossomSpots.push([I.x + 20, 3, I.z - 200], [I.x + 230, 98, I.z + 60]);
@@ -378,9 +378,9 @@ function buildNewIsland(I, rx, rz0, rz1, spots, far){
     const wood = lambert(0x6a4a32), wx = I.x + 60, wz = I.z + 380;
     const hull = new THREE.Mesh(new THREE.BoxGeometry(9, 6, 36), wood); hull.position.set(wx, 1.5, wz); hull.rotation.set(0.12, 0.6, 0.35); hull.castShadow = GFX_HIGH; scene.add(hull);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 18, 8), wood); mast.position.set(wx + 3, 9, wz - 2); mast.rotation.z = 0.6; scene.add(mast);
-    statics.push({ x: wx, z: wz, r: 12, perm: true });
+    game.statics.push({ x: wx, z: wz, r: 12, perm: true });
     const thatch = lambert(0xd8b46a), hutW = lambert(0x9a7a5a);
-    for (let k = 0; k < 7; k++){ const a = -1.4 + k * 0.45, x = lx + Math.cos(a) * (L.r + 28), z = lz + Math.sin(a) * (L.r + 28); const w = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 3.4, 10), hutW); w.position.set(x, 1.7, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(4.6, 3.6, 10), thatch); r.position.set(x, 5.2, z); r.castShadow = GFX_HIGH; scene.add(r); statics.push({ x, z, r: 3.2, perm: true }); }
+    for (let k = 0; k < 7; k++){ const a = -1.4 + k * 0.45, x = lx + Math.cos(a) * (L.r + 28), z = lz + Math.sin(a) * (L.r + 28); const w = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 3.4, 10), hutW); w.position.set(x, 1.7, z); scene.add(w); const r = new THREE.Mesh(new THREE.ConeGeometry(4.6, 3.6, 10), thatch); r.position.set(x, 5.2, z); r.castShadow = GFX_HIGH; scene.add(r); game.statics.push({ x, z, r: 3.2, perm: true }); }
     instTrees(spots(90, 40, I.r - 15, (x, z) => Math.hypot(x - lx, z - lz) < L.r + 40 || far(hx, hz, 20)(x, z) || far(wx, wz, 25)(x, z)), [{ geo: G.palmTrunk, mat: lambert(0x7a5a3a) }, { geo: G.palmFrond, mat: new THREE.MeshLambertMaterial({ color: 0x3a9a4a, side: THREE.DoubleSide }) }]);
     I.blossomSpots.push([hx, 38, hz], [wx, 4, wz - 16]);
   }
@@ -413,7 +413,7 @@ function buildBridges(list){
         const p = new THREE.Mesh(new THREE.BoxGeometry(2, 46, 2), tower); p.position.set(px, 23, pz); p.rotation.y = ang; p.castShadow = GFX_HIGH; scene.add(p);
         const tip = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), towerLight); tip.position.set(px, 46.6, pz); scene.add(tip);
         for (let k = 1; k <= 6; k++) for (const dir of [-1, 1]){ const d = k * 16 * dir; cables.push(px, 44 - k * 2, pz, px + B.ux * d, 0.8, pz + B.uz * d); }
-        statics.push({ x: px, z: pz, r: 1.2, perm: true });
+        game.statics.push({ x: px, z: pz, r: 1.2, perm: true });
       }
       const beamM = new THREE.Mesh(new THREE.BoxGeometry(B.w + 5, 1.6, 1.6), tower); beamM.position.set(tx, 40, tz); beamM.rotation.y = ang + Math.PI / 2; scene.add(beamM);
     }
@@ -457,7 +457,7 @@ const PLANE_GEO = (() => {
   return { body, wing, winglet, hstab, fin, nacelle, intake, lip, spinner, windows: mergeGeos(windows), cockpit, posts, stripe };
 })();
 const navRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) }), navGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x30ff70).multiplyScalar(HDR) });
-const strobeMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), intakeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, metalness: 0.8, roughness: 0.3, envMap });
+const strobeMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), intakeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, metalness: 0.8, roughness: 0.3, envMap: game.envMap });
 /* the Storm Hawk X-9: an original single-seat stealth fighter. A faceted, chined body (flat panels to scatter radar),
    small canard wings at the front, cropped-delta wings, two tails tilted outward, side intakes, a gold-tinted bubble
    canopy, one big engine with a serrated nozzle and afterburner, and missiles on the wing pylons */
@@ -537,7 +537,7 @@ function updateAfterburner(pl, ud, dt, on){
   const A = ud.ab; if (!A) return;
   const thr = pl && !pl.out ? pl.thr : 0;
   // switching it on: a bright flash, a deep "whump" and a kick
-  if (on && !A.was){ A.flash = 1; A.k = Math.max(A.k, 0.5); shake = Math.max(shake, 0.5); afterburnerBang(); }
+  if (on && !A.was){ A.flash = 1; A.k = Math.max(A.k, 0.5); game.shake = Math.max(game.shake, 0.5); afterburnerBang(); }
   if (!on && A.was && A.k > 0.4) afterburnerPop();
   A.was = on;
   A.k += ((on ? 1 : 0) - A.k) * Math.min(1, dt * (on ? 9 : 5));
@@ -579,7 +579,7 @@ function updateAfterburner(pl, ud, dt, on){
 function hideAfterburner(ud){ const A = ud && ud.ab; if (!A) return; A.k = A.dry = A.flash = 0; A.was = false; A.fl.visible = false; A.ground.visible = false; A.sparks.visible = false; A.sl.fill(0); heatHaze.k = 0; }
 // put the heat ripple on screen: find where the nozzle and the end of the hot gas are in the picture
 function applyHeatHaze(cam){
-  const u = post.u; if (!(heatHaze.k > 0.01) || !inPlane){ u.uHeatK.value = 0; return; }
+  const u = post.u; if (!(heatHaze.k > 0.01) || !game.inPlane){ u.uHeatK.value = 0; return; }
   // work in the camera's own space so the end of the hot gas can be cut off where it passes the camera
   cam.updateMatrixWorld(); _abA.copy(heatHaze.a).applyMatrix4(cam.matrixWorldInverse); _abB.copy(heatHaze.b).applyMatrix4(cam.matrixWorldInverse);
   const zc = -(cam.near || 0.1) * 4; if (_abA.z > zc){ u.uHeatK.value = 0; return; }
@@ -588,14 +588,14 @@ function applyHeatHaze(cam){
   _abC.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(heatHaze.r).add(heatHaze.a).project(cam);
   const asp = cam.aspect || 1, w = Math.hypot((_abC.x - _abA.x) * 0.5 * asp, (_abC.y - _abA.y) * 0.5);
   u.uHeatA.value.set(_abA.x * 0.5 + 0.5, _abA.y * 0.5 + 0.5); u.uHeatB.value.set(_abB.x * 0.5 + 0.5, _abB.y * 0.5 + 0.5);
-  u.uHeatW.value = clamp(w, 0.004, 0.25); u.uHeatK.value = heatHaze.k * (camMode === 3 ? 0 : 1);
+  u.uHeatW.value = clamp(w, 0.004, 0.25); u.uHeatK.value = heatHaze.k * (game.camMode === 3 ? 0 : 1);
 }
-const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3a2a10, metalness: 1, roughness: 0.08, envMap, envMapIntensity: 1.8, transparent: true, opacity: 0.88 });
+const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3a2a10, metalness: 1, roughness: 0.08, envMap: game.envMap, envMapIntensity: 1.8, transparent: true, opacity: 0.88 });
 function makePlane(color, accent){
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   // stealth grey with a hint of the airport's colour, and the colour as an accent on the tails and stripes
   const body = fancyPaint(new THREE.Color(color).lerp(new THREE.Color(0x565d66), 0.84).getHex()), acc = fancyPaint(accent), F = FIGHTER;
-  const dark = new THREE.MeshStandardMaterial({ color: 0x23252b, metalness: 0.5, roughness: 0.45, envMap }), lineMat = new THREE.MeshBasicMaterial({ color: 0x2c3036 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x23252b, metalness: 0.5, roughness: 0.45, envMap: game.envMap }), lineMat = new THREE.MeshBasicMaterial({ color: 0x2c3036 });
   const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; (parent || g).add(m); return m; };
   add(F.body, body);
   add(F.wingR, body, 0, -0.05, 0); add(F.wingL, body, 0, -0.05, 0);
@@ -623,7 +623,7 @@ function makePlane(color, accent){
   // the engine: a nozzle with serrated petals and a glowing burner disc
   add(new THREE.CylinderGeometry(0.5, 0.56, 0.8, 24, 1, true).rotateX(Math.PI / 2), dark, 0, 0.0, -7.25);
   // the petals and the inside of the nozzle get their own materials so they can glow hot when the afterburner is on
-  const petalMat = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.75, roughness: 0.38, envMap, emissive: 0x000000 }), linerMat = new THREE.MeshBasicMaterial({ color: 0x181010, side: THREE.BackSide });
+  const petalMat = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.75, roughness: 0.38, envMap: game.envMap, emissive: 0x000000 }), linerMat = new THREE.MeshBasicMaterial({ color: 0x181010, side: THREE.BackSide });
   add(new THREE.CylinderGeometry(0.47, 0.47, 0.75, 24, 1, true).rotateX(Math.PI / 2), linerMat, 0, 0, -7.3).castShadow = false;
   for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2, p = add(new THREE.BoxGeometry(0.22, 0.03, 0.34), petalMat, Math.cos(a) * 0.5, Math.sin(a) * 0.5, -7.72); p.rotation.set(0, 0, a + Math.PI / 2); p.rotateX(0.15); }
   for (let k = 0; k < 12; k++){ const a = (k + 0.5) / 12 * Math.PI * 2, p = add(new THREE.BoxGeometry(0.05, 0.02, 0.3), dark, Math.cos(a) * 0.53, Math.sin(a) * 0.53, -7.68); p.rotation.set(0, 0, a + Math.PI / 2); p.rotateX(0.15); }
@@ -683,7 +683,7 @@ const planeShadowMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: 
 if (GFX_HIGH) chennaiAirportDetail();
 const PLANE_COLS = [[0xfff3f8, 0xff4fa3], [0xff7a1a, 0x1c1c22], [0x5ef2ff, 0xfff3f8], [0xffd166, 0x8a6cff], [0x26203a, 0xff4fa3], [0xf4f4f8, 0x2f6bff], [0x1c1c22, 0xffd166], [0xff4fa3, 0xfff3f8], [0x9dff6a, 0x26203a]];
 const planes = [];
-let inPlane = null, waypoint = null;
+game.inPlane = null; game.waypoint = null;
 AIRPORTS.forEach((A, i) => {
   const [c1, c2] = PLANE_COLS[i % PLANE_COLS.length];
   const pl = { mesh: makePlane(c1, c2), home: A, x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, v: 0, thr: 0, crash: 0, air: 0 };
@@ -695,19 +695,19 @@ function nearestAirport(x, z){ let best = AIRPORTS[0], bd = 1e12; for (const A o
 function syncPlane(pl){
   pl.mesh.position.set(pl.x, pl.y + 1.3, pl.z); pl.mesh.rotation.set(-pl.p, pl.h, -pl.r);
   const ud = pl.mesh.userData;
-  ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, gdt * 1.5);
+  ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, game.gdt * 1.5);
   ud.gear.children.forEach(leg => { leg.rotation.x = ud.gearT * (leg.userData.side ? 1.5 : -1.6); leg.rotation.z = -leg.userData.side * ud.gearT * 0.3; });
   ud.gear.visible = ud.gearT < 0.97;
-  const flapT = pl.y < 60 && pl.v < 70 ? -0.45 : 0; ud.flaps.forEach(f => { f.rotation.x += (flapT - f.rotation.x) * Math.min(1, gdt * 2); });
-  ud.strobe.visible = (time * 1.6 % 1) < 0.08; ud.beacon.visible = (time * 1.1 % 1) < 0.5;
+  const flapT = pl.y < 60 && pl.v < 70 ? -0.45 : 0; ud.flaps.forEach(f => { f.rotation.x += (flapT - f.rotation.x) * Math.min(1, game.gdt * 2); });
+  ud.strobe.visible = (game.time * 1.6 % 1) < 0.08; ud.beacon.visible = (game.time * 1.1 % 1) < 0.5;
   const land = onLand(pl.x, pl.z);
   pl.shadow.visible = land && pl.y < 150 && pl.mesh.visible; pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
 }
 const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(boom);
-let boomT = 0;
+game.boomT = 0;
 function crashPlane(pl, msg){
   pl.out = false; pl.spaceVisit = false; pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false; hideAfterburner(pl.mesh.userData);
-  boom.position.set(pl.x, Math.max(1, pl.y + 1), pl.z); boomT = 1.2; shake = 1;
+  boom.position.set(pl.x, Math.max(1, pl.y + 1), pl.z); game.boomT = 1.2; game.shake = 1;
   banner(msg, 'Respawning at the nearest airport', 'var(--pink)'); blip(70, .6, 'sawtooth'); thunder(60);
   return 0;
 }
@@ -721,38 +721,38 @@ function planeHits(pl){
 }
 function enterPlane(pl){
   if (pl.crash > 0) return;
-  inPlane = pl; game.onFoot = false; ped.mesh.visible = false; document.body.classList.add('flying');
+  game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; document.body.classList.add('flying');
   banner('STORM HAWK X-9', 'W throttle up · hold ↑ to lift off · A/D turn · Shift afterburner', 'var(--cyan)'); blip(500, .15, 'triangle');
 }
 function exitPlane(...a){ return api.exitPlane.apply(this, a); }   // wrappable: wrap('exitPlane', next => …)
 function exitPlaneBase(){
-  const pl = inPlane;
+  const pl = game.inPlane;
   if (pl.y > 0.2 || pl.v > 6){ banner('', 'Land and stop to get out'); return; }
-  Object.assign(ped, { x: pl.x + Math.cos(pl.h) * 8, z: pl.z - Math.sin(pl.h) * 8, h: pl.h, y: 0, vy: 0, vx: 0, vz: 0 });
-  if (!onLand(ped.x, ped.z)){ ped.x = pl.x - Math.cos(pl.h) * 8; ped.z = pl.z + Math.sin(pl.h) * 8; }
-  inPlane = null; game.onFoot = true; ped.mesh.visible = true; document.body.classList.remove('flying'); nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
+  Object.assign(game.ped, { x: pl.x + Math.cos(pl.h) * 8, z: pl.z - Math.sin(pl.h) * 8, h: pl.h, y: 0, vy: 0, vx: 0, vz: 0 });
+  if (!onLand(game.ped.x, game.ped.z)){ game.ped.x = pl.x - Math.cos(pl.h) * 8; game.ped.z = pl.z + Math.sin(pl.h) * 8; }
+  game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; document.body.classList.remove('flying'); game.nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
 }
 function updatePlane(...a){ return api.updatePlane.apply(this, a); }   // wrappable: wrap('updatePlane', next => …)
 function updatePlaneBase(dt){
-  const pl = inPlane;
+  const pl = game.inPlane;
   if (pl.crash > 0){ pl.crash -= dt; if (pl.crash <= 0) respawnPlane(pl, nearestAirport(pl.x, pl.z)); setPrompt(''); return 0; }
   const up = raw.KeyW || (keys.gas && !raw.ArrowUp), dn = raw.KeyS || (keys.brake && !raw.ArrowDown);
   const climb = raw.ArrowUp || keys.up, dive = raw.ArrowDown || keys.down, steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   pl.thr = clamp(pl.thr + ((up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
-  const cap = nosCap(), boost = !!keys.nos && nos > 0;
+  const cap = nosCap(), boost = !!keys.nos && game.nos > 0;
   // the afterburner drinks from the nitro tank, but slowly enough for a good long burn
-  if (boost) nos = Math.max(0, nos - dt * 0.28); else nos = Math.min(cap, nos + dt * 0.15);
-  if (admin.infNitro) nos = cap; nosOn = boost;
+  if (boost) game.nos = Math.max(0, game.nos - dt * 0.28); else game.nos = Math.min(cap, game.nos + dt * 0.15);
+  if (admin.infNitro) game.nos = cap; game.nosOn = boost;
   // the air gets thinner the higher you go; jet engines need its oxygen, so they lose power and finally cut out
   const air = clamp(1 - (pl.y - 450) / 450, 0, 1);
   if (!pl.out && pl.y > 860){
-    pl.out = true; pl.thr = 0; shake = 0.6; blip(90, .5, 'sawtooth'); setTimeout(() => blip(60, .5, 'sawtooth'), 180);
-    banner('NO OXYGEN!', 'Edge of space! Jet engines need air to burn fuel, so yours just stopped. Falling back to Earth', 'var(--pink)'); bannerT = 5;
+    pl.out = true; pl.thr = 0; game.shake = 0.6; blip(90, .5, 'sawtooth'); setTimeout(() => blip(60, .5, 'sawtooth'), 180);
+    banner('NO OXYGEN!', 'Edge of space! Jet engines need air to burn fuel, so yours just stopped. Falling back to Earth', 'var(--pink)'); game.bannerT = 5;
     if (!game.save.edgeVisit){ game.save.edgeVisit = true; addCash(5000); }   // once ever, not once per plane
   }
   if (pl.out){
-    pl.thr = 0; nosOn = false;
-    if (pl.y < 380){ pl.out = false; pl.thr = 0.6; banner('ENGINE RESTARTED', 'Thick air again! Pull up!', 'var(--cyan)'); bannerT = 3; blip(440, .2, 'triangle'); }
+    pl.thr = 0; game.nosOn = false;
+    if (pl.y < 380){ pl.out = false; pl.thr = 0.6; banner('ENGINE RESTARTED', 'Thick air again! Pull up!', 'var(--cyan)'); game.bannerT = 3; blip(440, .2, 'triangle'); }
   }
   // ---- flight physics, real but friendly: engine thrust (less in thin air), air drag that jumps up near the speed of
   // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
@@ -781,7 +781,7 @@ function updatePlaneBase(dt){
   }
   const vy = Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, VS - pl.v) * 0.5), cp = Math.cos(pl.p);
   pl.x += Math.sin(pl.h) * cp * pl.v * dt; pl.z += Math.cos(pl.h) * cp * pl.v * dt; pl.y += vy * dt;
-  if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+  if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
   if (pl.y > 1400){ pl.y = 1400; pl.p = Math.min(pl.p, 0); }
   if (pl.y <= 0){
     if (!onLand(pl.x, pl.z)) return crashPlane(pl, 'SPLASH!');
@@ -795,7 +795,7 @@ function updatePlaneBase(dt){
   } else if (pl.y > 3){ if (!pl.air) pl.fromA = nearestAirport(pl.x, pl.z); pl.air += dt; }
   if (planeHits(pl)) return crashPlane(pl, 'CRASHED');
   // flying away from the police works, but only after staying up and far away for a while, and it pays nothing
-  if (game.heat > 0 && pl.y > 40){ pl.flee = (pl.flee || 0) + dt; if (pl.flee > 25){ pl.flee = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (bannerT <= 0) banner('', `Stay in the air to lose the police · ${Math.ceil(25 - pl.flee)} s`); }
+  if (game.heat > 0 && pl.y > 40){ pl.flee = (pl.flee || 0) + dt; if (pl.flee > 25){ pl.flee = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (game.bannerT <= 0) banner('', `Stay in the air to lose the police · ${Math.ceil(25 - pl.flee)} s`); }
   else pl.flee = 0;
   const ud = pl.mesh.userData; ud.flame.visible = false; updateAfterburner(pl, ud, dt, boost && !pl.out);
   { const hk = ud.ab ? ud.ab.heat : 0; if (pl.out || pl.thr < 0.05 && hk < 0.05) ud.burner.material.color.setHex(0x3a2a2a); else ud.burner.material.color.setRGB(1, 0.45 + hk * 0.45, 0.15 + hk * 0.55).multiplyScalar(0.7 + pl.thr * 0.5 + hk * (HDR - 0.4)); }
@@ -821,12 +821,12 @@ function planeFx(pl, dt, boost){
   const smK = (ud.ab ? ud.ab.k : 0) * clamp(1 - (pl.y - 200) / 250, 0, 1) * 0.13; T.sm.m.material.uniforms.uOp.value += (smK - T.sm.m.material.uniforms.uOp.value) * Math.min(1, dt * 3);
   // the cone shows up just around Mach 1 and fades once you're through
   const ck = clamp(1 - Math.abs(mach - 0.98) / 0.1, 0, 1); ud.vcone.visible = ck > 0.01; ud.vcone.material.uniforms.uK.value = ck;
-  if (mach >= 1 && !pl.supersonic){ pl.supersonic = true; T.boomT = 0.01; shake = Math.max(shake, 0.9); thunder(40); setTimeout(() => thunder(120), 120); banner('SONIC BOOM!', 'You broke the sound barrier: faster than 1,235 km/h!', 'var(--cyan)'); bannerT = 3;
+  if (mach >= 1 && !pl.supersonic){ pl.supersonic = true; T.boomT = 0.01; game.shake = Math.max(game.shake, 0.9); thunder(40); setTimeout(() => thunder(120), 120); banner('SONIC BOOM!', 'You broke the sound barrier: faster than 1,235 km/h!', 'var(--cyan)'); game.bannerT = 3;
     if (!T.ring){ T.ring = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0, depthWrite: false, side: THREE.BackSide })); scene.add(T.ring); }
     T.ring.position.set(pl.x, pl.y + 1.3, pl.z); }
   if (mach < 0.93) pl.supersonic = false;
   if (T.ring && T.boomT > 0){ T.boomT += dt; const a = T.boomT / 1.4; T.ring.visible = a < 1; T.ring.scale.setScalar(5 + a * 160); T.ring.material.opacity = 0.35 * (1 - a); if (a >= 1) T.boomT = 0; }
-  if (boost) shake = Math.max(shake, 0.12 + mach * 0.12);
+  if (boost) game.shake = Math.max(game.shake, 0.12 + mach * 0.12);
 }
 /* cockpit views (press C to Driver view): a jet cockpit with a glass head-up display, and a rocket capsule with a round
    window and glowing screens. The cockpit is a model that sits around the camera */
@@ -891,9 +891,9 @@ function drawJetHUD(S, pl){
   for (let d = Math.floor(hd / 10) * 10 - 30; d <= hd + 30; d += 10){ const x = W / 2 + (d - hd) * 5; c.beginPath(); c.moveTo(x, 40); c.lineTo(x, d % 30 ? 30 : 24); c.stroke(); if (!(d % 30)) c.fillText(String(((d % 360) + 360) % 360 / 10 | 0).padStart(2, '0'), x, 20); }
   c.textAlign = 'left'; c.strokeRect(14, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.v * 3.6)), 22, H / 2 + 7);
   c.textAlign = 'right'; c.strokeRect(W - 106, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.y)), W - 22, H / 2 + 7);
-  c.textAlign = 'left'; c.fillText(`M ${(pl.v / SOUND).toFixed(2)}`, 18, H - 70); c.fillText(`G ${(pl.gLoad || 1).toFixed(1)}`, 18, H - 42); c.fillText(`THR ${Math.round(pl.thr * 100)}${nosOn ? ' AB' : ''}`, 18, H - 14);
+  c.textAlign = 'left'; c.fillText(`M ${(pl.v / SOUND).toFixed(2)}`, 18, H - 70); c.fillText(`G ${(pl.gLoad || 1).toFixed(1)}`, 18, H - 42); c.fillText(`THR ${Math.round(pl.thr * 100)}${game.nosOn ? ' AB' : ''}`, 18, H - 14);
   c.textAlign = 'right'; c.fillText('KM/H · M', W - 18, H - 14);
-  if (pl.stall && time % 0.6 < 0.35){ c.textAlign = 'center'; c.font = '700 40px "Chakra Petch", monospace'; c.fillStyle = '#ff5a4a'; c.fillText('STALL', W / 2, H * 0.75); }
+  if (pl.stall && game.time % 0.6 < 0.35){ c.textAlign = 'center'; c.font = '700 40px "Chakra Petch", monospace'; c.fillStyle = '#ff5a4a'; c.fillText('STALL', W / 2, H * 0.75); }
   S.tex.needsUpdate = true;
 }
 function drawGauge(S, title, rows, col){
@@ -906,21 +906,21 @@ function drawGauge(S, title, rows, col){
 function drawRadar(S, pl){
   const c = S.ctx, W = S.cv.width, H = S.cv.height; c.fillStyle = '#04080a'; c.fillRect(0, 0, W, H); c.strokeStyle = HUDG; c.lineWidth = 1.5;
   for (const r of [30, 60, 90]){ c.beginPath(); c.arc(W / 2, H - 10, r, Math.PI, 2 * Math.PI); c.stroke(); }
-  const a = time * 2 % Math.PI; c.beginPath(); c.moveTo(W / 2, H - 10); c.lineTo(W / 2 - Math.cos(a) * 95, H - 10 - Math.sin(a) * 95); c.stroke();
+  const a = game.time * 2 % Math.PI; c.beginPath(); c.moveTo(W / 2, H - 10); c.lineTo(W / 2 - Math.cos(a) * 95, H - 10 - Math.sin(a) * 95); c.stroke();
   c.fillStyle = '#5ef2ff'; for (const A of AIRPORTS){ const dx = A.rx - pl.x, dz = (A.rz0 + A.rz1) / 2 - pl.z, s = Math.sin(-pl.h), co = Math.cos(-pl.h), rx = dx * co + dz * s, rz = -dx * s + dz * co, k = 90 / 3000; if (rz < 0 || Math.hypot(rx, rz) * k > 92) continue; c.fillRect(W / 2 - rx * k - 3, H - 10 - rz * k - 3, 6, 6); }
   c.fillStyle = HUDG; c.font = '700 18px "Chakra Petch", monospace'; c.fillText('RADAR', 12, 24); S.tex.needsUpdate = true;
 }
 function planeCam(...a){ return api.planeCam.apply(this, a); }   // wrappable: wrap('planeCam', next => …)
 function planeCamBase(dt){
-  if (camMode === 3) return jetPovCam(dt);
-  hideCockpits(); if (inPlane.mesh.userData.canopy) inPlane.mesh.userData.canopy.visible = true;
-  const pl = inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;
+  if (game.camMode === 3) return jetPovCam(dt);
+  hideCockpits(); if (game.inPlane.mesh.userData.canopy) game.inPlane.mesh.userData.canopy.visible = true;
+  const pl = game.inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;
   const tgt = new THREE.Vector3(pl.x - fx * back, pl.y + 1.3 + 7 - Math.sin(pl.p) * back * 0.5, pl.z - fz * back);
   tgt.y = Math.max(tgt.y, 1.5);
   const k = 1 - Math.exp(-4 * dt), cp = Math.cos(pl.p);
   camPos.lerp(tgt, k); camLook.lerp(_camAim.set(pl.x + fx * 24 * cp, pl.y + 2.5 + Math.sin(pl.p) * 24, pl.z + fz * 24 * cp), Math.min(1, k * 2));
   camera.position.copy(camPos);
-  if (shake > 0){ camera.position.x += wobble(time * 23) * shake * 2; camera.position.y += wobble(time * 19 + 7) * shake * 2; shake = Math.max(0, shake - dt * 2); }
+  if (game.shake > 0){ camera.position.x += wobble(game.time * 23) * game.shake * 2; camera.position.y += wobble(game.time * 19 + 7) * game.shake * 2; game.shake = Math.max(0, game.shake - dt * 2); }
   camera.lookAt(camLook); camera.rotateZ(-pl.r * 0.3);
 }
 function spawnIslandCars(){

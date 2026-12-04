@@ -172,9 +172,9 @@ function adAddHit(c, lx, ly, lz, amt){
 override('dentCar', function(c, wx, wz, amt){
   if (!c || !c.mesh || !c.mesh.userData.body || !(amt > 0)) return;
   let lx, ly = 0, lz;
-  if (typeof QT !== 'undefined' && QT.on && QT.car === c){
+  if (typeof game.QT !== 'undefined' && game.QT.on && game.QT.car === c){
     // tumbling: the side touching the ground takes it (its roof when it lands upside down)
-    AD.E.set(QT.pitch, 0, QT.roll, 'YXZ'); AD.Q.setFromEuler(AD.E).invert(); AD.V.set(0, -1, 0).applyQuaternion(AD.Q);
+    AD.E.set(game.QT.pitch, 0, game.QT.roll, 'YXZ'); AD.Q.setFromEuler(AD.E).invert(); AD.V.set(0, -1, 0).applyQuaternion(AD.Q);
     if (AD.V.y < -0.6) return;   // bouncing on its wheels
     lx = AD.V.x; ly = AD.V.y; lz = AD.V.z;
   } else {
@@ -333,9 +333,9 @@ const RP_CAMS = ['Auto', 'Chase', 'Trackside', 'Orbit', 'Fly-by', 'Wheel', 'Heli
 ACTIONS.push(['replay', 'Instant replay', 'KeyL']); ACT_DEF.replay = 'KeyL'; buildTR();
 const rpKey = () => isTouch ? 'REPLAY' : keyName('replay');
 function rpClear(){ RP.buf.length = 0; RP.slots.length = 0; RP.objSlot.clear(); RP.marks.length = 0; RP.tip = null; RP.nm.length = 0; }
-const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !(typeof RWD !== 'undefined' && RWD.on);
+const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !(typeof RWD !== 'undefined' && RWD.on);
 function rpCan(){
-  return rpCanRec() && !tdCam && !getaway && !PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(game.mode === 'race' && race.online && race.state !== 'done');
+  return rpCanRec() && !game.tdCam && !game.getaway && !PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(game.mode === 'race' && game.race.online && game.race.state !== 'done');
 }
 function rpSlot(o, kind){
   const m = o.mesh, ud = m.userData, col = ud.bodyMat && ud.bodyMat.color ? ud.bodyMat.color.getHex() : 0x8a8a90;
@@ -353,18 +353,18 @@ function rpCompact(){
 }
 // ---- recording: 20 times a second while you drive
 onHook('play', dt => {
-  if (!rpCanRec()){ if (RP.buf.length && (game.onFoot || inPlane || inSpace || (typeof RWD !== 'undefined' && RWD.on))) rpClear(); return; }
+  if (!rpCanRec()){ if (RP.buf.length && (game.onFoot || game.inPlane || game.inSpace || (typeof RWD !== 'undefined' && RWD.on))) rpClear(); return; }
   RP.gt += dt; RP.acc += dt; if (RP.acc < 1 / RP_HZ) return; RP.acc = Math.min(RP.acc - 1 / RP_HZ, 0.05);
   const m = game.player.mesh, ud = m.userData, last = RP.buf[RP.buf.length - 1];
   if (m !== RP.mesh || (last && Math.abs(m.position.x - last.p[0]) + Math.abs(m.position.z - last.p[2]) > 45)){ rpClear(); RP.mesh = m; }
   const p = new Float32Array(RP_PN), q = m.quaternion, bg = ud.bodyG;
   p[0] = m.position.x; p[1] = m.position.y; p[2] = m.position.z; p[3] = q.x; p[4] = q.y; p[5] = q.z; p[6] = q.w;
   if (bg){ p[7] = bg.rotation.x; p[8] = bg.rotation.z; p[9] = bg.position.y; }
-  p[10] = game.player.steerVis || 0; p[11] = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h); p[12] = (nosOn ? 1 : 0) + (keys.brake ? 2 : 0);
+  p[10] = game.player.steerVis || 0; p[11] = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h); p[12] = (game.nosOn ? 1 : 0) + (keys.brake ? 2 : 0);
   // the cars around you (the nearest 10 within 70 m)
   const C = RP.cand; C.length = 0; const px = p[0], pz = p[2];
   const look = (o, kind) => { if (!o || !o.mesh || !o.mesh.parent || !o.spec || !o.spec.size) return; const dx = o.mesh.position.x - px, dz = o.mesh.position.z - pz, d2 = dx * dx + dz * dz; if (d2 < 4900) C.push([d2, o, kind]); };
-  for (const t of traffic) look(t, 'traffic'); for (const c of police) look(c, c.spec && c.spec.swat ? 'police' : 'police'); for (const r of rivals) look(r, 'rival');
+  for (const t of game.traffic) look(t, 'traffic'); for (const c of game.police) look(c, c.spec && c.spec.swat ? 'police' : 'police'); for (const r of game.rivals) look(r, 'rival');
   C.sort((a, b) => a[0] - b[0]); const n = Math.min(10, C.length);
   let o = null;
   if (n){ o = new Float32Array(n * 8); for (let i = 0; i < n; i++){ const ob = C[i][1], mm = ob.mesh, qq = mm.quaternion, k = i * 8; o[k] = rpSlot(ob, C[i][2]); o[k + 1] = mm.position.x; o[k + 2] = mm.position.y; o[k + 3] = mm.position.z; o[k + 4] = qq.x; o[k + 5] = qq.y; o[k + 6] = qq.z; o[k + 7] = qq.w; } }
@@ -435,8 +435,8 @@ function rpTrackAt(Tr, T, out){
 const rpSpecOf = id => CARS.find(c => c.id === id) || TRAFFIC_SPECS.find(c => c.id === id) || [SEDAN, COP, SWAT].find(c => c.id === id) || SEDAN;
 function rpBuildOwn(id, col){
   const spec = CARS.find(c => c.id === id) || CARS[0], own = game.save.owned && game.save.owned.includes(id);
-  let g; wkNext = own && typeof wkReq === 'function' ? wkReq(id) : null;
-  try { g = makeCar(spec, col, 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }); } finally { wkNext = null; }
+  let g; game.wkNext = own && typeof wkReq === 'function' ? wkReq(id) : null;
+  try { g = makeCar(spec, col, 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }); } finally { game.wkNext = null; }
   if (own) try { dressCar(g, id); } catch (e){}
   if (col != null && g.userData.bodyMat && g.userData.bodyMat.color) g.userData.bodyMat.color.setHex(col);
   return g;
@@ -444,9 +444,9 @@ function rpBuildOwn(id, col){
 function rpHideObj(o){ if (!o || RP.hide.some(h => h[0] === o)) return; RP.hide.push([o, RP.vis0 && RP.vis0.has(o) ? RP.vis0.get(o) : o.visible]); o.visible = false; }
 function rpHideAll(){
   for (const [o] of RP.hide) o.visible = false;
-  for (const t of traffic) if (t.mesh && t.mesh.visible) rpHideObj(t.mesh);
-  for (const c of police) if (c.mesh && c.mesh.visible) rpHideObj(c.mesh);
-  for (const r of rivals){ if (r.mesh && r.mesh.visible) rpHideObj(r.mesh); if (r.label && r.label.visible) rpHideObj(r.label); }
+  for (const t of game.traffic) if (t.mesh && t.mesh.visible) rpHideObj(t.mesh);
+  for (const c of game.police) if (c.mesh && c.mesh.visible) rpHideObj(c.mesh);
+  for (const r of game.rivals){ if (r.mesh && r.mesh.visible) rpHideObj(r.mesh); if (r.label && r.label.visible) rpHideObj(r.label); }
   for (const o of scene.children) if (o.userData && o.userData.crowd && o.visible) rpHideObj(o);
 }
 function rpStash(m){
@@ -463,16 +463,16 @@ function rpUnstash(S){
 function rpStart(clip, from){
   if (RP.on || !clip) return;
   const cam = { p: camera.position.clone(), q: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, near: camera.near, far: camera.far };
-  RP.saved = { state: game.state, timeScale, cam, lights: [headlight.intensity, headlight.position.clone(), headlight.target.position.clone(), glowLight.intensity, glowLight.position.clone()] };
+  RP.saved = { state: game.state, timeScale: game.timeScale, cam, lights: [headlight.intensity, headlight.position.clone(), headlight.target.position.clone(), glowLight.intensity, glowLight.position.clone()] };
   RP.from = from; RP.clip = clip; RP.on = true; RP.hide = []; RP.actors = []; RP.T = 0; RP.paused = false; RP.slow = false; RP.shot = null; RP.endT = 0; RP.cam = 0; RP.yawS = null; RP.pend = null; RP.nextMark = 0; RP.sh = 0; RP.lastT = null;
-  game.state = 'replay'; timeScale = 0; setPrompt('');
+  game.state = 'replay'; game.timeScale = 0; setPrompt('');
   $('menu').hidden = true; $('touch').hidden = true; $('aaRpTip').hidden = true;
   const t0 = performance.now();
   try {
     // your car
     if (clip.live && clip.mesh && clip.mesh.parent){ RP.own = rpStash(clip.mesh); RP.pm = clip.mesh; }
     else { RP.own = null; RP.pm = rpBuildOwn(clip.car.id, clip.car.col); RP.actors.push(RP.pm); }
-    for (const S of [game.player && game.player.mesh, ped && ped.mesh]) if (S && S !== RP.pm && S.visible) rpHideObj(S);
+    for (const S of [game.player && game.player.mesh, game.ped && game.ped.mesh]) if (S && S !== RP.pm && S.visible) rpHideObj(S);
     // the other cars (one model per track)
     for (const Tr of clip.ot){
       const s = Tr.slot, kind = s.kind === 'police' ? 'police' : s.kind === 'rival' ? 'rival' : 'traffic';
@@ -481,8 +481,8 @@ function rpStart(clip, from){
   } catch (e){ console.warn('aa replay', e); }
   RP.buildMs = performance.now() - t0;
   // how everything looked when the replay started (traffic flips its own visibility every step; put back exactly this)
-  RP.vis0 = new Map(); for (const L of [traffic, police, rivals]) for (const o of L) if (o.mesh) RP.vis0.set(o.mesh, o.mesh.visible);
-  for (const r of rivals) if (r.label) RP.vis0.set(r.label, r.label.visible); for (const o of scene.children) if (o.userData && o.userData.crowd) RP.vis0.set(o, o.visible);
+  RP.vis0 = new Map(); for (const L of [game.traffic, game.police, game.rivals]) for (const o of L) if (o.mesh) RP.vis0.set(o.mesh, o.mesh.visible);
+  for (const r of game.rivals) if (r.label) RP.vis0.set(r.label, r.label.visible); for (const o of scene.children) if (o.userData && o.userData.crowd) RP.vis0.set(o, o.visible);
   rpHideAll();
   document.body.classList.add('aaRp'); $('aaRp').hidden = false; $('aaRpLab').textContent = clip.label || 'Replay';
   $('aaSave').disabled = !clip.live; $('aaSave').textContent = 'Save clip'; $('aaRpMsg').textContent = '';
@@ -500,7 +500,7 @@ function rpStop(){
   document.body.classList.remove('aaRp'); $('aaRp').hidden = true;
   for (const k in keys) if (typeof keys[k] === 'boolean') keys[k] = false;
   if (game.state === 'replay'){
-    timeScale = RP.saved.timeScale;
+    game.timeScale = RP.saved.timeScale;
     if (RP.from === 'menu'){ openMenu(); rpPanel(); } else { resume(); }
   }
   RP.clip = null;
@@ -571,7 +571,7 @@ function rpPose(T){
   aaRpFocus = RP.focus || (RP.focus = { x: 0, y: 0, z: 0, h: 0 }); aaRpFocus.x = p[0]; aaRpFocus.y = p[1]; aaRpFocus.z = p[2];
   // your headlights and underglow ride along with the replayed car
   const yw = rpYaw(p, 0), hs = Math.sin(yw), hc = Math.cos(yw), Lt = RP.saved.lights;
-  headlight.intensity = darkness * 2.4; headlight.position.set(p[0] + hs * 2, p[1] + 1.4, p[2] + hc * 2); headlight.target.position.set(p[0] + hs * 30, p[1], p[2] + hc * 30); headlight.target.updateMatrixWorld();
+  headlight.intensity = game.darkness * 2.4; headlight.position.set(p[0] + hs * 2, p[1] + 1.4, p[2] + hc * 2); headlight.target.position.set(p[0] + hs * 30, p[1], p[2] + hc * 30); headlight.target.updateMatrixWorld();
   glowLight.intensity = C.live ? Lt[3] : 0; glowLight.position.set(p[0], p[1] + 0.3, p[2]);
   const o = RPF;
   for (const Tr of C.ot){
@@ -610,7 +610,7 @@ function rpUI(){
 // ---- the "Replay" tip after a big moment
 function rpTipTick(realDt){
   const el = $('aaRpTip'), T = RP.tip;
-  const ok = T && game.state === 'play' && rpCan() && RP.gt - T.t < 8 && !QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
+  const ok = T && game.state === 'play' && rpCan() && RP.gt - T.t < 8 && !game.QT.on && (T.shown || !BQ.cur || BQ.t < 0.4);   // waits for the message on screen to finish (group AG)
   if (ok && !T.shown){ T.shown = 1; el.textContent = isTouch ? '▶ Watch replay' : 'Replay · ' + rpKey(); el.dataset.lab = T.label; el.hidden = false; agLayout(); }   // put it in a free spot straight away (group AG)
   el.hidden = !ok; if (!ok && T && RP.gt - T.t >= 8) RP.tip = null;
   if (RP.tbtn) RP.tbtn.classList.toggle('agHot', !!ok);   // phones: the REPLAY top button lights up instead (group AG)
@@ -710,7 +710,7 @@ $('aaRpTip').addEventListener('click', e => { e.preventDefault(); rpGo(); });
 RP.tbtn = document.createElement('button'); RP.tbtn.id = 'aaRpBtn'; RP.tbtn.textContent = 'REPLAY'; RP.tbtn.hidden = true; $('tbar').appendChild(RP.tbtn);
 RP.tbtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); rpGo(); });
 addEventListener('keydown', e => {
-  if (rebinding || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range')) return;
+  if (game.rebinding || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range')) return;
   if (!$('aaHl').hidden){ if (e.code === 'Escape' && performance.now() - (RP.panelT || 0) > 200){ e.preventDefault(); e.stopImmediatePropagation(); rpPanelClose(); } return; }
   if (RP.on){
     const c = keyCode(e.code);

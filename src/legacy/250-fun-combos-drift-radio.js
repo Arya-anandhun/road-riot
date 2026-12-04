@@ -1,9 +1,9 @@
 /* ================= fun: combos, drift, smash props, speed traps, blossoms, radio ================= */
-let timeScale = 1, slowmo = false;
+game.timeScale = 1; game.slowmo = false;
 // ---- style combo ----
 const combo = { pts: 0, mult: 1, t: 0, feed: [] };
 function addStyle(label, pts){
-  if (game.mode !== 'free' || inPlane) return;
+  if (game.mode !== 'free' || game.inPlane) return;
   const gained = Math.round(pts * combo.mult);
   gameEvent('trick', { label, pts: gained }); ST.style += gained; combo.pts += gained; combo.mult = Math.min(10, combo.mult + 0.5); combo.t = 3.5;
   combo.feed.unshift({ label, pts: gained, t: 2.4 }); if (combo.feed.length > 4) combo.feed.length = 4;
@@ -26,18 +26,18 @@ const smokeTex = (() => { const c = document.createElement('canvas'); c.width = 
   return new THREE.CanvasTexture(c); })();
 for (let i = 0; i < 140; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xe8e0f0, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); smokePool.push({ s, life: 0, vx: 0, vz: 0 }); }
 for (let i = 0; i < 60; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.visible = false; s.scale.setScalar(0.5); scene.add(s); sparkPool.push({ s, life: 0, vx: 0, vy: 0, vz: 0 }); }
-let smokeIdx = 0, sparkIdx = 0, smokeAcc = 0, skidAcc = 0, skidIdx = 0;
+game.smokeIdx = 0; let sparkIdx = 0, smokeAcc = 0, skidAcc = 0, skidIdx = 0;
 const rearWheel = (side) => { const L = game.player.spec.size[2] / 2 - 0.85, w = game.player.spec.size[0] / 2 - 0.14, sh = Math.sin(game.player.h), ch = Math.cos(game.player.h); return [game.player.x - sh * L + ch * side * w, game.player.z - ch * L - sh * side * w]; };
 function emitSmoke(...a){ return api.emitSmoke.apply(this, a); }   // wrappable: wrap('emitSmoke', next => …)
 function emitSmokeBase(dt, rate){
   smokeAcc += dt * 45 * rate;
-  while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
+  while (smokeAcc > 1){ smokeAcc--; const p = smokePool[game.smokeIdx++ % smokePool.length], [x, z] = rearWheel(game.smokeIdx % 2 ? 1 : -1);
     p.s.position.set(x, 0.45, z); p.life = 1.8; p.vx = (Math.random() - .5) * 1.6 - game.player.vx * 0.05; p.vz = (Math.random() - .5) * 1.6 - game.player.vz * 0.05; p.s.visible = true; p.s.scale.setScalar(1); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 1.2; p.s.material.color.copy(env.fog).lerp(_white, 0.55); }
 }
 function emitSpray(...a){ return api.emitSpray.apply(this, a); }   // wrappable: wrap('emitSpray', next => …)
 function emitSprayBase(n){
   smokeAcc += n;
-  while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
+  while (smokeAcc > 1){ smokeAcc--; const p = smokePool[game.smokeIdx++ % smokePool.length], [x, z] = rearWheel(game.smokeIdx % 2 ? 1 : -1);
     p.s.position.set(x, 0.1, z); p.life = 1.2; p.vx = (Math.random() - .5) * 3 - game.player.vx * 0.15; p.vz = (Math.random() - .5) * 3 - game.player.vz * 0.15; p.s.visible = true; p.s.scale.setScalar(0.8); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.92, 0.97, 1); }
 }
 function emitSparks(...a){ return api.emitSparks.apply(this, a); }   // wrappable: wrap('emitSparks', next => …)
@@ -51,7 +51,7 @@ const crackTex = (() => { const c = document.createElement('canvas'); c.width = 
     for (let k = 0; k < 11; k++){ let a = Math.random() * 6.28, x = cx, y = cy; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 7; j++){ a += (Math.random() - .5) * 0.6; x += Math.cos(a) * 18; y += Math.sin(a) * 18; g.lineTo(x, y); } g.stroke(); }
     for (let r = 10; r < 60; r += 14 + Math.random() * 10){ g.lineWidth = 1; g.beginPath(); for (let k = 0; k <= 16; k++){ const a = k / 16 * 6.28, rr = r * (0.8 + Math.random() * 0.4); k ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + rr, cy); } g.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-const crackedGlassMat = new THREE.MeshStandardMaterial({ color: 0xb8c4dc, map: crackTex, metalness: 0.55, roughness: 0.3, envMap, envMapIntensity: 1.2 });
+const crackedGlassMat = new THREE.MeshStandardMaterial({ color: 0xb8c4dc, map: crackTex, metalness: 0.55, roughness: 0.3, envMap: game.envMap, envMapIntensity: 1.2 });
 const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.09, 0, 0), new THREE.Vector3(0.1, 0.02, 0), new THREE.Vector3(0, 0.13, 0)]);
 const shardMat = new THREE.MeshBasicMaterial({ color: 0xcdeeff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
 const shards = []; let shardIdx = 0;
@@ -64,7 +64,7 @@ function emitShardsBase(x, y, z, n, vx, vz){
 }
 function updateShards(dt){
   for (const p of shards){ if (p.life <= 0) continue; p.life -= dt; const m = p.m;
-    if (m.position.y > 0.03 || p.vy > 0){ p.vy -= GRAV * dt; m.position.x += p.vx * dt; m.position.y += p.vy * dt; m.position.z += p.vz * dt; m.rotation.x += p.sx * dt; m.rotation.y += p.sy * dt;
+    if (m.position.y > 0.03 || p.vy > 0){ p.vy -= game.GRAV * dt; m.position.x += p.vx * dt; m.position.y += p.vy * dt; m.position.z += p.vz * dt; m.rotation.x += p.sx * dt; m.rotation.y += p.sy * dt;
       if (m.position.y <= 0.03){ m.position.y = 0.03; p.vy = p.vy < -3 ? -p.vy * 0.25 : 0; p.vx *= 0.4; p.vz *= 0.4; if (!p.vy){ m.rotation.set(-Math.PI / 2, 0, m.rotation.z); } } }
     if (p.life < 0.6) m.scale.multiplyScalar(0.9); if (p.life <= 0) m.visible = false; }
 }
@@ -111,7 +111,7 @@ let engAcc = 0;
 function engineSmoke(dt, c){
   const d = c.dmg || 0; if (d < 0.45) return;
   engAcc += dt * (d - 0.4) * 30; const L = c.spec.size[2] / 2 - 0.9, x = c.x + Math.sin(c.h) * L, z = c.z + Math.cos(c.h) * L, y = c.spec.size[1] + (c.spec.lift || 0.42) + 0.2;
-  while (engAcc > 1){ engAcc--; const p = smokePool[smokeIdx++ % smokePool.length];
+  while (engAcc > 1){ engAcc--; const p = smokePool[game.smokeIdx++ % smokePool.length];
     p.s.position.set(x + (Math.random() - .5) * 0.6, y, z + (Math.random() - .5) * 0.6); p.life = 1.8; p.vx = (Math.random() - .5) - c.vx * 0.04; p.vz = (Math.random() - .5) - c.vz * 0.04; p.s.visible = true; p.s.scale.setScalar(0.6); p.spinR = (Math.random() - .5);
     p.s.material.color.setRGB(0.62, 0.6, 0.66).multiplyScalar(1.6 - d * 0.8); }
   if (d > 0.85 && Math.random() < dt * 30){ const p = sparkPool[sparkIdx++ % sparkPool.length]; p.s.position.set(x + (Math.random() - .5) * 0.8, y - 0.1, z + (Math.random() - .5) * 0.8); p.life = 0.35 + Math.random() * 0.3; p.vx = (Math.random() - .5) * 2; p.vy = 2 + Math.random() * 3; p.vz = (Math.random() - .5) * 2; p.s.material.color.setHex(0xff4a10); p.s.visible = true; }
@@ -136,7 +136,7 @@ const propGeo = {
   barrel: (() => { const g = new THREE.CylinderGeometry(0.42, 0.42, 1.1, 14); g.translate(0, 0.55, 0); return g; })(),
   bin: (() => { const g = new THREE.CylinderGeometry(0.36, 0.3, 0.95, 12); g.translate(0, 0.475, 0); return g; })(),
 };
-const propMat = { cone: new THREE.MeshLambertMaterial({ map: coneTex }), crate: new THREE.MeshLambertMaterial({ map: crateTex }), barrel: new THREE.MeshStandardMaterial({ color: 0xd8203a, metalness: 0.5, roughness: 0.4, envMap }), bin: new THREE.MeshLambertMaterial({ color: 0x2f5a4a }) };
+const propMat = { cone: new THREE.MeshLambertMaterial({ map: coneTex }), crate: new THREE.MeshLambertMaterial({ map: crateTex }), barrel: new THREE.MeshStandardMaterial({ color: 0xd8203a, metalness: 0.5, roughness: 0.4, envMap: game.envMap }), bin: new THREE.MeshLambertMaterial({ color: 0x2f5a4a }) };
 const props = [];
 function addProp(type, x, z, y){
   props.push({ type, ox: x, oz: z, oy: y || 0, x, z, y: y || 0, rx: 0, rz: 0, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, state: 0, t: 0, r: type === 'crate' ? 0.75 : 0.45 });
@@ -177,7 +177,7 @@ function smashProps(x, z, y, vx, vz, speed, rad){
 function updateProps(dt, f){
   for (const p of props){
     if (p.state === 1){
-      p.t += dt; p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.sx * dt; p.rz += p.sz * dt;
+      p.t += dt; p.vy -= game.GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.sx * dt; p.rz += p.sz * dt;
       const land = onLand(p.x, p.z);
       if (land && p.y <= 0){
         p.y = 0;
@@ -217,8 +217,8 @@ BLOSSOMS.push([0, 2.2, -191], [160, 2.2, 49], [-320, 2.2, -31]);
   BLOSSOMS.push([E.x - 55, 1.6, E.z - 60], [E.x + 60, 1.6, E.z + 160], [E.x, 1.6, E.z + 400]);
   for (const I of ISLANDS) if (I.blossomSpots) BLOSSOMS.push(...I.blossomSpots); }
 if (!game.save.blossoms) game.save.blossoms = []; if (!game.save.traps) game.save.traps = {}; if (game.save.radio === undefined) game.save.radio = 1;
-const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x8a5a00, emissiveIntensity: 0.8, metalness: 1, roughness: 0.2, envMap });
-const petalMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0x5a5448, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap });
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x8a5a00, emissiveIntensity: 0.8, metalness: 1, roughness: 0.2, envMap: game.envMap });
+const petalMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0x5a5448, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3, envMap: game.envMap });
 const blossomMeshes = BLOSSOMS.map(([x, y, z], i) => {
   const g = new THREE.Group(), fl = new THREE.Group(); fl.rotation.x = Math.PI / 2; fl.scale.setScalar(1.4); g.add(fl);
   fl.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), goldMat));
@@ -230,7 +230,7 @@ const blossomMeshes = BLOSSOMS.map(([x, y, z], i) => {
 function updateBlossomHud(){ $('blossoms').textContent = `✿ Jasmine ${game.save.blossoms.length} / ${BLOSSOMS.length}`; }
 updateBlossomHud();
 function checkBlossoms(f){
-  const r = inPlane ? 7 : game.onFoot ? 2.4 : 3.8, fy = (f.y || 0) + (game.onFoot ? 1 : 0.8);
+  const r = game.inPlane ? 7 : game.onFoot ? 2.4 : 3.8, fy = (f.y || 0) + (game.onFoot ? 1 : 0.8);
   BLOSSOMS.forEach(([x, y, z], i) => {
     if (!blossomMeshes[i].visible) return;
     const dx = f.x - x, dz = f.z - z; if (dx * dx + dz * dz > 400) return;
@@ -246,20 +246,20 @@ function checkBlossoms(f){
 function emitSparksAt(...a){ return api.emitSparksAt.apply(this, a); }   // wrappable: wrap('emitSparksAt', next => …)
 function emitSparksAtBase(x, y, z){ emitSparks(x, y, z, 14); sparkPool.forEach(p => { if (p.life > 0) p.s.material.color.setHex(0xffc6dc); }); }
 // ---- per-car fun (called from updatePlayerCar) ----
-const drift = { on: false, pts: 0, off: 0 };
+game.drift = { on: false, pts: 0, off: 0 };
 function funCar(dt, speed, vR){
   const hy = game.player.y - (game.player.gy || 0), air = hy > 0.02 && !game.player.onRamp;
   const sliding = !air && Math.abs(vR) > 3.5 && speed > 10;
-  if (sliding){ drift.on = true; drift.off = 0; drift.pts += typeof qDriftRate === 'function' ? qDriftRate(dt, speed, vR) : Math.abs(vR) * speed * dt * 0.9; emitSmoke(dt, 1); placeSkid(dt); }
-  else if (drift.on){ drift.off += dt; if (drift.off > 0.35){ if (drift.pts > 40){ if (typeof qDriftEnd === 'function') qDriftEnd(drift.pts); else addStyle('DRIFT', Math.round(drift.pts)); } drift.on = false; drift.pts = 0; } }
+  if (sliding){ game.drift.on = true; game.drift.off = 0; game.drift.pts += typeof qDriftRate === 'function' ? qDriftRate(dt, speed, vR) : Math.abs(vR) * speed * dt * 0.9; emitSmoke(dt, 1); placeSkid(dt); }
+  else if (game.drift.on){ game.drift.off += dt; if (game.drift.off > 0.35){ if (game.drift.pts > 40){ if (typeof qDriftEnd === 'function') qDriftEnd(game.drift.pts); else addStyle('DRIFT', Math.round(game.drift.pts)); } game.drift.on = false; game.drift.pts = 0; } }
   if (!air && keys.gas && keys.brake && speed < 6){ emitSmoke(dt, 1.5); placeSkid(dt); }
-  if (speed > 20 && !air) for (const t of traffic){ if (t.hit || (t.nm || 0) > time) continue; const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = time + 3; addStyle('NEAR MISS', 150); } }
-  if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5; } else { game.player.peak = 0; slowmo = false; }
+  if (speed > 20 && !air) for (const t of game.traffic){ if (t.hit || (t.nm || 0) > game.time) continue; const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = game.time + 3; addStyle('NEAR MISS', 150); } }
+  if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); game.slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5; } else { game.player.peak = 0; game.slowmo = false; }
   smashProps(game.player.x, game.player.z, game.player.y, game.player.vx, game.player.vz, speed, 2.0);
   if (game.mode === 'free') for (const tr of TRAPS){
     const along = tr.ax === 'z' ? game.player.z - tr.along : game.player.x - tr.along, across = tr.ax === 'z' ? game.player.x - tr.road : game.player.z - tr.road;
-    if (Math.abs(along) < 2.5 && Math.abs(across) < 10 && tr.cd < time && speed > 8){
-      tr.cd = time + 3; const kmh = Math.round(speed * 3.6), best = game.save.traps[tr.i] || 0;
+    if (Math.abs(along) < 2.5 && Math.abs(across) < 10 && tr.cd < game.time && speed > 8){
+      tr.cd = game.time + 3; const kmh = Math.round(speed * 3.6), best = game.save.traps[tr.i] || 0;
       if (kmh > best){ game.save.traps[tr.i] = kmh; persist(); }
       addStyle(`SPEED TRAP ${kmh} KM/H${kmh > best ? ' · RECORD' : ''}`, kmh * 3);
       $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 90); blip(1800, .05, 'square');
@@ -273,23 +273,23 @@ const STATIONS = [
   { name: 'Marina Lo-Fi', bpm: 78, roots: [50, 55, 48, 57], minor: [1, 0, 0, 1], seventh: true, kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: [0, 1, 2, 3, 2, 1, 4, 2], arpEvery: 2, wave: 'triangle', bass: [0, null, null, 0, null, 7, null, null], swing: 0.045, pad: 'triangle' },
   { name: 'Turbo Drive', bpm: 128, roots: [52, 48, 55, 50], minor: [1, 0, 0, 0], kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', arp: [0, 4, 2, 4, 1, 4, 2, 4], arpEvery: 1, wave: 'sawtooth', bass: [0, 12, 0, 12, 0, 12, 0, 12], swing: 0, pad: 'sawtooth' },
 ];
-let musicGain = null, noiseBuf = null, mStep = 0, mNext = 0;
+game.musicGain = null; let noiseBuf = null, mStep = 0, mNext = 0;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function ensureMusic(){
-  if (!actx || musicGain) return;
-  musicGain = actx.createGain(); musicGain.gain.value = 0; toBus(musicGain, 0.12);
-  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (!game.actx || game.musicGain) return;
+  game.musicGain = game.actx.createGain(); game.musicGain.gain.value = 0; toBus(game.musicGain, 0.12);
+  noiseBuf = game.actx.createBuffer(1, game.actx.sampleRate, game.actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   setInterval(musicTick, 25);
 }
 function mNote(type, f, t, dur, g, cut, att){
-  const o = actx.createOscillator(), a = actx.createGain(); o.type = type; o.frequency.value = f; let node = o;
-  if (cut){ const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); node = fl; }
-  node.connect(a); a.connect(musicGain);
+  const o = game.actx.createOscillator(), a = game.actx.createGain(); o.type = type; o.frequency.value = f; let node = o;
+  if (cut){ const fl = game.actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); node = fl; }
+  node.connect(a); a.connect(game.musicGain);
   a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t + (att || 0.01)); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.start(t); o.stop(t + dur + 0.05);
 }
-function mNoise(t, dur, g, type, freq){ const s = actx.createBufferSource(); s.buffer = noiseBuf; const fl = actx.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; const a = actx.createGain(); s.connect(fl); fl.connect(a); a.connect(musicGain); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.start(t); s.stop(t + dur + 0.02); }
-function mKick(t){ const o = actx.createOscillator(), a = actx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); a.gain.setValueAtTime(0.7, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(a); a.connect(musicGain); o.start(t); o.stop(t + 0.3); }
+function mNoise(t, dur, g, type, freq){ const s = game.actx.createBufferSource(); s.buffer = noiseBuf; const fl = game.actx.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; const a = game.actx.createGain(); s.connect(fl); fl.connect(a); a.connect(game.musicGain); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.start(t); s.stop(t + dur + 0.02); }
+function mKick(t){ const o = game.actx.createOscillator(), a = game.actx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); a.gain.setValueAtTime(0.7, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(a); a.connect(game.musicGain); o.start(t); o.stop(t + 0.3); }
 function musicStep(S, st, t){
   const s = st % 16, bar = Math.floor(st / 16) % 4, root = S.roots[bar], third = S.minor[bar] ? 3 : 4, sev = S.minor[bar] ? 10 : 11;
   const tones = S.seventh ? [0, third, 7, sev, 12, third + 12] : [0, third, 7, 12, third + 12, 19];
@@ -302,10 +302,10 @@ function musicStep(S, st, t){
 }
 function musicTick(...a){ return api.musicTick.apply(this, a); }   // wrappable: wrap('musicTick', next => …)
 function musicTickBase(){
-  if (!actx || !musicGain) return;
+  if (!game.actx || !game.musicGain) return;
   const S = STATIONS[game.save.radio]; if (!S || !S.bpm){ mNext = 0; return; }
-  if (mNext < actx.currentTime) mNext = actx.currentTime + 0.05;
-  while (mNext < actx.currentTime + 0.15){ musicStep(S, mStep, mNext + (mStep % 2 ? S.swing : 0)); mNext += 60 / S.bpm / 4; mStep++; }
+  if (mNext < game.actx.currentTime) mNext = game.actx.currentTime + 0.05;
+  while (mNext < game.actx.currentTime + 0.15){ musicStep(S, mStep, mNext + (mStep % 2 ? S.swing : 0)); mNext += 60 / S.bpm / 4; mStep++; }
 }
 function cycleRadio(){ game.save.radio = (game.save.radio + 1) % STATIONS.length; persist(); mStep = 0; updateRadioHud(); banner('', '♪ ' + STATIONS[game.save.radio].name); }
 function updateRadioHud(){ $('radio').textContent = '♪ ' + STATIONS[game.save.radio].name + ' · Q'; }
@@ -314,9 +314,9 @@ $('radio').addEventListener('click', e => { e.stopPropagation(); initAudio(); cy
 // ---- per-frame update for all fun systems ----
 function updateFun(dt, realDt){
   ensureMusic();
-  if (musicGain) musicGain.gain.setTargetAtTime(muted ? 0 : 0.55 * radioDuck * SET.music, actx.currentTime, 0.2);
-  if (game.onFoot || inPlane || game.state !== 'play') slowmo = false;
-  document.body.classList.toggle('slowmo', timeScale < 0.8);
+  if (game.musicGain) game.musicGain.gain.setTargetAtTime(game.muted ? 0 : 0.55 * game.radioDuck * SET.music, game.actx.currentTime, 0.2);
+  if (game.onFoot || game.inPlane || game.state !== 'play') game.slowmo = false;
+  document.body.classList.toggle('slowmo', game.timeScale < 0.8);
   const f = focus();
   // combo timer
   if (combo.pts > 0){ combo.t -= realDt; $('comboBar').style.width = Math.max(0, combo.t / 3.5 * 100) + '%'; if (combo.t <= 0) bankCombo(); }
@@ -324,13 +324,13 @@ function updateFun(dt, realDt){
   // particles
   for (const p of smokePool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 1.8; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += dt * 1.1; p.vx *= 1 - dt; p.vz *= 1 - dt; p.s.material.rotation += p.spinR * dt; p.s.scale.setScalar(1.4 + Math.sqrt(a) * 6); p.s.material.opacity = (1 - a) * (1 - a) * 0.75; }
   updateShards(dt);
-  for (const p of sparkPool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; p.s.material.color.setHex(0xffb040); continue; } p.vy -= GRAV * dt; p.s.position.x += p.vx * dt; p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt); p.s.position.z += p.vz * dt; p.s.material.opacity = Math.min(1, p.life * 2); }
+  for (const p of sparkPool){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; p.s.material.color.setHex(0xffb040); continue; } p.vy -= game.GRAV * dt; p.s.position.x += p.vx * dt; p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt); p.s.position.z += p.vz * dt; p.s.material.opacity = Math.min(1, p.life * 2); }
   updateProps(dt, f);
-  for (const tr of TRAPS) tr.light.visible = (time * 2 | 0) % 2 === 0;
-  blossomMeshes.forEach((g, i) => { if (g.visible){ g.rotation.y = time * 1.5 + i; g.position.y = BLOSSOMS[i][1] + Math.sin(time * 2 + i) * 0.25; } });
+  for (const tr of TRAPS) tr.light.visible = (game.time * 2 | 0) % 2 === 0;
+  blossomMeshes.forEach((g, i) => { if (g.visible){ g.rotation.y = game.time * 1.5 + i; g.position.y = BLOSSOMS[i][1] + Math.sin(game.time * 2 + i) * 0.25; } });
   if (game.state === 'play' && f && game.mode === 'free'){
     checkBlossoms(f);
-    if (game.onFoot) smashProps(ped.x, ped.z, ped.y, ped.vx * 1.5, ped.vz * 1.5, Math.hypot(ped.vx, ped.vz) + 2, 0.7);
+    if (game.onFoot) smashProps(game.ped.x, game.ped.z, game.ped.y, game.ped.vx * 1.5, game.ped.vz * 1.5, Math.hypot(game.ped.vx, game.ped.vz) + 2, 0.7);
   }
 }
 

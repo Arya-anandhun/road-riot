@@ -19,7 +19,7 @@ for (let i = 0; i < 12; i++){ grid.push([]); for (let j = 0; j < 12; j++){
   else { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (rand() < .9) add(x0 + a * 30, z0 + b * 30, 26, 26); }
 }}
 const extraBoxes = [];   // park walls, guardrails, pagodas outside grid
-let statics = [];        // circles: roadblocks, tyre stacks
+game.statics = [];        // circles: roadblocks, tyre stacks
 
 /* ================= ground ================= */
 const GT = 2048, GS = GT / 1000;

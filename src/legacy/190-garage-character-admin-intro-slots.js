@@ -1,12 +1,12 @@
 /* ================= garage UI ================= */
-COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.onclick = () => { game.save.color = i; persist(); if (game.player && game.player.owned) game.player.mesh.userData.bodyMat.color.setHex(c); if (showCar) showCar.userData.bodyMat.color.setHex(c); renderGarage(); }; $('swatches').appendChild(b); });
+COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.onclick = () => { game.save.color = i; persist(); if (game.player && game.player.owned) game.player.mesh.userData.bodyMat.color.setHex(c); if (game.showCar) game.showCar.userData.bodyMat.color.setHex(c); renderGarage(); }; $('swatches').appendChild(b); });
 for (const [id, obj, key] of [['rims', RIMS, 'rim'], ['glows', GLOWS, 'glow']]) for (const k in obj){ const b = document.createElement('button'); b.className = 'pill'; b.textContent = k; b.dataset[key] = k; $(id).appendChild(b); }
 function rebuildShowCar(...a){ return api.rebuildShowCar.apply(this, a); }   // wrappable: wrap('rebuildShowCar', next => …)
 function rebuildShowCarBase(){
-  if (showCar) freeObj(showCar);
-  const spec = CARS.find(c => c.id === (showId || game.save.current)) || CARS[0], owned = game.save.owned.includes(spec.id);
-  showCar = makeCar(spec, COLORS[!owned && spec.paint !== undefined ? spec.paint : game.save.color], 'show', showScene, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] });
-  const ud = showCar.userData; if (ud.under) ud.under.material.opacity = ud.glow ? 0.22 : 0;
+  if (game.showCar) freeObj(game.showCar);
+  const spec = CARS.find(c => c.id === (game.showId || game.save.current)) || CARS[0], owned = game.save.owned.includes(spec.id);
+  game.showCar = makeCar(spec, COLORS[!owned && spec.paint !== undefined ? spec.paint : game.save.color], 'show', showScene, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] });
+  const ud = game.showCar.userData; if (ud.under) ud.under.material.opacity = ud.glow ? 0.22 : 0;
   showGlow.color.setHex(ud.glow || 0xffffff); showGlow.intensity = ud.glow ? 0.5 : 0;
   $('gShowName').textContent = spec.name + (owned ? '' : ' · ' + fmtR(spec.price));
 }
@@ -29,19 +29,19 @@ function renderGarageBase(){
 }
 $('garage').addEventListener('click', e => {
   const card = e.target.closest('.carCard');
-  if (card && !e.target.closest('button')){ showId = card.dataset.id; rebuildShowCar(); return; }
+  if (card && !e.target.closest('button')){ game.showId = card.dataset.id; rebuildShowCar(); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.rim || b.dataset.glow){ if (b.dataset.rim) game.save.rim = b.dataset.rim; else game.save.glow = b.dataset.glow; persist(); rebuildShowCar(); if (game.mode && game.player && game.player.owned && !game.onFoot) equipCurrent(); renderGarage(); return; }
   if (b.dataset.buy){ const c = CARS.find(x => x.id === b.dataset.buy); if (game.cash >= c.price){ addCash(-c.price); game.save.owned.push(c.id); game.save.current = c.id; if (c.paint !== undefined) game.save.color = c.paint; persist(); if (game.state === 'garage' && game.mode) equipCurrent(); blip(990, .2, 'triangle'); } }
-  if (b.dataset.buy || b.dataset.sel){ showId = b.dataset.buy || b.dataset.sel; setTimeout(rebuildShowCar, 0); }
+  if (b.dataset.buy || b.dataset.sel){ game.showId = b.dataset.buy || b.dataset.sel; setTimeout(rebuildShowCar, 0); }
   if (b.dataset.sel){ game.save.current = b.dataset.sel; persist(); if (game.mode) equipCurrent(); blip(700, .1, 'triangle'); }
-  if (b.dataset.up){ const lv = game.save.up[b.dataset.up], cost = UP_COST[lv]; if (game.cash >= cost){ addCash(-cost); game.save.up[b.dataset.up]++; persist(); nos = nosCap(); blip(1200, .15, 'triangle'); } }
+  if (b.dataset.up){ const lv = game.save.up[b.dataset.up], cost = UP_COST[lv]; if (game.cash >= cost){ addCash(-cost); game.save.up[b.dataset.up]++; persist(); game.nos = nosCap(); blip(1200, .15, 'triangle'); } }
   renderGarage();
 });
 
 /* ================= character screen ================= */
-let showPerson = null;
-function rebuildShowPerson(){ if (showPerson) freeObj(showPerson); showPerson = makePerson(0, cleanLook(game.save.look)); scene.remove(showPerson); showScene.add(showPerson); showPerson.userData.blob.visible = false; }
+game.showPerson = null;
+function rebuildShowPerson(){ if (game.showPerson) freeObj(game.showPerson); game.showPerson = makePerson(0, cleanLook(game.save.look)); scene.remove(game.showPerson); showScene.add(game.showPerson); game.showPerson.userData.blob.visible = false; }
 const hex6 = c => '#' + c.toString(16).padStart(6, '0');
 const C_GROUPS = [
   ['Skin', 'skin', LOOK.skin.map((c, i) => [i, hex6(c)])],
@@ -56,7 +56,7 @@ const C_GROUPS = [
 ];
 function renderChar(){
   const L = cleanLook(game.save.look);
-  $('cName').textContent = netName;
+  $('cName').textContent = game.netName;
   $('cOpts').replaceChildren(...C_GROUPS.map(([label, key, opts]) => {
     const row = document.createElement('div'); row.className = 'swatches';
     row.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
@@ -70,8 +70,8 @@ function renderChar(){
     return row;
   }));
 }
-function openChar(){ document.body.classList.add('inGarage'); game.state = 'character'; if (showCar) showCar.visible = false; rebuildShowPerson(); $('menu').hidden = true; $('charEd').hidden = false; $('touch').hidden = true; renderChar(); }
-function closeChar(){ document.body.classList.remove('inGarage'); $('charEd').hidden = true; if (showPerson){ showScene.remove(showPerson); showPerson = null; } if (showCar) showCar.visible = true; applyLook(); openMenu(); }
+function openChar(){ document.body.classList.add('inGarage'); game.state = 'character'; if (game.showCar) game.showCar.visible = false; rebuildShowPerson(); $('menu').hidden = true; $('charEd').hidden = false; $('touch').hidden = true; renderChar(); }
+function closeChar(){ document.body.classList.remove('inGarage'); $('charEd').hidden = true; if (game.showPerson){ showScene.remove(game.showPerson); game.showPerson = null; } if (game.showCar) game.showCar.visible = true; applyLook(); openMenu(); }
 $('mChar').onclick = () => openChar();
 $('cClose').onclick = () => closeChar();
 $('cRandom').onclick = () => {
@@ -82,19 +82,19 @@ $('cRandom').onclick = () => {
 
 /* ================= admin console ================= */
 const admin = { god: false, infNitro: false, speed: 1 };
-function setInfMoney(on){ infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (game.state === 'garage') renderGarage(); }
+function setInfMoney(on){ game.infMoney = on; store.set('roadRiot.infMoney', on ? '1' : '0'); $('moneyBtn').textContent = 'Infinite money: ' + (on ? 'On' : 'Off'); addCash(0); if (game.state === 'garage') renderGarage(); }
 function adminLog(msg, cls){ const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls; const L = $('adminLog'); L.appendChild(d); while (L.children.length > 30) L.firstChild.remove(); L.scrollTop = L.scrollHeight; }
 // the console only opens up after the secret password (kept as a hash so it can't be read in the code);
 // once unlocked it stays unlocked in this browser
 const ADMIN_KEY = 'pg6i1', adminHash = t => { let h = 0x811c9dc5; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
-let adminOk = store.get('roadRiot.adminOk') === ADMIN_KEY;
+game.adminOk = store.get('roadRiot.adminOk') === ADMIN_KEY;
 function toggleAdmin(force){
   const el = $('admin'), open = force !== undefined ? force : el.hidden; el.hidden = !open;
   for (const k in keys) keys[k] = false;
   // the game pauses while the console is open, so nothing happens to you while you type
   if (open && game.state === 'play') game.state = 'admin'; else if (!open && game.state === 'admin') game.state = 'play';
   if (open) renderAbuse();
-  if (open){ if (!$('adminLog').children.length) adminLog(adminOk ? 'Admin console. Type help to see every command.' : 'Admin console is locked. Type the secret password.', 'dim'); $('adminIn').focus(); setTimeout(() => $('adminIn').focus(), 0); } else $('adminIn').blur();
+  if (open){ if (!$('adminLog').children.length) adminLog(game.adminOk ? 'Admin console. Type help to see every command.' : 'Admin console is locked. Type the secret password.', 'dim'); $('adminIn').focus(); setTimeout(() => $('adminIn').focus(), 0); } else $('adminIn').blur();
 }
 const MULT = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7, m: 1e6, million: 1e6, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
 function parseAmount(s){ const m = s.replace(/[,₹$\s]/g, '').toLowerCase().match(/^(\d*\.?\d+)([a-z]*)$/); if (!m) return NaN; const mul = m[2] ? MULT[m[2]] : 1; return mul ? parseFloat(m[1]) * mul : NaN; }
@@ -104,9 +104,9 @@ const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'infi
 function runAdmin(...a){ return api.runAdmin.apply(this, a); }   // wrappable: wrap('runAdmin', next => …)
 function runAdminBase(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
-  if (!adminOk){
+  if (!game.adminOk){
     adminLog('› ' + '•'.repeat(Math.min(12, line.length)), 'dim');
-    if (adminHash(line.trim()) === ADMIN_KEY){ adminOk = true; setTimeout(renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
+    if (adminHash(line.trim()) === ADMIN_KEY){ game.adminOk = true; setTimeout(renderAbuse, 0); setTimeout(hintKeys, 0); store.set('roadRiot.adminOk', ADMIN_KEY); adminLog('Unlocked! Type help to see every command.', 'ok'); }
     else adminLog('Wrong password.', 'bad');
     return;
   }
@@ -115,21 +115,21 @@ function runAdminBase(line){
   switch (cmd.toLowerCase()){
     case 'help': HELP.forEach(h => adminLog(h)); break;
     case 'money': case 'cash': { const n = parseAmount(arg); if (!isFinite(n) || n < 0) return bad('Try: money 20000 trillion'); game.cash = n; addCash(0); ok(`Cash set to ${fmtR(game.cash)}`); break; }
-    case 'infinite': case 'inf': setInfMoney(!infMoney); ok('Infinite money ' + (infMoney ? 'ON' : 'OFF')); break;
+    case 'infinite': case 'inf': setInfMoney(!game.infMoney); ok('Infinite money ' + (game.infMoney ? 'ON' : 'OFF')); break;
     case 'unlock': game.save.owned = CARS.map(c => c.id); persist(); ok('Every car unlocked. Pick one in the garage.'); break;
-    case 'maxup': for (const u of UPGRADES) game.save.up[u.key] = 3; persist(); nos = nosCap(); ok('Every upgrade maxed.'); break;
-    case 'abuse': { const k = Object.keys(ABUSE_EV).find(e => e === arg.toLowerCase() || ABUSE_EV[e].name.toLowerCase() === arg.toLowerCase()); if (!k) return bad('Events: ' + Object.keys(ABUSE_EV).join(', ')); abuseSend(k); ok(ABUSE_EV[k].name + ' started' + (ABUSE.all && netRoom ? ' for everyone' : '')); break; }
+    case 'maxup': for (const u of UPGRADES) game.save.up[u.key] = 3; persist(); game.nos = nosCap(); ok('Every upgrade maxed.'); break;
+    case 'abuse': { const k = Object.keys(ABUSE_EV).find(e => e === arg.toLowerCase() || ABUSE_EV[e].name.toLowerCase() === arg.toLowerCase()); if (!k) return bad('Events: ' + Object.keys(ABUSE_EV).join(', ')); abuseSend(k); ok(ABUSE_EV[k].name + ' started' + (ABUSE.all && game.netRoom ? ' for everyone' : '')); break; }
     case 'stop': for (const k in ABUSE.t) if (ABUSE.t[k] > 0) abuseEnd(k); ok('All events stopped'); break;
     case 'fly': case 'fast': case 'invis': case 'tank': abusePower(cmd.toLowerCase()); ok(ABUSE_POW[cmd.toLowerCase()] + (cmd.toLowerCase() === 'tank' ? '' : ABUSE[cmd.toLowerCase()] ? ' ON' : ' OFF')); break;
     case 'spawn': case 'drive': if (abuseSpawn(arg.toLowerCase(), cmd.toLowerCase() === 'drive')) ok((cmd.toLowerCase() === 'drive' ? 'Driving ' : 'Spawned ') + arg); break;
     case 'god': admin.god = !admin.god; ok('God mode ' + (admin.god ? 'ON' : 'OFF')); break;
     case 'nitro': admin.infNitro = !admin.infNitro; ok('Infinite nitro ' + (admin.infNitro ? 'ON' : 'OFF')); break;
     case 'speed': { const n = parseFloat(arg); if (!(n >= 1 && n <= 3)) return bad('Use a number from 1 to 3, e.g. speed 2'); admin.speed = n; ok(`Speed x${n}`); break; }
-    case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (game.mode !== 'free') return bad('Only works in Free Roam'); if (mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
-    case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); game.dayT = (n / 24) % 1; skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
-    case 'rain': WX.manual = true; if (arg === 'on'){ rainTarget = 1; rainI = 1; weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ rainTarget = 0; rainI = 0; weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
-    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!game.mode || !game.player) return bad('Start Free Roam first'); if (game.mode === 'race') return bad('Not during a race'); if (inPlane) return bad('Get out of the plane first'); if (game.onFoot) Object.assign(ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
-    case 'heal': if (game.player){ repairCar(game.player); game.player.burst = 0; game.player.y = 0; game.player.vy = 0; loopRun = null; } ok('Car fixed'); break;
+    case 'wanted': { const n = parseInt(arg, 10); if (!(n >= 0 && n <= 5)) return bad('Use 0 to 5'); if (game.mode !== 'free') return bad('Only works in Free Roam'); if (game.mission && n > 0) return bad('Finish or quit the mission first (X)'); setHeat(n); ok(`Wanted level ${n}`); break; }
+    case 'time': { const n = parseFloat(arg); if (!(n >= 0 && n <= 24)) return bad('Use 0 to 24, e.g. time 18'); game.dayT = (n / 24) % 1; game.skyTimer = 0; ok(`Clock set to ${n}:00`); break; }
+    case 'rain': game.WX.manual = true; if (arg === 'on'){ game.rainTarget = 1; game.rainI = 1; game.weatherT = 600; ok('Rain on'); } else if (arg === 'off'){ game.rainTarget = 0; game.rainI = 0; game.weatherT = 600; ok('Rain off'); } else bad('Type rain on or rain off'); break;
+    case 'tp': { const isl = { sakuraisle: 0, dune: 1, frost: 2, ember: 3, docks: 4, jungle: 5, canyon: 6, atoll: 7 }[arg.toLowerCase()]; const p = isl !== undefined ? [ISLANDS[isl].carSpot[0] + 10, ISLANDS[isl].carSpot[1], 0] : TP[arg.toLowerCase()]; if (!p) return bad('Places: ' + Object.keys(TP).join(', ') + ', sakuraisle, dune, frost, ember, docks, jungle, canyon, atoll'); if (!game.mode || !game.player) return bad('Start Free Roam first'); if (game.mode === 'race') return bad('Not during a race'); if (game.inPlane) return bad('Get out of the plane first'); if (game.onFoot) Object.assign(game.ped, { x: p[0], z: p[1], h: p[2], vx: 0, vz: 0 }); else { game.loopRun = null; placePlayer(p[0], p[1], p[2]); } ok('Teleported to ' + arg.toLowerCase()); break; }
+    case 'heal': if (game.player){ repairCar(game.player); game.player.burst = 0; game.player.y = 0; game.player.vy = 0; game.loopRun = null; } ok('Car fixed'); break;
     case 'clear': $('adminLog').innerHTML = ''; break;
     default: bad(`Unknown command "${cmd}". Type help.`);
   }
@@ -137,16 +137,16 @@ function runAdminBase(line){
 $('adminForm').addEventListener('submit', e => { e.preventDefault(); const v = $('adminIn').value; $('adminIn').value = ''; runAdmin(v); });
 $('adminIn').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === '`'){ e.preventDefault(); toggleAdmin(false); } });
 $('adminBtn').onclick = () => toggleAdmin(true);
-$('moneyBtn').onclick = () => setInfMoney(!infMoney);
-setInfMoney(infMoney);
-$('soundBtn').onclick = () => { initAudio(); setMuted(!muted); };
+$('moneyBtn').onclick = () => setInfMoney(!game.infMoney);
+setInfMoney(game.infMoney);
+$('soundBtn').onclick = () => { initAudio(); setMuted(!game.muted); };
 /* ================= tribute intro =================
    A red car drives away down the beach road into the sunset, with a thank-you to everyone who loves to drive.
    It plays the first time the game opens (any key or tap skips it) and again from the "Watch intro" button */
 // the intro's music: a slow, gentle piece written for this game (soft piano over warm chords, with lots of echo)
 function introMusic(){
-  if (!actx) return null;
-  const A = actx, t0 = A.currentTime + 0.15, beat = 60 / 72, bar = beat * 4, f = m => 440 * Math.pow(2, (m - 69) / 12);
+  if (!game.actx) return null;
+  const A = game.actx, t0 = A.currentTime + 0.15, beat = 60 / 72, bar = beat * 4, f = m => 440 * Math.pow(2, (m - 69) / 12);
   const out = A.createGain(); out.gain.setValueAtTime(0.0001, A.currentTime); out.gain.exponentialRampToValueAtTime(0.9, t0 + 1.5); toBus(out, 0.6);
   const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
   const nodes = [];
@@ -318,7 +318,7 @@ const intro = (() => {
   function play(byClick){
     if (on) return; on = true;
     // music: always when you press "Watch intro"; on the automatic first play only if sound is on and the browser allows it
-    if (byClick) initAudio(); if (actx && (byClick || !muted)){ if (actx.resume) actx.resume(); music = introMusic(); } clearTimeout(endT); el.hidden = false; el.classList.remove('out'); size(); t0 = performance.now(); [L1, L2, BG, MEM, TT].forEach(x => x.classList.remove('on'));
+    if (byClick) initAudio(); if (game.actx && (byClick || !game.muted)){ if (game.actx.resume) game.actx.resume(); music = introMusic(); } clearTimeout(endT); el.hidden = false; el.classList.remove('out'); size(); t0 = performance.now(); [L1, L2, BG, MEM, TT].forEach(x => x.classList.remove('on'));
     addEventListener('resize', size); addEventListener('keydown', keyStop, true); addEventListener('keyup', keyStop, true); raf = requestAnimationFrame(introFrame);
   }
   function close(){
@@ -392,41 +392,41 @@ async function slotsCloud(){
 }
 $('slotsBtn').onclick = () => { const el = $('slots'); el.hidden = !el.hidden; SLOTS.sure = -1; if (!el.hidden) renderSlots(); };
 if (!store.get('roadRiot.introSeen')) intro.play();
-setMuted(muted);
+setMuted(game.muted);
 $('gfxBtn').textContent = 'Graphics: ' + (GFX_ULTRA ? 'Ultra' : GFX_HIGH ? 'High' : 'Low');
-const driveLabel = () => { $('driveBtn').textContent = 'Driving: ' + (driveArcade ? 'Arcade' : 'Real'); };
-$('driveBtn').onclick = () => { driveArcade = !driveArcade; store.set('rush.drive', driveArcade ? 'arcade' : 'real'); driveLabel(); };
+const driveLabel = () => { $('driveBtn').textContent = 'Driving: ' + (game.driveArcade ? 'Arcade' : 'Real'); };
+$('driveBtn').onclick = () => { game.driveArcade = !game.driveArcade; store.set('rush.drive', game.driveArcade ? 'arcade' : 'real'); driveLabel(); };
 driveLabel();
-const skyLabel = () => { $('skyBtn').textContent = 'Sky: ' + (WX.live ? 'Live Chennai' : 'Game'); };
-$('skyBtn').onclick = () => { WX.live = !WX.live; store.set('roadRiot.liveSky', WX.live ? '1' : '0'); WX.clock = true; WX.manual = false; WX.nextT = 0; skyTimer = 0; if (!WX.live){ WX.cloud = 0.3; WX.haze = 0.35; WX.storm = 0; } skyLabel(); };
+const skyLabel = () => { $('skyBtn').textContent = 'Sky: ' + (game.WX.live ? 'Live Chennai' : 'Game'); };
+$('skyBtn').onclick = () => { game.WX.live = !game.WX.live; store.set('roadRiot.liveSky', game.WX.live ? '1' : '0'); game.WX.clock = true; game.WX.manual = false; game.WX.nextT = 0; game.skyTimer = 0; if (!game.WX.live){ game.WX.cloud = 0.3; game.WX.haze = 0.35; game.WX.storm = 0; } skyLabel(); };
 skyLabel();
 $('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_ULTRA ? 'low' : GFX_HIGH ? (renderer.capabilities.isWebGL2 ? 'ultra' : 'low') : 'high'); location.reload(); };   // Low, High, Ultra (group AO)
 $('adminClose').onclick = () => toggleAdmin(false);
 
 function finishRace(){
   if (qualFinish()) return;   // that was the qualifying lap (group D)
-  race.state = 'done'; cpGroup.visible = nextGroup.visible = arrow.visible = false;
-  race.order.push({ name: 'You', t: race.t });
-  const place = race.order.length + (race.online ? [...netRemotes.values()].filter(R => R.race && R.race.id === race.online && R.race.fin && R.race.fin < race.t).length : 0);
-  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (race.online ? 1 : DIFFS[raceCfg.diff].pay) * (race.laps > 1 ? 1.5 : 1) * (1 + aidBonus()));
-  addCash(prize); statRace(place); gameEvent('race', { place, t: race.t, track: raceCfg.track, online: !!race.online });
-  if (raceNet) raceNet.fin = Math.round(race.t * 100) / 100;
-  const bestKey = raceCfg.track === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + raceCfg.track;
-  const prev = +(store.get(bestKey) || 0), best = prev ? Math.min(prev, race.t) : race.t; store.set(bestKey, best);
-  endGhost(race.t, !prev || race.t < prev);
+  game.race.state = 'done'; cpGroup.visible = nextGroup.visible = arrow.visible = false;
+  game.race.order.push({ name: 'You', t: game.race.t });
+  const place = game.race.order.length + (game.race.online ? [...netRemotes.values()].filter(R => R.race && R.race.id === game.race.online && R.race.fin && R.race.fin < game.race.t).length : 0);
+  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (game.race.online ? 1 : DIFFS[game.raceCfg.diff].pay) * (game.race.laps > 1 ? 1.5 : 1) * (1 + aidBonus()));
+  addCash(prize); statRace(place); gameEvent('race', { place, t: game.race.t, track: game.raceCfg.track, online: !!game.race.online });
+  if (game.raceNet) game.raceNet.fin = Math.round(game.race.t * 100) / 100;
+  const bestKey = game.raceCfg.track === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + game.raceCfg.track;
+  const prev = +(store.get(bestKey) || 0), best = prev ? Math.min(prev, game.race.t) : game.race.t; store.set(bestKey, best);
+  endGhost(game.race.t, !prev || game.race.t < prev);
   $('resPlace').textContent = ord(place) + ' place'; $('resPlace').style.color = ['#ffd166', '#e6e6f0', '#e0a070'][place - 1] || '#d9b8d6';
-  $('resTime').textContent = fmt(race.t); $('resCash').textContent = `+${fmtR(prize)} prize · Best time ${fmt(best)}`;
+  $('resTime').textContent = fmt(game.race.t); $('resCash').textContent = `+${fmtR(prize)} prize · Best time ${fmt(best)}`;
   raceResultExtras();   // helper bonus, rewinds, pit stops, grid spot (group D)
-  const order = race.order;
+  const order = game.race.order;
   const show = () => {
     // a new race, or you left the race: forget these results. Paused: wait until you're back in the game
-    if (race.order !== order || race.state !== 'done' || game.mode !== 'race') return;
+    if (game.race.order !== order || game.race.state !== 'done' || game.mode !== 'race') return;
     if (game.state !== 'play'){ setTimeout(show, 300); return; }
-    const all = race.order.slice(); if (race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === race.online && R.race.fin) all.push({ name: R.name, t: R.race.fin });
+    const all = game.race.order.slice(); if (game.race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === game.race.online && R.race.fin) all.push({ name: R.name, t: R.race.fin });
     all.sort((a, b) => a.t - b.t);
     const list = all.map((o, i) => `${ord(i + 1)} · ${o.name} · ${fmt(o.t)}`);
-    rivals.filter(r => !r.done).forEach(r => list.push(`— · ${r.name} · still racing`));
-    if (race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === race.online && !R.race.fin) list.push(`— · ${R.name} · still racing`);
+    game.rivals.filter(r => !r.done).forEach(r => list.push(`— · ${r.name} · still racing`));
+    if (game.race.online) for (const R of netRemotes.values()) if (R.race && R.race.id === game.race.online && !R.race.fin) list.push(`— · ${R.name} · still racing`);
     $('resList').innerHTML = list.join('<br>');
     $('result').hidden = false; $('touch').hidden = true; game.state = 'result';
   };

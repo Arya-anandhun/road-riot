@@ -3,7 +3,7 @@
 function clearAt(x, z, r, trees){
   if (!onLand(x, z) || !onLand(x + r, z) || !onLand(x - r, z) || !onLand(x, z + r) || !onLand(x, z - r)) return false;
   for (const B of islandBoxes) if (x > B.x0 - r && x < B.x1 + r && z > B.z0 - r && z < B.z1 + r) return false;
-  for (const S of statics) if (Math.hypot(x - S.x, z - S.z) < S.r + r) return false;
+  for (const S of game.statics) if (Math.hypot(x - S.x, z - S.z) < S.r + r) return false;
   for (const c of skyCones) if (Math.hypot(x - c.x, z - c.z) < c.R + r) return false;
   if (trees) for (const t of TREE_SPOTS) if (Math.abs(t[0] - x) < r + 3 && Math.abs(t[1] - z) < r + 3) return false;
   return true;
@@ -111,7 +111,7 @@ function resetBall(m){ m.prevA = m.prevS = undefined; Object.assign(ball, { x: m
 // the ball: real gravity, bounces that lose energy, rolling friction, air drag, and car hits shared by weight
 const _bq = new THREE.Quaternion(), _bax = new THREE.Vector3();
 function stepBall(dt){
-  ball.vy -= GRAV * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt;
+  ball.vy -= game.GRAV * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt;
   const sp = Math.hypot(ball.vx, ball.vz), drag = Math.exp(-0.012 * sp * dt);
   if (ball.y <= ball.r){ ball.y = ball.r; if (ball.vy < -1.5){ ball.vy = -ball.vy * 0.55; blip(140, .06, 'triangle'); } else ball.vy = 0;
     const roll = Math.max(0, 1 - 0.9 * dt / Math.max(sp, 0.01)); ball.vx *= roll * drag; ball.vz *= roll * drag; } else { ball.vx *= drag; ball.vz *= drag; }
@@ -128,22 +128,22 @@ function stepBall(dt){
 function updateBombs(m, dt){
   m.next -= dt;
   if (m.next <= 0){ const b = actBombs.find(q => !q.on); m.next = Math.max(0.7, 2.2 - m.t * 0.025);
-    const F = game.onFoot ? ped : game.player;   // the bombs follow you whether you drive or run
+    const F = game.onFoot ? game.ped : game.player;   // the bombs follow you whether you drive or run
     if (b){ const lead = 0.8 + Math.random() * 0.8, tx = F.x + (F.vx || 0) * lead + (Math.random() - .5) * (game.onFoot ? 12 : 24), tz = F.z + (F.vz || 0) * lead + (Math.random() - .5) * (game.onFoot ? 12 : 24), T = 2.6;
-      Object.assign(b, { on: true, t: 0, T, x: m.crater.x, y: m.crater.y, z: m.crater.z, tx, tz, vx: (tx - m.crater.x) / T, vz: (tz - m.crater.z) / T, vy: (0 - m.crater.y + 0.5 * GRAV * T * T) / T });
+      Object.assign(b, { on: true, t: 0, T, x: m.crater.x, y: m.crater.y, z: m.crater.z, tx, tz, vx: (tx - m.crater.x) / T, vz: (tz - m.crater.z) / T, vy: (0 - m.crater.y + 0.5 * game.GRAV * T * T) / T });
       b.m.visible = b.ring.visible = true; b.ring.position.set(tx, 0.06, tz); } }
   for (const b of actBombs){ if (!b.on) continue;
-    b.t += dt; b.vy -= GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
+    b.t += dt; b.vy -= game.GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
     const k = b.t / b.T; b.ring.material.opacity = 0.25 + 0.6 * k; b.ring.scale.setScalar(1.3 - k * 0.3);
     if (b.y <= 0.5){ b.on = false; b.m.visible = b.ring.visible = false; emitSparks(b.tx, 0.6, b.tz, 26); blip(70, .35, 'sawtooth');
-      const F = game.onFoot ? ped : game.player, d = Math.hypot(F.x - b.tx, F.z - b.tz); shake = Math.max(shake, clamp(1 - d / 40, 0, 0.7));
-      if (d < 4 && game.onFoot){ m.hits++; ped.vx = (ped.x - b.tx) / (d || 1) * 8; ped.vz = (ped.z - b.tz) / (d || 1) * 8; ped.vy = 6; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); }
+      const F = game.onFoot ? game.ped : game.player, d = Math.hypot(F.x - b.tx, F.z - b.tz); game.shake = Math.max(game.shake, clamp(1 - d / 40, 0, 0.7));
+      if (d < 4 && game.onFoot){ m.hits++; game.ped.vx = (game.ped.x - b.tx) / (d || 1) * 8; game.ped.vz = (game.ped.z - b.tz) / (d || 1) * 8; game.ped.vy = 6; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); }
       else if (d < 5.5 && !game.onFoot){ m.hits++; damageCar(game.player, 0.18, (game.player.x - b.tx) / (d || 1), (game.player.z - b.tz) / (d || 1)); game.player.vx += (game.player.x - b.tx) / (d || 1) * 9; game.player.vz += (game.player.z - b.tz) / (d || 1) * 9; game.player.vy = 4; game.player.y += 0.05; banner('', `HIT BY LAVA! ${3 - m.hits} left`, 'var(--pink)'); } } }
 }
 function actUpdate(m, dt, speed){
   const t = m.type, I = m.g.isl, f = focus();
   if (Math.hypot(f.x - I.x, f.z - I.z) > I.r + (t === 'boat' ? 260 : 120)) return { fail: 'You left ' + I.name };
-  for (const P of actPick) if (P.on){ P.m.rotation.y += dt * 2; P.m.position.y = 1.7 + Math.sin(time * 3 + P.x) * 0.3; }
+  for (const P of actPick) if (P.on){ P.m.rotation.y += dt * 2; P.m.position.y = 1.7 + Math.sin(game.time * 3 + P.x) * 0.3; }
   if (t === 'blossom' || t === 'relic'){
     if (game.onFoot) return t === 'blossom' ? 'Get back in a car to collect blossoms' : 'Get back in a car to find the relics';   // these are driving activities
     for (const P of m.picks) if (P.on && Math.hypot(f.x - P.x, f.z - P.z) < 5){ P.on = false; P.g.visible = false; m.count++; blip(900 + m.count * 80, .12, 'triangle'); emitSparks(P.x, 1.6, P.z, 10); }
@@ -210,8 +210,8 @@ function actUpdate(m, dt, speed){
 }
 const wpMarker = makeBeacon(0x5ef2ff); wpMarker.visible = false; wpMarker.userData.beam.scale.set(4, 8, 4); wpMarker.userData.beam.position.y = 240; wpMarker.userData.ring.scale.set(4, 4, 4);
 function setWaypoint(A){
-  if (!A){ waypoint = null; wpMarker.visible = false; return; }
-  waypoint = A.rx !== undefined ? { x: A.rx, z: A.rz0 + 60, name: A.name } : { x: A.x, z: A.z, name: A.name }; wpMarker.position.set(waypoint.x, 0, waypoint.z); wpMarker.visible = true;
+  if (!A){ game.waypoint = null; wpMarker.visible = false; return; }
+  game.waypoint = A.rx !== undefined ? { x: A.rx, z: A.rz0 + 60, name: A.name } : { x: A.x, z: A.z, name: A.name }; wpMarker.position.set(game.waypoint.x, 0, game.waypoint.z); wpMarker.visible = true;
 }
 
 /* ================= world map overlay ================= */
@@ -240,8 +240,8 @@ function drawWorldMap(){
   for (const d of MAP_DRAWERS) if (d.world) d.world(g, wmX, wmZ, k, label);
   ACTS.forEach((A, i) => { const I = ISLANDS[i]; label('★ ' + A.name, wmX(I.x), wmZ(I.z - I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString()); });
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
-  if (waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(waypoint.x), wmZ(waypoint.z), 18 + Math.sin(time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
-  for (const pl of planes) if (pl !== inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
+  if (game.waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(game.waypoint.x), wmZ(game.waypoint.z), 18 + Math.sin(game.time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
+  for (const pl of planes) if (pl !== game.inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
   festWorld(g, label, k);   // festival, speed cameras, danger signs
   slWorldMap(g, k);
   const f = focus();

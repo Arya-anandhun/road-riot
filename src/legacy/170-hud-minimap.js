@@ -1,10 +1,10 @@
 /* ================= HUD helpers ================= */
-let bannerT = 0;   // > 0 while a message shows or waits (older code checks bannerT <= 0 to stay quiet, and may set it to ask for a longer message)
+game.bannerT = 0;   // > 0 while a message shows or waits (older code checks bannerT <= 0 to stay quiet, and may set it to ask for a longer message)
 /* group AG: ONE message at a time. Messages wait in a short queue by importance (3 big: busted, mission, race · 2 normal · 1 hints · 0 trick names),
    a repeat of the same message merges into "×2", low ones are dropped when the queue is long or old, and they sit small near the top, under the HUD. */
 const BQ = { q: [], cur: null, t: 0, shown: 0, set: 0, last: null, seen: {}, topT: 0 };
 const BQ_BIG = /BUSTED|GOT AWAY|ESCAPED|WASTED|MISSION|COMPLETE|FAILED|PASSED|FINISH|WINNER|YOU WIN|NEW RECORD|LEVEL|^GO!|READY TO ROLL|WANTED|ARRIVED|LANDED|ENTERING|UNLOCKED|LOST THEM|CHENNAI|STUNT PARK|RACE/;
-const agFew = () => { try { return !!SET.few; } catch (e){ return false; } };   // Settings › Fewer popups (SET is made further down)
+const agFew = () => { try { return !!SET.few; } catch (e){ return false; } };   // Settings › Fewer popups (SET: src/core/settings.ts)
 function bqDur(m){ const L = (m.sub || '').length + (m.main || '').length; return m.pri >= 3 ? clamp(2.2 + L * 0.02, 2.2, 3.6) : m.pri === 2 ? clamp(1.8 + L * 0.015, 1.8, 3) : m.pri === 1 ? clamp(1.5 + L * 0.012, 1.5, 2.6) : 1.2; }
 function bqText(m){ const x = m.n > 1 ? ' ×' + m.n : ''; $('bannerMain').textContent = m.main ? m.main + x : ''; $('bannerSub').textContent = m.main ? m.sub : m.sub + x; $('bannerMain').style.color = m.color || 'var(--ink)'; }
 function bqShow(m){ BQ.cur = m; BQ.t = m.dur; BQ.shown = 0; BQ.seen[m.key] = bqNow(); bqText(m); const b = $('banner'); b.dataset.pri = m.pri; b.classList.remove('show', 'agPop'); void b.offsetWidth; b.classList.add('show', 'agPop'); document.body.classList.add('agBnr'); bqPlace(); }
@@ -15,19 +15,19 @@ function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth; let y =
   const cap = innerHeight * 0.4; b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
 function bqNow(){ return performance.now() / 1000; }
 const bqLeft = () => BQ.t + BQ.q.reduce((a, m) => a + m.dur, 0);
-function bqSync(m){ BQ.last = m; bannerT = BQ.set = BQ.cur || BQ.q.length ? Math.max(0.01, bqLeft()) : 0; }
+function bqSync(m){ BQ.last = m; game.bannerT = BQ.set = BQ.cur || BQ.q.length ? Math.max(0.01, bqLeft()) : 0; }
 function bannerClear(){ BQ.q.length = 0; BQ.cur = null; BQ.t = 0; $('banner').classList.remove('show'); document.body.classList.remove('agCrowd', 'agBnr'); bqSync(null); }
 function bqTick(realDt){
-  if (bannerT !== BQ.set){   // a caller set bannerT: a longer (or shorter) wish for the message it just sent, or a pause with nothing showing
-    const m = BQ.last; if (m && (m === BQ.cur || BQ.q.includes(m))){ const want = clamp(bannerT, 0.6, 7); if (m === BQ.cur) BQ.t = want; else m.dur = want; } else BQ.set = bannerT; }
+  if (game.bannerT !== BQ.set){   // a caller set bannerT: a longer (or shorter) wish for the message it just sent, or a pause with nothing showing
+    const m = BQ.last; if (m && (m === BQ.cur || BQ.q.includes(m))){ const want = clamp(game.bannerT, 0.6, 7); if (m === BQ.cur) BQ.t = want; else m.dur = want; } else BQ.set = game.bannerT; }
   if (BQ.cur && !$('banner').classList.contains('show')){ BQ.q.length = 0; BQ.cur = null; BQ.t = 0; document.body.classList.remove('agCrowd', 'agBnr'); }   // somebody hid it (a mission starting, a panel opening)
   if (BQ.cur){ BQ.t -= realDt; BQ.shown += realDt;
     if (BQ.q.length && BQ.shown > (BQ.cur.pri >= 3 ? 1.5 : 0.9)) BQ.t = Math.min(BQ.t, 0.25);   // others are waiting: move along
     if (BQ.t <= 0){ BQ.cur = null; $('banner').classList.remove('show'); document.body.classList.remove('agCrowd', 'agBnr'); }
     else if ((BQ.topT -= realDt) <= 0){ BQ.topT = 0.3; bqPlace(); } }
   if (!BQ.cur && BQ.q.length){ const now = bqNow(); BQ.q = BQ.q.filter(m => m.pri >= 2 || now - m.at < 4); const m = BQ.q.shift(); if (m) bqShow(m); }
-  if (BQ.cur || BQ.q.length){ const l = BQ.last; bannerT = BQ.set = Math.max(0.01, bqLeft()); BQ.last = l; }
-  else { bannerT = BQ.set = Math.max(0, bannerT - realDt); BQ.last = null; }
+  if (BQ.cur || BQ.q.length){ const l = BQ.last; game.bannerT = BQ.set = Math.max(0.01, bqLeft()); BQ.last = l; }
+  else { game.bannerT = BQ.set = Math.max(0, game.bannerT - realDt); BQ.last = null; }
 }
 // on phones, hints name the on-screen buttons instead of keyboard keys
 const TOUCH_WORDS = [[/\bpress H to hyperjump\b/gi, 'tap HYPER to jump'], [/\bH to hyperjump\b/g, 'HYPER to jump'], [/\bH hyperjump\b/g, 'HYPER to jump'], [/\bH hyperdrive\b/g, 'HYPER'], [/\bG lock target\b/g, 'LOCK a target'], [/\bG to lock\b/g, 'LOCK'], [/\bPress G\b/g, 'Tap LOCK'], [/\bG next\b/g, 'LOCK for next'], [/ · Shift\+G back/g, ''], [/\bthen H\b/g, 'then HYPER'], [/\bhold W\b/g, 'hold GAS'], [/\bPress F\b/g, 'Tap F'], [/\bpress F\b/g, 'tap F'], [/\bPress Space\b/g, 'Tap DRIFT']];
@@ -49,19 +49,19 @@ function banner(main, sub, color, pri){
   bqSync(BQ.q.includes(m) || BQ.cur === m ? m : null);
 }
 function addCash(...a){ return api.addCash.apply(this, a); }   // wrappable: wrap('addCash', next => …)
-function addCashBase(n){ if (infMoney){ game.cash = Math.max(game.cash, 1e18); n = Math.max(0, n); } game.cash = Math.max(0, game.cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
-const fmtCash = () => infMoney ? '₹∞' : fmtR(game.cash);
+function addCashBase(n){ if (game.infMoney){ game.cash = Math.max(game.cash, 1e18); n = Math.max(0, n); } game.cash = Math.max(0, game.cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
+const fmtCash = () => game.infMoney ? '₹∞' : fmtR(game.cash);
 addCash(0);
-game.heat = 0; let heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
+game.heat = 0; game.heatCD = 0; game.evadeT = 0; game.bustT = 0; game.spikeT = 6; game.blockT = 10;
 function setHeat(h){
-  if (mission && (mission.type === 'smash' || mission.type === 'taxi' || mission.type === 'delivery' || mission.noHeat) && h > 0) h = 0;
+  if (game.mission && (game.mission.type === 'smash' || game.mission.type === 'taxi' || game.mission.type === 'delivery' || game.mission.noHeat) && h > 0) h = 0;
   const was = game.heat; game.heat = clamp(h, 0, 5);
   document.querySelectorAll('#stars span').forEach((s, i) => s.classList.toggle('on', i < game.heat));
-  evadeT = 0; if (!game.heat){ clearHeatStuff(); $('evade').hidden = true; }
-  if (game.heat && !was){ chase.t = 0; chase.takedowns = 0; chase.bounty = 0; copN = 0; }
+  game.evadeT = 0; if (!game.heat){ clearHeatStuff(); $('evade').hidden = true; }
+  if (game.heat && !was){ chase.t = 0; chase.takedowns = 0; chase.bounty = 0; game.copN = 0; }
   document.body.classList.toggle('chase', game.heat > 0);
   if (game.heat >= 3 && game.heat > was && game.mode === 'free') banner(...HEAT_TIER[game.heat], SET.cb ? 'var(--gold)' : 'var(--pink)');   // each new star brings something bigger (group R)
-  if (game.heat > was && game.mode === 'free') dispatchMsg(game.heat === 1 && game.player && !game.onFoot && !inPlane ? `${RADIO[1]} in a ${game.player.spec.name || 'car'}` : RADIO[game.heat]);
+  if (game.heat > was && game.mode === 'free') dispatchMsg(game.heat === 1 && game.player && !game.onFoot && !game.inPlane ? `${RADIO[1]} in a ${game.player.spec.name || 'car'}` : RADIO[game.heat]);
 }
 let radioTO = 0;
 /* group AG: side toasts (police radio, witness warnings, phone pop-ups) take turns: one at a time, a short gap between them,
@@ -105,7 +105,7 @@ const mapC = document.createElement('canvas'); mapC.width = 1100; mapC.height = 
 const mm = $('minimap').getContext('2d');
 function drawMinimap(...a){ return api.drawMinimap.apply(this, a); }   // wrappable: wrap('drawMinimap', next => …)
 function drawMinimapBase(){
-  const f = focus(), range = inPlane ? clamp(700 + inPlane.y * 5 + inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
+  const f = focus(), range = game.inPlane ? clamp(700 + game.inPlane.y * 5 + game.inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
   mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, 340, 340);
   mm.save(); mm.beginPath(); mm.arc(R, R, R, 0, Math.PI * 2); mm.clip();
   mm.translate(R, R); mm.rotate(f.h - Math.PI); mm.scale(s, s); mm.translate(-f.x, -f.z);
@@ -120,38 +120,38 @@ function drawMinimapBase(){
   mm.fillStyle = '#7a7080'; mm.fillRect(620, -480, 145, 960); mm.fillRect(560, -11, 70, 22);
   mm.fillStyle = '#2b2730'; for (const A of AIRPORTS) mm.fillRect(A.rx - 20, A.rz0, 40, A.rz1 - A.rz0);
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r / s, 0, Math.PI * 2); mm.fill(); };
-  for (const pl of planes) if (pl !== inPlane && pl.mesh.visible) dot(pl.x, pl.z, 6, '#5ef2ff');
-  if (waypoint) dot(waypoint.x, waypoint.z, 10, '#5ef2ff');
+  for (const pl of planes) if (pl !== game.inPlane && pl.mesh.visible) dot(pl.x, pl.z, 6, '#5ef2ff');
+  if (game.waypoint) dot(game.waypoint.x, game.waypoint.z, 10, '#5ef2ff');
   if (game.mode === 'free'){
     for (const c of coins) dot(c.x, c.z, 3.5, '#ffd166');
-    if (!mission) for (const g of GIVERS) dot(g.x, g.z, 9, '#' + new THREE.Color(g.color).getHexString());
+    if (!game.mission) for (const g of GIVERS) dot(g.x, g.z, 9, '#' + new THREE.Color(g.color).getHexString());
     dot(garageSpot.x, garageSpot.z, 9, '#8a6cff');
     for (const P of PAINT_SHOPS) dot(P.x, P.z, 8, '#9dff3a'); for (const H of HIDE_SPOTS) dot(H.x, H.z, 8, '#3fa8ff');
-    if (mission && objMarker.visible) dot(mission.target.x, mission.target.z, 10, '#ffd166');
+    if (game.mission && objMarker.visible) dot(game.mission.target.x, game.mission.target.z, 10, '#ffd166');
     cMapDots(dot);
     festMini(mm, s, dot);   // festival, speed cameras, danger signs, flood water
   }
-  for (const t of traffic) dot(t.x, t.z, t.patrol ? 4.2 : 3.2, t.patrol ? '#3f7bff' : '#9a8ab0');   // patrol cars are blue (group R)
+  for (const t of game.traffic) dot(t.x, t.z, t.patrol ? 4.2 : 3.2, t.patrol ? '#3f7bff' : '#9a8ab0');   // patrol cars are blue (group R)
   CROWD.mini(mm, s, f, range);   // the many cheap far cars, only those close to you
   for (const R of netRemotes.values()) if (R.shown) dot(R.x, R.z, 7, '#5ef2ff');
   for (const p of parked) dot(p.x, p.z, 4.5, '#ffffff');
-  if (mission && mission.cars) for (const c of mission.cars) if (!c.dead) dot(c.x, c.z, 8, c.ring ? '#ff2a6a' : '#5ef2ff');
+  if (game.mission && game.mission.cars) for (const c of game.mission.cars) if (!c.dead) dot(c.x, c.z, 8, c.ring ? '#ff2a6a' : '#5ef2ff');
   for (const s of spikes) dot(s.x, s.z, 5, '#ff8a3a');
   for (const rb of roadblocks) dot(rb.x, rb.z, 8, SET.cb ? '#ffa000' : '#ff2040');
-  if (game.mode === 'race' && race.state !== 'off'){
-    for (const r of rivals) dot(r.x, r.z, 5, '#ffd166');
-    if (race.cp < ROUTE.length - 1) dot(ROUTE[race.cp + 1][0], ROUTE[race.cp + 1][1], 6, 'rgba(255,255,255,.5)');
-    dot(ROUTE[race.cp][0], ROUTE[race.cp][1], 9, race.cp === ROUTE.length - 1 ? '#ffd166' : '#5ef2ff');
+  if (game.mode === 'race' && game.race.state !== 'off'){
+    for (const r of game.rivals) dot(r.x, r.z, 5, '#ffd166');
+    if (game.race.cp < game.ROUTE.length - 1) dot(game.ROUTE[game.race.cp + 1][0], game.ROUTE[game.race.cp + 1][1], 6, 'rgba(255,255,255,.5)');
+    dot(game.ROUTE[game.race.cp][0], game.ROUTE[game.race.cp][1], 9, game.race.cp === game.ROUTE.length - 1 ? '#ffd166' : '#5ef2ff');
   }
   const flash = (performance.now() / 150 | 0) % 2;
-  for (const p of police) dot(p.x, p.z, 7, flash ? (SET.cb ? '#ffa000' : '#ff2040') : '#2f6bff');
+  for (const p of game.police) dot(p.x, p.z, 7, flash ? (SET.cb ? '#ffa000' : '#ff2040') : '#2f6bff');
   if (heli.active) heliMini(mm, s);   // the police helicopter and its searchlight (group R)
   slMinimap(dot, s);   // search circle, CCTV, street events
   mm.restore();
   mm.fillStyle = '#fff3f8'; mm.beginPath(); mm.moveTo(R, R - 14); mm.lineTo(R + 9, R + 10); mm.lineTo(R, R + 5); mm.lineTo(R - 9, R + 10); mm.closePath(); mm.fill();
   let tgt = null;
-  if (game.mode === 'race' && race.state !== 'off' && race.state !== 'done') tgt = [ROUTE[race.cp][0], ROUTE[race.cp][1], '#5ef2ff'];
-  else if (mission && objMarker.visible) tgt = [mission.target.x, mission.target.z, '#ffd166'];
+  if (game.mode === 'race' && game.race.state !== 'off' && game.race.state !== 'done') tgt = [game.ROUTE[game.race.cp][0], game.ROUTE[game.race.cp][1], '#5ef2ff'];
+  else if (game.mission && objMarker.visible) tgt = [game.mission.target.x, game.mission.target.z, '#ffd166'];
   if (!tgt) tgt = slTgt();
   if (tgt){ const dx = tgt[0] - f.x, dz = tgt[1] - f.z; if (Math.hypot(dx, dz) * s > R - 10){ const a = Math.atan2(dz, dx) + f.h - Math.PI; mm.fillStyle = tgt[2]; mm.beginPath(); mm.arc(R + Math.cos(a) * (R - 12), R + Math.sin(a) * (R - 12), 9, 0, Math.PI * 2); mm.fill(); } }
 }

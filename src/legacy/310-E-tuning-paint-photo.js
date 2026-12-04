@@ -98,7 +98,7 @@ function stkCanvas(t, col, n){
 const stkThumbs = {};
 const stkThumb = (t, col, n) => { const k = t + col + n; if (stkThumbs[k]) return stkThumbs[k]; const s = stkCanvas(t, col, n), c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'), k2 = Math.min(92 / s.width, 60 / s.height); g.drawImage(s, 48 - s.width * k2 / 2, 32 - s.height * k2 / 2, s.width * k2, s.height * k2); return (stkThumbs[k] = c.toDataURL()); };
 const stkMat = (t, col, n) => cached('eStk|' + t + '|' + col + '|' + (t === 'num' ? n : ''), () => { const tx = new THREE.CanvasTexture(stkCanvas(t, col, n)); tx.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.32, metalness: 0.15, envMap, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); });
+  return new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.32, metalness: 0.15, envMap: game.envMap, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); });
 // lays every sticker onto the painted body: a grid whose points are dropped onto the real surface (so it bends with the car)
 function dressCar(...a){ return api.dressCar.apply(this, a); }   // wrappable: wrap('dressCar', next => …)
 function dressCarBase(g, id){
@@ -155,19 +155,19 @@ const carColor = id => { const P = paintOf(id); return P && P.col != null ? P.co
 // the showroom car and your own car get their paint and stickers whenever they are built
 {
   wrap('equipCurrent', _eq => function(...a){ _eq(...a); if (game.player && game.player.owned) dressCar(game.player.mesh, game.player.spec.id); });
-  wrap('rebuildShowCar', _rs => function(){ _rs(); const id = showId || game.save.current; if (game.save.owned.includes(id)) dressCar(showCar, id);
+  wrap('rebuildShowCar', _rs => function(){ _rs(); const id = game.showId || game.save.current; if (game.save.owned.includes(id)) dressCar(game.showCar, id);
     const n = $('gShowName'); n.insertAdjacentHTML('beforeend', ' ' + clsBadge(carPI(id), true)); renderETab(); });
 }
-function redress(id){ if (showCar && (showId || game.save.current) === id) dressCar(showCar, id); if (game.mode && game.player && game.player.owned && !game.onFoot && game.player.spec.id === id) dressCar(game.player.mesh, id); }
+function redress(id){ if (game.showCar && (game.showId || game.save.current) === id) dressCar(game.showCar, id); if (game.mode && game.player && game.player.owned && !game.onFoot && game.player.spec.id === id) dressCar(game.player.mesh, id); }
 
 // ---------- garage: class badges, Tune and Paint & stickers tabs ----------
 const eGar = document.createElement('div'); eGar.id = 'eGar';
 eGar.innerHTML = '<div class="eTabs"><button class="btn" data-etab="tune">Tune</button><button class="btn" data-etab="paint">Paint &amp; stickers</button></div><div id="eTabBox" hidden></div>';
 document.querySelector('#garage .stage').after(eGar);
-let eTab = null;
+game.eTab = null;
 function decorateGarage(){
   document.querySelectorAll('#gCars .carCard').forEach(card => { if (!card.querySelector('.eCls')) card.querySelector('b').insertAdjacentHTML('beforebegin', clsBadge(carPI(card.dataset.id))); });
-  eGar.querySelectorAll('[data-etab]').forEach(b => b.classList.toggle('primary', b.dataset.etab === eTab));
+  eGar.querySelectorAll('[data-etab]').forEach(b => b.classList.toggle('primary', b.dataset.etab === game.eTab));
 }
 wrap('renderGarage', _rg => function(){ _rg(); decorateGarage(); });
 const statRow = (name, v, base, max, unit) => { const a = unit(v), d = Math.round((a - unit(base)) * 10) / 10;
@@ -181,10 +181,10 @@ function tunePreview(id){
 }
 function renderETab(...a){ return api.renderETab.apply(this, a); }   // wrappable: wrap('renderETab', next => …)
 function renderETabBase(){
-  const box = $('eTabBox'); if (!box) return; box.hidden = !eTab; decorateGarage(); if (!eTab) return;
-  const id = showId || game.save.current, spec = specOf(id), owned = game.save.owned.includes(id);
-  if (!owned){ box.innerHTML = `<p class="eNote">Buy the ${spec.name} to ${eTab === 'tune' ? 'tune' : 'paint'} it.</p>`; return; }
-  if (eTab === 'tune'){
+  const box = $('eTabBox'); if (!box) return; box.hidden = !game.eTab; decorateGarage(); if (!game.eTab) return;
+  const id = game.showId || game.save.current, spec = specOf(id), owned = game.save.owned.includes(id);
+  if (!owned){ box.innerHTML = `<p class="eNote">Buy the ${spec.name} to ${game.eTab === 'tune' ? 'tune' : 'paint'} it.</p>`; return; }
+  if (game.eTab === 'tune'){
     const T = (game.save.tune && game.save.tune[id]) || {};
     box.innerHTML = `<div class="eHead">Tune the ${spec.name}<button class="btn" data-ereset>Reset</button></div><div id="eTunePrev">${tunePreview(id)}</div>` +
       TUNES.filter(t => !t.wing || hasWing(spec)).map(t => `<label class="eSl"><b>${t.name}</b><span>${t.lo}</span><input type="range" min="-5" max="5" step="1" value="${Math.round((T[t.k] || 0) * 5)}" data-etune="${t.k}"><span>${t.hi}</span></label>`).join('') +
@@ -208,8 +208,8 @@ function renderETabBase(){
 }
 eGar.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const id = showId || game.save.current;
-  if (b.dataset.etab){ eTab = eTab === b.dataset.etab ? null : b.dataset.etab; renderETab(); return; }
+  const id = game.showId || game.save.current;
+  if (b.dataset.etab){ game.eTab = game.eTab === b.dataset.etab ? null : b.dataset.etab; renderETab(); return; }
   if (b.dataset.ereset !== undefined){ if (game.save.tune) delete game.save.tune[id]; persist(); renderETab(); blip(500, .1, 'triangle'); return; }
   if (b.dataset.efin){ const P = paintFor(id), F = FINISH[b.dataset.efin]; P.fin = b.dataset.efin === 'shiny' ? null : b.dataset.efin; if (F.col !== undefined) P.col = F.col; persist(); redress(id); renderETab(); return; }
   if (b.dataset.eadd){ const P = paintFor(id), t = b.dataset.eadd; if (P.st.length >= 6){ banner('', 'Six stickers is the most'); return; }
@@ -218,12 +218,12 @@ eGar.addEventListener('click', e => {
   if (b.dataset.edel){ const P = paintFor(id); P.st.splice(+b.dataset.edel, 1); persist(); redress(id); renderETab(); }
 });
 eGar.addEventListener('input', e => {
-  const el = e.target, id = showId || game.save.current;
+  const el = e.target, id = game.showId || game.save.current;
   if (el.dataset.etune){ if (!game.save.tune) game.save.tune = {}; const T = game.save.tune[id] || (game.save.tune[id] = {}); T[el.dataset.etune] = +el.value / 5; if (TUNES.every(t => !T[t.k])) delete game.save.tune[id]; $('eTunePrev').innerHTML = tunePreview(id); decorateGarage(); }
-  if (el.id === 'eCol'){ const c = parseInt(el.value.slice(1), 16); if (showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(c); }
+  if (el.id === 'eCol'){ const c = parseInt(el.value.slice(1), 16); if (game.showCar && game.showCar.userData.bodyMat) game.showCar.userData.bodyMat.color.setHex(c); }
 });
 eGar.addEventListener('change', e => {
-  const el = e.target, id = showId || game.save.current, P = paintFor(id);
+  const el = e.target, id = game.showId || game.save.current, P = paintFor(id);
   if (el.dataset.etune){ persist(); document.querySelectorAll('#gCars .eCls').forEach(x => x.remove()); decorateGarage(); const n = $('gShowName').querySelector('.eCls'); if (n) n.outerHTML = clsBadge(carPI(id), true); return; }
   if (el.id === 'eCol'){ P.col = parseInt(el.value.slice(1), 16); persist(); redress(id); return; }
   const i = +(el.dataset.eat || el.dataset.ecol || el.dataset.enum || el.dataset.esz || el.dataset.emv), s = P.st[i]; if (!s) return;
@@ -232,8 +232,8 @@ eGar.addEventListener('change', e => {
   persist(); redress(id); if (el.dataset.ecol || el.dataset.enum) renderETab();
 });
 // the ready-made paint swatches clear this car's own colour, so the swatch shows
-$('swatches').addEventListener('click', e => { if (!e.target.closest('.sw')) return; const id = showId || game.save.current, P = paintOf(id); if (P && P.col != null){ P.col = null; persist(); }
-  if (game.player && game.player.owned && game.player.spec.id !== id) game.player.mesh.userData.bodyMat.color.setHex(carColor(game.player.spec.id)); if (eTab === 'paint') renderETab(); });
+$('swatches').addEventListener('click', e => { if (!e.target.closest('.sw')) return; const id = game.showId || game.save.current, P = paintOf(id); if (P && P.col != null){ P.col = null; persist(); }
+  if (game.player && game.player.owned && game.player.spec.id !== id) game.player.mesh.userData.bodyMat.color.setHex(carColor(game.player.spec.id)); if (game.eTab === 'paint') renderETab(); });
 
 // ---------- race picker and races show your class ----------
 wrap('openRacePick', _orp => function(){ _orp(); let el = $('eRpCls'); if (!el){ el = document.createElement('div'); el.id = 'eRpCls'; $('rpDiff').before(el); }
@@ -371,12 +371,12 @@ function snapPhoto(){
   $('ePhMsg').textContent = 'Saved to your gallery (' + game.save.photos.length + ' / 8)';
   gameEvent('photo', { dataURL });
 }
-const canPhoto = () => game.state === 'play' && game.mode === 'free' && !inSpace && !inSurface && !cine.active && game.player;
+const canPhoto = () => game.state === 'play' && game.mode === 'free' && !game.inSpace && !game.inSurface && !cine.active && game.player;
 function enterPhoto(){
   if (!canPhoto()) return;
   const f = focus(), tx = f.x, ty = (f.y || 0) + 1, tz = f.z, dx = camera.position.x - tx, dy = camera.position.y - ty, dz = camera.position.z - tz, d = Math.hypot(dx, dy, dz) || 7;
   Object.assign(PHO, { on: true, dKey: null, yaw: Math.atan2(dx, dz), pitch: clamp(Math.asin(clamp(dy / d, -1, 1)), 0.02, 1.3), dist: clamp(d, 2.5, 30), tx, ty, tz, keys: {}, saved: { fov: camera.fov, near: camera.near } });
-  game.state = 'photo'; timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
+  game.state = 'photo'; game.timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
   $('ePhMsg').textContent = ''; phSync(); drawFrameOverlay();
 }
 function exitPhoto(stay){
@@ -433,7 +433,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { PHO.keys[e.code] = false; });
 onHook('frame', realDt => {
-  if (isTouch) phBtn.hidden = !(game.state === 'play' && game.mode === 'free' && !inSpace);
+  if (isTouch) phBtn.hidden = !(game.state === 'play' && game.mode === 'free' && !game.inSpace);
   if (game.state === 'menu') updateSpinBtn();
   if (!PHO.on) return;
   if (game.state !== 'photo'){ exitPhoto(true); return; }

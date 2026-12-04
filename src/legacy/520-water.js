@@ -152,7 +152,7 @@ const wtWake = (() => {
   const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), M = new THREE.Matrix4(), C = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
   function emit(x, y, z, vx, vz, s0, s1, life, a){ const d = D[idx++ % N]; Object.assign(d, { x, y, z, vx, vz, s0, s1, life, a, age: 0, r: Math.random() * 6.28 }); }
   function update(dt){
-    let n = 0; const L = 0.35 + 0.65 * (1 - darkness * 0.8);
+    let n = 0; const L = 0.35 + 0.65 * (1 - game.darkness * 0.8);
     for (const d of D){ if (d.age >= d.life) continue; d.age += dt; if (d.age >= d.life) continue; const k = d.age / d.life; d.x += d.vx * dt; d.z += d.vz * dt; d.vx *= Math.exp(-dt * 0.8); d.vz *= Math.exp(-dt * 0.8);
       const sc = d.s0 + (d.s1 - d.s0) * Math.sqrt(k); M.compose(p.set(d.x, d.y, d.z), q.setFromAxisAngle(Y, d.r), s.set(sc, 1, sc)); im.setMatrixAt(n, M); im.setColorAt(n, C.setScalar(d.a * L * (1 - k) * Math.min(1, d.age * 8))); n++; }
     im.count = n; if (n){ im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
@@ -162,8 +162,8 @@ const wtWake = (() => {
 // water droplets: small fast white bits (the old spray was big soft puffs)
 const wtDrop = (x, y, z, vx, vy, vz, big) => PX.emit(x, y, z, vx, vy, vz, 0.55 + Math.random() * 0.4, big ? 0.22 : 0.14, big ? 0.9 : 0.5, 0.9, 0.95, 1, 0.55, -9.8, 0.4);
 override('emitSpray', function(n){
-  pSmokeAcc += n * 1.6;
-  while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide), j = () => Math.random() - 0.5, y = (game.player.onWater ? game.player.mesh.position.y + 0.3 : (game.player.gy || 0) + 0.2);
+  game.pSmokeAcc += n * 1.6;
+  while (game.pSmokeAcc > 1){ game.pSmokeAcc--; game.pSide = -game.pSide; const [x, z] = rearWheel(game.pSide), j = () => Math.random() - 0.5, y = (game.player.onWater ? game.player.mesh.position.y + 0.3 : (game.player.gy || 0) + 0.2);
     wtDrop(x, y, z, j() * 4 - game.player.vx * 0.12, 2 + Math.random() * 3, j() * 4 - game.player.vz * 0.12, false); }
 });
 // the water level under a point, for wakes in shallow lakes and rivers too
@@ -182,17 +182,17 @@ onHook('frame', (realDt, dt) => {
     for (const dd of [15, 40, 90, 160]) for (const sx of [-0.5, 0, 0.5]){ const x = cp.x + (f.x + f.z * sx) * dd, z = cp.z + (f.z - f.x * sx) * dd; if (!onLand(x, z) || (game.player && game.player.surf === SURF.water)) w++; }
     WTQ.near = w;
   }
-  WTU.uDark.value = clamp((darkness - 0.45) / 0.4, 0, 1);
+  WTU.uDark.value = clamp((game.darkness - 0.45) / 0.4, 0, 1);
   // camera speed for the rain streaks
   const cp = camera.position; if (dt > 0){ WTQ.camV.lerp(_wtV.copy(cp).sub(WTQ.camP).divideScalar(Math.max(1e-3, dt)), 0.3); if (WTQ.camV.length() > 120) WTQ.camV.set(0, 0, 0); } WTQ.camP.copy(cp);
-  const R = wtRain, on = rainI > 0.02 && !inSpace && cp.y < 400;
+  const R = wtRain, on = game.rainI > 0.02 && !game.inSpace && cp.y < 400;
   R.mesh.visible = on;
-  if (on){ R.g.instanceCount = Math.floor(R.N * clamp(rainI * 1.1, 0, 1)); R.U.uFall.value = (time * 13) % (34 * 10); R.U.uWind.value.set((time * WX.wx * 2.4) % 64, (time * WX.wz * 2.4) % 64); R.U.uVel.value.copy(WTQ.camV);
+  if (on){ R.g.instanceCount = Math.floor(R.N * clamp(game.rainI * 1.1, 0, 1)); R.U.uFall.value = (game.time * 13) % (34 * 10); R.U.uWind.value.set((game.time * game.WX.wx * 2.4) % 64, (game.time * game.WX.wz * 2.4) % 64); R.U.uVel.value.copy(WTQ.camV);
     const sz = renderer.getDrawingBufferSize(_wtV2); R.U.uPx.value.set(1 / Math.max(1, sz.x) * 2, 1 / Math.max(1, sz.y) * 2);
-    R.U.uCol.value.copy(env.fog).lerp(_wtW, 0.55).multiplyScalar(lerp(1.0, 0.35, darkness) + LT.flash * 0.8); R.U.uA.value = (0.22 + 0.2 * rainI) * (inPlane ? 0.6 : 1); }
+    R.U.uCol.value.copy(env.fog).lerp(_wtW, 0.55).multiplyScalar(lerp(1.0, 0.35, game.darkness) + LT.flash * 0.8); R.U.uA.value = (0.22 + 0.2 * game.rainI) * (game.inPlane ? 0.6 : 1); }
   wtWake.update(dt);
   // lens drops: only a few on the chase camera, and the wind blows them away at speed (in the cockpit view the windscreen keeps them)
-  if (!pov3()){ const cap = rainI * 0.22 * (1 - clamp(PW.speed / 18, 0, 1)); if (PW.lens > cap) PW.lens = Math.max(cap, PW.lens - realDt * 1.5); }
+  if (!pov3()){ const cap = game.rainI * 0.22 * (1 - clamp(PW.speed / 18, 0, 1)); if (PW.lens > cap) PW.lens = Math.max(cap, PW.lens - realDt * 1.5); }
 });
 const _wtV = new THREE.Vector3(), _wtV2 = new THREE.Vector2(), _wtW = new THREE.Color(1, 1, 1);
 // reflections: on High, also when the road is dry if there is water in view
@@ -207,13 +207,13 @@ const _wtV = new THREE.Vector3(), _wtV2 = new THREE.Vector2(), _wtW = new THREE.
 
 // ---------- floating: bow spray, wake, a splash going in, dirt washing off ----------
 onHook('play', (dt, speed) => {
-  if (!game.player || game.onFoot || inPlane || inRocket || inSpace || inSurface || !game.player.mesh) return;
+  if (!game.player || game.onFoot || game.inPlane || game.inRocket || game.inSpace || game.inSurface || !game.player.mesh) return;
   const s = game.player.surf, wet = game.player.onWater || s === SURF.water;
   if (game.player.onWater !== WTQ.was){ if (game.player.onWater && dt > 0){ for (let k = 0; k < 40; k++){ const a = Math.random() * 6.283, r = 0.5 + Math.random() * 1.8; wtDrop(game.player.x + Math.cos(a) * r, game.player.mesh.position.y + 0.4, game.player.z + Math.sin(a) * r, Math.cos(a) * (2 + Math.random() * 4) + game.player.vx * 0.2, 3 + Math.random() * 6, Math.sin(a) * (2 + Math.random() * 4) + game.player.vz * 0.2, true); }
       for (let k = 0; k < 10; k++) wtWake.emit(game.player.x + (Math.random() - 0.5) * 3, wtLevel(game.player.x, game.player.z), game.player.z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 2, 7, 2.2, 0.5); }
     WTQ.was = game.player.onWater; }
   // floating cars rise on the swell a little at speed (bow up) and wobble
-  if (game.player.onWater){ game.player.wtLift = Math.min(0.25, speed * (game.player.spec.amphib ? 0.004 : 0.012)) + Math.sin(time * 2.3) * 0.03;
+  if (game.player.onWater){ game.player.wtLift = Math.min(0.25, speed * (game.player.spec.amphib ? 0.004 : 0.012)) + Math.sin(game.time * 2.3) * 0.03;
     const D = game.save.srDirt; if (game.player.owned && D && D[game.player.spec.id] > 0) D[game.player.spec.id] = Math.max(0, D[game.player.spec.id] - dt * 0.03); }
   else game.player.wtLift = 0;
   if (!wet || speed < 2.5) return;

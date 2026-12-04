@@ -45,7 +45,7 @@ if (GFX_ULTRA){
 // half-float render targets let neon, lamps and lit windows go "brighter than white" so the bloom pass can make them glow
 const floatRT = !!(renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float'));
 const HDR = floatRT ? 2.4 : 1;
-let gdt = 0.016;
+game.gdt = 0.016;
 const scene = new THREE.Scene();
 const fog = new THREE.Fog(0xe0708e, 140, 680); scene.fog = fog;
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;

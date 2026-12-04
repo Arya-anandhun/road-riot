@@ -22,7 +22,7 @@ describe('the build', () => {
     const page: string = await assembleWithCore({ mode: 'artifact' });
     const at = page.indexOf('(() => {\n' + core);
     expect(at).toBeGreaterThan(0);
-    expect(page.indexOf('const { clamp, lerp, wrapA, fmtR, fmt, rand, store } = RR_CORE;')).toBeGreaterThan(at);
+    expect(page.indexOf('const { game } = RR_CORE;')).toBeGreaterThan(at);
     expect(page.match(/var RR_CORE = /g)).toHaveLength(1);
   });
   it('debug hooks are only in dev/test builds', async () => {

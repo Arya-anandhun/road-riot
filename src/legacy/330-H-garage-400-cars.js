@@ -216,11 +216,11 @@ hgFixSave();
 // each new car comes in its own colour: the first time you own it, that colour becomes its paint
 function hgPaint(id){ const c = CARS.find(x => x.id === id); if (c && c.col != null && game.save.owned.includes(id) && !(game.save.paint && game.save.paint[id])){ paintFor(id).col = c.col; persist(); } }
 {
-  wrap('rebuildShowCar', _rs => function(){ const id = showId || game.save.current; hgPaint(id); _rs();
-    const spec = CARS.find(c => c.id === id); if (spec && spec.col != null && !game.save.owned.includes(id) && showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(spec.col);
+  wrap('rebuildShowCar', _rs => function(){ const id = game.showId || game.save.current; hgPaint(id); _rs();
+    const spec = CARS.find(c => c.id === id); if (spec && spec.col != null && !game.save.owned.includes(id) && game.showCar && game.showCar.userData.bodyMat) game.showCar.userData.bodyMat.color.setHex(spec.col);
     // the showroom camera steps back for tall or long cars (vans, limos, monster trucks) so the whole car fits
-    if (showCar){ const ud = showCar.userData, bx = new THREE.Box3(), tmp = new THREE.Box3(); showCar.updateMatrixWorld(true);
-      showCar.traverse(o => { if (!o.isMesh || o === ud.blob || o === ud.under || (o.material && o.material.blending === THREE.AdditiveBlending)) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
+    if (game.showCar){ const ud = game.showCar.userData, bx = new THREE.Box3(), tmp = new THREE.Box3(); game.showCar.updateMatrixWorld(true);
+      game.showCar.traverse(o => { if (!o.isMesh || o === ud.blob || o === ud.under || (o.material && o.material.blending === THREE.AdditiveBlending)) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bx.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
       const sz = bx.getSize(new THREE.Vector3()); ud.showK = Math.min(1.7, 1 + (Math.max(1, bx.max.y / 1.6, Math.max(sz.x, sz.z) / 5.0) - 1) * 0.7); } });
   wrap('equipCurrent', _eq => function(...a){ hgFixSave(); hgPaint(game.save.current); _eq(...a); });
@@ -247,7 +247,7 @@ function garageCars(){
   const S = { price: (a, b) => a.price - b.price, priceD: (a, b) => b.price - a.price, speed: (a, b) => b.max - a.max, cls: (a, b) => pi(b) - pi(a), name: (a, b) => a.name.localeCompare(b.name) }[HG.sort] || (() => 0);
   L.sort((a, b) => S(a, b) || a.price - b.price || a.name.localeCompare(b.name));
   const pages = Math.max(1, Math.ceil(L.length / HG.per));
-  if (HG.jump){ HG.jump = false; const i = L.findIndex(c => c.id === (showId || game.save.current)); if (i >= 0) HG.page = Math.floor(i / HG.per); }
+  if (HG.jump){ HG.jump = false; const i = L.findIndex(c => c.id === (game.showId || game.save.current)); if (i >= 0) HG.page = Math.floor(i / HG.per); }
   HG.page = clamp(HG.page, 0, pages - 1); HG.total = L.length; HG.pages = pages;
   return L.slice(HG.page * HG.per, (HG.page + 1) * HG.per);
 }

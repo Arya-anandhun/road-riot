@@ -358,7 +358,7 @@ function craneState(C, t){
 }
 function updateCranes(){
   for (const C of A.cranes){
-    const s = craneState(C, time), x = C.base + s.xo, z = RAIL_S + s.tz, k = C.k; C.x = x;
+    const s = craneState(C, game.time), x = C.base + s.xo, z = RAIL_S + s.tz, k = C.k; C.x = x;
     M4.makeTranslation(x, 0, RAIL_S); CRI.frame[C.sch].setMatrixAt(C.fi, M4);
     M4.makeTranslation(x, 0, z); CRI.trolley.setMatrixAt(k, M4);
     M4.makeScale(1, Math.max(0.5, 40.6 - s.y), 1).setPosition(x, 40.6, z); CRI.cables.setMatrixAt(k, M4);
@@ -406,14 +406,14 @@ function updateYard(dt, f){
     const ahead = YT.list[(k + YT.list.length - 1) % YT.list.length]; let gap = ((ahead.s - t.s) % P.len + P.len) % P.len; if (YT.list.length === 1) gap = 1e9;
     const sh = Math.sin(t.h), ch = Math.cos(t.h); let block = false;
     const look = (ox, oz) => { const dx = ox - t.x, dz = oz - t.z, a = dx * sh + dz * ch; if (a > 3 && a < 16 && Math.abs(dx * ch - dz * sh) < 3.2) block = true; };
-    look(fx, fz); for (const p of police) look(p.x, p.z); for (const tr of A.trailers) look(tr.cx, tr.cz);
+    look(fx, fz); for (const p of game.police) look(p.x, p.z); for (const tr of A.trailers) look(tr.cx, tr.cz);
     const vt = block || gap < 22 ? 0 : 7.5; t.v += clamp(vt - t.v, -6 * dt, 2 * dt); t.s += t.v * dt; pathAt(t.s, t);
     Q4.setFromAxisAngle(UPV, t.h); M4.compose(V3.set(t.x, 0, t.z), Q4, S3.set(1, 1, 1)); YT.im.setMatrixAt(k, M4);
     M4.compose(V3.set(t.x - sh * 1.0, 1.1, t.z - ch * 1.0), Q4.setFromAxisAngle(UPV, t.h + PI / 2), S3.set(1, 1, 1)); YT.boxIm.setMatrixAt(k, M4);
   });
   YT.st.forEach((c, k) => {
     let block = false; const look = (ox, oz) => { if (Math.abs(oz - c.z) < 5 && (ox - c.x) * c.dir > 2 && (ox - c.x) * c.dir < 14) block = true; };
-    look(fx, fz); for (const p of police) look(p.x, p.z);
+    look(fx, fz); for (const p of game.police) look(p.x, p.z);
     const vt = block ? 0 : 4.5; c.v += clamp(vt - c.v, -5 * dt, 1.5 * dt);
     if (c.x === 0) c.x = lerp(c.xa, c.xb, c.u);
     c.x += c.dir * c.v * dt; if (c.x > c.xb){ c.x = c.xb; c.dir = -1; } if (c.x < c.xa){ c.x = c.xa; c.dir = 1; }
@@ -573,7 +573,7 @@ const DECO = (() => {
     { const [x, y, w, h] = R.skirt; zig(x, y, w, 64, '#ff7a1a', '#ffd166'); zig(x, y + 64, w, 64, '#1f9a5a', '#5ef2ff'); zig(x, y + 128, w, 64, '#d8302a', '#ffffff'); zig(x, y + 192, w, 64, '#2a6ad8', '#ff4fa3'); }
   };
   draw(); const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(); tex.needsUpdate = true; });
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05, envMap, envMapIntensity: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05, envMap: game.envMap, envMapIntensity: 0.5 });
   return { R, mat, W: 1024, H: 512 };
 })();
 // a flat painted panel using one region of the decoration atlas
@@ -647,7 +647,7 @@ const CARGO = {
   cane: { name: 'Sugarcane', ic: '🎋', k: 0.9, kg: 12000, fragile: 0.7, say: 'Sweet cane for the juice shops' },
   cement: { name: 'Cement', ic: '🧱', k: 1.15, kg: 20000, fragile: 0.9, say: 'Cement for new houses' },
 };
-const tankMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 0.7, roughness: 0.28, envMap, envMapIntensity: 1.2 });
+const tankMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 0.7, roughness: 0.28, envMap: game.envMap, envMapIntensity: 1.2 });
 const caneTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#5a6a2a'; g.fillRect(0, 0, 128, 128);
   for (let k = 0; k < 90; k++){ const x = Math.random() * 128, y = Math.random() * 128, r = 3 + Math.random() * 4; g.fillStyle = ['#7a8a3a', '#a89a4a', '#6a4a2a', '#8a9a3a', '#c8b86a'][k % 5]; g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.fill(); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x, y, r * 0.35, 0, PI * 2); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
@@ -736,7 +736,7 @@ function trailerStep(L, tr, dt){
   let ax = hx + dx / d * TL, az = hz + dz / d * TL, th = Math.atan2(hx - ax, hz - az);
   let phi = wrapA(L.h - th);
   // reversing is naturally unstable (the trailer swings out more and more); Arcade driving damps it a bit
-  if (vF < -0.3) th += phi * Math.min(1, -vF * dt / TL * (driveArcade ? 0.55 : 0.2));
+  if (vF < -0.3) th += phi * Math.min(1, -vF * dt / TL * (game.driveArcade ? 0.55 : 0.2));
   // jack-knife: brake hard while turning and the trailer pushes the cab round
   if (L === game.player && keys.brake && vF > 7 && Math.abs(phi) > 0.05) th -= Math.sign(phi) * clamp((vF - 7) / 14, 0, 1) * 0.85 * dt * Math.min(1, Math.abs(phi) * 5);
   phi = wrapA(L.h - th);
@@ -744,7 +744,7 @@ function trailerStep(L, tr, dt){
   tr.jkCD = Math.max(0, tr.jkCD - dt);
   const braking = L === game.player && keys.brake && vF > 6;
   if (Math.abs(phi) > (braking ? 0.9 : 1.3) && vF > (braking ? 6 : 11) && tr.jkCD <= 0 && L === game.player){
-    tr.jkCD = 5; tr.dmg += 0.07 * CARGO[tr.kind].fragile; shake = 0.7; L.vx *= 0.55; L.vz *= 0.55;
+    tr.jkCD = 5; tr.dmg += 0.07 * CARGO[tr.kind].fragile; game.shake = 0.7; L.vx *= 0.55; L.vz *= 0.55;
     banner('JACK-KNIFE!', 'Don\'t brake hard while turning with a trailer', 'var(--pink)'); try { HFX.sfx('screech', 0.8, 0.5); } catch (e){}
   }
   if (tr.jkCD > 3.5 && L === game.player){ L.vx *= Math.exp(-2.5 * dt); L.vz *= Math.exp(-2.5 * dt); }
@@ -766,7 +766,7 @@ function trailerStep(L, tr, dt){
     const s2 = Math.sin(L.h), c2 = Math.cos(L.h), hx2 = L.x - s2 * HITCH, hz2 = L.z - c2 * HITCH; dx = ax - hx2; dz = az - hz2; d = Math.hypot(dx, dz) || 1e-6;
     ax = hx2 + dx / d * TL; az = hz2 + dz / d * TL; th = Math.atan2(hx2 - ax, hz2 - az);
     tr.hitCD = Math.max(0, tr.hitCD - dt);
-    if (hit > 2.5 && L === game.player && !jumped){ tr.dmg += Math.min(0.25, (hit - 2) * 0.012) * CARGO[tr.kind].fragile; if (tr.hitCD <= 0){ tr.hitCD = 0.25; emitSparks(ax, 1.2, az, 6); blip(140 + Math.random() * 60, .12, 'sawtooth'); if (hit > 8) shake = Math.max(shake, 0.4); } }
+    if (hit > 2.5 && L === game.player && !jumped){ tr.dmg += Math.min(0.25, (hit - 2) * 0.012) * CARGO[tr.kind].fragile; if (tr.hitCD <= 0){ tr.hitCD = 0.25; emitSparks(ax, 1.2, az, 6); blip(140 + Math.random() * 60, .12, 'sawtooth'); if (hit > 8) game.shake = Math.max(game.shake, 0.4); } }
     else if (L === game.player && Math.random() < dt * 6) emitSparks(ax, 0.9, az, 2);
   }
   const moved = (ax - ox) * Math.sin(th) + (az - oz) * Math.cos(th);
@@ -791,8 +791,8 @@ function bumpCars(tr, dt){
       if (h > 4){ tr.dmg += Math.min(0.12, h * 0.006) * CARGO[tr.kind].fragile; if (tr.hitCD <= 0){ tr.hitCD = 0.3; blip(110, .15, 'sawtooth'); emitSparks((o.x + tr.cx) / 2, 1, (o.z + tr.cz) / 2, 6); } }
     }
   };
-  for (const o of traffic) push(o, true);
-  for (const o of police) push(o, false);
+  for (const o of game.traffic) push(o, true);
+  for (const o of game.police) push(o, false);
   for (const o of htCars()) if (o.mesh.visible) push(o, false);
 }
 // expressway and city traffic slow down behind the trailer instead of driving into it
@@ -811,14 +811,14 @@ function hwyYield(){
 
 /* ================= sounds: air brakes, a big two-tone air horn, the reversing beeper, the hitch clunk ================= */
 function aeSound(kind){
-  if (!actx || muted) return;
-  const t = actx.currentTime + 0.01, out = actx.createGain(); out.gain.value = 1; toBus(out, 0.2);
+  if (!game.actx || game.muted) return;
+  const t = game.actx.currentTime + 0.01, out = game.actx.createGain(); out.gain.value = 1; toBus(out, 0.2);
   if (kind === 'hiss'){ sfxNoise('highpass', 2600, 0.8, t, 0.75, 0.22, out, 0.01); sfxNoise('bandpass', 5200, 1.2, t, 0.5, 0.12, out, 0.005); }
   else if (kind === 'clunk'){ sfxOsc('square', 120, t, 0.14, 0.25, out, 0.002, 60); sfxNoise('lowpass', 900, 1, t, 0.12, 0.3, out); }
   else if (kind === 'beep'){ sfxOsc('square', 1080, t, 0.18, 0.06, out, 0.004); }
   else if (kind === 'horn'){
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.connect(out); out.gain.value = 0.9;
-    for (const f of [155, 196, 233]){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.95, t); o.frequency.linearRampToValueAtTime(f, t + 0.08);
+    const lp = game.actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.connect(out); out.gain.value = 0.9;
+    for (const f of [155, 196, 233]){ const o = game.actx.createOscillator(), g = game.actx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.95, t); o.frequency.linearRampToValueAtTime(f, t + 0.08);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.05); g.gain.setValueAtTime(0.11, t + 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 1.05); }
   }
 }
@@ -841,7 +841,7 @@ function lorryDrive(dt, speed){
   for (const [o, r] of [[2.2, 1.3], [-2.4, 1.25]]){
     const x = L.x + s * o, z = L.z + c * o; Object.assign(_cabProbe, { x, z, y: L.y + 0.5, gy: L.gy || 0, vx: L.vx, vz: L.vz, lx: undefined, onWater: false });
     const h = collideWorld(_cabProbe, r), mx = _cabProbe.x - x, mz = _cabProbe.z - z;
-    if (mx * mx + mz * mz > 1e-6){ L.x += mx; L.z += mz; L.vx = _cabProbe.vx; L.vz = _cabProbe.vz; if (h > 11){ shake = Math.min(1, h / 30); blip(90, .2, 'sawtooth'); damageCar(L, (h - 9) / 70, mx, mz); } }
+    if (mx * mx + mz * mz > 1e-6){ L.x += mx; L.z += mz; L.vx = _cabProbe.vx; L.vz = _cabProbe.vz; if (h > 11){ game.shake = Math.min(1, h / 30); blip(90, .2, 'sawtooth'); damageCar(L, (h - 9) / 70, mx, mz); } }
   }
   if (tr) trailerStep(L, tr, dt);
   // reversing beeper, air brakes letting off when you stop
@@ -855,8 +855,8 @@ wrap('updatePlayerCar', _upc => function(dt){ const sp = _upc(dt); if (game.play
 
 /* ================= F spots: hitch/unhitch, unload, the job boards, the maze ================= */
 function aeMark(speed){
-  if (!game.player || game.onFoot || inPlane || inSpace || inRocket || game.state !== 'play' || game.mode !== 'free') return null;
-  const m = mission;
+  if (!game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket || game.state !== 'play' || game.mode !== 'free') return null;
+  const m = game.mission;
   if (m && m.type === 'aeHaul' && m.ae.inZone && speed < 2.5) return { label: 'Unload here · or back the trailer into the yellow bay for a bonus', go: () => { m.ae.unload = true; } };
   if (game.player.aeLorry && speed < 2.5){
     if (game.player.aeTr) return { label: 'Unhitch the trailer', go: () => unhitch(game.player) };
@@ -929,20 +929,20 @@ const bayMesh = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1
 const HAUL_G = { name: 'Lorry Job', color: 0xffb08a, cd: 0, desc: '' };
 function startHaul(o){
   closeBoard();
-  if (mission) endMission(false, ''); if (game.heat > 0) setHeat(0);
+  if (game.mission) endMission(false, ''); if (game.heat > 0) setHeat(0);
   const B = A.boards[o.board], C = CARGO[o.cargo];
   let L = !game.onFoot && game.player && game.player.aeLorry ? game.player : null;
   for (const t of A.trailers.slice()) if (t.job || (L && t.lorry === L)) removeTrailer(t);
   if (!L){
-    if (game.onFoot){ game.onFoot = false; ped.mesh.visible = false; }
+    if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; }
     else { game.player.vx = game.player.vz = 0; if (!parked.includes(game.player)) parked.push(game.player); while (parked.filter(q => !q.fixed).length > 3){ const i = parked.findIndex(q => !q.fixed); disposeCar(parked[i]); parked.splice(i, 1); } }
-    L = spawnLorry(B.sx, B.sz, B.sh); game.player = L; nos = Math.min(nos, nosCap());
+    L = spawnLorry(B.sx, B.sz, B.sh); game.player = L; game.nos = Math.min(game.nos, nosCap());
   } else { const i = parked.indexOf(L); if (i >= 0) parked.splice(i, 1); }
   placePlayer(B.sx, B.sz, B.sh);
   const s = Math.sin(B.sh), c = Math.cos(B.sh), tr = spawnTrailer(o.cargo, B.sx - s * (HITCH + TL), B.sz - c * (HITCH + TL), B.sh, true); hitch(L, tr, true);
   const bay = { x: o.dest.x, z: o.dest.z, h: o.dest.h, y: hasGround(o.dest.x, o.dest.z) ? groundAt(o.dest.x, o.dest.z) : 0 };
   bayMesh.position.set(bay.x, bay.y + 0.08, bay.z); bayMesh.rotation.y = bay.h; bayMesh.visible = true;
-  mission = { g: HAUL_G, type: 'aeHaul', t: 0, count: 0, limit: o.time, reward: 0, noHeat: true, title: `${C.ic} ${C.name} → ${o.dest.name}`, upd: haulUpd, ae: { o, tr, L, dmg0: L.dmg || 0, bay, inZone: false, still: 0, revT: 0, unload: false } };
+  game.mission = { g: HAUL_G, type: 'aeHaul', t: 0, count: 0, limit: o.time, reward: 0, noHeat: true, title: `${C.ic} ${C.name} → ${o.dest.name}`, upd: haulUpd, ae: { o, tr, L, dmg0: L.dmg || 0, bay, inZone: false, still: 0, revT: 0, unload: false } };
   setObjective({ x: bay.x, z: bay.z }, 0xffd166); $('missionBox').hidden = false; $('aeCargoRow').hidden = false;
   banner('LORRY JOB', `${C.name} to ${o.dest.name} · ${(o.dist / 1000).toFixed(1)} km · H for the big horn`, 'var(--gold)'); aeSound('hiss'); blip(660, .15, 'triangle');
 }
@@ -981,15 +981,15 @@ function finishHaul(m, inBay){
   return '';
 }
 onHook('event', (type, d) => {
-  if (type !== 'mission' || !mission) return;
-  if (mission.type === 'aeHaul'){ bayMesh.visible = false; $('aeCargoRow').hidden = true; if (!d.ok && mission.ae.tr) mission.ae.tr.job = false; }
+  if (type !== 'mission' || !game.mission) return;
+  if (game.mission.type === 'aeHaul'){ bayMesh.visible = false; $('aeCargoRow').hidden = true; if (!d.ok && game.mission.ae.tr) game.mission.ae.tr.job = false; }
 });
 
 /* ================= the Container Maze: start a chase in the yard and lose the police among the stacks ================= */
 const MAZE_G = { name: 'Container Maze', color: 0xff9a3a, cd: 0, desc: '' };
 function startMaze(){
-  if (mission) return;
-  mission = { g: MAZE_G, type: 'aeMaze', t: 0, count: 0, limit: 180, reward: 0, title: 'Container Maze', upd: mazeUpd };
+  if (game.mission) return;
+  game.mission = { g: MAZE_G, type: 'aeMaze', t: 0, count: 0, limit: 180, reward: 0, title: 'Container Maze', upd: mazeUpd };
   objMarker.visible = false; $('missionBox').hidden = false;
   setHeat(2); dispatchMsg('Suspect at the container port! All units!');
   banner('CONTAINER MAZE', 'The police are coming! Lose them between the stacks', 'var(--pink)'); blip(520, .2, 'square');
@@ -1017,15 +1017,15 @@ Object.assign(TP, { port: [470, -1745, PI], freight: [BOARD_PORT.sx, BOARD_PORT.
 let zoneIn = false, zoneT = 0;
 const CAMK = { d: 0, y: 0 };
 onHook('play', dt => {
-  const big = game.player && !game.onFoot && game.player.aeLorry && !inPlane && (camMode === 0 || camMode === 2), k = 1 - Math.exp(-2.5 * dt);
+  const big = game.player && !game.onFoot && game.player.aeLorry && !game.inPlane && (game.camMode === 0 || game.camMode === 2), k = 1 - Math.exp(-2.5 * dt);
   CAMK.d += ((big ? (game.player.aeTr ? 1 : 0.55) : 0) - CAMK.d) * k;
   if (CAMK.d < 0.01 || !game.player || game.onFoot) return;
-  const base = camMode === 2 ? [20, 9] : [11, 4.6], want = [base[0] * (1 + CAMK.d * (camMode === 2 ? 0.9 : 1.55)), base[1] * (1 + CAMK.d * 1.1)];
-  camDist = Math.max(camDist, want[0]); camY = Math.max(camY, (game.player.y || 0) + want[1]);
+  const base = game.camMode === 2 ? [20, 9] : [11, 4.6], want = [base[0] * (1 + CAMK.d * (game.camMode === 2 ? 0.9 : 1.55)), base[1] * (1 + CAMK.d * 1.1)];
+  game.camDist = Math.max(game.camDist, want[0]); game.camY = Math.max(game.camY, (game.player.y || 0) + want[1]);
 });
 onHook('play', () => {
-  if ((zoneT -= gdt) > 0) return; zoneT = 0.25;
-  if (inPlane || inSpace || inRocket || game.mode !== 'free') return;
+  if ((zoneT -= game.gdt) > 0) return; zoneT = 0.25;
+  if (game.inPlane || game.inSpace || game.inRocket || game.mode !== 'free') return;
   const f = focus(); if (!f) return;
   const inside = inT(f.x, f.z) && f.z < -1712;
   if (inside && !zoneIn){
@@ -1057,21 +1057,21 @@ onHook('frame', (realDt, dt) => {
   const cast = dC < 700; if (cast !== A.cast){ A.cast = cast; for (const im of [...CRI.frame, CRI.trolley, CRI.spr, CRI.box, CRI.apron, YT.im, YT.stIm, YT.boxIm, A.masts[0]]) im.castShadow = cast; }
   if (A.near){ updateCranes(); updateYard(dt, f); }
 
-  const night = clamp(darkness * 1.3, 0, 1); A.poolMat.opacity = night * 0.36;
-  lhLamp.color.copy(lampHeadMat.color).multiplyScalar(1.4); lhBeam.visible = night > 0.08 && dC < 3500; if (lhBeam.visible){ lhBeam.rotation.y = time * 0.8; lhBeam.material.opacity = night * 0.16; }
-  for (const b of beacons) b.visible = game.mode === 'free' && !mission && dC < 700; for (const b of beacons) if (b.visible) b.userData.ring.rotation.z += dt;
-  beacons[1].visible = game.mode === 'free' && !mission && !!f && Math.hypot(cp.x - BOARD_PARK.x, cp.z - BOARD_PARK.z) < 500;
+  const night = clamp(game.darkness * 1.3, 0, 1); A.poolMat.opacity = night * 0.36;
+  lhLamp.color.copy(lampHeadMat.color).multiplyScalar(1.4); lhBeam.visible = night > 0.08 && dC < 3500; if (lhBeam.visible){ lhBeam.rotation.y = game.time * 0.8; lhBeam.material.opacity = night * 0.16; }
+  for (const b of beacons) b.visible = game.mode === 'free' && !game.mission && dC < 700; for (const b of beacons) if (b.visible) b.userData.ring.rotation.z += dt;
+  beacons[1].visible = game.mode === 'free' && !game.mission && !!f && Math.hypot(cp.x - BOARD_PARK.x, cp.z - BOARD_PARK.z) < 500;
   // trailers behind lorries that aren't yours right now (parked, bumped) still follow them
   for (const tr of A.trailers){ const L = tr.lorry; if (!L) continue; if (!lorryAlive(L)){ L.aeTr = null; tr.lorry = null; continue; }
     if (L !== game.player || game.onFoot){ const k = L.x * 7.31 + L.z * 3.17 + L.h; if (k !== tr._k){ tr._k = k; trailerStep(L, tr, Math.max(dt, 1e-3)); } } else tr._k = NaN; }
-  const jobL = mission && mission.type === 'aeHaul' ? mission.ae.L : null;
+  const jobL = game.mission && game.mission.type === 'aeHaul' ? game.mission.ae.L : null;
   for (const L of A.lorries){ const d = L.mesh.userData.driver; if (d) d.visible = L === game.player && !game.onFoot; L.mesh.visible = L === game.player || Math.abs(L.x - cp.x) + Math.abs(L.z - cp.z) < 1100; }
   for (const tr of A.trailers) tr.mesh.visible = (tr.lorry && tr.lorry === game.player) || Math.abs(tr.x - cp.x) + Math.abs(tr.z - cp.z) < 1100;
   for (let i = A.lorries.length - 1; i >= 0; i--){ const L = A.lorries[i]; if (L === game.player && !game.onFoot) continue; if (!L.mesh.parent){ A.lorries.splice(i, 1); continue; } if (parked.includes(L)) L.fixed = L === A.practice || L === jobL; }
   hwyYield();
   // the kingpin ring helps you line up
   const H = game.state === 'play' && game.player && !game.onFoot && game.player.aeLorry ? hitchable(game.player) : null;
-  if (H && H.d < 30){ const tr = H.tr; pinRing.visible = true; pinRing.position.set(tr.x + Math.sin(tr.h) * TL, tr.y + 1.36, tr.z + Math.cos(tr.h) * TL); pinRing.material.color.setHex(H.ok ? 0x9dff3a : 0x5ef2ff); pinRing.scale.setScalar(1 + Math.sin(time * 6) * 0.12); }
+  if (H && H.d < 30){ const tr = H.tr; pinRing.visible = true; pinRing.position.set(tr.x + Math.sin(tr.h) * TL, tr.y + 1.36, tr.z + Math.cos(tr.h) * TL); pinRing.material.color.setHex(H.ok ? 0x9dff3a : 0x5ef2ff); pinRing.scale.setScalar(1 + Math.sin(game.time * 6) * 0.12); }
   else pinRing.visible = false;
   if (game.player && game.player.aeLorry && !game.player.aeTr && A.armFrom){ const k = A.armFrom, d = Math.hypot(game.player.x - Math.sin(game.player.h) * HITCH - (k.x + Math.sin(k.h) * TL), game.player.z - Math.cos(game.player.h) * HITCH - (k.z + Math.cos(k.h) * TL)); if (d > 3.5) A.armed = true; }
 });
@@ -1083,11 +1083,11 @@ MAP_DRAWERS.push({
 });
 wrap('drawMinimap', _dm => function(){
     _dm();
-    if (!A.trailers.length && !(mission && mission.type === 'aeHaul')) return;
+    if (!A.trailers.length && !(game.mission && game.mission.type === 'aeHaul')) return;
     const f = focus(); if (!f) return;
-    const range = inPlane ? clamp(700 + inPlane.y * 5 + inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
+    const range = game.inPlane ? clamp(700 + game.inPlane.y * 5 + game.inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
     mm.save(); mm.beginPath(); mm.arc(R, R, R, 0, PI * 2); mm.clip(); mm.translate(R, R); mm.rotate(f.h - PI); mm.scale(s, s); mm.translate(-f.x, -f.z);
-    if (mission && mission.type === 'aeHaul'){ const b = mission.ae.bay; mm.save(); mm.translate(b.x, b.z); mm.rotate(-b.h); mm.fillStyle = '#ffd166'; mm.fillRect(-2.4, -8.5, 4.8, 17); mm.restore(); }
+    if (game.mission && game.mission.type === 'aeHaul'){ const b = game.mission.ae.bay; mm.save(); mm.translate(b.x, b.z); mm.rotate(-b.h); mm.fillStyle = '#ffd166'; mm.fillRect(-2.4, -8.5, 4.8, 17); mm.restore(); }
     for (const tr of A.trailers){ if (Math.abs(tr.cx - f.x) > range || Math.abs(tr.cz - f.z) > range) continue;
       mm.save(); mm.translate(tr.cx, tr.cz); mm.rotate(-tr.h); mm.fillStyle = tr.job ? '#ff9a3a' : '#d8d0c0'; mm.strokeStyle = '#1a0f2e'; mm.lineWidth = 2 / s; const w = Math.max(1.3, 2.5 / s); mm.fillRect(-w, -7.5, w * 2, 15); mm.strokeRect(-w, -7.5, w * 2, 15); mm.restore(); }
     mm.restore();

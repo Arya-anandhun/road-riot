@@ -1,10 +1,10 @@
 /* ================= police, helicopter, spikes, roadblocks ================= */
-const police = [], policePool = [], swatPool = [];
+game.police = []; const policePool = [], swatPool = [];
 function spawnPolice(swat){
   let m = (swat ? swatPool : policePool).pop(); if (!m) m = swat ? makeCar(SWAT, 0x1d2240, 'police') : makeCar(COP, 0, 'police'); m.visible = true;
   const c = newCar(m, swat ? SWAT : COP); c.stuck = 0; c.swat = !!swat; c.ph = Math.random(); const f0 = focus();
   const f = SLS.on && game.heat > 0 && game.mode === 'free' && AHP().fan ? { x: SLS.x, z: SLS.z, y: 0, h: f0.h, vx: 0, vz: 0 } : f0;   // while they search, new cars join the search, not you (group AH)
-  c.role = swat ? 'ram' : COP_ROLES[copN++ % COP_ROLES.length]; c.side = Math.random() < 0.5 ? -1 : 1; c.hp = swat ? 2.2 : 1;
+  c.role = swat ? 'ram' : COP_ROLES[game.copN++ % COP_ROLES.length]; c.side = Math.random() < 0.5 ? -1 : 1; c.hp = swat ? 2.2 : 1;
   if (m.userData.flash) m.userData.flash.visible = true;
   for (let k = 0; k < 12; k++){
     const a = Math.random() * Math.PI * 2, d = 130 + Math.random() * 50;
@@ -22,10 +22,10 @@ function spawnPolice(swat){
   // chasing you up the hill: start on the hill road some way behind you
   const rn = inHillBox(f.x, f.z) && f.z > 505 ? roadNear(f.x, f.z, f.y) : null;
   if (rn && rn.i > 75){ const k = rn.i - 60 - Math.floor(Math.random() * 25); c.x = hillRoad.x[k]; c.z = hillRoad.z[k]; c.y = c.gy = hillRoad.y[k]; c.h = Math.atan2(hillRoad.tx[k], hillRoad.tz[k]); }
-  police.push(c);
+  game.police.push(c);
 }
-function removePolice(c){ const i = police.indexOf(c); if (i >= 0) police.splice(i, 1); repairCar(c); c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
-function clearPolice(){ while (police.length) removePolice(police[0]); }
+function removePolice(c){ const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1); repairCar(c); c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
+function clearPolice(){ while (game.police.length) removePolice(game.police[0]); }
 // helicopter
 const heli = { active: false, x: 0, z: 0, y: 45, mesh: new THREE.Group() };
 {
@@ -84,8 +84,8 @@ function spawnRoadblock(){
   if (game.mode === 'free') dispatchMsg(RX_LINES.block[Math.floor(Math.random() * RX_LINES.block.length)]);
 }
 function rebuildStatics(){
-  statics = statics.filter(s => s.perm);
-  for (const rb of roadblocks) for (const m of rb.cars){ const cx = Math.cos(rb.h), cz = -Math.sin(rb.h); for (const o of [-1.2, 1.2]) statics.push({ x: m.position.x + cx * o, z: m.position.z + cz * o, r: 1.3 }); }
+  game.statics = game.statics.filter(s => s.perm);
+  for (const rb of roadblocks) for (const m of rb.cars){ const cx = Math.cos(rb.h), cz = -Math.sin(rb.h); for (const o of [-1.2, 1.2]) game.statics.push({ x: m.position.x + cx * o, z: m.position.z + cz * o, r: 1.3 }); }
 }
 function clearHeatStuff(){
   clearPolice(); for (const s of spikes) scene.remove(s.mesh); spikes.length = 0;
@@ -97,14 +97,14 @@ function clearHeatStuff(){
 // every police car gets a job: rammers drive straight into you, flankers ride alongside to box you in,
 // blockers race ahead and brake in front of you
 const COP_ROLES = ['ram', 'flank', 'box', 'flank', 'ram', 'box'];
-let copN = 0;
+game.copN = 0;
 const chase = { t: 0, takedowns: 0, bounty: 0 };
 const wrecks = [];
-let tdCam = null, tdNext = 0, getaway = null, pitCD = 0;
+game.tdCam = null; let tdNext = 0; game.getaway = null; game.pitCD = 0;
 const chasePay = () => chase.bounty + 1000 * game.heat + Math.round(chase.t) * 20 * game.heat;
 // change where a police car is heading depending on its job (only once it can see you and is close)
 function copTactic(p, T, f, dist){
-  if (T.way || dist > 50 || game.onFoot || inPlane) return T;
+  if (T.way || dist > 50 || game.onFoot || game.inPlane) return T;
   const fs = Math.sin(f.h), fc = Math.cos(f.h), sp = Math.hypot(f.vx || 0, f.vz || 0);
   if (sp < 8) return T;
   if (p.role === 'box'){ const a = 12 + sp * 0.35; return { x: f.x + fs * a, z: f.z + fc * a, way: false }; }
@@ -119,11 +119,11 @@ function hurtCop(c, amt, wx, wz, byPlayer){
   if (c.hp <= 0) wreckCop(c, byPlayer);
 }
 function wreckCop(c, byPlayer){
-  const i = police.indexOf(c); if (i >= 0) police.splice(i, 1);
+  const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1);
   c.wreckT = 25; c.spin = (Math.random() - 0.5) * 6; c.dmg = Math.max(c.dmg || 0, 0.9); wrecks.push(c);
   const ud = c.mesh.userData; if (ud.bar) ud.bar.forEach(m => m.color.setHex(0x16161c)); if (ud.flash) ud.flash.visible = false;
   emitSparks(c.x, 0.7, c.z, 20); emitShards(c.x, 1, c.z, 22, c.vx, c.vz); emitDebris(c);
-  blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); shake = Math.max(shake, 0.6);
+  blip(65, .5, 'sawtooth'); blip(2400, .07, 'square'); game.shake = Math.max(game.shake, 0.6);
   if (!byPlayer || game.mode !== 'free') return;
   chase.takedowns++; ST.cops++; gameEvent('takedown', { swat: !!c.swat }); const r = (c.swat ? 3000 : 1500) * Math.max(1, game.heat); chase.bounty += r;
   addStyle(c.swat ? 'SWAT TAKEDOWN' : 'COP TAKEDOWN', 600);
@@ -131,7 +131,7 @@ function wreckCop(c, byPlayer){
   dispatchMsg(c.swat ? 'SWAT unit down! Send backup' : 'Unit down! Unit down!');
   // slow-motion replay of the crash (not every single time, or it gets in the way)
   const now = performance.now();
-  if (now > tdNext && !game.onFoot){ tdNext = now + 7000; tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }
+  if (now > tdNext && !game.onFoot){ tdNext = now + 7000; game.tdCam = { c, t: 0, dur: 1.7, side: Math.random() < 0.5 ? -1 : 1 }; }
 }
 function clearWrecks(){ while (wrecks.length) parkWreck(wrecks.pop()); }
 function parkWreck(c){ repairCar(c); delete c.wreckT; const ud = c.mesh.userData; if (ud.flash) ud.flash.visible = true; c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
@@ -143,7 +143,7 @@ function updateWrecks(dt){
     c.vx *= k; c.vz *= k; c.spin *= Math.exp(-2 * dt); c.h += c.spin * dt; c.x += c.vx * dt; c.z += c.vz * dt;
     collideWorld(c); syncMesh(c);
     c.smk = (c.smk || 0) + dt * 9;
-    while (c.smk > 1){ c.smk--; const p = smokePool[smokeIdx++ % smokePool.length]; p.s.position.set(c.x + Math.sin(c.h) * 1.4 + (Math.random() - .5) * 0.6, (c.y || 0) + 1.1, c.z + Math.cos(c.h) * 1.4 + (Math.random() - .5) * 0.6); p.life = 1.8; p.vx = (Math.random() - .5) * 0.6; p.vz = (Math.random() - .5) * 0.6; p.s.visible = true; p.s.scale.setScalar(0.7); p.spinR = (Math.random() - .5); p.s.material.color.setRGB(0.32, 0.31, 0.34); }
+    while (c.smk > 1){ c.smk--; const p = smokePool[game.smokeIdx++ % smokePool.length]; p.s.position.set(c.x + Math.sin(c.h) * 1.4 + (Math.random() - .5) * 0.6, (c.y || 0) + 1.1, c.z + Math.cos(c.h) * 1.4 + (Math.random() - .5) * 0.6); p.life = 1.8; p.vx = (Math.random() - .5) * 0.6; p.vz = (Math.random() - .5) * 0.6; p.s.visible = true; p.s.scale.setScalar(0.7); p.spinR = (Math.random() - .5); p.s.material.color.setRGB(0.32, 0.31, 0.34); }
     c.wreckT -= dt;
     if (c.wreckT <= 0 && (!f || Math.hypot(f.x - c.x, f.z - c.z) > 80 || !seenByCam(c.x, c.z))){ wrecks.splice(i, 1); parkWreck(c); }
   }
@@ -166,7 +166,7 @@ function emitDebris(c){
 }
 function updateDebris(dt){
   for (const d of debris){ if (d.life <= 0) continue; d.life -= dt; const m = d.m;
-    if (m.position.y > d.gy + 0.08 || d.vy > 0){ d.vy -= GRAV * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; m.rotation.x += d.sx * dt; m.rotation.y += d.sy * dt;
+    if (m.position.y > d.gy + 0.08 || d.vy > 0){ d.vy -= game.GRAV * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; m.rotation.x += d.sx * dt; m.rotation.y += d.sy * dt;
       if (m.position.y <= d.gy + 0.08){ m.position.y = d.gy + 0.08; d.vy = d.vy < -3 ? -d.vy * 0.3 : 0; d.vx *= 0.45; d.vz *= 0.45; d.sx *= 0.4; d.sy *= 0.4; if (!d.vy){ m.rotation.x = d.kind === 2 ? 0 : 0; m.rotation.z = d.kind === 2 ? Math.PI / 2 : 0; } } }
     if (d.life <= 0) m.visible = false; }
 }
@@ -181,7 +181,7 @@ function cinePos(x, y, z, fx, fz, ahead, side){
   return null;
 }
 // camShot: a scripted camera (cutscene shots, the switch swoop); it returns false when it has nothing to show
-let camShot = null;
+game.camShot = null;
 // cutscene shots: a cutscene line can carry a shot as its 4th item: 'orbit' circles you, 'low' looks up at the car from the road,
 // 'close' is a close-up from beside the window, 'wide' is a high view over the city, 'top' looks down from above.
 // { shot, at: { x, z } } points the shot at a place instead of at you.
@@ -218,16 +218,16 @@ function shotCam(s){
   fn.cine = true; return fn;
 }
 function cineCam(realDt){
-  if (!tdCam && !getaway) return camShot(realDt) !== false;
-  const T = tdCam || getaway; T.t += realDt;
-  const c = tdCam ? tdCam.c : focus(), cy = c.y || 0;
+  if (!game.tdCam && !game.getaway) return game.camShot(realDt) !== false;
+  const T = game.tdCam || game.getaway; T.t += realDt;
+  const c = game.tdCam ? game.tdCam.c : focus(), cy = c.y || 0;
   if (!T.pos){
     const sp = Math.hypot(c.vx || 0, c.vz || 0), fx = sp > 2 ? c.vx / sp : Math.sin(c.h), fz = sp > 2 ? c.vz / sp : Math.cos(c.h);
-    T.pos = tdCam ? cinePos(c.x, cy + 1.5, c.z, fx, fz, 6, 7 * T.side) : cinePos(c.x, cy + 0.9, c.z, fx, fz, 24, 3.6);
-    if (!T.pos){ if (tdCam) tdCam = null; else getaway = null; return false; }
+    T.pos = game.tdCam ? cinePos(c.x, cy + 1.5, c.z, fx, fz, 6, 7 * T.side) : cinePos(c.x, cy + 0.9, c.z, fx, fz, 24, 3.6);
+    if (!T.pos){ if (game.tdCam) game.tdCam = null; else game.getaway = null; return false; }
   }
   camera.position.copy(T.pos); camera.lookAt(c.x, cy + 0.8, c.z);
-  if (T.t > T.dur){ if (tdCam) tdCam = null; else getaway = null; }
+  if (T.t > T.dur){ if (game.tdCam) game.tdCam = null; else game.getaway = null; }
   return true;
 }
 
