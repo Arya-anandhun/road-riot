@@ -69,8 +69,8 @@ wrap('jumpedRed', _jr => (x, z) => {
     if (game.mode === 'free' && game.heat === 0 && !(game.mission && game.mission.type === 'smash')){
       const pc = game.traffic.find(t => t.patrol && !(t.hit > 0) && Math.hypot(t.x - x, t.z - z) < 85 && lineClear(t.x, t.z, x, z));
       if (pc){
-        RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1; blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);
-        slRaise(1, x, z); slNote('🚦 A PATROL CAR SAW YOU!', 'var(--pink)'); rxSay(rxPick(RX_LINES.patrol));
+        L.RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1; blip(2400, .09, 'square'); setTimeout(() => blip(2600, .22, 'square'), 120);
+        L.slRaise(1, x, z); L.slNote('🚦 A PATROL CAR SAW YOU!', 'var(--pink)'); rxSay(rxPick(RX_LINES.patrol));
         if (game.heat) banner('JUMPED A RED LIGHT!', 'The patrol car saw you', 'var(--pink)');
         return;
       }
@@ -81,20 +81,20 @@ wrap('jumpedRed', _jr => (x, z) => {
 /* ---------- police in a chase at a red light: slow down, then cross; the other cars hold for them ---------- */
 function copAtRed(p, pvF){
   if (Math.abs(p.x) > 490 || Math.abs(p.z) > 490 || (p.y || 0) > 2) return false;
-  const S = SIG.at(nearestRoad(p.x), nearestRoad(p.z)); if (!S) return false;
+  const S = L.SIG.at(nearestRoad(p.x), nearestRoad(p.z)); if (!S) return false;
   const dx = S.x - p.x, dz = S.z - p.z; if (Math.abs(dx) > 44 || Math.abs(dz) > 44) return false;
   const ax = Math.abs(p.vx) > Math.abs(p.vz) ? 'x' : 'z', a = ax === 'x' ? dx * Math.sign(p.vx) : dz * Math.sign(p.vz);
   if (Math.abs(ax === 'x' ? dz : dx) > 10) return false;      // not on the road through this crossing
   if (a > -8 && a < 22 && pvF > 2) S.copT = game.time;             // crossing now: everybody else holds
-  if (a < 9 || a > 42 || SIG.light(S, ax) === 0) return false;
+  if (a < 9 || a > 42 || L.SIG.light(S, ax) === 0) return false;
   const slow = pvF > 10 + (a - 9) * 0.6;                      // about 36 km/h at the line, siren on
   if (slow && game.time > RX.redMsgT && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 110){ RX.redMsgT = game.time + 25; rxSay(rxPick(RX_LINES.red)); }
   return slow;
 }
-{ const _rule = SIG.rule; SIG.rule = (t, R, a) => {
+{ const _rule = L.SIG.rule; L.SIG.rule = (t, R, a) => {
     const r = _rule(t, R, a);
     if (r === undefined || r < 1e9 || a < 14.6 || a > 46) return r;
-    const S = t.axis === 'z' ? SIG.at(t.c, R) : SIG.at(R, t.c);
+    const S = t.axis === 'z' ? L.SIG.at(t.c, R) : L.SIG.at(R, t.c);
     if (S && S.copT !== undefined && game.time - S.copT < 0.7){ t.qT = game.time; return a - 10; }   // a police car with its siren on is crossing
     return r;
   }; }
@@ -124,8 +124,8 @@ function heliStep(dt, f){
   const cov = heliCover(f);
   // the pilot flies just behind you (or round the search circle once the police have lost you)
   let ax, az;
-  if (SLS.on){ const A = slHeliAim(f); ax = A.x; az = A.z; } else { ax = f.x - Math.sin(f.h) * 12 + (f.vx || 0) * 0.7; az = f.z - Math.cos(f.h) * 12 + (f.vz || 0) * 0.7; }
-  const dx = ax - heli.x, dz = az - heli.z, d = Math.hypot(dx, dz), sp = Math.min(d * 1.2, SLS.on ? 24 : 42);
+  if (L.SLS.on){ const A = L.slHeliAim(f); ax = A.x; az = A.z; } else { ax = f.x - Math.sin(f.h) * 12 + (f.vx || 0) * 0.7; az = f.z - Math.cos(f.h) * 12 + (f.vz || 0) * 0.7; }
+  const dx = ax - heli.x, dz = az - heli.z, d = Math.hypot(dx, dz), sp = Math.min(d * 1.2, L.SLS.on ? 24 : 42);
   if (d > 0.1){ heli.x += dx / d * sp * dt; heli.z += dz / d * sp * dt; }
   H.y += (Math.max(0, f.y || 0) + 44 - H.y) * Math.min(1, dt * 0.8);
   const face = d > 4 ? Math.atan2(dx, dz) : Math.atan2(f.x - heli.x, f.z - heli.z); H.rot += wrapA(face - H.rot) * Math.min(1, dt * 2);
@@ -133,7 +133,7 @@ function heliStep(dt, f){
   heli.rotor.rotation.y += dt * 30; heli.tail.rotation.x += dt * 30; heli.light.visible = (game.time * 3 | 0) % 2 === 0;
   heli.light.material.color.setHex(SET.cb ? 0xffa000 : 0xff2040);
   // the searchlight swings onto you when you're close enough, otherwise it sweeps the ground
-  const hd = Math.hypot(f.x - heli.x, f.z - heli.z), lock = !cov && hd < (SLS.on ? AHP().heliS : 75);   // searching: it spots you if it flies close
+  const hd = Math.hypot(f.x - heli.x, f.z - heli.z), lock = !cov && hd < (L.SLS.on ? AHP().heliS : 75);   // searching: it spots you if it flies close
   const wx = lock ? f.x : heli.x + Math.sin(game.time * 0.7) * 20, wz = lock ? f.z : heli.z + Math.cos(game.time * 0.9) * 20, k = Math.min(1, dt * (lock ? 6 : 2));
   H.tx += (wx - H.tx) * k; H.tz += (wz - H.tz) * k; H.ty += ((lock ? f.y || 0 : groundAt(H.tx, H.tz)) - H.ty) * k;
   const sees = !cov && hd < 75 && Math.hypot(f.x - H.tx, f.z - H.tz) < AHP().heliR;
@@ -144,13 +144,13 @@ function heliStep(dt, f){
   const night = clamp((game.darkness - 0.12) / 0.3, 0, 1);
   heli.cone.visible = false;
   heli.spot.position.set(0, -2, 0); heli.spot.target.position.set(H.tx, H.ty, H.tz); heli.spot.intensity = 1.5 * night;
-  const sx = heli.x, sy = H.y - 1.8, sz = heli.z, L = Math.hypot(H.tx - sx, H.ty - sy, H.tz - sz);
+  const sx = heli.x, sy = H.y - 1.8, sz = heli.z, L_ = Math.hypot(H.tx - sx, H.ty - sy, H.tz - sz);
   H.cone.visible = H.disc.visible = night > 0.02;
   if (H.cone.visible){
-    H.cone.position.set(sx, sy, sz); H.cone.lookAt(H.tx, H.ty, H.tz); H.cone.scale.set(5, 5, L);
+    H.cone.position.set(sx, sy, sz); H.cone.lookAt(H.tx, H.ty, H.tz); H.cone.scale.set(5, 5, L_);
     // fade the beam when the camera is inside it, so it doesn't wash over the whole screen
-    const cp = camera.position, ux = (H.tx - sx) / L, uy = (H.ty - sy) / L, uz = (H.tz - sz) / L, t = clamp((cp.x - sx) * ux + (cp.y - sy) * uy + (cp.z - sz) * uz, 0, L);
-    const dA = Math.hypot(cp.x - sx - ux * t, cp.y - sy - uy * t, cp.z - sz - uz * t), r = 5 * t / L;
+    const cp = camera.position, ux = (H.tx - sx) / L_, uy = (H.ty - sy) / L_, uz = (H.tz - sz) / L_, t = clamp((cp.x - sx) * ux + (cp.y - sy) * uy + (cp.z - sz) * uz, 0, L_);
+    const dA = Math.hypot(cp.x - sx - ux * t, cp.y - sy - uy * t, cp.z - sz - uz * t), r = 5 * t / L_;
     H.cone.material.opacity = 0.09 * night * clamp((dA - r) / 6, 0.12, 1);
     H.disc.position.set(H.tx, H.ty + 0.09, H.tz); H.disc.material.opacity = (sees ? 0.3 : 0.2) * night;
   }
@@ -192,7 +192,7 @@ function heliMini(mm, s){
 /* ================= drag races on the South Expressway ================= */
 // the long straight of the expressway's return leg: start near the city edge, race south, away from the city
 const DRAG = (() => {
-  const R = LX && LX.roads.find(r => r.name === 'South Expressway'); if (!R) return null;
+  const R = L.LX && L.LX.roads.find(r => r.name === 'South Expressway'); if (!R) return null;
   const yAt = s => { const f = clamp(s, 0, R.len); let lo = 0, hi = R.n - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (R.s[m] <= f) lo = m; else hi = m; } const k = (f - R.s[lo]) / ((R.s[hi] - R.s[lo]) || 1);
     return { i: lo, x: lerp(R.x[lo], R.x[hi], k), z: lerp(R.z[lo], R.z[hi], k), y: lerp(R.y[lo], R.y[hi], k), tx: R.tx[lo], tz: R.tz[lo] }; };
   const S0 = R.len - 80;
@@ -276,7 +276,7 @@ function openDragPick(from){
 function renderDragPick(){
   document.querySelectorAll('#dpDist button').forEach(b => b.classList.toggle('primary', +b.dataset.dd === dragCfg.dist));
   document.querySelectorAll('#dpRiv button').forEach(b => b.classList.toggle('primary', +b.dataset.dr === dragCfg.n));
-  const B = dragBest(), pi = carPI(game.save.current), c = classOf(pi);
+  const B = dragBest(), pi = L.carPI(game.save.current), c = L.classOf(pi);
   $('dpBest').textContent = `Your car: class ${c[0]} ${pi} · rivals drive the same class · Best 400 m: ${B.b400 ? dSec(B.b400) : 'none yet'} · Best 800 m: ${B.b800 ? dSec(B.b800) : 'none yet'}` + (game.player && (game.player.dmg || 0) > 0.35 ? ' · Your car is damaged and slower: a mechanic 🔧 can fix it' : '');
   $('dpKeys').textContent = rxTouch() ? 'Press GAS when the light turns GREEN. Tap SHIFT when the shift light glows!' : `Press ${keyName('gas')} when the light turns GREEN. Press ${keyLabel(game.userKeys.gearup || 'KeyK')} to change gear when the shift light glows!`;
 }
@@ -300,9 +300,9 @@ function dragBegin(...a){ return api.dragBegin.apply(this, a); }   // wrappable:
 function dragBeginBase(dist, n){
   if (!DRAG || !game.player || game.onFoot) return;
   dragClear();
-  const P = statsFor(game.player), pi = perfIndex(P), mine = game.save.current;
+  const P = statsFor(game.player), pi = L.perfIndex(P), mine = game.save.current;
   // rivals: cars from the same class, as close to your car's performance number as possible
-  const pool = CARS.filter(c => c.id !== mine && !c.plane && !c.monster && !c.bike && c.size && c.max).map(c => ({ c, d: Math.abs(carPI(c.id, false) - pi) })).sort((a, b) => a.d - b.d).slice(0, 14);
+  const pool = CARS.filter(c => c.id !== mine && !c.plane && !c.monster && !c.bike && c.size && c.max).map(c => ({ c, d: Math.abs(L.carPI(c.id, false) - pi) })).sort((a, b) => a.d - b.d).slice(0, 14);
   for (let k = pool.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
   const names = DRAG_NAMES.slice().sort(() => Math.random() - 0.5), D = RX.drag = {
     dist, st: 'stage', t: 0, gear: 0, gears: DRAG.gears, vmax: Math.max(10, P.max * 1.05), u: 0, limT: 0, boostT: 0, bogT: 0, holdT: 0,
@@ -398,7 +398,7 @@ onHook('play', dt => {
   if (game.mode !== 'free' || !game.player || game.onFoot || game.inPlane || game.inSpace || game.inRocket){ dragAbort(''); return; }
   if (game.heat > 0) setHeat(0); game.nos = 0;
   // keep the strip clear of the expressway's own traffic going our way
-  for (const c of LX.cars) if (c.dir < 0 && c.s > DRAG.S0 - D.dist - 380 && c.s < DRAG.S0 + 160){ c.s = DRAG.S0 - D.dist - 520 - Math.random() * 300; c.mesh.visible = false; }
+  for (const c of L.LX.cars) if (c.dir < 0 && c.s > DRAG.S0 - D.dist - 380 && c.s < DRAG.S0 + 160){ c.s = DRAG.S0 - D.dist - 520 - Math.random() * 300; c.mesh.visible = false; }
   const pos = dragPos(game.player, D.lat), vF = vFr(game.player); D.prog = pos.prog; if (D.st !== 'stage' || D.t > 0 || ahGate(D, dt)) D.t += dt;   // staging waits for you (group AH)
   if (Math.abs(pos.e) > 24 || pos.prog < -40 || pos.prog > D.dist + 700){ dragAbort('You left the drag strip'); return; }
   // lane keeping: hands off the steering and the car stays in its lane

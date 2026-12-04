@@ -386,18 +386,18 @@ function wkRateBase(id){
 }
 
 // ---------- garage: Body kit and Wheels tabs (try a part on before you buy it) ----------
-eGar.querySelector('.eTabs').insertAdjacentHTML('beforeend', '<button class="btn" data-etab="kit">Body kit</button><button class="btn" data-etab="wheels">Wheels</button>');
+L.eGar.querySelector('.eTabs').insertAdjacentHTML('beforeend', '<button class="btn" data-etab="kit">Body kit</button><button class="btn" data-etab="wheels">Wheels</button>');
 const wkHex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
 function wkStatsHTML(id){
-  const spec = specOf(id), now = statsFor({ spec, owned: true }), pv = wkPrev;
+  const spec = L.specOf(id), now = statsFor({ spec, owned: true }), pv = wkPrev;
   if (pv) wkPrev = null; else wkOff = true;
   const base = statsFor({ spec, owned: true }); wkPrev = pv; wkOff = false;
   const hand = st => ((st.grip + (st.handK || 0)) / 11 + st.turn / 2.7) / 2 * 10;
-  return `<div class="ePrev"><div>${clsBadge(perfIndex(now), true)}<small>${pv ? 'now' : 'no parts'} ${perfIndex(base)}</small></div><div class="eBars">
-    ${statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
+  return `<div class="ePrev"><div>${L.clsBadge(L.perfIndex(now), true)}<small>${pv ? 'now' : 'no parts'} ${L.perfIndex(base)}</small></div><div class="eBars">
+    ${L.statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${L.statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${L.statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
 }
 function wkPanel(){
-  const id = game.showId || game.save.current, spec = specOf(id), tab = game.eTab;
+  const id = game.showId || game.save.current, spec = L.specOf(id), tab = game.eTab;
   if (!game.save.owned.includes(id)) return `<p class="eNote">Buy the ${spec.name} to fit parts.</p>`;
   if (!wkFits(spec)) return `<p class="eNote">Body kits and wheels fit cars only. Pick a car in the list.</p>`;
   const saved = (wkOf(id) || { f: {} }).f;
@@ -420,12 +420,12 @@ function wkPanel(){
 
   wrap('renderETab', _wkRT => function(){
     if (game.eTab !== 'kit' && game.eTab !== 'wheels'){ if (wkPrev){ wkPrev = null; rebuildShowCar(); return; } return _wkRT(); }
-    const box = $('eTabBox'); if (!box) return; box.hidden = false; decorateGarage(); box.innerHTML = wkPanel();
+    const box = $('eTabBox'); if (!box) return; box.hidden = false; L.decorateGarage(); box.innerHTML = wkPanel();
   });
 // a fitted part goes on the showroom car and on the car you are driving
 function wkApply(id){ rebuildShowCar(); if (game.mode && game.player && game.player.owned && !game.onFoot && game.player.spec.id === id) equipCurrent(); }
 function wkPick(id, k, v){
-  if (!wkFits(specOf(id)) || !game.save.owned.includes(id)) return;
+  if (!wkFits(L.specOf(id)) || !game.save.owned.includes(id)) return;
   if (wkOwns(id, k, v)){
     const K = wkSave(id); if (v === WK_DEF(k)) delete K.f[k]; else K.f[k] = v;
     wkPrev = null; persist(); wkApply(id); blip(880, .06, 'triangle');
@@ -438,7 +438,7 @@ function wkBuy(id){
   ST.kitParts = (ST.kitParts || 0) + 1; wkPrev = null; persist(); wkApply(id); blip(990, .2, 'triangle');
   gameEvent('kit', { car: id, slot: p.k, style: p.v });
 }
-eGar.addEventListener('click', e => {
+L.eGar.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const id = game.showId || game.save.current;
   if (b.dataset.wk){ wkPick(id, b.dataset.wk, b.dataset.wv); return; }
   if (b.dataset.wkbuy !== undefined){ wkBuy(id); return; }

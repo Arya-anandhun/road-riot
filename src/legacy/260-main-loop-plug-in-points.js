@@ -234,7 +234,7 @@ function openRacePickBase(){
     b.append(h, p, s); b.onclick = () => { game.raceCfg.track = T.id; store.set('roadRiot.track', T.id); openRacePick(); }; box.append(b);
   }
   document.querySelectorAll('#rpDiff button').forEach(b => { b.classList.toggle('primary', b.dataset.d === game.raceCfg.diff); b.onclick = () => { game.raceCfg.diff = b.dataset.d; store.set('roadRiot.diff', b.dataset.d); openRacePick(); }; });
-  $('rpGhost').checked = game.raceCfg.ghost; renderAids();
+  $('rpGhost').checked = game.raceCfg.ghost; L.renderAids();
   const friends = [...netRemotes.values()].filter(R => R.world).length;
   $('rpOnline').disabled = !game.netRoom || !friends;
   $('rpNote').textContent = !game.netLobby ? 'Online races work on the claude.ai game page when you are signed in.' : !game.netRoom ? 'Make a crew in Drive with friends, then race your crew here.' : friends ? `${friends} friend${friends === 1 ? '' : 's'} online: they get 15 seconds to join your race.` : 'No friends online right now. When they open the game, you can race them here.';

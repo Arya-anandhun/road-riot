@@ -40,7 +40,7 @@ function adRegister(c, S){
     // the cabin inside (group ZZ) goes too, so a crushed roof or door doesn't let the seats and headliner poke through
     if (ident && o.geometry.attributes.position.count < 90000) S.ents.push({ o, geo: true, g0: o.geometry, own: o === ud.body, base: null, nb: null, bb: null, part: o !== ud.body && o !== ud.cabin && o !== ud.roof && !o.userData.zzInt });
     // the cracked lamp covers (group M) bend with the panel they sit on
-    else if (o.material === mfxBrokenLampMat){ o.updateMatrix(); S.ents.push({ o, geo: true, g0: o.geometry, own: false, base: null, nb: null, bb: null, m4: o.matrix.clone(), q: o.quaternion.clone() }); }
+    else if (o.material === L.mfxBrokenLampMat){ o.updateMatrix(); S.ents.push({ o, geo: true, g0: o.geometry, own: false, base: null, nb: null, bb: null, m4: o.matrix.clone(), q: o.quaternion.clone() }); }
     else if (!ident) S.ents.push({ o, geo: false, p0: o.position.clone() });
   }
 }
@@ -333,9 +333,9 @@ const RP_CAMS = ['Auto', 'Chase', 'Trackside', 'Orbit', 'Fly-by', 'Wheel', 'Heli
 ACTIONS.push(['replay', 'Instant replay', 'KeyL']); ACT_DEF.replay = 'KeyL'; buildTR();
 const rpKey = () => isTouch ? 'REPLAY' : keyName('replay');
 function rpClear(){ RP.buf.length = 0; RP.slots.length = 0; RP.objSlot.clear(); RP.marks.length = 0; RP.tip = null; RP.nm.length = 0; }
-const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !(typeof RWD !== 'undefined' && RWD.on);
+const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !(typeof L.RWD !== 'undefined' && L.RWD.on);
 function rpCan(){
-  return rpCanRec() && !game.tdCam && !game.getaway && !PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(game.mode === 'race' && game.race.online && game.race.state !== 'done');
+  return rpCanRec() && !game.tdCam && !game.getaway && !L.PHO.on && !cine.active && RP.buf.length > RP_HZ * 2 && !(game.mode === 'race' && game.race.online && game.race.state !== 'done');
 }
 function rpSlot(o, kind){
   const m = o.mesh, ud = m.userData, col = ud.bodyMat && ud.bodyMat.color ? ud.bodyMat.color.getHex() : 0x8a8a90;
@@ -353,7 +353,7 @@ function rpCompact(){
 }
 // ---- recording: 20 times a second while you drive
 onHook('play', dt => {
-  if (!rpCanRec()){ if (RP.buf.length && (game.onFoot || game.inPlane || game.inSpace || (typeof RWD !== 'undefined' && RWD.on))) rpClear(); return; }
+  if (!rpCanRec()){ if (RP.buf.length && (game.onFoot || game.inPlane || game.inSpace || (typeof L.RWD !== 'undefined' && L.RWD.on))) rpClear(); return; }
   RP.gt += dt; RP.acc += dt; if (RP.acc < 1 / RP_HZ) return; RP.acc = Math.min(RP.acc - 1 / RP_HZ, 0.05);
   const m = game.player.mesh, ud = m.userData, last = RP.buf[RP.buf.length - 1];
   if (m !== RP.mesh || (last && Math.abs(m.position.x - last.p[0]) + Math.abs(m.position.z - last.p[2]) > 45)){ rpClear(); RP.mesh = m; }
@@ -437,7 +437,7 @@ function rpBuildOwn(id, col){
   const spec = CARS.find(c => c.id === id) || CARS[0], own = game.save.owned && game.save.owned.includes(id);
   let g; game.wkNext = own && typeof wkReq === 'function' ? wkReq(id) : null;
   try { g = makeCar(spec, col, 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] }); } finally { game.wkNext = null; }
-  if (own) try { dressCar(g, id); } catch (e){}
+  if (own) try { L.dressCar(g, id); } catch (e){}
   if (col != null && g.userData.bodyMat && g.userData.bodyMat.color) g.userData.bodyMat.color.setHex(col);
   return g;
 }

@@ -15,10 +15,10 @@ function renderGarageBase(){
   document.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.rim ? b.dataset.rim === game.save.rim : b.dataset.glow === game.save.glow));
   $('gCash').textContent = fmtCash();
   document.querySelectorAll('.sw').forEach((b, k) => b.setAttribute('aria-pressed', k === game.save.color));
-  const html = garageCars().map(c => {
+  const html = L.garageCars().map(c => {
     const owned = game.save.owned.includes(c.id), cur = game.save.current === c.id, hand = Math.min(1, (c.grip / 12 + c.turn / 2.9) / 2);
     const btn = cur ? '<button class="btn" disabled>Driving</button>' : owned ? `<button class="btn primary" data-sel="${c.id}">Drive this</button>` : `<button class="btn${game.cash >= c.price ? ' primary' : ''}" data-buy="${c.id}" ${game.cash >= c.price ? '' : 'disabled'}>Buy ${fmtR(c.price)}</button>`;
-    return `<div class="carCard${cur ? ' cur' : ''}" data-id="${c.id}"><b>${c.name}</b><small class="hgTag">${carTag(c, owned)}</small><p>${c.desc}</p>
+    return `<div class="carCard${cur ? ' cur' : ''}" data-id="${c.id}"><b>${c.name}</b><small class="hgTag">${L.carTag(c, owned)}</small><p>${c.desc}</p>
       <div class="stat">Top speed<span class="track"><i style="width:${Math.min(100, c.max / 120 * 100)}%"></i></span><em>${Math.round(c.max * 3.6)}</em></div>
       <div class="stat">Acceleration<span class="track"><i style="width:${Math.min(100, c.accel / 44 * 100)}%"></i></span><em>${Math.min(10, Math.round(c.accel / 44 * 10))}/10</em></div>
       <div class="stat">Handling<span class="track"><i style="width:${hand * 100}%"></i></span><em>${Math.round(hand * 10)}/10</em></div>${btn}</div>`;
@@ -404,11 +404,11 @@ $('gfxBtn').onclick = () => { store.set('roadRiot.gfx', GFX_ULTRA ? 'low' : GFX_
 $('adminClose').onclick = () => toggleAdmin(false);
 
 function finishRace(){
-  if (qualFinish()) return;   // that was the qualifying lap (group D)
+  if (L.qualFinish()) return;   // that was the qualifying lap (group D)
   game.race.state = 'done'; cpGroup.visible = nextGroup.visible = arrow.visible = false;
   game.race.order.push({ name: 'You', t: game.race.t });
   const place = game.race.order.length + (game.race.online ? [...netRemotes.values()].filter(R => R.race && R.race.id === game.race.online && R.race.fin && R.race.fin < game.race.t).length : 0);
-  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (game.race.online ? 1 : DIFFS[game.raceCfg.diff].pay) * (game.race.laps > 1 ? 1.5 : 1) * (1 + aidBonus()));
+  const prize = Math.round(([5000, 3000, 1500][place - 1] || 500) * (game.race.online ? 1 : DIFFS[game.raceCfg.diff].pay) * (game.race.laps > 1 ? 1.5 : 1) * (1 + L.aidBonus()));
   addCash(prize); statRace(place); gameEvent('race', { place, t: game.race.t, track: game.raceCfg.track, online: !!game.race.online });
   if (game.raceNet) game.raceNet.fin = Math.round(game.race.t * 100) / 100;
   const bestKey = game.raceCfg.track === 'coast' ? 'marinaHeat.best' : 'roadRiot.best.' + game.raceCfg.track;
@@ -416,7 +416,7 @@ function finishRace(){
   endGhost(game.race.t, !prev || game.race.t < prev);
   $('resPlace').textContent = ord(place) + ' place'; $('resPlace').style.color = ['#ffd166', '#e6e6f0', '#e0a070'][place - 1] || '#d9b8d6';
   $('resTime').textContent = fmt(game.race.t); $('resCash').textContent = `+${fmtR(prize)} prize · Best time ${fmt(best)}`;
-  raceResultExtras();   // helper bonus, rewinds, pit stops, grid spot (group D)
+  L.raceResultExtras();   // helper bonus, rewinds, pit stops, grid spot (group D)
   const order = game.race.order;
   const show = () => {
     // a new race, or you left the race: forget these results. Paused: wait until you're back in the game

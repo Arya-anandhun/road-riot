@@ -58,7 +58,7 @@ function trafficGapBase(t, fx, fz){
   for (const o of game.traffic) if (o !== t) look(o);
   for (const o of game.police) look(o);
   for (const o of wrecks) look(o);
-  if (SL_BLOCK) for (const o of SL_BLOCK) look(o);   // street events block the road
+  if (L.SL_BLOCK) for (const o of L.SL_BLOCK) look(o);   // street events block the road
   return gap;
 }
 function updateTraffic(...a){ return api.updateTraffic.apply(this, a); }   // wrappable: wrap('updateTraffic', next => …)
@@ -91,7 +91,7 @@ function updateTrafficBase(dt){
       if (t.ghost > 0) t.ghost -= dt;
       else { const gap = trafficGap(t, fx, fz); if (gap < 22) target = Math.min(target, t.baseSpeed * clamp((gap - 6) / 12, 0, 1)); }
       // stuck behind something that isn't moving (you, a wreck, a parked car)? wait, then steer round it (laneOvertake)
-      target = laneOvertake(t, dt, target);
+      target = L.laneOvertake(t, dt, target);
       t.braking = target < t.speed - 1;
       t.speed += (target - t.speed) * Math.min(1, dt * (target < t.speed ? 4 : 1.5));
       if (t.turn){
@@ -99,7 +99,7 @@ function updateTrafficBase(dt){
         if (T.u >= 1){ Object.assign(t, T.next); t.turn = null; t.lastR = null; t.off = 0; t.hOff = 0; }
       } else {
         t.s += t.dir * t.speed * dt;
-        if (!laneSteer(t, dt)){ t.off *= Math.exp(-1.2 * dt); t.hOff = wrapA(t.hOff) * Math.exp(-2 * dt); }
+        if (!L.laneSteer(t, dt)){ t.off *= Math.exp(-1.2 * dt); t.hOff = wrapA(t.hOff) * Math.exp(-2 * dt); }
         // the next junction ahead: decide what to do just before reaching it
         const r = ROADS.find(R => (R - t.s) * t.dir > 0 && (R - t.s) * t.dir < 14.5);
         if (r !== undefined && r !== t.lastR && t.off * t.off < 1){ t.lastR = r; planJunction(t, r); }

@@ -20,7 +20,7 @@ const UP_COST = [5000, 12000, 25000];
 function statsFor(c){
   const s = c.spec;
   if (!c.owned) return { max: s.max, accel: s.accel, grip: s.grip, turn: s.turn };
-  const u = game.save.up; return tuneStats({ max: s.max + u.engine * 4, accel: s.accel + u.turbo * 2.5, grip: s.grip + u.tyres * 0.8, turn: s.turn + u.tyres * 0.08 }, s);
+  const u = game.save.up; return L.tuneStats({ max: s.max + u.engine * 4, accel: s.accel + u.turbo * 2.5, grip: s.grip + u.tyres * 0.8, turn: s.turn + u.tyres * 0.08 }, s);
 }
 const nosCap = () => (game.player && game.player.owned ? 3 + game.save.up.nitro : 2.5);
 

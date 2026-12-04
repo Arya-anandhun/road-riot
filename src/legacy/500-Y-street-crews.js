@@ -8,7 +8,7 @@
 const CY = { m: null, drag: null, after: null, beacons: [], hang: null, wave: [], waveT: 8, visT: 0, logos: {}, from: 'menu', focus: null };
 const cySave = () => game.save.crews || (game.save.crews = { b: {}, boss: {}, fin: 0 });
 const cyHex = n => '#' + new THREE.Color(n).getHexString();
-const cyRoad = name => LX && LX.roads ? LX.roads.find(R => R.name === name) : null;
+const cyRoad = name => L.LX && L.LX.roads ? L.LX.roads.find(R => R.name === name) : null;
 const cyIdx = (R, s) => { let i = 0; while (i < R.n - 1 && R.s[i] < s) i++; return i; };
 // points along a curvy road (hill road, expressway, country roads), on the side of the road you drive on
 function cyAlong(R, i0, i1, step, lat){
@@ -199,7 +199,7 @@ function cyReady(){
 function cyRival(spec, col, name, nameCol, k, at, fin){
   const P = statsFor(game.player), dk = 1 + (DIFFS[game.raceCfg.diff].k - 1) * 0.6;
   const r = newCar(makeCar(spec, col, 'player', null, { rim: RIMS.black, glow: 0 }), spec);
-  if (fin) applyFinish(r.mesh.userData.bodyMat, fin);
+  if (fin) L.applyFinish(r.mesh.userData.bodyMat, fin);
   r.spec = Object.assign({}, spec, { accel: Math.max(14, P.accel * k * dk), grip: Math.max(8, P.grip), turn: P.turn });
   Object.assign(r, { name, x: at[0], z: at[1], h: at[2], idx: 0, stuck: 0, done: false, rival: true, steerVis: 0, cy: true });
   r.y = r.gy = groundAt(r.x, r.z);
@@ -285,7 +285,7 @@ function cyUpd(m, dt){
   const E = m.E, C = m.crew, f = focus(), name = m.M.name;
   if (E.type === 'drift'){
     const inside = Math.hypot(f.x - m.at[0], f.z - m.at[1]) < m.r;
-    if (inside && game.drift.on && inCar() && game.drift.pts > m.last) m.count += game.drift.pts - m.last; m.last = game.drift.on ? game.drift.pts : 0;
+    if (inside && game.drift.on && L.inCar() && game.drift.pts > m.last) m.count += game.drift.pts - m.last; m.last = game.drift.on ? game.drift.pts : 0;
     if (m.count >= m.need) return cyWin(m);
     if (m.t >= m.limit - 0.1) return { fail: `${name} wins · ${m.need.toLocaleString('en-IN')} vs ${Math.round(m.count).toLocaleString('en-IN')}` };
     m.arrowTo = inside ? null : { x: m.at[0], z: m.at[1] };
@@ -344,10 +344,10 @@ function cyWin(m){
 // the boss's car comes to your garage, in its own paint, and the area becomes your turf
 function cyBossWon(C, first){
   const B = C.boss, id = B.car.id;
-  if (first){ if (!game.save.owned.includes(id)) game.save.owned.push(id); const P = paintFor(id); P.col = B.paint; P.fin = B.fin; persist(); }
+  if (first){ if (!game.save.owned.includes(id)) game.save.owned.push(id); const P = L.paintFor(id); P.col = B.paint; P.fin = B.fin; persist(); }
   blip(880, .3, 'triangle'); setTimeout(() => blip(1320, .4, 'triangle'), 160);
   if (game.state !== 'play'){ banner(C === CY_FINAL ? 'CHAMPION OF CHENNAI' : 'TURF WON', first ? B.car.name + ' is in your garage' : '', cyHex(C.col)); return; }
-  CY.won = C; const L = cyLogo(C); $('cyWLogo').src = L.url;
+  CY.won = C; const L_ = cyLogo(C); $('cyWLogo').src = L_.url;
   $('cyWKick').textContent = C === CY_FINAL ? 'Final boss beaten' : `${C.name} · ${C.area}`;
   $('cyWTitle').textContent = C === CY_FINAL ? 'Champion of Chennai!' : first ? 'Turf won!' : 'Boss beaten again!';
   $('cyWCar').textContent = first ? B.car.name : 'Rematch won';
@@ -480,9 +480,9 @@ addEventListener('keydown', e => {
 }, true);
 $('cyMenuBtn').onclick = () => cyOpen('menu');
 // a Crews app on the phone
-wrap('phRender', _pr => function(soft){ _pr(soft); if (!PH.open || PH.app !== 'home') return; const grid = $('phApp').querySelector('.phGrid');
+wrap('phRender', _pr => function(soft){ _pr(soft); if (!L.PH.open || L.PH.app !== 'home') return; const grid = $('phApp').querySelector('.phGrid');
   if (grid && !grid.querySelector('[data-cyph]')) grid.insertAdjacentHTML('beforeend', `<button class="phIco" data-cyph="1"><span style="background:linear-gradient(140deg,#ff4fa3,#7af5ff)">👑</span>Crews<em class="cyPhN">${cyTurfs()}/8</em></button>`); });
-$('phApp').addEventListener('click', e => { const b = e.target.closest('[data-cyph]'); if (!b) return; e.stopPropagation(); phOpen(false); cyOpen('play'); });
+$('phApp').addEventListener('click', e => { const b = e.target.closest('[data-cyph]'); if (!b) return; e.stopPropagation(); L.phOpen(false); cyOpen('play'); });
 
 /* ---------- crew spots in the world: a beacon at each crew's hangout, F to see the crew ---------- */
 MARK_FINDERS.push((speed, f) => {

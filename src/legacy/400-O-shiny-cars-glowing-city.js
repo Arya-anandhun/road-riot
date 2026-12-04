@@ -197,7 +197,7 @@ const OVIS = (() => {
       for (const t of game.traffic) if (t.mesh && !t.crushed) carGlow(t.x, t.y || 0, t.z, t.h, t.spec, t.braking || (t.speed || 0) < 0.4, t.mesh.scale.x, 1);
       for (const p of game.police) if (p.mesh && p.mesh.visible && !p.dead) carGlow(p.x, p.y || 0, p.z, p.h, p.spec, braking(p, Math.hypot(p.vx || 0, p.vz || 0), dt), 1, 1);
       for (const r of game.rivals) if (r && r.mesh && r.mesh.visible && r.spec) carGlow(r.x, r.y || 0, r.z, r.h, r.spec, r.braking, 1, 1);
-      if (!CROWD.asleep){ const gk = abuseOn('giant') ? 2.6 : 1; for (const k of CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
+      if (!L.CROWD.asleep){ const gk = abuseOn('giant') ? 2.6 : 1; for (const k of L.CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
     }
     G.g.instanceCount = G.n; G.m.visible = G.n > 0;
     if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.updateRange.offset = 0; a.updateRange.count = G.n * w; a.needsUpdate = true; } }
@@ -227,8 +227,8 @@ const OVIS = (() => {
   /* ---------- 5. busier streets ---------- */
   const busy = [];
   const addBusy = (list, r) => { for (const p of list || []) if (p && isFinite(p.x) && isFinite(p.z)) busy.push([p.x, p.z, r]); };
-  addBusy(GIVERS, 9); addBusy([garageSpot], 14); addBusy(PAINT_SHOPS, 12); addBusy(HIDE_SPOTS, 12); addBusy(PROPS, 10); addBusy(LEADS.map(L => L.mark), 10);
-  addBusy(MFX.sites, 20); addBusy(SIG.list, 26); addBusy(game.statics.map(s => ({ x: s.x, z: s.z })), 3);
+  addBusy(GIVERS, 9); addBusy([garageSpot], 14); addBusy(PAINT_SHOPS, 12); addBusy(HIDE_SPOTS, 12); addBusy(L.PROPS, 10); addBusy(L.LEADS.map(L => L.mark), 10);
+  addBusy(L.MFX.sites, 20); addBusy(L.SIG.list, 26); addBusy(game.statics.map(s => ({ x: s.x, z: s.z })), 3);
   const lampSpots = []; { const P = halo.P; for (let i = 0; i < halo.g.instanceCount; i++) lampSpots.push([P[i * 3], P[i * 3 + 2]]); }
   const poleSpots = []; for (const c of ROADS) for (let s = -470; s <= 470; s += 31) if (!ROADS.some(r => Math.abs(r - s) < 13)) poleSpots.push([c + 11.4, s], [s, c + 11.4]);
   // a coarse grid of everything already on the pavements, so a new thing can check its neighbours quickly

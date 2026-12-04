@@ -938,7 +938,7 @@ function acRescueStart(){
   // a roof (not too tall, not too far), a flooded street (someone on a stuck car's roof), the beach
   const roofs = buildings.filter(b => b.x1 - b.x0 >= 16 && b.z1 - b.z0 >= 16 && b.h > 8 && b.h < 70 && !AC.pads.some(p => p.roof === b) && Math.hypot((b.x0 + b.x1) / 2 - hp.x, (b.z0 + b.z1) / 2 - hp.z) > 160 && Math.hypot((b.x0 + b.x1) / 2 - hp.x, (b.z0 + b.z1) / 2 - hp.z) < 750);
   const b = pick(roofs); if (b) people.push({ kind: 'roof', x: (b.x0 + b.x1) / 2 + (Math.random() - 0.5) * 6, z: (b.z0 + b.z1) / 2 + (Math.random() - 0.5) * 6, y: b.h, where: 'on a roof' });
-  const F = pick(FLOOD_SPOTS); people.push({ kind: 'flood', x: F.x, z: F.z, y: 1.62, where: 'in a flooded street', extra: acStrandedCar(F.x, F.z) });
+  const F = pick(L.FLOOD_SPOTS); people.push({ kind: 'flood', x: F.x, z: F.z, y: 1.62, where: 'in a flooded street', extra: acStrandedCar(F.x, F.z) });
   const bz = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 330); people.push({ kind: 'beach', x: 512 + Math.random() * 40, z: bz, y: 0, where: 'stuck on the beach' });
   for (const P of people){
     P.mesh = makePerson(pick(AC_SHIRTS)); P.mesh.position.set(P.x, P.y, P.z); scene.add(P.mesh);

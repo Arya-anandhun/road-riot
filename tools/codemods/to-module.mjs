@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Codemod (refactor Step 4): turns one legacy chunk (src/legacy/NNN-x.js) into a real module, keeping what it does.
 //
-//   node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry]
+//   node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry] [--lazy-later]
 //   e.g. node tools/codemods/to-module.mjs 590-AG-tidy-hud.js src/features/tidy-hud
 //
 // Writes <module-dir>/index.ts:
@@ -27,7 +27,7 @@ import MagicString from 'magic-string';
 import { parseLegacy, walk } from '../legacy-ast.mjs';
 import { ROOT } from '../rr-assemble.mjs';
 
-const args = process.argv.slice(2), dry = args.includes('--dry');
+const args = process.argv.slice(2), dry = args.includes('--dry'), lazyLater = args.includes('--lazy-later');
 const [file, outDir] = args.filter(a => !a.startsWith('--'));
 if (!file || !outDir) throw new Error('usage: node tools/codemods/to-module.mjs <legacy-file.js> <module-dir> [--slot=NNN-x] [--dry]');
 const slot = (args.find(a => a.startsWith('--slot=')) || '').slice(7) || file.replace(/\.js$/, '');
@@ -44,9 +44,16 @@ walk(P.ast, (n, p) => parent.set(n, p));
 const ms = new Map(P.files.map(f => [f, new MagicString(f.text)]));
 const errors = [];
 
-// the facade's local name: L, unless the chunk has its own `L` somewhere
-const hasOwnL = P.sm.scopes.some(s => s.variables.some(v => v.name === 'L' && v.defs.some(d => inF(d.name ? d.name.start : d.node.start))));
+// the facade's local name: L, unless the chunk has its own `L` somewhere.
+// --rename-local-L: locals named L (in the chunk, and wherever another file's L.name would be hidden by one) become L_
+const renameLocalL = args.includes('--rename-local-L'), renameL = new Set();
+const ownL = P.sm.scopes.flatMap(s => s.variables.filter(v => v.name === 'L' && s !== P.top && v.defs.some(d => inF(d.name ? d.name.start : d.node.start))));
+if (renameLocalL) for (const v of ownL) renameL.add(v);
+const hasOwnL = !renameLocalL && ownL.length > 0;
 const LN = hasOwnL ? 'LG' : 'L';
+// `L.x` already in the chunk (from earlier conversions) means the facade; with an own L they would break
+if (hasOwnL && P.top.set.get('L')?.references.some(r => inF(r.identifier.start)))
+  errors.push(`the chunk has its own L and also uses the facade L (L.name from earlier conversions): rename its own L first (--rename-local-L)`);
 
 /** rewrite identifier `id` (a reference to `name`) to `obj.name`, minding `{ name }` shorthands */
 function toMember(id, name, obj){
@@ -76,6 +83,20 @@ const wrapsBefore = (name) => {
   return bad;
 };
 
+// names already read as `L.name` (by modules converted earlier, or legacy files rewritten by earlier conversions):
+// the chunk must provide them too, although no legacy identifier refers to them any more
+const facadeUsers = new Map();
+const addUser = (n, who) => { if (!facadeUsers.has(n)) facadeUsers.set(n, new Set()); facadeUsers.get(n).add(who); };
+const topL = P.top.set.get('L');
+for (const r of topL ? topL.references : []){
+  const p = parent.get(r.identifier), f = fileOf(r.identifier.start);
+  if (f && f !== F && f.name !== API_FILE && p?.type === 'MemberExpression' && p.object === r.identifier && !p.computed) addUser(p.property.name, f.name);
+}
+const tsUnder = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? tsUnder(path.join(d, e.name)) : e.name.endsWith('.ts') ? [path.join(d, e.name)] : []) : [];
+for (const d of ['render', 'world', 'vehicles', 'systems', 'ui', 'features'])
+  for (const f of tsUnder(path.join(ROOT, 'src', d)))
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?<![\w$.])(?:L|LG)\.([A-Za-z_$][\w$]*)/g)) addUser(m[1], path.relative(ROOT, f));
+
 const imports = new Set(), capture = [], lazy = new Set(), provides = [];
 for (const v of P.top.variables){
   const d = v.defs[0];
@@ -93,12 +114,23 @@ for (const v of P.top.variables){
       if (early.length) errors.push(`${prop.key.name}: wrapped in ${early.join(', ')}, before this chunk's slot; the module must boot earlier`);
     }
     ext = ext.filter(r => !defineProps.has(r.identifier));
-    if (!ext.length) continue;
+    const viaL = [...(facadeUsers.get(v.name) || [])];
+    if (!ext.length && !viaL.length) continue;
     for (const r of ext){
       if (r.isWrite()) errors.push(`${v.name}: written in ${fileOf(r.identifier.start).name}; move it into game first`);
-      else toMember(r.identifier, v.name, 'L');
+      else {
+        // `L.name` would read a local `L` there (e.g. `const L = list.filter(…)`): rename that local first
+        // (--rename-local-L renames such locals to L_)
+        for (let s = r.from; s && s !== P.top; s = s.upper)
+          if (s.set.has('L')){
+            if (renameLocalL) renameL.add(s.set.get('L'));
+            else errors.push(`${v.name}: used in ${fileOf(r.identifier.start).name} where a local L hides the facade; rename that L first (--rename-local-L)`);
+            break;
+          }
+        toMember(r.identifier, v.name, 'L');
+      }
     }
-    provides.push({ name: v.name, fn: d.type === 'FunctionName', users: [...new Set(ext.map(r => fileOf(r.identifier.start).name))] });
+    provides.push({ name: v.name, fn: d.type === 'FunctionName', users: [...new Set([...ext.map(r => fileOf(r.identifier.start).name), ...viaL])] });
     continue;
   }
   const refs = v.references.filter(r => inF(r.identifier.start));
@@ -106,7 +138,9 @@ for (const v of P.top.variables){
   if (refs.some(r => r.isWrite())){ errors.push(`${v.name}: the chunk writes it but ${declFile.name} owns it; move it into game first`); continue; }
   if (declFile.name === CORE_FILE){ imports.add(v.name); continue; }
   const mutable = v.references.some(r => r.isWrite() && !r.init);
-  const ready = d.type === 'FunctionName' || order.get(declFile.name) < order.get(F.name);
+  const earlier = order.get(declFile.name) < order.get(F.name);
+  // --lazy-later: functions from LATER files are read as L.name when used (safe if that file becomes a module later)
+  const ready = earlier || (d.type === 'FunctionName' && !lazyLater);
   if (!mutable && ready) capture.push(v.name);
   else { lazy.add(v.name); for (const r of refs) toMember(r.identifier, v.name, LN); }
 }
@@ -130,6 +164,24 @@ walk(P.ast, (n) => {
 });
 if (errors.length){ console.error(errors.join('\n')); process.exit(1); }
 
+// --rename-local-L: every local L that hides the facade (declaration and uses) becomes L_
+const renamedIn = new Set();
+const within = (s, a) => { for (; s; s = s.upper) if (s === a) return true; return false; };
+for (const v of renameL){
+  // L_ must be free there: not declared in or around v's scope, not referenced inside it
+  const clash = P.sm.scopes.some(s => s.set.has('L_') && (within(v.scope, s) || within(s, v.scope)))
+    || P.sm.scopes.some(s => within(s, v.scope) && s.references.some(r => r.identifier.name === 'L_'));
+  if (clash){ console.error(`--rename-local-L: L_ is already used near the local L in ${fileOf(v.defs[0].name.start).name}`); process.exit(1); }
+  const ids = new Map();
+  for (const d of v.defs) if (d.name) ids.set(d.name.start, d.name);
+  for (const r of v.references) ids.set(r.identifier.start, r.identifier);
+  for (const id of ids.values()){
+    const f = fileOf(id.start), m = ms.get(f), p = parent.get(id), s = id.start - f.start, e = id.end - f.start;
+    m.overwrite(s, e, p.type === 'Property' && p.shorthand && p.value === id ? 'L: L_' : 'L_');
+    renamedIn.add(f.name);
+  }
+}
+
 // indent the chunk by two spaces, except lines that start inside a multi-line template or string
 const keep = new Set();   // offsets (in the original text) of line starts not to indent
 walk(P.ast, (n) => {
@@ -145,7 +197,7 @@ for (let i = 0; i < F.text.length; i = F.text.indexOf('\n', i) + 1 || F.text.len
 const indented = im.toString().replace(/\s*$/, '\n');
 
 if (defines.length) imports.add('define');
-const imp = [...(capture.length || lazy.size ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].sort()];
+const imp = [...(capture.length || lazy.size || imports.has('L') ? ['L'] : []), ...(provides.length ? ['provide'] : []), ...[...imports].filter(n => n !== 'L').sort()];
 const rel = path.relative(path.join(ROOT, outDir), path.join(ROOT, 'src/core/legacy-api')).split(path.sep).join('/');
 const out = [
   `// @ts-nocheck — converted from src/legacy/${F.name} by tools/codemods/to-module.mjs; remove this line once it is typed`,
@@ -190,6 +242,7 @@ console.log('  legacy names captured at init:', capture.length, '; read lazily (
 console.log('  wrappable (define moved into the module):', defines.map(d => d[0]).join(' ') || '-');
 console.log('  provides:', provides.map(p => p.name + '<' + p.users.join(',')).join(' ') || '-');
 console.log('  globals:', [...globals].sort().join(' '));
+if (renameL.size) console.log('  local L renamed to L_:', renameL.size, 'in', [...renamedIn].join(' '));
 if (!dry){
   fs.mkdirSync(path.join(ROOT, outDir), { recursive: true });
   fs.writeFileSync(path.join(ROOT, outDir, 'index.ts'), out);

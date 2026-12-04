@@ -97,9 +97,9 @@ const AKX = (() => {
   const WORKS = [{ axis: 'z', c: -240, s0: 134, s1: 156, dir: 1 }, { axis: 'x', c: 160, s0: -306, s1: -284, dir: -1 }];
   const xzOf = (axis, c, s, lat) => axis === 'z' ? [c + lat, s] : [s, c + lat];
   const zebraNear = (axis, c, s) => ABX.CROSS.some(X => X.ax === axis && X.c === c && Math.abs(X.s - s) < 9);
-  const floodNear = (x, z, r) => FLOOD_SPOTS.some(F => Math.abs(F.x - x) < F.hl + r && Math.abs(F.z - z) < F.hl + r);
+  const floodNear = (x, z, r) => L.FLOOD_SPOTS.some(F => Math.abs(F.x - x) < F.hl + r && Math.abs(F.z - z) < F.hl + r);
   const worksNear = (axis, c, s, r) => WORKS.some(W => W.axis === axis && W.c === c && s > W.s0 - 16 - r && s < W.s1 + r);
-  const sigAt = (x, z) => SIG.list.some(S => Math.hypot(S.x - x, S.z - z) < 40);
+  const sigAt = (x, z) => L.SIG.list.some(S => Math.hypot(S.x - x, S.z - z) < 40);
 
   // ---- speed breakers: mid-block, never next to traffic lights, crossings, floods or the road works ----
   const BRK = [], brkBy = {};
@@ -192,7 +192,7 @@ const AKX = (() => {
   }
 
   // ---- the player's car meets a pothole or a breaker ----
-  const wetK = () => Math.max(clamp((game.rainI - 0.15) * 2.5, 0, 1), FL.k);
+  const wetK = () => Math.max(clamp((game.rainI - 0.15) * 2.5, 0, 1), L.FL.k);
   function wheelPts(){ const sz = game.player.spec.size || [2, 0.6, 4.4], L = sz[2] / 2 - 0.8, W = sz[0] / 2 - 0.2, s = Math.sin(game.player.h), c = Math.cos(game.player.h); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([f, side]) => [game.player.x + s * L * f + c * W * side, game.player.z + c * L * f - s * W * side]); }
   function hazardsPlayer(dt, speed){
     if (!game.player || game.onFoot || game.inPlane || !game.player.spec || game.player.y - (game.player.gy || 0) > 0.15 || Math.abs(game.player.x) > 497 || Math.abs(game.player.z) > 497) { AK.lastA = null; return; }
@@ -229,9 +229,9 @@ const AKX = (() => {
     if (t.hit > 0 || t.turn || t.axis === undefined) return;
     if (Math.abs(t.x - f.x) > 240 || Math.abs(t.z - f.z) > 240) return;
     let cap = 1e9;
-    const L = brkBy[t.axis + t.c]; if (L) for (const B of L){ const a = (B.s - t.s) * t.dir; if (a > -2.5 && a < 32){ cap = Math.min(cap, 3.2 + Math.max(0, a - 2) * 0.42); if (t.mesh && Math.abs(a) < 1.3) t.mesh.position.y += 0.13 * (1 - (a / 1.3) ** 2); } }
+    const L_ = brkBy[t.axis + t.c]; if (L_) for (const B of L_){ const a = (B.s - t.s) * t.dir; if (a > -2.5 && a < 32){ cap = Math.min(cap, 3.2 + Math.max(0, a - 2) * 0.42); if (t.mesh && Math.abs(a) < 1.3) t.mesh.position.y += 0.13 * (1 - (a / 1.3) ** 2); } }
     if (t.axis === 'x' && t.c === TN.c && t.s > TN.s0 - 20 && t.s < TN.s1 + 20) cap = Math.min(cap, 5.5);
-    if (FL.k > 0.15){ const w = floodAt(t.x, t.z); if (w > 0.2){ cap = Math.min(cap, 5 + (1 - w) * 6); if (w > 0.4 && Math.random() < 0.15 && Math.abs(t.x - f.x) + Math.abs(t.z - f.z) < 70) splashAt(t.x + (Math.random() - .5) * 2, t.z + (Math.random() - .5) * 2, 1, true); } }
+    if (L.FL.k > 0.15){ const w = L.floodAt(t.x, t.z); if (w > 0.2){ cap = Math.min(cap, 5 + (1 - w) * 6); if (w > 0.4 && Math.random() < 0.15 && Math.abs(t.x - f.x) + Math.abs(t.z - f.z) < 70) splashAt(t.x + (Math.random() - .5) * 2, t.z + (Math.random() - .5) * 2, 1, true); } }
     if (t.speed > cap){ t.speed = Math.max(cap, t.speed - 9 * game.gdt); t.braking = true; }
   }
 
@@ -262,7 +262,7 @@ const AKX = (() => {
   for (const im of cowIM){ for (let i = 0; i < NC; i++){ im.setMatrixAt(i, HID); im.setColorAt(i, C1.setHex(COW_COL[i % COW_COL.length])); } im.frustumCulled = false; im.castShadow = GFX_HIGH && im === cowIM[0]; im.userData.ak = im.userData.dynamic = true; scene.add(im); }
   const COWS = []; for (let i = 0; i < NC; i++) COWS.push({ on: false, i, x: 0, z: 0, y: 0, h: 0, st: 'walk', t: 0, blk: { x: 0, z: 0, h: 0, speed: 0, spec: { size: [1.5, 1.4, 2.9] }, akCow: 1 } });
   function moo(x, z){
-    if (!game.actx || game.muted) return; const v = slVol(x, z, 90); if (v < 0.04) return;
+    if (!game.actx || game.muted) return; const v = L.slVol(x, z, 90); if (v < 0.04) return;
     const t = game.actx.currentTime + 0.02, o = game.actx.createOscillator(), fl = game.actx.createBiquadFilter(), g = game.actx.createGain(), base = 135 + Math.random() * 30;
     o.type = 'sawtooth'; o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * 1.12, t + 0.3); o.frequency.linearRampToValueAtTime(base * 0.75, t + 1.2);
     fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(950, t + 0.4); fl.frequency.linearRampToValueAtTime(330, t + 1.2);
@@ -301,8 +301,8 @@ const AKX = (() => {
       const walking = C.st !== 'sit', im = cowIM[walking ? 0 : 1], other = cowIM[walking ? 1 : 0];
       Q.setFromAxisAngle(YA, C.h + (walking ? 0 : Math.sin(game.time * 0.5 + C.i) * 0.04)); M4.compose(V.set(C.x, walking ? Math.abs(Math.sin(game.time * 3.2 + C.i)) * 0.025 : 0, C.z), Q, S3.set(1, 1, 1)); im.setMatrixAt(C.i, M4); other.setMatrixAt(C.i, HID);
       // on the road: lane cars treat the cow like a parked car (stop, then steer round it)
-      if (Math.abs(C.lat) < 8.6){ const B = C.blk; B.x = C.x; B.z = C.z; B.h = C.axis === 'z' ? 0 : PI / 2; SL_BLOCK.push(B); }
-      if ((C.mooT -= dt) <= 0){ C.mooT = 9 + Math.random() * 14; if (Math.hypot(C.x - f.x, C.z - f.z) < 45){ moo(C.x, C.z); if (Math.random() < 0.4) slSay(C, 'Mooo!', 1.4, '#ffffff', 2.3); } }
+      if (Math.abs(C.lat) < 8.6){ const B = C.blk; B.x = C.x; B.z = C.z; B.h = C.axis === 'z' ? 0 : PI / 2; L.SL_BLOCK.push(B); }
+      if ((C.mooT -= dt) <= 0){ C.mooT = 9 + Math.random() * 14; if (Math.hypot(C.x - f.x, C.z - f.z) < 45){ moo(C.x, C.z); if (Math.random() < 0.4) L.slSay(C, 'Mooo!', 1.4, '#ffffff', 2.3); } }
     }
     cowIM[0].instanceMatrix.needsUpdate = cowIM[1].instanceMatrix.needsUpdate = true;
   }
@@ -313,7 +313,7 @@ const AKX = (() => {
       const d = Math.hypot(dx, dz), m = r * 0.55 + 0.95; if (d >= m || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; c.x = C.x + nx * m; c.z = C.z + nz * m;
       if (vn < 0){ c.vx -= nx * vn * 1.15; c.vz -= nz * vn * 1.15; c.vx *= 0.9; c.vz *= 0.9; }
-      if (c === game.player && C.nudge <= 0){ C.nudge = 2.5; game.shake = Math.max(game.shake, 0.06); moo(C.x, C.z); slSay(C, pick(['MOOO!', 'Moo?!', 'Mooo...']), 1.6, '#ffffff', 2.3);
+      if (c === game.player && C.nudge <= 0){ C.nudge = 2.5; game.shake = Math.max(game.shake, 0.06); moo(C.x, C.z); L.slSay(C, pick(['MOOO!', 'Moo?!', 'Mooo...']), 1.6, '#ffffff', 2.3);
         if (C.st !== 'leave'){ C.st = 'leave'; C.t = 6; C.tl = (C.lat >= 0 ? 1 : -1) * 11; C.dir = Math.random() < .5 ? 1 : -1; } ST.cowNudges = (ST.cowNudges || 0) + 1; }
     }
     return 0;
@@ -378,7 +378,7 @@ const AKX = (() => {
     for (const W of WORKS){
       const d = Math.hypot(W.fx - f.x, W.fz - f.z); W.fm.visible = vis && d < 160;
       if (off || d > 260) continue;
-      for (const b of W.blks) SL_BLOCK.push(b);
+      for (const b of W.blks) L.SL_BLOCK.push(b);
       if (W.fm.visible){ W.ph = (W.ph || 0) + dt * 2.2; animPerson(W.fm, W.ph, 0, true); const a = W.fm.userData.arms[1]; a.rotation.z = 1.9 + Math.sin(W.ph * 1.6) * 0.7; }
     }
     // cones: a car that touches one sends it tumbling; they are put back when nobody is looking
@@ -399,13 +399,13 @@ const AKX = (() => {
 
   /* ---------- 4. monsoon water on the low streets is deeper: it slows cars and throws up big spray ---------- */
   const DEEP = { mu: 0.62, roll: 2.4, name: 'flood', bump: 0.15 };
-  SURF_FNS.push((x, z) => { if (FL.k < 0.2 || Math.abs(x) > 500 || Math.abs(z) > 500) return undefined; return floodAt(x, z) > 0.35 ? DEEP : undefined; });
+  SURF_FNS.push((x, z) => { if (L.FL.k < 0.2 || Math.abs(x) > 500 || Math.abs(z) > 500) return undefined; return L.floodAt(x, z) > 0.35 ? DEEP : undefined; });
   function floodSpray(dt, speed){
-    if (!game.player || game.onFoot || FL.k < 0.15 || game.player.y - (game.player.gy || 0) > 0.3) return;
-    const w = floodAt(game.player.x, game.player.z); if (w < 0.25 || speed < 5) return;
+    if (!game.player || game.onFoot || L.FL.k < 0.15 || game.player.y - (game.player.gy || 0) > 0.3) return;
+    const w = L.floodAt(game.player.x, game.player.z); if (w < 0.25 || speed < 5) return;
     AK.sprayAcc = (AK.sprayAcc || 0) + dt * speed * w * 0.9;
-    const sz = game.player.spec.size || [2, 0.6, 4.4], s = Math.sin(game.player.h), c = Math.cos(game.player.h), L = sz[2] / 2 - 0.6, Wd = sz[0] / 2 + 0.2;
-    while (AK.sprayAcc > 1){ AK.sprayAcc--; const side = Math.random() < .5 ? 1 : -1, x = game.player.x + s * L + c * Wd * side, z = game.player.z + c * L - s * Wd * side;
+    const sz = game.player.spec.size || [2, 0.6, 4.4], s = Math.sin(game.player.h), c = Math.cos(game.player.h), L_ = sz[2] / 2 - 0.6, Wd = sz[0] / 2 + 0.2;
+    while (AK.sprayAcc > 1){ AK.sprayAcc--; const side = Math.random() < .5 ? 1 : -1, x = game.player.x + s * L_ + c * Wd * side, z = game.player.z + c * L_ - s * Wd * side;
       const p = smokePool[game.smokeIdx++ % smokePool.length]; p.s.position.set(x, 0.4 + Math.random() * 0.9, z); p.life = 1.0; p.vx = c * side * (2 + speed * 0.12) + game.player.vx * 0.35; p.vz = -s * side * (2 + speed * 0.12) + game.player.vz * 0.35;
       p.s.visible = true; p.s.scale.setScalar(1 + Math.random() * 1.6 * Math.min(1, speed / 25)); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.88, 0.95, 1); }
   }
@@ -664,7 +664,7 @@ const AKX = (() => {
       else { P.x += P.dir * P.sp * dt; P.ph += dt * P.sp * 5; if (P.x < TN.s0 - 4 || P.x > TN.s1 + 4){ P.dir *= -1; } if (Math.random() < dt * 0.04) P.stop = rr(1, 5); P.z += (P.lane - P.z) * Math.min(1, dt); }
       // a car comes at them: a quick jump back to the pavement
       if (car && P.dv <= 0 && Math.abs(P.x - game.player.x) < 7 && Math.abs(P.z - game.player.z) < 4){
-        const ahead = (P.x - game.player.x) * game.player.vx + (P.z - game.player.z) * game.player.vz; if (ahead > -1){ P.dv = 0.6; P.dx = P.z >= TN.c ? 1 : -1; if (Math.random() < 0.3) slSay(P, pick(['Hey!', 'Paathu po!', 'Aiyyo!', 'Slow!']), 1.4, '#ffd0d8', 2.1); }
+        const ahead = (P.x - game.player.x) * game.player.vx + (P.z - game.player.z) * game.player.vz; if (ahead > -1){ P.dv = 0.6; P.dx = P.z >= TN.c ? 1 : -1; if (Math.random() < 0.3) L.slSay(P, pick(['Hey!', 'Paathu po!', 'Aiyyo!', 'Slow!']), 1.4, '#ffd0d8', 2.1); }
       }
       const bob = P.stop > 0 || P.dv > 0 ? 0 : Math.abs(Math.sin(P.ph)) * 0.05, ry = P.stop > 0 ? (P.z > TN.c ? PI : 0) : P.dir > 0 ? PI / 2 : -PI / 2;
       Q.setFromAxisAngle(YA, ry); M4.compose(V.set(P.x, P.y + bob, P.z), Q, S3.set(1, 1, 1)); TNG.im.setMatrixAt(P.i, M4); TNG.hd.setMatrixAt(P.i, M4);
@@ -684,9 +684,9 @@ const AKX = (() => {
      ===================================================================================================== */
   const AK_SHOUT = ['Dei!!', 'Crazy driver!', 'Paathu po!', 'Aiyyo!', 'Slow down da!', 'My heart!', 'Are you mad?!', 'Enna da!'];
   const AK_FILM = ['Recording!', 'Going viral!', 'Macha, see this!', 'Got it on video!', 'Live now!'];
-  PH_CAP.filmed = ['Almost got flattened by this driver 😱 Got it on video!', 'This car came flying down my street! 🎥', 'I dived like a cricket fielder 🏏😂 Filmed it!', 'Who taught this person to drive?! 😤🎥', 'Street-la full action movie scene today 🎬'];
-  PH_CAP.filmedCrime = ['Caught it all on camera 📹 Sent to the police!', 'Police uncle, see this video! 🚓🎥', 'Filmed the whole thing. Not cool, driver 😠'];
-  PH_ICON.filmed = PH_ICON.filmedCrime = '🎥';
+  L.PH_CAP.filmed = ['Almost got flattened by this driver 😱 Got it on video!', 'This car came flying down my street! 🎥', 'I dived like a cricket fielder 🏏😂 Filmed it!', 'Who taught this person to drive?! 😤🎥', 'Street-la full action movie scene today 🎬'];
+  L.PH_CAP.filmedCrime = ['Caught it all on camera 📹 Sent to the police!', 'Police uncle, see this video! 🚓🎥', 'Filmed the whole thing. Not cool, driver 😠'];
+  L.PH_ICON.filmed = L.PH_ICON.filmedCrime = '🎥';
   function pedReact(dt, f, speed){
     if (!game.player || game.inPlane) return;
     let filming = 0; for (const p of peds) if (p.akFilm && p.slRole === 'film') filming++;
@@ -696,7 +696,7 @@ const AKX = (() => {
       if (!R){
         if (!game.onFoot && p.dodge > 1.1 && speed > 9 && p.m.visible){ p.akR = { ph: 'dive', t: 0 }; p.vx *= 1.25; p.vz *= 1.25; p.vy = 3.4; }
         // a filmer whose clip ended: maybe it goes on the feed
-        if (p.akFilm && p.slRole !== 'film'){ p.akFilm = false; if (AK.postT <= 0 && game.mode === 'free'){ AK.postT = 150; phPost(AK.crimeFilm ? 'filmedCrime' : 'filmed', { big: 1.2 }); AK.crimeFilm = false; } }
+        if (p.akFilm && p.slRole !== 'film'){ p.akFilm = false; if (AK.postT <= 0 && game.mode === 'free'){ AK.postT = 150; L.phPost(AK.crimeFilm ? 'filmedCrime' : 'filmed', { big: 1.2 }); AK.crimeFilm = false; } }
         continue;
       }
       R.t += dt; const ud = p.m.userData, A = ud.arms;
@@ -709,8 +709,8 @@ const AKX = (() => {
         if (R.t > 0.6){ R.ph = 'up'; R.t = 0; }
       } else if (R.ph === 'up'){
         p.m.rotation.x = 1.45 * (1 - R.t / 0.45); if (R.t > 0.45){ p.m.rotation.x = 0; const r = Math.random();
-          if (r < 0.48 || game.mode !== 'free'){ R.ph = 'fist'; R.t = 0; p.stay = 2.4; slSay(p, pick(AK_SHOUT), 1.9, '#ffd0d8'); if (game.actx) slVoice(p.x, p.z, Math.random() < .5); }
-          else if (r < 0.85 && filming < 3 && !p.slRole){ p.akR = null; slRole(p, 'film', 5 + Math.random() * 2.5); slPhoneOn(p, 'film'); p.akFilm = true; slSay(p, pick(AK_FILM), 1.8, '#fff2b0'); filming++; ST.filmedBy = (ST.filmedBy || 0) + 1; }
+          if (r < 0.48 || game.mode !== 'free'){ R.ph = 'fist'; R.t = 0; p.stay = 2.4; L.slSay(p, pick(AK_SHOUT), 1.9, '#ffd0d8'); if (game.actx) L.slVoice(p.x, p.z, Math.random() < .5); }
+          else if (r < 0.85 && filming < 3 && !p.slRole){ p.akR = null; L.slRole(p, 'film', 5 + Math.random() * 2.5); L.slPhoneOn(p, 'film'); p.akFilm = true; L.slSay(p, pick(AK_FILM), 1.8, '#fff2b0'); filming++; ST.filmedBy = (ST.filmedBy || 0) + 1; }
           else { p.akR = null; p.stay = 0; } }
       } else if (R.ph === 'fist'){
         p.m.rotation.y = Math.atan2(f.x - p.x, f.z - p.z); p.m.rotation.x = 0;
@@ -723,7 +723,7 @@ const AKX = (() => {
   wrap('slCrime', _slCrime => function(kind, n, x, z, victim){
     if (game.mode === 'free' && !(game.mission && game.mission.type === 'smash')){
       const w = peds.find(p => p.on && p.slRole === 'film' && p !== victim && !(p.ko > 0) && Math.hypot(p.x - x, p.z - z) < 60);
-      if (w){ slRaise(n, x, z); slNote('🎥 FILMED! THE VIDEO WENT TO THE POLICE', 'var(--pink)'); AK.crimeFilm = true; if (game.heat) dispatchMsg('Video sent in: ' + kind); return; }
+      if (w){ L.slRaise(n, x, z); L.slNote('🎥 FILMED! THE VIDEO WENT TO THE POLICE', 'var(--pink)'); AK.crimeFilm = true; if (game.heat) dispatchMsg('Video sent in: ' + kind); return; }
     }
     return _slCrime(kind, n, x, z, victim);
   });
@@ -765,7 +765,7 @@ const AKX = (() => {
     if (!hazOff()){
       hazardsPlayer(dt, speed);
       for (const t of game.traffic) slowCar(t, f);
-      for (const k of CROWD.cars) slowCar(k, f);
+      for (const k of L.CROWD.cars) slowCar(k, f);
     }
     cowsStep(dt, f); worksStep(dt, f, speed); floodSpray(dt, speed); tnStep(dt, f, speed); pedReact(dt, f, speed);
   });

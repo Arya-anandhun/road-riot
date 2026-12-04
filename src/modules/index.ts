@@ -10,6 +10,20 @@
 // Modules with the same slot boot in the order they are listed here.
 export interface RRModule { slot: string; init(): void }
 
+import * as carCatalogue from '../vehicles/car-catalogue';
+import * as phoneRadio from '../features/phone-radio';
+import * as streetLife from '../features/street-life';
+import * as leadsHeist from '../features/leads-property-heist';
+import * as circuitsRewind from '../features/circuits-rewind';
+import * as tuningPhoto from '../features/tuning-photo';
+import * as levelsFest from '../features/levels-fest-floods';
+import * as garage400 from '../vehicles/garage-400-cars';
+import * as crowdTraffic from '../systems/crowd-traffic';
+import * as districts from '../world/districts';
+import * as jobs from '../features/jobs';
+import * as expressway from '../world/expressway-islands';
+import * as damageFuel from '../features/damage-fuel';
+import * as trafficLights from '../systems/traffic-lights';
 import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
@@ -18,6 +32,20 @@ import * as frame from '../systems/frame';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
+  carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  phoneRadio,     // 270  group A: the phone and the radio
+  streetLife,     // 280  group B: street life and witnesses
+  leadsHeist,     // 290  group C: two leads, property and the heist
+  circuitsRewind, // 300  group D: circuit racing, aids and rewind
+  tuningPhoto,    // 310  group E: car classes, tuning, paint, photo mode, wheelspins
+  levelsFest,     // 320  group F: levels, the festival and floods
+  garage400,      // 330  group H: 400 cars in the garage (search, filters, pages)
+  crowdTraffic,   // 340  group I: busy roads (the crowd of cars)
+  districts,      // 350  group J: new districts
+  jobs,           // 360  group K: 400 city jobs and the story
+  expressway,     // 370  group L: South Expressway, countryside, three islands
+  damageFuel,     // 380  group M: damage, mechanics and fuel
+  trafficLights,  // 390  group N: traffic lights and lanes
   menuHelpers,    // 450  group T: menu helpers
   tidyHud,        // 590  group AG: a tidy HUD
   ultraShaders,   // 670  group AO: the Ultra shaders pack

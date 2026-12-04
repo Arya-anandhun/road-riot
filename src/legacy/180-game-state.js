@@ -322,7 +322,7 @@ function useActionBase(){
   if (kind === 'rocket'){ enterRocket(); return; }
   if (kind === 'parked'){ parked.splice(parked.indexOf(c), 1); c.fixed = false; }
   else if (kind === 'traffic' && c.patrol){ game.traffic.splice(game.traffic.indexOf(c), 1); c.patrol = false; c.owned = false; if (game.mode === 'free'){ setHeat(game.heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); } }   // a patrol car (group R)
-  else if (kind === 'traffic'){ game.traffic.splice(game.traffic.indexOf(c), 1); addTraffic(game.ped); c.owned = false; c.spec = c.spec || SEDAN; if (game.mode === 'free'){ banner('CAR STOLEN', '', 'var(--pink)'); slCrime('a stolen car', 1, c.x, c.z); } }
+  else if (kind === 'traffic'){ game.traffic.splice(game.traffic.indexOf(c), 1); addTraffic(game.ped); c.owned = false; c.spec = c.spec || SEDAN; if (game.mode === 'free'){ banner('CAR STOLEN', '', 'var(--pink)'); L.slCrime('a stolen car', 1, c.x, c.z); } }
   else if (kind === 'police'){ game.police.splice(game.police.indexOf(c), 1); c.owned = false; c.spec = c.spec || COP; setHeat(game.heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); }
   c.hit = 0; c.spin = 0; c.onRamp = null; c.vx = c.vz = 0; c.y = 0;
   game.player = c; game.onFoot = false; game.ped.mesh.visible = false; game.nos = Math.min(game.nos, nosCap()); blip(420, .1, 'triangle');

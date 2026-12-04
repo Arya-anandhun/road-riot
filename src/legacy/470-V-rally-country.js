@@ -49,7 +49,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   const RIVALS = [['Kaveri Kannan', 0x5ef2ff], ['Dusty Durga', 0xffd166], ['Gravel Gopal', 0xff4fa3], ['Mudguard Mani', 0x9dff3a], ['Pebble Priya', 0xffb08a], ['Sliding Siva', 0xb48cff]];
   const GRAVEL = { mu: 0.66, roll: 0.55, name: 'gravel' };
   const CREEK_PTS = [[-3150, 2112], [-3020, 2096], [-2880, 2074], [-2760, 2070], [-2690, 2062], [-2640, 2060]];
-  const creekY = (LX && LX.terrH ? LX.terrH(-2600, 2060) : 0) + 0.95;
+  const creekY = (L.LX && L.LX.terrH ? L.LX.terrH(-2600, 2060) : 0) + 0.95;
 
   function mkPath(pts, step){
     const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
@@ -86,7 +86,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   profile(SVC, 30, 0.1);
   const GATE = { x: -2604, z: 1300 };
   const SPUR = mkPath([[SVC.x[nearI(SVC, -2670, 1300)], 1300], [-2640, 1301], [-2601, 1300]], 2); SPUR.half = 4.2; SPUR.kind = 'svc'; SPUR.surf = GRAVEL; SPUR.col = 0x9a9082;
-  SPUR.pin[0] = SVC.y[nearI(SVC, -2670, 1300)]; SPUR.pin[SPUR.n - 1] = LX ? LX.terrH(-2600, 1300) + 0.05 : 0; profile(SPUR, 10, 0.08);
+  SPUR.pin[0] = SVC.y[nearI(SVC, -2670, 1300)]; SPUR.pin[SPUR.n - 1] = L.LX ? L.LX.terrH(-2600, 1300) + 0.05 : 0; profile(SPUR, 10, 0.08);
   R_.roads.push(SVC, SPUR);
 
   // long straight legs get gentle wiggles in between, so there is always a bend to read
@@ -136,10 +136,10 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
           if (w > W[v]){ W[v] = w; Y[v] = R.y[k] - 0.1; } if (d < R.half + 2.5) GK[v] = 1; } } }
     for (let v = 0; v < NX * NZ; v++) if (W[v] > 0) GH[v] = lerp(GH[v], Y[v], W[v]);
     // the seam with the countryside: exactly its heights on the shared line, blending in over 60 m
-    if (LX && LX.terrH) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++){
+    if (L.LX && L.LX.terrH) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++){
       const x = MB.x0 + i * MB.gs, z = MB.z0 + j * MB.gs, v = j * NX + i;
-      if (z >= 1200 && x >= -2660){ const w = ss(-2660, -2600, x); if (W[v] < 0.5 || x >= -2600) GH[v] = lerp(GH[v], LX.terrH(Math.max(x, -2600), z), w); }
-      if (x > -2600 && z >= 1140){ GH[v] = lerp(GH[v], LX.terrH(x, 1200), ss(1140, 1200, z)); }
+      if (z >= 1200 && x >= -2660){ const w = ss(-2660, -2600, x); if (W[v] < 0.5 || x >= -2600) GH[v] = lerp(GH[v], L.LX.terrH(Math.max(x, -2600), z), w); }
+      if (x > -2600 && z >= 1140){ GH[v] = lerp(GH[v], L.LX.terrH(x, 1200), ss(1140, 1200, z)); }
     }
   }
   function terr(x, z){
@@ -492,7 +492,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   const rallySave = () => game.save.rally || (game.save.rally = { best: {}, medal: {}, champ: 0, trophy: 0, voice: 1, runs: 0 });
   const MEDAL = ['', '🥉', '🥈', '🥇'], MEDAL_N = ['no medal', 'bronze', 'silver', 'gold'];
   const loose = new Set(ST4.map(S => S.surf)); for (const R of R_.roads) loose.add(R.surf);
-  const rallyK = spec => { if (!spec) return 0; const t = spec.type || (CAR_GEN && CAR_GEN.HAND[spec.id]) || spec.id; return spec.rain || t === 'rally' ? 1 : ['suv', 'pickup', 'monster', 'amphib', 'van'].includes(t) ? 0.6 : 0; };
+  const rallyK = spec => { if (!spec) return 0; const t = spec.type || (L.CAR_GEN && L.CAR_GEN.HAND[spec.id]) || spec.id; return spec.rain || t === 'rally' ? 1 : ['suv', 'pickup', 'monster', 'amphib', 'van'].includes(t) ? 0.6 : 0; };
   const sec = t => t >= 600 ? fmt(t) : (t < 60 ? t.toFixed(2) + ' s' : Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0'));
   const dsec = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' s';
 
@@ -509,7 +509,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   }
   R_.openPick = openRallyPick;
   function renderPick(){
-    const sv = rallySave(), P = statsFor(game.player || { spec: specOf(game.save.current), owned: true });
+    const sv = rallySave(), P = statsFor(game.player || { spec: L.specOf(game.save.current), owned: true });
     $('rlStages').replaceChildren(...ST4.map((S, k) => {
       const b = document.createElement('button'); b.className = 'mode' + (k === cfg.k ? ' on' : ''); b.dataset.k = k;
       const best = sv.best[S.id], md = sv.medal[S.id] || 0;

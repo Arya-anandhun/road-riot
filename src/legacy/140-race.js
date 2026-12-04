@@ -37,13 +37,13 @@ function spawnRivals(){
     if (game.race.grid.y) r.y = r.gy = groundAt(r.x, r.z);
     r.label = makeLabel(name, '#ffffff', 5); scene.add(r.label); game.rivals.push(r); syncMesh(r);
   });
-  shadowRival();   // one rival drives your own best line (group D)
+  L.shadowRival();   // one rival drives your own best line (group D)
 }
 const progOf = (cp, x, z) => cp * 10000 - Math.hypot(x - game.ROUTE[cp][0], z - game.ROUTE[cp][1]);
 function updateRivals(dt, frozen){
   const pProg = game.race.state === 'done' ? 1e9 : progOf(game.race.cp, game.player.x, game.player.z);
   for (const r of game.rivals){
-    if (r.shadow){ shadowStep(r, dt, frozen); continue; }
+    if (r.shadow){ L.shadowStep(r, dt, frozen); continue; }
     if (r.done || frozen){ if (r.done){ r.vx *= Math.exp(-2 * dt); r.vz *= Math.exp(-2 * dt); r.x += r.vx * dt; r.z += r.vz * dt; collideWorld(r); } syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
     // a stuck rival doesn't just jump: it flickers out, reappears on the road and flickers for a moment, with a RESPAWNING tag
     if (r.respawn){ const R = r.respawn; R.t += dt;
@@ -53,7 +53,7 @@ function updateRivals(dt, frozen){
       if (R.t > 1.8){ r.respawn = null; r.mesh.visible = true; r.rspLab.visible = false; emitSparks(r.x, 1.2, r.z, 14); }
       if (!R.moved || R.t > 0.6 && r.stuck !== 9){ r.vx *= Math.exp(-4 * dt); r.vz *= Math.exp(-4 * dt); syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
     }
-    const pit = rivalPit(r, dt); if (pit === true){ syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
+    const pit = L.rivalPit(r, dt); if (pit === true){ syncMesh(r); r.label.position.set(r.x, 4, r.z); continue; }
     const wp = pit || RW[r.idx], tx = wp.x + (pit ? 0 : r.ox), tz = wp.z + (pit ? 0 : r.oz), dx = tx - r.x, dz = tz - r.z, dist = Math.hypot(dx, dz);
     if (dist < 14 && !pit){ r.idx++; if (r.idx >= RW.length){ r.done = true; r.time = game.race.t; game.race.order.push({ name: r.name, t: game.race.t }); continue; } }
     const diff = wrapA(Math.atan2(dx, dz) - r.h);

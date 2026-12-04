@@ -21,7 +21,7 @@ const AJ = (() => {
   const isMain = (axis, c) => (axis === 'z' ? MAIN_Z : MAIN_X).includes(c);
   const kerbSide = (axis, dir) => axis === 'z' ? (dir > 0 ? 1 : -1) : (dir > 0 ? -1 : 1);   // which side of the centre line this direction uses (as laneOf)
   const nextR = (s, dir) => dir > 0 ? -480 + 80 * Math.ceil((s + 480) / 80) : -480 + 80 * Math.floor((s + 480) / 80);
-  const AUTO_TY = OV_TYPES.indexOf(AUTO);
+  const AUTO_TY = L.OV_TYPES.indexOf(AUTO);
 
   // ---------------------------------------------------------------- the clock ----------------------------------------------------------------
   // traffic by hour (1 = the Traffic setting as it is): office rush 8-10 am and 6-8 pm, quiet midday, empty small hours
@@ -43,7 +43,7 @@ const AJ = (() => {
 
   // ---------------------------------------------------------------- places on the road ----------------------------------------------------------------
   function busyAt(x, z, r, extra){
-    let busy = false; CROWD.each(x - r, z - r, x + r, z + r, o => { if (!busy && Math.abs(o.x - x) + Math.abs(o.z - z) < r) busy = true; });
+    let busy = false; L.CROWD.each(x - r, z - r, x + r, z + r, o => { if (!busy && Math.abs(o.x - x) + Math.abs(o.z - z) < r) busy = true; });
     if (!busy && extra) for (const o of extra) if (Math.abs(o.x - x) + Math.abs(o.z - z) < r){ busy = true; break; }
     return busy;
   }
@@ -67,7 +67,7 @@ const AJ = (() => {
 
   // ---------------------------------------------------------------- how many cars: follows the clock ----------------------------------------------------------------
   const parkedFull = [], placed = [];
-  const wantTotal = () => Math.round(Math.min((CROWD.LEVELS[CROWD.level] || 220) * C.dens, CROWD.LEVELS.crazy * 1.15));
+  const wantTotal = () => Math.round(Math.min((L.CROWD.LEVELS[L.CROWD.level] || 220) * C.dens, L.CROWD.LEVELS.crazy * 1.15));
   const parkable = t => t.cty >= 0 && !t.patrol && !t.owned && !(t.hit > 0) && !t.crushed && !t.abSA && t.mesh && t.mesh.parent;
   function parkOne(f, force){
     let best = null, bd = -1;
@@ -77,7 +77,7 @@ const AJ = (() => {
   }
   function unparkOne(f){ const t = parkedFull.pop(); if (!t) return false; scene.add(t.mesh); game.traffic.push(t); placeTraffic(t, f); return true; }
   function newCrowd(){
-    const spec = pick(TRAFFIC_SPECS), ty = OV_TYPES.indexOf(spec);
+    const spec = pick(TRAFFIC_SPECS), ty = L.OV_TYPES.indexOf(spec);
     return { ty, col: spec.auto ? 0xffc21a : pick(TCOL), x: 0, z: 0, h: 0, vx: 0, vz: 0, s: 0, c: 0, axis: 'z', dir: 1, lane: 0, speed: 0, baseSpeed: 14, turn: null, lastR: null, off: 0, hOff: 0, wait: 0, ghost: 0, stuck: 0, jw: 0, ov: null };
   }
   function placeCrowd(k, A, rMin, rMax, hidden){
@@ -94,7 +94,7 @@ const AJ = (() => {
     while (cur > fullWant && n-- > 0 && parkOne(f, instant)) cur--;
     n = instant ? 999 : 2;
     while (cur < fullWant && n-- > 0 && unparkOne(f)) cur++;
-    const cars = CROWD.cars, want = Math.max(0, T - game.traffic.length), A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) };
+    const cars = L.CROWD.cars, want = Math.max(0, T - game.traffic.length), A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) };
     let m = instant ? 9999 : 8;
     for (let i = cars.length - 1; i >= 0 && cars.length > want && m > 0; i--){ const k = cars[i]; if (instant || Math.hypot(k.x - f.x, k.z - f.z) > 200 || !seenByCam(k.x, k.z)){ cars.splice(i, 1); m--; } }
     m = instant ? 9999 : 10;
@@ -104,7 +104,7 @@ const AJ = (() => {
   function biasPass(f){
     placed.length = 0;
     const mp = mainP(), A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) };
-    for (const k of CROWD.cars){
+    for (const k of L.CROWD.cars){
       const jumped = k.ajX === undefined || Math.abs(k.x - k.ajX) + Math.abs(k.z - k.ajZ) > 40;
       if (jumped && !k.turn && !seenByCam(k.x, k.z)){
         if (mp && !isMain(k.axis, k.c) && Math.random() < mp) placeCrowd(k, A, 130, 280, true);
@@ -176,7 +176,7 @@ const AJ = (() => {
   const HK = { log: [], gT: -9, pT: -9, q: [], last: null, lastT: -9, green: 0, slow: 0, n: 0 };
   function hornKind(o){
     if (!o) return 'car'; if (o.isBus) return 'bus'; if (o.kind === 'bike') return 'bike'; if (o.kind === 'truck') return 'truck';
-    const sp = o.spec || OV_TYPES[o.ty]; if (!sp) return 'car'; if (sp.auto) return 'auto'; if (sp.id === 'suv') return 'suv'; if (sp.id === 'compact') return 'small'; return 'car';
+    const sp = o.spec || L.OV_TYPES[o.ty]; if (!sp) return 'car'; if (sp.auto) return 'auto'; if (sp.id === 'suv') return 'suv'; if (sp.id === 'compact') return 'small'; return 'car';
   }
   const cool = o => !(o.ajHT > game.time) && !(o.slHC > 0);
   const setCool = (o, s) => { o.ajHT = game.time + s; if (o.mesh) o.slHC = Math.max(o.slHC || 0, s); };
@@ -217,7 +217,7 @@ const AJ = (() => {
       if (Math.cos(v.h - (ax ? (M.dir > 0 ? 0 : Math.PI) : (M.dir > 0 ? Math.PI / 2 : -Math.PI / 2))) < 0.6) return;
       if (-al < bd){ bd = -al; best = v; }
     };
-    if (ax) CROWD.each(M.c - 9, lo, M.c + 9, hi, look); else CROWD.each(lo, M.c - 9, hi, M.c + 9, look);
+    if (ax) L.CROWD.each(M.c - 9, lo, M.c + 9, hi, look); else L.CROWD.each(lo, M.c - 9, hi, M.c + 9, look);
     for (const B of ABX.buses) if (B.on) look(B);
     return best;
   }
@@ -228,11 +228,11 @@ const AJ = (() => {
     const M = myRoad();
     if (M){
       // sitting at a green light: whoever is behind you honks, louder the longer you wait
-      const R = nextR(M.s, M.dir), aj = (R - M.s) * M.dir, S = Math.abs(R) <= 480 ? (M.axis === 'z' ? SIG.at(M.c, R) : SIG.at(R, M.c)) : null, L = S ? SIG.light(S, M.axis) : -1;
-      if (L === 0 && aj > 10 && aj < 34 && M.v < 1.2) HK.green += dt; else HK.green = 0;
+      const R = nextR(M.s, M.dir), aj = (R - M.s) * M.dir, S = Math.abs(R) <= 480 ? (M.axis === 'z' ? L.SIG.at(M.c, R) : L.SIG.at(R, M.c)) : null, L_ = S ? L.SIG.light(S, M.axis) : -1;
+      if (L_ === 0 && aj > 10 && aj < 34 && M.v < 1.2) HK.green += dt; else HK.green = 0;
       if (HK.green > 1.4){ const o = behindMe(M, 16); if (o && speedOf(o) < 1.5 && cool(o)){ honk(o, 'green', HK.green > 4.5 ? 'angry' : HK.green > 2.8 ? 'long' : 'short'); setCool(o, 1.5); } }
       // dawdling in the fast lane (next to the centre line) with someone quicker stuck behind you
-      if (M.v > 0.8 && M.v < 6.5 && M.q > 0 && M.q < 3.7 && !(L > 0 && aj < 60)){
+      if (M.v > 0.8 && M.v < 6.5 && M.q > 0 && M.q < 3.7 && !(L_ > 0 && aj < 60)){
         const o = behindMe(M, 18);
         if (o && baseOf(o) > M.v + 4){ HK.slow += dt; if (HK.slow > 2.2 && cool(o)){ honk(o, 'slow', HK.slow > 6 ? 'double' : 'short'); setCool(o, 3.5); } }
         else HK.slow = Math.max(0, HK.slow - dt);
@@ -258,7 +258,7 @@ const AJ = (() => {
     else {
       let bd = 1e9;
       const look = o => { if (o === game.player || o.abBlk || (o.speed === undefined && !o.ajAg) || game.police.includes(o)) return; const v = o.ajAg || o; const dx = v.x - game.player.x, dz = v.z - game.player.z, al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); if (al > 2 && al < 32 && lat < al * 0.45 + 1.5 && al < bd){ bd = al; tgt = v; } };
-      CROWD.each(game.player.x - 34, game.player.z - 34, game.player.x + 34, game.player.z + 34, look);
+      L.CROWD.each(game.player.x - 34, game.player.z - 34, game.player.x + 34, game.player.z + 34, look);
       for (const B of ABX.buses) if (B.on) look(B);
     }
     if (!tgt) return;
@@ -436,9 +436,9 @@ const AJ = (() => {
     const ax = a.axis === 'z', side = kerbSide(a.axis, a.dir), s0 = a.s - a.dir * 7, s1 = a.s + a.dir * 38, lo = Math.min(s0, s1), hi = Math.max(s0, s1);
     const add = (x, z, w, l, v, me) => { if (nO >= 96) return; const al = ((ax ? z : x) - a.s) * a.dir, q = ((ax ? x : z) - a.c) * side; if (al < -7 || al > 38 || q < -1.4 || q > 10) return;
       const k = nO++ * 5; OA[k] = al; OA[k + 1] = q; OA[k + 2] = w; OA[k + 3] = l; OA[k + 4] = me ? -1 - v : v; };
-    const cb = o => { if (o.ajAg || o.abBus) return; const [w, l] = ovHalf(o, a.axis); add(o.x, o.z, o === game.player ? Math.max(w, 1.05) : w, l, speedOf(o), o === game.player); };
-    if (ax) CROWD.each(a.c - 11, lo, a.c + 11, hi, cb); else CROWD.each(lo, a.c - 11, hi, a.c + 11, cb);
-    for (const B of ABX.buses) if (B.on && Math.abs(B.x - a.x) + Math.abs(B.z - a.z) < 60){ const [w, l] = ovHalf(B, a.axis); add(B.x, B.z, w, l, B.speed); }
+    const cb = o => { if (o.ajAg || o.abBus) return; const [w, l] = L.ovHalf(o, a.axis); add(o.x, o.z, o === game.player ? Math.max(w, 1.05) : w, l, speedOf(o), o === game.player); };
+    if (ax) L.CROWD.each(a.c - 11, lo, a.c + 11, hi, cb); else L.CROWD.each(lo, a.c - 11, hi, a.c + 11, cb);
+    for (const B of ABX.buses) if (B.on && Math.abs(B.x - a.x) + Math.abs(B.z - a.z) < 60){ const [w, l] = L.ovHalf(B, a.axis); add(B.x, B.z, w, l, B.speed); }
     for (const o of AG) if (o !== a && o.on && Math.abs(o.x - a.x) + Math.abs(o.z - a.z) < 50){ const down = o.st !== 'ride'; add(o.x, o.z, down ? 0.95 : o.hw, down ? 1.2 : o.hl, down ? 0 : o.speed); }
     if (game.onFoot) add(game.ped.x, game.ped.z, 0.45, 0.45, 0);
   }
@@ -459,7 +459,7 @@ const AJ = (() => {
   }
   function junctionBusy(a, R){
     const jx = a.axis === 'z' ? a.c : R, jz = a.axis === 'z' ? R : a.c; let busy = false;
-    CROWD.each(jx - 10, jz - 10, jx + 10, jz + 10, o => { if (busy || o.abBlk) return; const v = speedOf(o); if (v < 1.5 || Math.abs(o.x - jx) > 9.5 || Math.abs(o.z - jz) > 9.5) return;
+    L.CROWD.each(jx - 10, jz - 10, jx + 10, jz + 10, o => { if (busy || o.abBlk) return; const v = speedOf(o); if (v < 1.5 || Math.abs(o.x - jx) > 9.5 || Math.abs(o.z - jz) > 9.5) return;
       const h = o.ajAg ? o.ajAg.h : o.h || 0, along = a.axis === 'z' ? Math.abs(Math.cos(h)) > 0.7 : Math.abs(Math.sin(h)) > 0.7; if (!along) busy = true; });
     return busy;
   }
@@ -479,7 +479,7 @@ const AJ = (() => {
       // round the corner: slow, and stop for anything right in front
       target = Math.min(target, bike ? 7 : 5);
       const fx = Math.sin(a.h), fz = Math.cos(a.h); let gap = 1e9;
-      CROWD.each(a.x - 9, a.z - 9, a.x + 9, a.z + 9, o => { if (o.ajAg === a) return; const dx = o.x - a.x, dz = o.z - a.z, al = dx * fx + dz * fz; if (al > 0.3 && al < 9 && Math.abs(dx * fz - dz * fx) < (bike ? 1.2 : 2.2)) gap = Math.min(gap, al); });
+      L.CROWD.each(a.x - 9, a.z - 9, a.x + 9, a.z + 9, o => { if (o.ajAg === a) return; const dx = o.x - a.x, dz = o.z - a.z, al = dx * fx + dz * fz; if (al > 0.3 && al < 9 && Math.abs(dx * fz - dz * fx) < (bike ? 1.2 : 2.2)) gap = Math.min(gap, al); });
       if (gap < 9) target = Math.min(target, Math.max(0, gap - (bike ? 2.2 : 5)) * 1.5);
       a.speed += (target - a.speed) * Math.min(1, dt * (target < a.speed ? 5 : 1.5));
       const T = a.turn; T.u += a.speed * dt / T.len;
@@ -501,8 +501,8 @@ const AJ = (() => {
     // lights and junctions: bikes stop with the front wheel just over the line, at the very front of the queue
     const R = nextR(a.s, a.dir), aj = (R - a.s) * a.dir; let stop = 1e9; a.atRed = false;
     if (Math.abs(R) <= 480 && aj > 0){
-      const S = a.axis === 'z' ? SIG.at(a.c, R) : SIG.at(R, a.c), lineA = bike ? 12.3 : 16.8;
-      if (S){ const L = SIG.light(S, a.axis); if (L !== 0 && aj > lineA - 0.5 && aj < 55 && !(L === 1 && aj < lineA + 9 && a.speed > 4)){ stop = aj - lineA; a.atRed = stop < 4; } }
+      const S = a.axis === 'z' ? L.SIG.at(a.c, R) : L.SIG.at(R, a.c), lineA = bike ? 12.3 : 16.8;
+      if (S){ const L_ = L.SIG.light(S, a.axis); if (L_ !== 0 && aj > lineA - 0.5 && aj < 55 && !(L_ === 1 && aj < lineA + 9 && a.speed > 4)){ stop = aj - lineA; a.atRed = stop < 4; } }
       else if (aj > 14 && aj < 34 && junctionBusy(a, R)) stop = aj - (bike ? 14.2 : 17.5);
       if (stop < 1e9) target = Math.min(target, Math.sqrt(2 * 5 * Math.max(0, stop)));
       else if (aj < 13 && R !== a.lastR){ a.lastR = R; agPlanTurn(a, R); }
@@ -529,7 +529,7 @@ const AJ = (() => {
   function agBlocks(){
     for (const a of AG){ if (!a.on) continue;
       const n = a.blk.length, fx = Math.sin(a.h), fz = Math.cos(a.h), stopped = a.st !== 'ride' || a.atRed;
-      for (let k = 0; k < n; k++){ const b = a.blk[k], e = n > 1 ? (k - 1) * 2.75 : 0; b.x = a.x + fx * e; b.z = a.z + fz * e; b.h = a.h; b.speed = a.st === 'ride' ? a.speed : 0; b.qT = stopped && a.atRed ? game.time : -99; SL_BLOCK.push(b); }
+      for (let k = 0; k < n; k++){ const b = a.blk[k], e = n > 1 ? (k - 1) * 2.75 : 0; b.x = a.x + fx * e; b.z = a.z + fz * e; b.h = a.h; b.speed = a.st === 'ride' ? a.speed : 0; b.qT = stopped && a.atRed ? game.time : -99; L.SL_BLOCK.push(b); }
     }
   }
   // knocked over by you: tips over, slides a little, the rider sits up, stands, lifts the bike and rides on
@@ -544,7 +544,7 @@ const AJ = (() => {
     a.fside = -Math.sign(dx * Math.cos(a.h) - dz * Math.sin(a.h)) || 1; a.speed = 0; a.r0 = a.roll;
     if (rv > 4){ game.player.vx *= 0.94; game.player.vz *= 0.94; }
     if (typeof HFX !== 'undefined' && HFX.sfx) HFX.sfx('crash_small', 0.3, 0.3, 1.3);
-    setTimeout(() => { if (a.st === 'fall') slSay(a, pick(['Aiyo!', 'Careful, boss!', 'Slowly!', 'My scooter!', 'Eyy!']), 1.8, '#ffe9a8', 2.1); }, 450);
+    setTimeout(() => { if (a.st === 'fall') L.slSay(a, pick(['Aiyo!', 'Careful, boss!', 'Slowly!', 'My scooter!', 'Eyy!']), 1.8, '#ffe9a8', 2.1); }, 450);
     ST.bikeBumps = (ST.bikeBumps || 0) + 1; gameEvent('bikeKnock', { x: a.x, z: a.z });
   }
   function fallStep(a, dt){
@@ -604,7 +604,7 @@ const AJ = (() => {
     return hit;
   });
   // how many riders and lorries for this hour
-  const lvK = () => CROWD.level === 'normal' ? 0.7 : 1;
+  const lvK = () => L.CROWD.level === 'normal' ? 0.7 : 1;
   const wantBikes = () => Math.round(NB * clamp(0.22 + 0.45 * C.dens, 0.3, 1) * lvK()), wantTrucks = () => Math.round(NT * C.night);
   function agManage(f, instant){
     for (const [kind, want] of [['bike', wantBikes()], ['truck', wantTrucks()]]){
@@ -647,7 +647,7 @@ const AJ = (() => {
   function oppClear(t){
     const ax = t.axis === 'z', side = Math.sign(t.lane - t.c) || 1, lo = t.s - 40, hi = t.s + 40; let ok = true;
     const cb = o => { if (!ok || o === t) return; const q = ((ax ? o.x : o.z) - t.c) * side, al = ((ax ? o.z : o.x) - t.s) * t.dir; if (al > -12 && al < 30 && q < 1.5) ok = false; };
-    if (ax) CROWD.each(t.c - 10, lo, t.c + 10, hi, cb); else CROWD.each(lo, t.c - 10, hi, t.c + 10, cb);
+    if (ax) L.CROWD.each(t.c - 10, lo, t.c + 10, hi, cb); else L.CROWD.each(lo, t.c - 10, hi, t.c + 10, cb);
     if (game.player && !game.onFoot){ const q = ((ax ? game.player.x : game.player.z) - t.c) * side, al = ((ax ? game.player.z : game.player.x) - t.s) * t.dir; if (Math.abs(al) < 30 && q < 9) ok = false; }
     return ok;
   }
@@ -691,9 +691,9 @@ const AJ = (() => {
         B.ajD = false;
         if (B.turn || B.speed > 0.6) { B.ajBT = 0; continue; }
         // pushy: creep over the stop line at a red light, and right up to the bumper in front
-        const R = nextR(B.s, B.dir), aj = (R - B.s) * B.dir, S = Math.abs(R) <= 480 ? (B.axis === 'z' ? SIG.at(B.c, R) : SIG.at(R, B.c)) : null, red = S && SIG.light(S, B.axis) !== 0 && aj < 30;
+        const R = nextR(B.s, B.dir), aj = (R - B.s) * B.dir, S = Math.abs(R) <= 480 ? (B.axis === 'z' ? L.SIG.at(B.c, R) : L.SIG.at(R, B.c)) : null, red = S && L.SIG.light(S, B.axis) !== 0 && aj < 30;
         const fx = Math.sin(B.h), fz = Math.cos(B.h); let gap = 1e9, front = null;
-        CROWD.each(B.x + fx * 9 - 10, B.z + fz * 9 - 10, B.x + fx * 9 + 10, B.z + fz * 9 + 10, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, al = dx * fx + dz * fz; if (al > 0.5 && al < gap && Math.abs(dx * fz - dz * fx) < 2.6){ gap = al; front = o; } });
+        L.CROWD.each(B.x + fx * 9 - 10, B.z + fz * 9 - 10, B.x + fx * 9 + 10, B.z + fz * 9 + 10, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, al = dx * fx + dz * fz; if (al > 0.5 && al < gap && Math.abs(dx * fz - dz * fx) < 2.6){ gap = al; front = o; } });
         let creep = 0;
         if (red && aj > 15.9 && gap > 9.4) creep = 1;
         else if (gap > 8.7 && gap < 10.8) creep = 1;
@@ -731,7 +731,7 @@ const AJ = (() => {
     if (game.mode !== 'free') return;   // a race (group AH) or another mode decides its own traffic; the parked cars come back in Free Roam
     clock(); const f = focus(); if (!f || racing()) return;
     C.on = true; manage(f, true); placed.length = 0;
-    if (mainP()){ const A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) }; for (const k of CROWD.cars) if (Math.random() < mainP()) placeCrowd(k, A, 70, 280, false); }
+    if (mainP()){ const A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) }; for (const k of L.CROWD.cars) if (Math.random() < mainP()) placeCrowd(k, A, 70, 280, false); }
     agManage(f, true); was = true;
   });
   { const b = $('trafficBtn'); if (b) b.addEventListener('click', () => { const f = live(); if (f) manage(f, true); }); }
@@ -741,7 +741,7 @@ const AJ = (() => {
   rLabel();
   return {
     C, AG, HK, HAIL, UT, densAt, hornPlay, honk, playerHonked, hail, uturn, rudeOut, parkedFull, manage, agPlace,
-    stats(){ return { hour: +C.hour.toFixed(2), dens: +C.dens.toFixed(2), rush: +C.rush.toFixed(2), night: +C.night.toFixed(2), on: C.on, crowd: CROWD.cars.length, full: game.traffic.length, parked: parkedFull.length,
+    stats(){ return { hour: +C.hour.toFixed(2), dens: +C.dens.toFixed(2), rush: +C.rush.toFixed(2), night: +C.night.toFixed(2), on: C.on, crowd: L.CROWD.cars.length, full: game.traffic.length, parked: parkedFull.length,
       bikes: AG.filter(a => a.on && a.kind === 'bike').length, trucks: AG.filter(a => a.on && a.kind === 'truck').length, fallen: AG.filter(a => a.on && a.st !== 'ride').length, honks: HK.n,
       drawn: ALL.reduce((s, m) => s + (m.visible ? 1 : 0), 0) }; },
     get rushOn(){ return rushOn; },

@@ -37,7 +37,7 @@ function aiSus(c){
   // (cars are built before this block runs: until then everyone gets plain saloon springs, written out in full)
   if (!s || !aiSus.ready) return aiSus.d || (aiSus.d = { rk: 0.005693, pk: 0.004092, rm: 0.08727, pm: 0.06109, kr: 105, cr: 12, kp: 94.5, cp: 11.4, kh: 131.25, ch: 9.6, land: 1, tk: 1 });
   let W = M.get(s); if (W) return W;
-  const t = s.monster ? 'monster' : s.lorry || s.bus || s.swat || (s.kg || 0) > 5000 ? 'heavy' : s.bike ? 'bike' : s.auto ? 'auto' : carType(s);
+  const t = s.monster ? 'monster' : s.lorry || s.bus || s.swat || (s.kg || 0) > 5000 ? 'heavy' : s.bike ? 'bike' : s.auto ? 'auto' : L.carType(s);
   const T = AI_SUS_T[t] || AI_SUS_T.sedan, sz = s.size || [2, 0.6, 4.4];
   // taller and heavier than usual for its kind: a bit more lean (the weight sits higher)
   const hgt = sz[1] + (s.lift || 0.42), kg = massKg(c);
@@ -69,7 +69,7 @@ const AI_TOPS = { car: [0.2, 0.34, 0.48, 0.63, 0.8, 1.02], auto: [0.3, 0.55, 0.7
 function aiGearbox(P, inp, dt, vF){
   const c = game.player, s = c.spec, G = AIG;
   if (RX.drag || game.loopRun || !s || !s.size){ G.ok = false; return; }
-  const ev = mfxEV(s), EP = engineProfile(s.id), base = Math.max(8, statsFor(c).max * 1.05), idle = EP.idle / EP.red;
+  const ev = L.mfxEV(s), EP = engineProfile(s.id), base = Math.max(8, statsFor(c).max * 1.05), idle = EP.idle / EP.red;
   const T = ev ? AI_TOPS.ev : s.auto ? AI_TOPS.auto : s.lorry || s.swat || (s.kg || 0) > 5000 ? AI_TOPS.heavy : AI_TOPS.car, n = T.length;
   const gas = !!inp.gas, sp = Math.abs(vF), cutDur = ev ? 0 : s.bike ? 0.08 : s.lorry || s.swat || (s.kg || 0) > 5000 ? 0.32 : EP.cyl >= 8 || EP.red > 7500 ? 0.11 : 0.18;
   if (G.gear >= n) G.gear = n - 1;
@@ -93,16 +93,16 @@ function aiGearbox(P, inp, dt, vF){
   }
   r = Math.max(idle, r);
   if (gas && r >= 0.985) r = (game.time * 16) % 1 < 0.5 ? 1 : 0.93;   // rev limiter bounce
-  if (mfxFuelActive() && mfxFuel(c) <= 0) r = Math.min(r, idle * (0.6 + Math.random() * 0.3));   // out of petrol: the engine dies
+  if (L.mfxFuelActive() && L.mfxFuel(c) <= 0) r = Math.min(r, idle * (0.6 + Math.random() * 0.3));   // out of petrol: the engine dies
   G.r += (r - G.r) * (1 - Math.exp(-dt * (G.cutT > 0 ? 26 : 14)));
   G.label = label; G.ok = true;
   // how hard the engine is working: throttle, the hill, a trailer, nitro (the engine sound and fuel use follow this)
   const grade = -Math.tan(c.slopeP || 0); AIW.grade = grade;
   const tow = c.aeTr ? aiTowKg(c.aeTr) / 20000 : 0;
-  let L = gas ? clamp(0.72 + grade * 2.6 + tow * 0.4 + (game.nosOn ? 0.25 : 0), 0.35, 1.4) : clamp(grade * 1.5, 0, 0.25);
-  if (G.cutT > 0) L *= 0.25;
-  if (mfxFuelActive() && mfxFuel(c) <= 0) L = 0;
-  G.load += (L - G.load) * (1 - Math.exp(-dt * 8));
+  let L_ = gas ? clamp(0.72 + grade * 2.6 + tow * 0.4 + (game.nosOn ? 0.25 : 0), 0.35, 1.4) : clamp(grade * 1.5, 0, 0.25);
+  if (G.cutT > 0) L_ *= 0.25;
+  if (L.mfxFuelActive() && L.mfxFuel(c) <= 0) L_ = 0;
+  G.load += (L_ - G.load) * (1 - Math.exp(-dt * 8));
   G.wasGas = gas;
   if (G.trace) G.trace.push([+game.time.toFixed(3), +G.r.toFixed(3), G.label, +(sp * 3.6).toFixed(1)]);
 }
@@ -151,14 +151,14 @@ function aiDriveMods(P, inp, dt){
   if (u > 0){ P.capK *= 1 - u * (arc ? 0.04 : 0.15); P.roll = (P.roll || 0) + u * (arc ? 0.4 : 1.2); }
   // a damaged car pulls towards its hurt side and the steering shimmies at speed (gentle; a repair fixes it)
   const d = c.dmg || 0;
-  if (c.mD && d > 0.06 && !air && sp > 3 && !MFX.busy){
+  if (c.mD && d > 0.06 && !air && sp > 3 && !L.MFX.busy){
     const Z = c.mD.z, Lf = Z[5] + Z[1] + Z[3], Rt = Z[4] + Z[0] + Z[2], side = (Lf - Rt) / (Lf + Rt + 0.15), k = Math.min(1, d);
     AIW.pull = side * (0.003 + 0.01 * k) * Math.min(1, sp / 12) * (arc ? 0.7 : 1);
     AIW.wob = sp > 18 ? Math.min(1, (sp - 18) / 25) * k * 0.018 * Math.sin(game.time * 11) : 0;
     inp.steer += AIW.pull + AIW.wob;
   } else AIW.pull = AIW.wob = 0;
   // the last drops of petrol: the engine coughs and loses power for a moment
-  if (mfxFuelActive() && inp.gas){ const f = mfxFuel(c);
+  if (L.mfxFuelActive() && inp.gas){ const f = L.mfxFuel(c);
     if (f > 0 && f < 0.015){ if ((AIW.sput -= dt) <= 0){ AIW.sput = 0.4 + Math.random() * 0.9; AIW.sputT = 0.12 + Math.random() * 0.15; } if (AIW.sputT > 0){ AIW.sputT -= dt; P.accel *= 0.25; } } }
 }
 wrap('qDriveMods', _q => function(P, inp, dt){ _q(P, inp, dt); aiDriveMods(P, inp, dt); });
@@ -214,15 +214,15 @@ function aiSounds(dt, speed){
   const road = !game.player.surf || game.player.surf === SURF.road;
   set(N.scG.gain, AIW.usS > 0.08 && speed > 8 ? Math.min(0.07, AIW.usS * 0.08) * (road ? 1 : 0.35) : 0, 0.05); set(N.scF.frequency, 620 + Math.min(40, speed) * 9 + Math.random() * 120, 0.03);
   // engine load: climbing, towing or flooring it sounds harder and louder; lifting off sounds soft and burbly
-  if (!AIG.ok || QE.ev || mfxEV(s)) return;
-  const EP = engineProfile(s.id), r = clamp(ES.rpm / EP.red, 0, 1.05), L = AIG.load, gas = !!(keys.gas || game.nosOn), empty = mfxFuelActive() && mfxFuel(game.player) <= 0;
-  const master = (0.13 + L * 0.055 + r * 0.07) * EP.vol * (ES.shiftT > 0 ? 0.42 : 1) * (pov ? 0.85 : 1) * 1.25 * (empty ? 0.2 : 1);
+  if (!AIG.ok || QE.ev || L.mfxEV(s)) return;
+  const EP = engineProfile(s.id), r = clamp(ES.rpm / EP.red, 0, 1.05), L_ = AIG.load, gas = !!(keys.gas || game.nosOn), empty = L.mfxFuelActive() && L.mfxFuel(game.player) <= 0;
+  const master = (0.13 + L_ * 0.055 + r * 0.07) * EP.vol * (ES.shiftT > 0 ? 0.42 : 1) * (pov ? 0.85 : 1) * 1.25 * (empty ? 0.2 : 1);
   set(game.engGain.gain, master);
-  const mufK = Math.min(1, 0.08 + r * 0.25 + L * (0.22 + r * 0.45));
+  const mufK = Math.min(1, 0.08 + r * 0.25 + L_ * (0.22 + r * 0.45));
   set(ES.cycLP.frequency, (EP.muf[0] + (EP.muf[1] - EP.muf[0]) * mufK) * (game.nosOn ? 1.25 : 1));
-  set(ES.drive.gain, 0.8 + L * (0.3 + r * 0.9) + (game.nosOn ? 0.5 : 0));
-  const on = clamp(L, 0, 1); set(ES.onG.gain, 0.08 + on * 0.92); set(ES.offG.gain, speed < 1 && !gas ? 0.7 : 0.9 - on * 0.75);
-  if (QE.hOut && QE.mix) set(QE.hOut.gain, QE.mix[3] * (0.45 + Math.min(1.4, L) * 0.55) * (ES.shiftT > 0 ? 0.25 : 1) * (game.QT.on ? 0.6 : 1));
+  set(ES.drive.gain, 0.8 + L_ * (0.3 + r * 0.9) + (game.nosOn ? 0.5 : 0));
+  const on = clamp(L_, 0, 1); set(ES.onG.gain, 0.08 + on * 0.92); set(ES.offG.gain, speed < 1 && !gas ? 0.7 : 0.9 - on * 0.75);
+  if (QE.hOut && QE.mix) set(QE.hOut.gain, QE.mix[3] * (0.45 + Math.min(1.4, L_) * 0.55) * (ES.shiftT > 0 ? 0.25 : 1) * (game.QT.on ? 0.6 : 1));
 }
 wrap('updateEngineSound', _u => function(dt, speed){ _u(dt, speed); aiSounds(dt, speed); });
 
@@ -230,10 +230,10 @@ wrap('updateEngineSound', _u => function(dt, speed){ _u(dt, speed); aiSounds(dt,
 // litres (or kWh) used this step: per metre driven (more at high revs, under hard acceleration and load) plus a
 // little per second for the engine running; nitro and a trailer drink more
 function aiFuelL(s, speed, dt, gas){
-  const per = mfxRate(s) / 1000, r = AIG.ok ? AIG.r : 0.4, L = AIG.ok ? AIG.load : gas ? 0.72 : 0;
+  const per = L.mfxRate(s) / 1000, r = AIG.ok ? AIG.r : 0.4, L_ = AIG.ok ? AIG.load : gas ? 0.72 : 0;
   const hard = clamp(((game.player.sus && game.player.sus.aF) || 0) / 4, 0, 1);
-  const k = gas ? 0.42 + 0.85 * r * r + 0.3 * hard + 0.5 * Math.max(0, L - 0.75) : 0.15;
-  const idle = (0.0012 + (gas ? 0.006 : 0.0012) * r * r) * mfxCap(s) / 45 * (mfxEV(s) ? 0.3 : 1);
+  const k = gas ? 0.42 + 0.85 * r * r + 0.3 * hard + 0.5 * Math.max(0, L_ - 0.75) : 0.15;
+  const idle = (0.0012 + (gas ? 0.006 : 0.0012) * r * r) * L.mfxCap(s) / 45 * (L.mfxEV(s) ? 0.3 : 1);
   return (per * speed * dt * k + idle * dt) * (game.nosOn ? 1.9 : 1) * (game.player.aeTr ? 1 + aiTowKg(game.player.aeTr) / 14000 : 1);
 }
 // races, drags, rallies, sprints and timed street events don't use fuel (nobody runs dry on the start line)
@@ -244,13 +244,13 @@ wrap('mfxFuelActive', _fa => function(){ return _fa() && !aiEventOn(); });
 function aiFuelKey(){ return isTouch ? 'Tap ⛽' : 'Press ' + keyName('fuelRoute'); }
 function aiFuelTip(){ return aiFuelKey() + ' for a route to the nearest bunk'; }
 function aiFuelRoute(){
-  if (!MFX.fuelOn){ banner('', 'Fuel is switched off (menu)', 'var(--gold)'); return; }
-  const f = focus() || { x: 0, z: 0 }, N = mfxSiteNear(f, ['fuel']); if (!N) return;
+  if (!L.MFX.fuelOn){ banner('', 'Fuel is switched off (menu)', 'var(--gold)'); return; }
+  const f = focus() || { x: 0, z: 0 }, N = L.mfxSiteNear(f, ['fuel']); if (!N) return;
   setWaypoint({ x: N.S.x, z: N.S.z, name: N.S.name });
   banner('ROUTE SET', `${N.S.name} · ${N.d > 1000 ? (N.d / 1000).toFixed(1) + ' km' : Math.round(N.d / 10) * 10 + ' m'}${game.mission ? ' · after your mission' : ''}`, 'var(--cyan)'); blip(990, .08, 'triangle');
 }
 ACTIONS.push(['fuelRoute', 'Route to the nearest petrol bunk', 'KeyU']); ACT_DEF.fuelRoute = 'KeyU'; buildTR();
-addEventListener('keydown', e => { if (game.state !== 'play' || e.repeat || (e.target && e.target.id === 'adminIn') || game.rebinding) return; if (keyCode(e.code) === 'KeyU' && mfxFuelActive()) aiFuelRoute(); });
+addEventListener('keydown', e => { if (game.state !== 'play' || e.repeat || (e.target && e.target.id === 'adminIn') || game.rebinding) return; if (keyCode(e.code) === 'KeyU' && L.mfxFuelActive()) aiFuelRoute(); });
 // the "nearest bunk" button under the fuel gauge when the tank is low
 {
   const b = document.createElement('button'); b.id = 'aiFuelChip'; b.type = 'button'; b.hidden = true;
@@ -261,8 +261,8 @@ addEventListener('keydown', e => { if (game.state !== 'play' || e.repeat || (e.t
 }
 onHook('frame', realDt => {
   if ((AIW.chipT -= realDt) > 0 || !AIW.chip) return; AIW.chipT = 0.25;
-  const on = game.state === 'play' && mfxFuelActive() && mfxFuel(game.player) < 0.25 && !(game.waypoint && /Fuels/.test(game.waypoint.name || ''));
-  if (on){ const t = `⛽ Nearest bunk · ${isTouch ? 'tap' : keyName('fuelRoute')}`; if (AIW.chip.textContent !== t) AIW.chip.textContent = t; AIW.chip.classList.toggle('empty', mfxFuel(game.player) <= 0); }
+  const on = game.state === 'play' && L.mfxFuelActive() && L.mfxFuel(game.player) < 0.25 && !(game.waypoint && /Fuels/.test(game.waypoint.name || ''));
+  if (on){ const t = `⛽ Nearest bunk · ${isTouch ? 'tap' : keyName('fuelRoute')}`; if (AIW.chip.textContent !== t) AIW.chip.textContent = t; AIW.chip.classList.toggle('empty', L.mfxFuel(game.player) <= 0); }
   if (AIW.chip.hidden === on) AIW.chip.hidden = !on;
 });
 onHook('start', () => { AIG.gear = 0; AIG.cutT = 0; AIG.r = 0.15; AIW.fov = 0; AIW.bF = AIW.bR = 0; });

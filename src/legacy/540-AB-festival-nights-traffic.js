@@ -629,7 +629,7 @@ const ABX = (() => {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 40, 8, 1, true).translate(0, -20, 0), new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.3, depthWrite: false })); beam.scale.setScalar(1 / 4.5); m.add(beam);
     m.visible = false; scene.add(m); return (bigKite = m); }
   function evStart(def){
-    if (EV || FX.ev || game.mission || game.mode !== 'free' || !inCar() || !active) return;
+    if (EV || L.FX.ev || game.mission || game.mode !== 'free' || !L.inCar() || !active) return;
     const f = focus(), E = EV = { def, fest: active, t: 0, sum: 0, n: 0, spots: null, fired: 0 };
     if (def.night && game.darkness < 0.6){ E.prevClock = game.WX.clock; E.prevDay = game.dayT; game.WX.clock = false; game.dayT = 0.93; game.skyTimer = 0; E.forced = true; }
     if (def.kind === 'visit') E.spots = pickSpots(def.id === 'light' ? cornerSpots() : K.spots, def.n, f);
@@ -645,17 +645,17 @@ const ABX = (() => {
     if (quiet) return;
     const def = E.def;
     if (ok){
-      const st = clamp(def.kind === 'drift' ? starsOf(E.sum, [6000, 10000, 15000]) : def.kind === 'count' ? 3 : tStars(E, 0.72, 0.5), 1, 3), S = SAVE(), prev = S.stars[def.id] || 0, cashW = Math.round(def.pay * (0.5 + 0.25 * (st - 1)) / 10) * 10;
+      const st = clamp(def.kind === 'drift' ? L.starsOf(E.sum, [6000, 10000, 15000]) : def.kind === 'count' ? 3 : tStars(E, 0.72, 0.5), 1, 3), S = SAVE(), prev = S.stars[def.id] || 0, cashW = Math.round(def.pay * (0.5 + 0.25 * (st - 1)) / 10) * 10;
       if (st > prev){ S.stars[def.id] = st; persist(); }
       addCash(cashW); addXP(def.xp * (0.6 + 0.2 * st) + (st > prev ? 100 * (st - prev) : 0), def.name);
-      chainBanner(starStr(st), `${def.name} · +${fmtR(cashW)}${st > prev ? ' · NEW BEST' : ''}`); gameEvent('festival', { id: def.id, stars: st, ok: true, fest: E.fest });
+      L.chainBanner(L.starStr(st), `${def.name} · +${fmtR(cashW)}${st > prev ? ' · NEW BEST' : ''}`); gameEvent('festival', { id: def.id, stars: st, ok: true, fest: E.fest });
       HFX.sfx('cheer', 0.5); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); setTimeout(() => blip(1760, .35, 'triangle'), 280);
       if (game.darkness > 0.4) for (let k = 0; k < 5; k++){ const f = focus(); FW.launch(f.x + rnd(-60, 60), f.z + rnd(-60, 60), rnd(50, 80), null, k * 0.35); }
     } else { banner('TIME UP!', 'Try again at the festival stall', 'var(--pink)'); blip(180, .4, 'sawtooth'); gameEvent('festival', { id: def.id, stars: 0, ok: false, fest: E.fest }); }
   }
   function evTick(dt){
     const E = EV; if (!E) return;
-    if (game.mode !== 'free' || game.mission || FX.ev || game.inPlane || game.inSpace || game.inRocket || active !== E.fest){ evEnd(false, true); return; }
+    if (game.mode !== 'free' || game.mission || L.FX.ev || game.inPlane || game.inSpace || game.inRocket || active !== E.fest){ evEnd(false, true); return; }
     E.t += dt; const def = E.def, left = def.time - E.t, f = focus(); let obj = '';
     if (E.forced) game.dayT = 0.93;
     if (def.kind === 'visit'){
@@ -670,7 +670,7 @@ const ABX = (() => {
       if (E.n >= def.n){ evEnd(true); return; }
     }
     if (def.kind === 'drift'){
-      if (game.drift.on && inCar()){ if (game.drift.pts > E.last) E.sum += game.drift.pts - E.last; }
+      if (game.drift.on && L.inCar()){ if (game.drift.pts > E.last) E.sum += game.drift.pts - E.last; }
       E.last = game.drift.on ? game.drift.pts : 0;
       while (E.sum >= (E.fired + 1) * 600){ E.fired++; const a = game.player.h + rnd(-0.8, 0.8), d = rnd(50, 90); FW.launch(game.player.x + Math.sin(a) * d, game.player.z + Math.cos(a) * d, rnd(45, 75), E.fired % 5 === 0 ? 'heart' : null); }
       obj = `${Math.round(E.sum).toLocaleString('en-IN')} / 6,000 drift points · ${E.fired} rockets`;
@@ -690,8 +690,8 @@ const ABX = (() => {
     }
     if (def.kind === 'count'){
       const n = Math.ceil(10 - E.t);
-      if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; chainBanner(String(n), `Countdown to ${nyYear()}!`); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } obj = 'Watch the sky over Marina Beach!'; }
-      else { if (!E.boom){ E.boom = true; chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
+      if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; L.chainBanner(String(n), `Countdown to ${nyYear()}!`); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } obj = 'Watch the sky over Marina Beach!'; }
+      else { if (!E.boom){ E.boom = true; L.chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
       if (E.t > 60){ evEnd(Math.hypot(f.x - 560, f.z) < 900); return; }
     }
     $('abbO').textContent = obj; $('abbTime').textContent = fmt(Math.max(0, left)); $('abbTime').classList.toggle('low', left < 10);
@@ -713,7 +713,7 @@ const ABX = (() => {
     for (const d of EVENTS[active]){
       const row = document.createElement('div'); row.className = 'fevRow';
       const info = document.createElement('div'); info.innerHTML = '<b></b><span></span><small></small>'; info.children[0].textContent = d.name; info.children[1].textContent = d.desc; info.children[2].textContent = `${fmt(d.time).replace(/\.0$/, '')} · up to ${fmtR(d.pay)} + ${d.xp} XP`;
-      const st = document.createElement('em'); st.textContent = starStr(S.stars[d.id] || 0);
+      const st = document.createElement('em'); st.textContent = L.starStr(S.stars[d.id] || 0);
       const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Start'; b.onclick = () => { closeBoard(); evStart(d); };
       row.append(info, st, b); el.append(row);
     }
@@ -721,7 +721,7 @@ const ABX = (() => {
   }
   const EVB = { t: 0 };
   function closeBoard(){ $('abFestBoard').hidden = true; if (game.state === 'abfest'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
-  MARK_FINDERS.push((speed, f) => active && !EV && !FX.ev && Math.hypot(f.x - HUB.x, f.z - HUB.z) < 12 ? { label: INFO[active].name + ' fun', go: openBoard } : null);
+  MARK_FINDERS.push((speed, f) => active && !EV && !L.FX.ev && Math.hypot(f.x - HUB.x, f.z - HUB.z) < 12 ? { label: INFO[active].name + ' fun', go: openBoard } : null);
   // a festival event of group F starting ends ours first
   wrap('startFestEvent', _sfe => def => { if (EV) evEnd(false, true); _sfe(def); });
 
@@ -729,7 +729,7 @@ const ABX = (() => {
   const NEAR = 150;
   // ---- spots on the road that lane cars treat like something in the way (people on a crossing, a cow, a bus) ----
   const BLK = []; let nBlk = 0;
-  function blockAt(x, z, bus){ let o = BLK[nBlk]; if (!o) o = BLK[nBlk] = { x: 0, z: 0, qT: 0, abBlk: 1, abBus: null }; nBlk++; o.x = x; o.z = z; o.qT = game.time; o.abBus = bus || null; SL_BLOCK.push(o); }
+  function blockAt(x, z, bus){ let o = BLK[nBlk]; if (!o) o = BLK[nBlk] = { x: 0, z: 0, qT: 0, abBlk: 1, abBus: null }; nBlk++; o.x = x; o.z = z; o.qT = game.time; o.abBus = bus || null; L.SL_BLOCK.push(o); }
   // someone crossing the road along `axis` (its centre line at c) at `along`: both lanes wait
   function block(axis, c, along, w){ for (const l of [-4.5, 4.5]){ if (axis === 'z') blockAt(c + l, along); else blockAt(along, c + l); if (w) { if (axis === 'z') blockAt(c + l * 0.3, along); else blockAt(along, c + l * 0.3); } } }
   const vAlong = (o, axis) => axis === 'x' ? (o.vx || 0) : (o.vz || 0);
@@ -738,7 +738,7 @@ const ABX = (() => {
     let hit = false; const x0 = axis === 'x' ? along - 40 : c - 9, x1 = axis === 'x' ? along + 40 : c + 9, z0 = axis === 'x' ? c - 9 : along - 40, z1 = axis === 'x' ? c + 9 : along + 40;
     const test = o => { if (hit || o.abBlk || o === game.ped) return; const v = vAlong(o, axis), sp = Math.abs(v); if (sp < 2) return; const pos = axis === 'x' ? o.x : o.z, lat = axis === 'x' ? o.z : o.x; if (Math.abs(lat - c) > 9) return;
       const d = along - pos; if (d * v > 0 && Math.abs(d) < 8 + sp * 2.8) hit = true; };
-    CROWD.each(x0, z0, x1, z1, test); for (const B of buses) if (B.on) test(B);
+    L.CROWD.each(x0, z0, x1, z1, test); for (const B of buses) if (B.on) test(B);
     return hit;
   }
 
@@ -758,7 +758,7 @@ const ABX = (() => {
     } }
   {
     const bars = [], zebra = (ax, c, s, half) => { for (let k = -8; k <= 8.01; k += 1){ const l0 = c + k - 0.25, l1 = c + k + 0.25, a0 = s - half, a1 = s + half; bars.push(ax === 'z' ? [l0, a0, l1, a1] : [a0, l0, a1, l1]); } };
-    for (const S of SIG.list){ for (const sg of [-1, 1]){ zebra('z', S.x, S.z + sg * 10.75, 1.25); zebra('x', S.z, S.x + sg * 10.75, 1.25); } }
+    for (const S of L.SIG.list){ for (const sg of [-1, 1]){ zebra('z', S.x, S.z + sg * 10.75, 1.25); zebra('x', S.z, S.x + sg * 10.75, 1.25); } }
     for (const X of CROSS) zebra(X.ax, X.c, X.s, 1.4);
     const n = bars.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = [];
     bars.forEach(([x0, z0, x1, z1], i) => { [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([x, z], k) => { const o = i * 12 + k * 3; pos[o] = x; pos[o + 1] = 0.04; pos[o + 2] = z; nor[o + 1] = 1; uv[i * 8 + k * 2] = x * 0.3; uv[i * 8 + k * 2 + 1] = z * 0.3; }); idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
@@ -829,7 +829,7 @@ const ABX = (() => {
       if (Math.abs(c) > 400 || Math.abs(s - nearestRoad(s)) < 20) continue;
       const lane = laneOf(ax, c, dir), x = ax === 'z' ? lane : s, z = ax === 'z' ? s : lane;
       if (t < 18 && seenByCam(x, z) && Math.hypot(x - f.x, z - f.z) < 200) continue;
-      let busy = false; CROWD.each(x - 14, z - 14, x + 14, z + 14, o => { if (Math.hypot(o.x - x, o.z - z) < 13) busy = true; }); for (const o of buses) if (o.on && o !== B && Math.hypot(o.x - x, o.z - z) < 30) busy = true;
+      let busy = false; L.CROWD.each(x - 14, z - 14, x + 14, z + 14, o => { if (Math.hypot(o.x - x, o.z - z) < 13) busy = true; }); for (const o of buses) if (o.on && o !== B && Math.hypot(o.x - x, o.z - z) < 30) busy = true;
       if (busy && t < 20) continue;
       Object.assign(B, { axis: ax, c, dir, lane, s, speed: B.base * 0.6, turn: null, lastR: null, off: 0, hOff: 0, offGoal: 0, st: 'drive', stop: null, lastStop: null, on: true, abPR: undefined, abPk: undefined });
       syncTraffic(B); return;
@@ -841,17 +841,17 @@ const ABX = (() => {
     let target = B.base;
     // what's in front: cars, people on a crossing, you
     let gap = 1e9; const cx = B.x + fx * 17, cz = B.z + fz * 17;
-    CROWD.each(cx - 19, cz - 19, cx + 19, cz + 19, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.7) gap = Math.min(gap, a); });
+    L.CROWD.each(cx - 19, cz - 19, cx + 19, cz + 19, o => { if (o.abBus === B) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.7) gap = Math.min(gap, a); });
     if (game.onFoot){ const dx = game.ped.x - B.x, dz = game.ped.z - B.z, a = dx * fx + dz * fz; if (a > 0 && a < 36 && Math.abs(dx * fz - dz * fx) < 2.2) gap = Math.min(gap, a + 2); }
     if (gap < 1e9) target = Math.min(target, B.base * clamp((gap - 10.5) / 12, 0, 1));
     if (B.turn) target = Math.min(target, 5.5);
     else {
       const R = B.dir > 0 ? -480 + 80 * Math.ceil((B.s + 480) / 80) : -480 + 80 * Math.floor((B.s + 480) / 80), a = (R - B.s) * B.dir;
       if (Math.abs(R) <= 480 && a > 0){
-        const sg = SIG.rule(B, R, a);
+        const sg = L.SIG.rule(B, R, a);
         if (sg !== undefined){ if (sg < 1e9) target = Math.min(target, B.base * clamp((sg - 8) / 10, 0, 1)); }
         else if (a > 15 && a < 34){ const jx = B.axis === 'z' ? B.c : R, jz = B.axis === 'z' ? R : B.c; let busy = false;
-          CROWD.each(jx - 10, jz - 10, jx + 10, jz + 10, o => { if (busy || o.abBlk) return; const v = o.speed !== undefined ? o.speed : Math.hypot(o.vx || 0, o.vz || 0); if (v > 1.5 && Math.abs(o.x - jx) < 9.5 && Math.abs(o.z - jz) < 9.5) busy = true; });
+          L.CROWD.each(jx - 10, jz - 10, jx + 10, jz + 10, o => { if (busy || o.abBlk) return; const v = o.speed !== undefined ? o.speed : Math.hypot(o.vx || 0, o.vz || 0); if (v > 1.5 && Math.abs(o.x - jx) < 9.5 && Math.abs(o.z - jz) < 9.5) busy = true; });
           if (busy){ target = Math.min(target, B.base * clamp((a - 18) / 10, 0, 1)); B.qT = game.time; } }
         if (B.abPk && a < 34) target = Math.min(target, 5.5 + Math.max(0, a - 16) * 0.3);
         if (a < 14.5 && R !== B.lastR && Math.abs(B.off) < 0.5){ B.lastR = R; planJunction(B, R); }
@@ -867,7 +867,7 @@ const ABX = (() => {
     } else if (B.st === 'stop'){ target = 0; B.stopT += dt; if ((B.stopT > 6.5 && !peds.some(p => p.abB && p.abB.B === B)) || B.stopT > 16){ B.st = 'out'; B.lastStop = B.stop; B.outT = 0; } }
     else if (B.st === 'out'){
       B.outT += dt; let clear = true; const back = 26;
-      CROWD.each(B.x - back, B.z - back, B.x + back, B.z + back, o => { if (!clear || o.abBlk) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz, lat = (dx * fz - dz * fx); if (a < -2 && a > -back && Math.abs(Math.abs(lat) - 2.9) < 2.2 && (o.speed || Math.hypot(o.vx || 0, o.vz || 0)) > 1) clear = false; });
+      L.CROWD.each(B.x - back, B.z - back, B.x + back, B.z + back, o => { if (!clear || o.abBlk) return; const dx = o.x - B.x, dz = o.z - B.z, a = dx * fx + dz * fz, lat = (dx * fz - dz * fx); if (a < -2 && a > -back && Math.abs(Math.abs(lat) - 2.9) < 2.2 && (o.speed || Math.hypot(o.vx || 0, o.vz || 0)) > 1) clear = false; });
       if (clear || B.outT > 8) B.offGoal = 0; else target = 0;
       if (Math.abs(B.off) < 0.1 && B.offGoal === 0) B.st = 'drive';
     }
@@ -941,7 +941,7 @@ const ABX = (() => {
       const c = nearestRoad(p.lane); if (Math.abs(Math.abs(p.lane - c) - 10.9) > 1.3) continue;
       const R = nearestRoad(p.s), d = Math.abs(p.s - R), xa = p.axis === 'z' ? 'x' : 'z', along = p.axis === 'z' ? p.x : p.z;
       if (d < 9.5) block(xa, R, along);
-      else if (d < 11.9 && (R - p.s) * p.dir > 0 && !(p.axis === 'z' ? SIG.at(c, R) : SIG.at(R, c)) && carsComing(xa, R, along)) p.stay = Math.max(p.stay || 0, 0.15);
+      else if (d < 11.9 && (R - p.s) * p.dir > 0 && !(p.axis === 'z' ? L.SIG.at(c, R) : L.SIG.at(R, c)) && carsComing(xa, R, along)) p.stay = Math.max(p.stay || 0, 0.15);
     }
   }
 
@@ -1008,7 +1008,7 @@ const ABX = (() => {
   function indLamps(t, st, cp){
     if (nInd > 252) return;
     if (((game.time + (t.abPh || (t.abPh = Math.random()))) * 1.55) % 1 > 0.55) return;
-    const sp = t.spec || OV_TYPES[t.ty], sz = (sp && sp.size) || [1.9, 0.6, 4.4], hw = sz[0] / 2 + 0.02, hl = sz[2] / 2 + 0.03, y = (t.y || 0) + (t.isBus ? 1.05 : sp && sp.auto ? 0.85 : 0.68);
+    const sp = t.spec || L.OV_TYPES[t.ty], sz = (sp && sp.size) || [1.9, 0.6, 4.4], hw = sz[0] / 2 + 0.02, hl = sz[2] / 2 + 0.03, y = (t.y || 0) + (t.isBus ? 1.05 : sp && sp.auto ? 0.85 : 0.68);
     const ch = Math.cos(t.h), sh = Math.sin(t.h), s = 0.08 + game.darkness * 0.02 + Math.min(0.1, Math.hypot(t.x - cp.x, t.z - cp.z) * 0.001);
     for (const side of st === 2 ? [1, -1] : [st]) for (const lz of [hl, -hl]){ const lx = side * hw; M4.makeScale(s, s, s).setPosition(t.x + lx * ch + lz * sh, y, t.z - lx * sh + lz * ch); IND.setMatrixAt(nInd++, M4); }
   }
@@ -1016,7 +1016,7 @@ const ABX = (() => {
     nInd = 0; const cp = camera.position, R2 = 95 * 95;
     if (game.mode && !game.inSpace && !game.inPlane){
       for (const t of game.traffic){ if ((t.x - cp.x) ** 2 + (t.z - cp.z) ** 2 > R2) continue; const st = indState(t); if (st) indLamps(t, st, cp); }
-      for (const k of CROWD.cars){ if ((k.x - cp.x) ** 2 + (k.z - cp.z) ** 2 > R2) continue; const st = indState(k); if (st) indLamps(k, st, cp); }
+      for (const k of L.CROWD.cars){ if ((k.x - cp.x) ** 2 + (k.z - cp.z) ** 2 > R2) continue; const st = indState(k); if (st) indLamps(k, st, cp); }
       for (const B of buses){ if (!B.on || (B.x - cp.x) ** 2 + (B.z - cp.z) ** 2 > R2) continue; const st = indState(B); if (st) indLamps(B, st, cp); }
     }
     IND.count = nInd; IND.visible = nInd > 0; if (nInd){ IND.instanceMatrix.needsUpdate = true; IND.material.uniforms.uK.value = lerp(2.0, HDR * 0.9, game.darkness); }
@@ -1027,12 +1027,12 @@ const ABX = (() => {
   function trafficStep(dt){
     const f = focus(); nBlk = 0;
     const live = f && game.mode === 'free' && !game.inSpace && !game.inPlane && !game.inRocket && Math.abs(f.x) < 560 && Math.abs(f.z) < 560 && !ahRaceOn();   // no buses during a race (group AH)
-    if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of game.traffic) t.abN = false; for (const k of CROWD.cars) k.abN = false; } return; }
+    if (!live){ for (const B of buses){ B.m.visible = false; } if (wasLive){ wasLive = false; for (const t of game.traffic) t.abN = false; for (const k of L.CROWD.cars) k.abN = false; } return; }
     wasLive = true;
     const N2 = NEAR * NEAR;
     for (const t of game.traffic){ const near = (t.x - f.x) ** 2 + (t.z - f.z) ** 2 < N2 && !(t.hit > 0) && t.cty !== undefined; t.abN = near; if (!near){ if (t.abSA) t.abSA = null; continue; } prePlan(t);
       if (t.spec && t.spec.auto && !t.abSA && !t.turn && !t.ov && !(t.speed < 3)){ const L = STOPS_BY[t.axis + t.c + '|' + t.dir]; if (L) for (const S of L){ const d = (S.s - t.s) * t.dir; if (d > 10 && d < 40 && S !== t.abLastS && hash3(S.i, Math.floor(game.time / 60), game.traffic.indexOf(t)) < 0.55){ t.abSA = { S, ph: 0, T: 0 }; break; } } } }
-    for (const k of CROWD.cars){ const near = (k.x - f.x) ** 2 + (k.z - f.z) ** 2 < N2; k.abN = near; if (near) prePlan(k); }
+    for (const k of L.CROWD.cars){ const near = (k.x - f.x) ** 2 + (k.z - f.z) ** 2 < N2; k.abN = near; if (near) prePlan(k); }
     for (const B of buses){
       if (!B.on || Math.hypot(B.x - f.x, B.z - f.z) > 340 || Math.abs(B.s) > 492) busPlace(B, f);
       if (!B.on){ B.m.visible = false; continue; }
@@ -1076,8 +1076,8 @@ const ABX = (() => {
     if (busy && K.fwRate && Math.random() < dt * K.fwRate) randomFirework(Math.random() < 0.15);
     // New Year's Eve: the real midnight (on the Live Chennai clock) starts the big show
     if (active === 'newyear' && game.WX.live && game.WX.clock){ const t = IST(), y = nyYear();
-      if (t.mo === 11 && t.d === 31 && t.h > 23.99){ const n = Math.ceil((24 - t.h) * 3600); if (n >= 1 && n <= 10 && n !== SPARK.cd){ SPARK.cd = n; chainBanner(String(n), 'Countdown to ' + y + '!'); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } }
-      if (t.mo === 0 && t.d === 1 && t.h < 0.02 && SAVE().ny !== y){ SAVE().ny = y; persist(); show(70); chainBanner('HAPPY NEW YEAR!', y + ' is here! Fireworks over Marina'); addCash(2027); } }
+      if (t.mo === 11 && t.d === 31 && t.h > 23.99){ const n = Math.ceil((24 - t.h) * 3600); if (n >= 1 && n <= 10 && n !== SPARK.cd){ SPARK.cd = n; L.chainBanner(String(n), 'Countdown to ' + y + '!'); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } }
+      if (t.mo === 0 && t.d === 1 && t.h < 0.02 && SAVE().ny !== y){ SAVE().ny = y; persist(); show(70); L.chainBanner('HAPPY NEW YEAR!', y + ' is here! Fireworks over Marina'); addCash(2027); } }
     // sparklers in people's hands and flower pots on the pavement (Deepavali)
     if (K.sparkle && busy && dt > 0){
       if ((SPARK.t -= dt) <= 0){ SPARK.t = 1.5; const cp = camera.position; SPARK.who = peds.filter(p => p.on && p.m.visible && !p.slRole && !p.abB && (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2 < 50 * 50).slice(0, HQ ? 4 : 2); }
@@ -1144,8 +1144,8 @@ const ABX = (() => {
       return _ra(line);
     });
   // minimap: the stall, event spots and the bus stops near you (drawn on top of the city)
-  { const _mini = CROWD.mini;
-    CROWD.mini = (mm, s, f, range) => {
+  { const _mini = L.CROWD.mini;
+    L.CROWD.mini = (mm, s, f, range) => {
       _mini(mm, s, f, range);
       if (game.inPlane || game.inSpace || game.mode !== 'free') return;
       const lim = range * 0.62, r = 1 / s;

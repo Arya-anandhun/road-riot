@@ -44,10 +44,10 @@ function anBar(k){ const b = $('anBar'); b.hidden = k == null; if (k != null) $(
 /* ---------------- 1. Runaway Train: the Pudur line (group L's countryside railway) ---------------- */
 const SP = {};
 SP.train = (() => {
-  const R = LX.RAIL, T = LX.TRAIN, LC = LX.LC;
+  const R = L.LX.RAIL, T = L.LX.TRAIN, LC = L.LX.LC;
   const at = (t, lat) => ({ x: R.ax + R.ux * t + R.uz * lat, z: R.az + R.uz * t - R.ux * lat });
   const ry = t => lerp(R.ya, R.yb, clamp(t / R.len, 0, 1));
-  const S2 = LX.S2, START = 360, STOP = 112, FAIL = 178;
+  const S2 = L.LX.S2, START = 360, STOP = 112, FAIL = 178;
   let parked = null, key = null, lab = null;
   return {
     setup(E){
@@ -290,7 +290,7 @@ SP.flood = (() => {
       E.lv = Math.min(1.55, E.lv + dt * (E.lv < 0.4 ? 0.05 : 0.0105)); water.position.y = E.lv;
       const U = water.material.uniforms; U.uTime.value = game.time; U.uLight.value = lerp(1, 0.25, game.darkness); U.uSky.value.copy(env.mid); U.uHor.value.copy(env.bot);
       // your car pushes through the water: drag, spray, a little wander when it is deep
-      const dp = inCar() ? depthAt(E, game.player.x, game.player.z) : 0;
+      const dp = L.inCar() ? depthAt(E, game.player.x, game.player.z) : 0;
       if (dp > 0.3){ const c = 0.85 * (dp - 0.3), k = Math.exp(-dt * c * Math.min(1, speed / 8)); game.player.vx *= k; game.player.vz *= k; if (speed > 3) emitSpray(dt * speed * 0.6 * Math.min(1, dp));
         if (dp > 1.05){ game.player.h += Math.sin(game.time * 1.7) * dt * 0.25 * (dp - 1); } }
       anLoopSet(300 + speed * 18, 0.12 + Math.min(0.25, dp * 0.18) * Math.min(1, speed / 10), 0.6);
@@ -366,7 +366,7 @@ SP.cyclone = (() => {
       const f = focus(), h = HOS();
       // gusts push the car about
       const gust = 0.6 + 0.4 * Math.sin(game.time * 0.9) * Math.sin(game.time * 2.3 + 1);
-      if (inCar() && !E.endT){ game.player.vx += game.WX.wx * 0.035 * gust * dt * 4; game.player.vz += game.WX.wz * 0.035 * gust * dt * 4; }
+      if (L.inCar() && !E.endT){ game.player.vx += game.WX.wx * 0.035 * gust * dt * 4; game.player.vz += game.WX.wz * 0.035 * gust * dt * 4; }
       anLoopSet(380 + gust * 420 + Math.sin(game.time * 5.3) * 60, 0.28 + gust * 0.22, 1.6);
       // lightning
       if ((E.strikeT -= dt) <= 0){ E.strikeT = 2.5 + Math.random() * 4.5; strike(); }
@@ -383,7 +383,7 @@ SP.cyclone = (() => {
         let n = 0, dk = 0; const H = OVIS.halo; for (let i = 0; i < H.g.instanceCount; i += 3){ const x = H.P[i * 3], z = H.P[i * 3 + 2]; if (Math.abs(x - f.x) < 250 && Math.abs(z - f.z) < 250){ n++; if (H.C[i * 3] === 0) dk++; } } E.dark = n ? dk / n : 0; }
       // trees and hoardings fall across the road ahead of you
       E.obsT -= dt;
-      if (E.obsT <= 0 && E.nObs < 6 && inCar() && speed > 6 && Math.hypot(f.x - h.x, f.z - h.z) > 170){
+      if (E.obsT <= 0 && E.nObs < 6 && L.inCar() && speed > 6 && Math.hypot(f.x - h.x, f.z - h.z) > 170){
         const ax = Math.abs(game.player.vx) > Math.abs(game.player.vz) ? 'x' : 'z', v = ax === 'x' ? game.player.vx : game.player.vz, dir = Math.sign(v), along = ax === 'x' ? f.x : f.z, across = ax === 'x' ? f.z : f.x;
         const road = ROADS.find(R => Math.abs(R - across) < 9);
         if (road !== undefined && Math.abs(along) < 470){
@@ -420,8 +420,8 @@ function anStart(id, opt){
   if (AN.cur) anEnd(false, '', true);
   if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
   resume(); if (game.onFoot){ game.onFoot = false; game.ped.mesh.visible = false; }
-  if (FX.ev) festCleanup(); if (game.heat > 0) setHeat(0);
-  AN.saved = { clock: game.WX.clock, manual: game.WX.manual, day: game.dayT, rainT: game.rainTarget, rain: game.rainI, wind: game.WX.wind, wx: game.WX.wx, wz: game.WX.wz, flk: FL.k };
+  if (L.FX.ev) L.festCleanup(); if (game.heat > 0) setHeat(0);
+  AN.saved = { clock: game.WX.clock, manual: game.WX.manual, day: game.dayT, rainT: game.rainTarget, rain: game.rainI, wind: game.WX.wind, wx: game.WX.wx, wz: game.WX.wz, flk: L.FL.k };
   const E = AN.cur = { d, id, t: 0, phase: 'intro', story: !!opt.story, done: opt.done, sky: null };
   for (const k in keys) keys[k] = false;
   SP[id].setup(E);
@@ -434,7 +434,7 @@ function anStart(id, opt){
 function anEnd(ok, msg, quiet){
   const E = AN.cur; if (!E) return; AN.cur = null;
   try { SP[E.id].clean(E, ok); } catch(e){ console.error(e); }
-  const s = AN.saved; if (s){ game.WX.clock = s.clock; game.WX.manual = s.manual; if (!game.WX.live || !game.WX.clock) game.dayT = s.day; game.skyTimer = 0; game.rainTarget = s.manual || !game.WX.live ? s.rainT : game.WX.rain; game.rainI = s.rain; game.WX.wind = s.wind; game.WX.wx = s.wx; game.WX.wz = s.wz; FL.k = s.flk; AN.saved = null; }
+  const s = AN.saved; if (s){ game.WX.clock = s.clock; game.WX.manual = s.manual; if (!game.WX.live || !game.WX.clock) game.dayT = s.day; game.skyTimer = 0; game.rainTarget = s.manual || !game.WX.live ? s.rainT : game.WX.rain; game.rainI = s.rain; game.WX.wind = s.wind; game.WX.wx = s.wx; game.WX.wz = s.wz; L.FL.k = s.flk; AN.saved = null; }
   $('anHud').hidden = true; anArrow.visible = false; anBeacon.visible = false; if (game.camShot && game.camShot.an) game.camShot = null; AN.slow = 1; AN.slowT = 0; anLoopStop();
   if (cine.active && !quiet){ /* the closing line is already showing */ }
   if (quiet){ gameEvent('setpiece', { id: E.id, ok: false }); if (E.done) try { E.done(false); } catch(e){} return; }

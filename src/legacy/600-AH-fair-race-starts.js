@@ -36,7 +36,7 @@ function ahCoolLabel(AP){ const s = Math.max(1, Math.ceil(AP.cool - AHC.t)); ret
 const AH_RED_FINE = 500;
 function ahRedFine(){
   const f = game.infMoney ? 0 : Math.min(game.cash, AH_RED_FINE); if (f) addCash(-f); ST.redFines = (ST.redFines || 0) + 1;
-  if (!AHP().redStar){ banner('RED LIGHT!', `A traffic cop saw you · fine ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); slNote(`🚦 RED LIGHT · FINE ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); }
+  if (!AHP().redStar){ banner('RED LIGHT!', `A traffic cop saw you · fine ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); L.slNote(`🚦 RED LIGHT · FINE ${fmtR(AH_RED_FINE)}`, 'var(--gold)'); }
   else setTimeout(() => { if ($('bannerMain').textContent === 'JUMPED A RED LIGHT!') $('bannerSub').textContent = `The police saw you · fine ${fmtR(AH_RED_FINE)}`; }, 0);
 }
 onHook('frame', () => { if (game.heat <= 0 && (AHC.peak || AHC.blinkI >= 0)){ AHC.peak = 0; AHC.t = 0; ahBlink(-1); } });
@@ -99,7 +99,7 @@ $('ahBustOk').onclick = ahBustClose;
 const AHG = { ovT: -1, ov: false, el: $('ahReady'), txt: '', seen: 0 };
 function ahOverlay(){
   const now = performance.now(); if (now - AHG.ovT < 100) return AHG.ov; AHG.ovT = now;
-  let o = PH.open || !$('menu').hidden; if (!o) for (const el of document.querySelectorAll('.overlay')) if (!el.hidden && el.offsetWidth){ o = true; break; }
+  let o = L.PH.open || !$('menu').hidden; if (!o) for (const el of document.querySelectorAll('.overlay')) if (!el.hidden && el.offsetWidth){ o = true; break; }
   return (AHG.ov = o);
 }
 const ahFocus = () => !document.hasFocus || document.hasFocus() || !!window.__rr;   // (test pages pump frames by hand)
@@ -170,16 +170,16 @@ function ahClearStep(){
   if (ahRaceOn()){
     AHT.on = true;
     if (game.traffic.length) AHT.tr.push(...game.traffic.splice(0));
-    if (CROWD.cars.length) AHT.cr.push(...CROWD.cars.splice(0));
+    if (L.CROWD.cars.length) AHT.cr.push(...L.CROWD.cars.splice(0));
     for (const t of AHT.tr) if (t.mesh.visible) t.mesh.visible = false;
     for (const p of peds) if (p.on && p.abX){ p.on = false; p.abX = null; p.m.visible = false; }
   } else if (AHT.on){
     AHT.on = false; const f = focus();
     for (const t of AHT.tr){ t.hit = 0; t.mesh.visible = true; game.traffic.push(t); if (f) placeTraffic(t, f); }
     AHT.tr.length = 0;
-    const cap = Math.max(0, CROWD.LEVELS[CROWD.level] - game.traffic.length);
-    for (const k of AHT.cr) if (CROWD.cars.length < cap) CROWD.cars.push(k);
-    if (CROWD.cars.length > cap) CROWD.cars.length = cap;
+    const cap = Math.max(0, L.CROWD.LEVELS[L.CROWD.level] - game.traffic.length);
+    for (const k of AHT.cr) if (L.CROWD.cars.length < cap) L.CROWD.cars.push(k);
+    if (L.CROWD.cars.length > cap) L.CROWD.cars.length = cap;
     AHT.cr.length = 0;
   }
 }
