@@ -74,6 +74,9 @@ export async function buildThree(root = ROOT){
   const fs = await import('node:fs');
   const dir = path.join(root, 'node_modules/three');
   const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
+  // stale node_modules (e.g. after pulling a three.js upgrade without `npm ci`) would ship the old engine with new game code
+  const want = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).dependencies?.three;
+  if (want && want.replace(/^[\^~]/, '') !== version) throw new Error(`three-bundle: node_modules has three ${version} but package.json wants ${want}; run npm ci`);
   if (threeCache.has(version)) return threeCache.get(version);
   const bundle = await rolldown({ input: path.join(dir, 'build/three.module.js'), platform: 'browser', logLevel: 'warn' });
   let code;
