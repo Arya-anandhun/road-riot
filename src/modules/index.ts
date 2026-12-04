@@ -13,6 +13,10 @@ export interface RRModule { slot: string; init(): void }
 import { bootFinished } from '@core';
 import * as worldHelpers from '../world/helpers';
 import * as carCatalogue from '../vehicles/car-catalogue';
+import * as saveAccounts from '../systems/save-accounts';
+import * as trafficPeds from '../systems/traffic-peds';
+import * as police from '../systems/police';
+import * as missions from '../systems/missions';
 import * as race from '../systems/race';
 import * as environment from '../world/environment';
 import * as inputAudio from '../systems/input-audio';
@@ -78,6 +82,10 @@ import * as start from '../systems/start';
 export const MODULES: RRModule[] = [
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  saveAccounts,   // 100  save and accounts (same save keys; mergeSaves, equipCurrent), the player
+  trafficPeds,    // 110  traffic and pedestrians (placeTraffic … updateTraffic)
+  police,         // 120  police and Code Red
+  missions,       // 130  coins, missions and the story
   race,           // 140  races: checkpoints, rivals, finish
   environment,    // 150  environment: day and night, sky, rain, lightning (wxDesc, strike, thunder)
   inputAudio,     // 160  input (keys, touch) and audio (engine voice)

@@ -165,7 +165,7 @@ function updateStreetLife(dt){
   const LH = lighthouse; LH.beam.rotation.y += dt * 0.9; LH.beamMat.uniforms.uOp.value = night * 0.5; LH.beam.visible = night > 0.05; LH.lamp.material.color.setRGB(1, 0.94, 0.7).multiplyScalar(lerp(0.9, HDR * 1.6, night));
   const F = ferris; F.group.rotation.x += dt * 0.08;
   F.cabins.forEach((m, k) => { const a = F.group.rotation.x + k / 16 * Math.PI * 2; m.position.set(F.cx, F.cy + Math.cos(a) * F.R - 1.4, F.cz + Math.sin(a) * F.R); });
-  if (typeof updatePeds === 'function') updatePeds(dt);
+  if (typeof L.updatePeds === 'function') L.updatePeds(dt);
 }
 
 // Marina lighthouse: red and white bands, a glowing lamp room and a sweeping beam at night

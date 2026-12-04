@@ -24,12 +24,5 @@ RR_CORE.define({
   freeObj: freeObjBase,
   puddleAt: puddleAtBase,
   syncMesh: syncMeshBase,
-  mergeSaves: mergeSavesBase,
-  equipCurrent: equipCurrentBase,
-  placeTraffic: placeTrafficBase,
-  planJunction: planJunctionBase,
-  addTraffic: addTrafficBase,
-  trafficGap: trafficGapBase,
-  updateTraffic: updateTrafficBase,
 });
 // @wrappable-end
