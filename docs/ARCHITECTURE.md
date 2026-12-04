@@ -157,6 +157,10 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
    `init()`; every `wrap('F')` must then be in a later file), deletes the legacy file, and
    refuses chunks that write variables they don't own (move them into `game` first with `tools/codemods/state.mjs`),
    assign undeclared globals or use `this` at their top level.
+   Flags: `--lazy-later` reads functions from LATER files as `L.name` when used instead of capturing them at `init()`
+   (use it: once that later file becomes a module too, a captured value would be `undefined`, because the later module
+   provides it after this one booted). `--rename-local-L` renames locals called `L` to `L_` where they would hide the
+   facade (the codemod refuses otherwise: `const L = list.filter(…)` around a rewritten `L.name`).
 2. Add it to `MODULES` in `src/modules/index.ts`; move its own CSS / HTML file next to it (keep the `NNN-` name).
 3. Check `tests/smoke-steps.js` / `zz-debug.js` for `__ev('…')` strings that use the chunk's names: provide them
    (`provide({ get X(){ return X; } })`) so `__ev` still finds them.
@@ -169,6 +173,13 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
 Converted so far: `450-T-menu-helpers` → `src/ui/menu-helpers` (typed), `590-AG-tidy-hud` → `src/features/tidy-hud`
 (+ its CSS), `670-AO-ultra-shaders` → `src/render/ultra-shaders`, `700-AR-city-sounds` → `src/features/city-sounds`,
 `720-speedometer` → `src/systems/frame` (the frame loop), `740-start` → `src/systems/start`.
+Groups A–N (except G): `270-A` → `src/features/phone-radio`, `280-B` → `src/features/street-life`, `290-C` →
+`src/features/leads-property-heist`, `300-D` → `src/features/circuits-rewind`, `310-E` → `src/features/tuning-photo`,
+`320-F` → `src/features/levels-fest-floods`, `330-H` → `src/vehicles/garage-400-cars` plus `src/vehicles/car-catalogue`
+(slot `065-H-car-catalogue`: car classes and `genCars`, split out because 070-Z-car-bodies.js calls `genCars()` while
+it loads), `340-I` → `src/systems/crowd-traffic`, `350-J` → `src/world/districts`, `360-K` → `src/features/jobs`,
+`370-L` → `src/world/expressway-islands`, `380-M` → `src/features/damage-fuel`, `390-N` → `src/systems/traffic-lights`
+(each with its CSS / HTML; shared partials sit with the last group they cover, `120-N-to-Q` stays in `src/styles`).
 
 How "same game" is proven now (the byte-identity test is gone because the code changed on purpose):
 - `tests/layout-hash.spec.ts`: the city layout hash equals the one recorded from the one-file game;

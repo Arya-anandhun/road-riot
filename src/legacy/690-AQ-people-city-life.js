@@ -411,8 +411,8 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
   /* ---------- open shops glow warm after dark (group B rolls their shutters by the clock) ---------- */
   let glowIM = null, glowT = 0;
   const lastV = new Map();
-  if (SL.shut){
-    const N = SL.shut.list.length, c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
+  if (L.SL.shut){
+    const N = L.SL.shut.list.length, c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
     gr.addColorStop(0, 'rgba(255,220,150,0.95)'); gr.addColorStop(0.7, 'rgba(255,190,110,0.55)'); gr.addColorStop(1, 'rgba(255,170,90,0.15)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 64);
     const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
     glowIM = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }), N);
@@ -422,7 +422,7 @@ vBC = aInfo.y > 0.5 ? vec3(0.6, 0.5, 0.2) : vec3(floor(iB.z / 65536.0), mod(floo
     if (!glowIM) return; glowT -= dt; if (glowT > 0) return; glowT = 0.4;
     const nk = clamp(game.darkness * 1.6 - 0.2, 0, 1); glowIM.material.opacity = 0.55 * nk; glowIM.visible = nk > 0.02 && !game.inSpace;
     let n = 0;
-    for (const s of SL.shut.list){
+    for (const s of L.SL.shut.list){
       const d2 = (s.x - f.x) ** 2 + (s.z - f.z) ** 2;
       if (d2 < 3600){ const lv = lastV.get(s.i); if (lv !== undefined && lv !== s.v && (s.v > 0 && s.v < 1) && !(lv > 0 && lv < 1)) ev('shutter', s.x, s.z, { down: s.v > lv }); lastV.set(s.i, s.v); }
       if (!glowIM.visible || s.v > 0.6 || d2 > 260 * 260) continue;

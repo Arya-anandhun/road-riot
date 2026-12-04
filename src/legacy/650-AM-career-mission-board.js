@@ -76,7 +76,7 @@ const amS = () => { const s = game.save.am || (game.save.am = { v: 1 }); if (!s.
 
 // ---------- reading progress from the rest of the game ----------
 const amBoss = () => { try { const c = cySave(); return Object.keys(c.boss || {}).filter(k => c.boss[k]).length + (c.fin ? 1 : 0); } catch (e){ return 0; } };
-const amProps = () => { try { const P = propSave().owned; return Object.keys(P).filter(k => P[k]).length; } catch (e){ return 0; } };
+const amProps = () => { try { const P = L.propSave().owned; return Object.keys(P).filter(k => P[k]).length; } catch (e){ return 0; } };
 function amVal(k){ const s = amS();
   switch (k){
     case 'del': return (s.ct.del || 0) + ST.aeDeliveries;
@@ -98,14 +98,14 @@ wrap('addCash', _ac => function(n){ if (n > 0 && !game.infMoney && game.bootDone
 // ---------- placing a save: new players start at the bottom, old ones where their record puts them ----------
 function amPlace(){
   const s = amS(); if (s.placed) return; s.placed = 1;
-  const exp = ST.xp > 0 || ST.missions > 0 || game.save.owned.length > 1 || (game.save.story || 0) > 0 || ST.races > 0 || jbDone().n > 0;
+  const exp = ST.xp > 0 || ST.missions > 0 || game.save.owned.length > 1 || (game.save.story || 0) > 0 || ST.races > 0 || L.jbDone().n > 0;
   if (!exp){ s.rank = 0; s.newbie = 1; persist(); return; }
-  const S = jbSave().s; let del = 0, ride = 0;
-  for (const k in S) if (S[k] > 0){ const J = jobById(+k); if (!J) continue; if (DEL_T.includes(J.tk)) del++; else if (J.tk === 'taxi') ride++; }
+  const S = L.jbSave().s; let del = 0, ride = 0;
+  for (const k in S) if (S[k] > 0){ const J = L.jobById(+k); if (!J) continue; if (DEL_T.includes(J.tk)) del++; else if (J.tk === 'taxi') ride++; }
   const other = Math.max(0, ST.missions - ST.jobRuns - (game.save.story || 0)); del += Math.ceil(other / 2); ride += Math.floor(other / 2);
   s.ct.del = Math.max(s.ct.del || 0, del); s.ct.ride = Math.max(s.ct.ride || 0, ride);
   let worth = game.infMoney ? 0 : game.cash; for (const id of game.save.owned){ const c = CARS.find(q => q.id === id); if (c && c.price) worth += c.price; }
-  try { const P = propSave().owned; for (const p of PROPS) if (P[p.id]) worth += p.price; } catch (e){}
+  try { const P = L.propSave().owned; for (const p of L.PROPS) if (P[p.id]) worth += p.price; } catch (e){}
   s.earned = Math.max(s.earned, Math.round(worth));
   let r = 0; while (r < RANKS.length - 1){ const ms = RANKS[r].next, met = ms.filter(M => amVal(M[0]) >= M[2]).length; if (met >= ms.length - 1) r++; else break; }   // one milestone may be missing per rank
   s.rank = r; s.welcome = 1; s.board = []; persist();
@@ -214,23 +214,23 @@ MAP_DRAWERS.push({ world(g, X, Z){ const B = AM.g; if (!B || game.mode !== 'free
 
 // ---------- the Mission board: offers made from K's jobs ----------
 function amMake(avoid){
-  const s = amS(), R = RANKS[s.rank], lv = playerLevel(), L = jobsAll(), recent = new Set(s.hist.map(h => h.job).concat(s.board.map(c => c.job)));
-  const all = R.types || JT_KEYS, types = all.filter(t => !avoid.includes(t)), tk = jbPick(Math.random, types.length ? types : all.filter(t => t !== avoid[avoid.length - 1]));
+  const s = amS(), R = RANKS[s.rank], lv = playerLevel(), L_ = L.jobsAll(), recent = new Set(s.hist.map(h => h.job).concat(s.board.map(c => c.job)));
+  const all = R.types || L.JT_KEYS, types = all.filter(t => !avoid.includes(t)), tk = L.jbPick(Math.random, types.length ? types : all.filter(t => t !== avoid[avoid.length - 1]));
   const base = J => J.tk === tk && !J.night && !J.rain && !recent.has(J.id);
-  let C = L.filter(J => base(J) && J.lv <= lv && J.d >= R.d[0] && J.d <= R.d[1]);
-  if (!C.length) C = L.filter(J => base(J) && J.lv <= lv); if (!C.length) C = L.filter(J => base(J) && J.d <= R.d[1]); if (!C.length) C = L.filter(J => J.tk === tk);
+  let C = L_.filter(J => base(J) && J.lv <= lv && J.d >= R.d[0] && J.d <= R.d[1]);
+  if (!C.length) C = L_.filter(J => base(J) && J.lv <= lv); if (!C.length) C = L_.filter(J => base(J) && J.d <= R.d[1]); if (!C.length) C = L_.filter(J => J.tk === tk);
   // close to you first (new riders stay in the city), so a job is a drive, not a flight
   const f = (game.player && focus()) || { x: 4.5, z: 40 }, cityOnly = s.rank < 2 && C.some(J => J.area.city); if (cityOnly) C = C.filter(J => J.area.city);
   C.sort((a, b) => Math.hypot(a.spot.x - f.x, a.spot.z - f.z) - Math.hypot(b.spot.x - f.x, b.spot.z - f.z));
-  const J = jbPick(Math.random, C.slice(0, 8));
+  const J = L.jbPick(Math.random, C.slice(0, 8));
   const n = R.nm[0] + (Math.random() < 0.5 ? 0 : R.nm[1] - R.nm[0]), pool = R.mods.filter(k => MODS[k].ok(J) && !(k === 'fragile' && J.tk === 'fragile')), mods = [];
   while (mods.length < n && pool.length){ const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if ((k === 'extra' && mods.includes('rival')) || (k === 'rival' && mods.includes('extra'))) continue; mods.push(k); }
   const route = !!R.route && GOAL_T.includes(J.tk) && !mods.includes('rival') && Math.random() < 0.45;
   let pay = J.reward * R.pay; for (const k of mods) pay *= MODS[k].pay;
-  return { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), job: J.id, tk: J.tk, mods, route, pay: jbR50(pay), rank: s.rank };
+  return { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), job: J.id, tk: J.tk, mods, route, pay: L.jbR50(pay), rank: s.rank };
 }
 function amBoard(){
-  const s = amS(); s.board = s.board.filter(C => C && jobById(C.job) && C.rank === s.rank);
+  const s = amS(); s.board = s.board.filter(C => C && L.jobById(C.job) && C.rank === s.rank);
   while (s.board.length < 6){ const used = s.board.map(C => C.tk); if (!s.board.length && s.last) used.push(s.last); s.board.push(amMake(used)); }
   return s.board;
 }
@@ -238,30 +238,30 @@ function amRefill(){ const s = amS(); s.board = []; amBoard(); persist(); }
 
 // ---------- running a board job: K's job underneath, the twists on top ----------
 function amStart(C, risky){
-  const J = jobById(C.job); if (!J || game.mission || !game.player || game.mode !== 'free') return false;
+  const J = L.jobById(C.job); if (!J || game.mission || !game.player || game.mode !== 'free') return false;
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return false; }
   const s = amS(), rank = s.rank, mods = C.mods.slice(), T0 = J.T;
-  if (mods.includes('night') && !jbNight()){ game.WX.clock = false; game.dayT = 21.5 / 24; game.skyTimer = 0; }
+  if (mods.includes('night') && !L.jbNight()){ game.WX.clock = false; game.dayT = 21.5 / 24; game.skyTimer = 0; }
   if (mods.includes('rain')){ game.WX.manual = true; game.rainTarget = 1; game.rainI = Math.max(game.rainI, 0.55); game.weatherT = 300; }
-  const vip = mods.includes('vip') ? (J.tk === 'taxi' && J.pass ? 'VIP ' + J.pass : jbPick(Math.random, VIPS)) : null;
-  const T2 = Object.create(T0), base = jbR50(C.pay * (risky ? 1.5 : 1)), J2 = Object.assign({}, J, { T: T2, night: false, rain: false, lv: 1, reward: base });
+  const vip = mods.includes('vip') ? (J.tk === 'taxi' && J.pass ? 'VIP ' + J.pass : L.jbPick(Math.random, VIPS)) : null;
+  const T2 = Object.create(T0), base = L.jbR50(C.pay * (risky ? 1.5 : 1)), J2 = Object.assign({}, J, { T: T2, night: false, rain: false, lv: 1, reward: base });
   if (vip && J.tk === 'taxi'){ J2.pass = vip; J2.kind = 'picky'; }
   T2.stars = m => amStars(m);
-  jbStart(J2);
+  L.jbStart(J2);
   const m = game.mission; if (!m || m.job !== J2) return false;
   const A = m.am = { C, mods, risky: !!risky, T0, base, B: 0, last: 0, bcd: 0, mood: 100, vip, sayT: 5, happyT: 11, fast: 0, air: false, chased: false, rivalWon: false, stage: 'go', f: 1, lim: 0, allow: rank >= 3 ? 2 : 3 };
   A.f = Math.max(0.7, (mods.includes('rush') ? 0.75 : 1) * (C.route ? (risky ? 0.8 : 1.25) : 1) * (1 - 0.03 * rank));
   m.limit = Math.max(25, Math.round(m.limit * A.f)); A.lim = m.limit;
   m.title = `${RANKS[rank].ic} ${J.name}`;
-  if (mods.includes('extra') && m.goal){ const f = focus(), goal = m.goal, stop = jbDest(J2, Math.random, f, 120, 260, [goal], 90);
+  if (mods.includes('extra') && m.goal){ const f = focus(), goal = m.goal, stop = L.jbDest(J2, Math.random, f, 120, 260, [goal], 90);
     const d0 = Math.hypot(goal.x - f.x, goal.z - f.z), d1 = Math.hypot(stop.x - f.x, stop.z - f.z) + Math.hypot(goal.x - stop.x, goal.z - stop.z);
-    A.stop = stop; A.stage = 'stop'; jbGo(m, stop); m.limit += Math.round(Math.max(0, d1 - d0) / 13 + 14); A.lim = m.limit; }
+    A.stop = stop; A.stage = 'stop'; L.jbGo(m, stop); m.limit += Math.round(Math.max(0, d1 - d0) / 13 + 14); A.lim = m.limit; }
   if (mods.includes('rival') && m.goal && J.area.city){ const f = focus(); m.cars.push(spawnRunner(SEDAN, 0xffa040, f.x + 12, f.z + 12, 'goal', { goal: m.goal, vmax: 23 + rank * 2.2, hp: 99, ring: 0xffa040 })); A.rival = m.cars[m.cars.length - 1]; }
   if (mods.includes('chase') || risky) A.chaseAt = m.limit * (risky && !mods.includes('chase') ? 0.2 : 0.45);
   m.upd = amUpd;
-  if (vip) setTimeout(() => { if (game.mission === m) jbSay(vip, J.tk === 'taxi' ? 'I am VERY important. Drive smoothly. I am watching.' : 'I am riding along today. Impress me!', '#ff8fd0'); }, 4800);
-  else if (A.stage === 'stop') setTimeout(() => { if (game.mission === m) jbSay(J.giver.name, 'First pick up the cargo at the shop marker, then bring it here!', J.giver.col); }, 4800);
-  else if (A.rival) setTimeout(() => { if (game.mission === m && A.rival) jbSay(J.giver.name, 'A rival courier wants this job too! Beat the orange ring to the drop!', J.giver.col); }, 4800);
+  if (vip) setTimeout(() => { if (game.mission === m) L.jbSay(vip, J.tk === 'taxi' ? 'I am VERY important. Drive smoothly. I am watching.' : 'I am riding along today. Impress me!', '#ff8fd0'); }, 4800);
+  else if (A.stage === 'stop') setTimeout(() => { if (game.mission === m) L.jbSay(J.giver.name, 'First pick up the cargo at the shop marker, then bring it here!', J.giver.col); }, 4800);
+  else if (A.rival) setTimeout(() => { if (game.mission === m && A.rival) L.jbSay(J.giver.name, 'A rival courier wants this job too! Beat the orange ring to the drop!', J.giver.col); }, 4800);
   $('amMods').hidden = false; amChips(m);
   return true;
 }
@@ -273,31 +273,31 @@ function amUpd(m, dt, sp){
   if (!game.onFoot && A.last - sp > 4.5 && A.bcd <= 0 && m.t > 0.6 && A.stage !== 'stop'){ A.bcd = 0.8; A.B++; bumped = true; }
   A.last = sp;
   if (bumped){
-    if (A.mods.includes('fragile')){ if (A.B > A.allow) return { fail: 'The fragile cargo broke!' }; jbSay(J.giver.name, jbPick(Math.random, OOPS) + ` (${A.B} / ${A.allow} bumps)`, J.giver.col); }
-    if (A.vip){ A.mood -= 14; if (J.tk !== 'taxi' || m.stage === 'drop'){ A.sayT = 3; jbSay(A.vip, jbPick(Math.random, VIP_BUMP), '#ff8fd0'); } A.happyT = 11; }
+    if (A.mods.includes('fragile')){ if (A.B > A.allow) return { fail: 'The fragile cargo broke!' }; L.jbSay(J.giver.name, L.jbPick(Math.random, OOPS) + ` (${A.B} / ${A.allow} bumps)`, J.giver.col); }
+    if (A.vip){ A.mood -= 14; if (J.tk !== 'taxi' || m.stage === 'drop'){ A.sayT = 3; L.jbSay(A.vip, L.jbPick(Math.random, VIP_BUMP), '#ff8fd0'); } A.happyT = 11; }
   }
   if (A.vip && (J.tk !== 'taxi' || m.stage === 'drop')){
     A.sayT -= dt; A.happyT -= dt;
-    if (!game.onFoot && sp > 36){ A.fast += dt; if (A.fast > 2.5){ A.fast = 0; A.mood -= 6; if (A.sayT <= 0){ A.sayT = 4; jbSay(A.vip, jbPick(Math.random, VIP_FAST), '#ff8fd0'); } } } else A.fast = Math.max(0, A.fast - dt);
-    const up = game.airT > 0.6; if (up && !A.air){ A.mood -= 10; A.sayT = 3; jbSay(A.vip, jbPick(Math.random, VIP_AIR), '#ff8fd0'); } A.air = up;
-    if (A.happyT <= 0){ A.happyT = 12; A.mood = Math.min(100, A.mood + 5); if (A.sayT <= 0){ A.sayT = 4; jbSay(A.vip, jbPick(Math.random, VIP_HAPPY), '#ff8fd0'); } }
+    if (!game.onFoot && sp > 36){ A.fast += dt; if (A.fast > 2.5){ A.fast = 0; A.mood -= 6; if (A.sayT <= 0){ A.sayT = 4; L.jbSay(A.vip, L.jbPick(Math.random, VIP_FAST), '#ff8fd0'); } } } else A.fast = Math.max(0, A.fast - dt);
+    const up = game.airT > 0.6; if (up && !A.air){ A.mood -= 10; A.sayT = 3; L.jbSay(A.vip, L.jbPick(Math.random, VIP_AIR), '#ff8fd0'); } A.air = up;
+    if (A.happyT <= 0){ A.happyT = 12; A.mood = Math.min(100, A.mood + 5); if (A.sayT <= 0){ A.sayT = 4; L.jbSay(A.vip, L.jbPick(Math.random, VIP_HAPPY), '#ff8fd0'); } }
     if (A.mood <= 0) return { fail: `${A.vip} got out in a huff!` };
   }
   // police halfway
   if (A.chaseAt !== undefined && !A.chased && m.t > A.chaseAt && A.stage !== 'stop'){ A.chased = true; m.noHeat = false; setHeat(A.mods.includes('chase') ? clamp(1 + Math.floor(amS().rank / 2), 1, 3) : 1);
-    m.limit += 15; A.lim = m.limit; jbSay(J.giver.name, A.risky ? 'The shortcut goes past a police post... they saw you! Keep going!' : 'Uh oh, the police want a look at your cargo! Lose them or just keep going!', J.giver.col); }
+    m.limit += 15; A.lim = m.limit; L.jbSay(J.giver.name, A.risky ? 'The shortcut goes past a police post... they saw you! Keep going!' : 'Uh oh, the police want a look at your cargo! Lose them or just keep going!', J.giver.col); }
   // the rival courier
-  if (A.rival && !A.rivalWon && m.goal && Math.hypot(A.rival.x - m.goal.x, A.rival.z - m.goal.z) < 14){ A.rivalWon = true; jbSay(J.giver.name, 'The rival got there first! Still, finish the job.', J.giver.col); }
+  if (A.rival && !A.rivalWon && m.goal && Math.hypot(A.rival.x - m.goal.x, A.rival.z - m.goal.z) < 14){ A.rivalWon = true; L.jbSay(J.giver.name, 'The rival got there first! Still, finish the job.', J.giver.col); }
   if ((AM.chipT -= dt) <= 0){ AM.chipT = 0.25; amChips(m); }
   if (A.stage === 'stop'){
-    const d = jbD(A.stop);
-    if (jbAt(A.stop, 10) && sp < 6){ A.stage = 'go'; jbGo(m, m.goal); blip(990, .15, 'triangle'); jbSay(J.giver.name, 'Got it! Now to the drop marker.', J.giver.col); A.last = sp; }
+    const d = L.jbD(A.stop);
+    if (L.jbAt(A.stop, 10) && sp < 6){ A.stage = 'go'; L.jbGo(m, m.goal); blip(990, .15, 'triangle'); L.jbSay(J.giver.name, 'Got it! Now to the drop marker.', J.giver.col); A.last = sp; }
     else return `Pick up the cargo at the shop · ${d} m${d < 20 ? ' · slow down at the marker' : ''}`;
   }
-  return jbUpd(m, dt, sp);
+  return L.jbUpd(m, dt, sp);
 }
 function amStars(m){
-  const A = m.am; let st = clamp(A.T0.stars ? A.T0.stars(m) : jbTimeStars(m), 1, 3);
+  const A = m.am; let st = clamp(A.T0.stars ? A.T0.stars(m) : L.jbTimeStars(m), 1, 3);
   if (A.mods.includes('fragile')) st = Math.min(st, A.B === 0 ? 3 : A.B <= 1 ? 2 : 1);
   if (A.vip) st = Math.min(st, A.mood >= 70 ? 3 : A.mood >= 40 ? 2 : 1);
   if (A.rival && A.rivalWon) st = Math.min(st, 2);
@@ -305,7 +305,7 @@ function amStars(m){
   if (A.mods.includes('clean') && A.B === 0){ b += 0.5; bon.push('no bumps +50%'); }
   if (A.vip){ const t = Math.round(A.mood / 100 * 40); if (t > 0){ b += t / 100; bon.push(`VIP tip +${t}%`); } }
   if (A.rival && !A.rivalWon){ b += 0.4; bon.push('beat the rival +40%'); }
-  m.job.reward = jbR50(A.base * (1 + b)); A.st = st; A.bon = bon; return st;
+  m.job.reward = L.jbR50(A.base * (1 + b)); A.st = st; A.bon = bon; return st;
 }
 function amChips(m){
   const A = m && m.am, el = $('amMods'); if (!A){ el.hidden = true; return; }
@@ -317,7 +317,7 @@ function amChips(m){
     if (k === 'rival' && A.rivalWon){ t = '🏎️ Rival won'; cl = 'bad'; }
     if (k === 'chase' && A.chased) t = '🚨 Police!';
     if (k === 'extra') t = A.stage === 'stop' ? '📍 Pick up first' : '📍 Picked up';
-    out.push(`<span class="${cl}">${phEsc(t)}</span>`); }
+    out.push(`<span class="${cl}">${L.phEsc(t)}</span>`); }
   if (A.C.route) out.push(`<span>${A.risky ? '⚡ Risky shortcut' : '🛣️ Safe route'}</span>`);
   const h = out.join(''); if (el.dataset.h !== h){ el.innerHTML = h; el.dataset.h = h; }
 }
@@ -339,7 +339,7 @@ onHook('event', (type, d) => {
 });
 // jumping straight into a board job (like the Jobs board's Go)
 function amGoNow(C, risky){
-  const J = jobById(C.job); if (!J) return;
+  const J = L.jobById(C.job); if (!J) return;
   if (game.mode !== 'free') startMode('free'); else if (game.state === 'menu') resume();
   if (game.mission) endMission(false, '');
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return; }
@@ -347,16 +347,16 @@ function amGoNow(C, risky){
   placePlayer(J.spot.lane.x, J.spot.lane.z, J.spot.lane.h); setWaypoint(null); AM.pend = null; amStart(C, risky);
 }
 function amDrive(C, risky){
-  const J = jobById(C.job); if (!J) return;
+  const J = L.jobById(C.job); if (!J) return;
   if (game.mode !== 'free') startMode('free'); else if (game.state === 'menu') resume();
   AM.pend = { C, risky }; setWaypoint({ x: J.spot.x, z: J.spot.z, name: 'Board job · ' + J.name }); banner('ROUTE SET', 'Drive to the marker and press ' + keyName('use'), 'var(--cyan)'); blip(880, .1, 'triangle');
 }
 MARK_FINDERS.unshift((speed, f) => {
   if (game.mode !== 'free' || game.mission) return null;
-  const P = AM.pend; if (P){ const J = jobById(P.C.job); if (J && Math.hypot(f.x - J.spot.x, f.z - J.spot.z) < 11) return { label: `Board job: ${J.name} · ${fmtR(jbR50(P.C.pay * (P.risky ? 1.5 : 1)))}`, go: () => { AM.pend = null; setWaypoint(null); game.player.vx = game.player.vz = 0; amStart(P.C, P.risky); } }; }
+  const P = AM.pend; if (P){ const J = L.jobById(P.C.job); if (J && Math.hypot(f.x - J.spot.x, f.z - J.spot.z) < 11) return { label: `Board job: ${J.name} · ${fmtR(L.jbR50(P.C.pay * (P.risky ? 1.5 : 1)))}`, go: () => { AM.pend = null; setWaypoint(null); game.player.vx = game.player.vz = 0; amStart(P.C, P.risky); } }; }
   const B = AM.g; if (B && B.grp.visible && Math.hypot(f.x - B.G.door.x, f.z - B.G.door.z) < 10){
     const mech = amS().rank >= 4 && !game.onFoot && game.player;
-    return { label: `${B.G.name}: Career & Mission board${mech ? ' · free repair' : ''}`, go: () => { if (mech){ repairCar(game.player); try { if (game.player.owned) mfxSetFuel(game.player, 1); } catch (e){} banner('', 'Mechanic Mani fixed your car and filled it up!', 'var(--gold)', 1); } amOpen('play', 'board'); } };
+    return { label: `${B.G.name}: Career & Mission board${mech ? ' · free repair' : ''}`, go: () => { if (mech){ repairCar(game.player); try { if (game.player.owned) L.mfxSetFuel(game.player, 1); } catch (e){} banner('', 'Mechanic Mani fixed your car and filled it up!', 'var(--gold)', 1); } amOpen('play', 'board'); } };
   }
   return null;
 });
@@ -399,7 +399,7 @@ function amWelcome(){
 // ---------- the goal card, top left ----------
 function amCard(){
   const el = $('amGoal'); if (!el) return;
-  const show = game.state === 'play' && game.mode === 'free' && !game.mission && !ahRaceOn() && !cine.active && !game.inSpace && !game.inRocket && !game.inPlane && !(typeof PHO !== 'undefined' && PHO.on) && !document.body.classList.contains('aaRp');
+  const show = game.state === 'play' && game.mode === 'free' && !game.mission && !ahRaceOn() && !cine.active && !game.inSpace && !game.inRocket && !game.inPlane && !(typeof L.PHO !== 'undefined' && L.PHO.on) && !document.body.classList.contains('aaRp');
   if (el.hidden === show) el.hidden = !show; if (!show) return;
   const P = amProgress(), R = P.R, nx = RANKS[P.s.rank + 1];
   const key = [P.s.rank, Math.round(P.frac * 100), P.nx ? amMsShow(P.nx[0], P.nx[1]) : ''].join('|'); if (el.dataset.k === key) return; el.dataset.k = key;
@@ -428,27 +428,27 @@ function amRender(){
   $('amTitle').textContent = AM.tab === 'board' ? 'Mission Board' : 'My Career';
   let h = '';
   if (AM.tab === 'career'){
-    h += '<div class="amLadder">' + RANKS.map((Q, i) => `<div class="amStep${i < s.rank ? ' done' : i === s.rank ? ' cur' : ''}"><i>${Q.ic}</i><b>${phEsc(Q.name)}</b><small>${i < s.rank ? 'done' : i === s.rank ? 'you' : 'rank ' + (i + 1)}</small></div>`).join('') + '</div>';
-    h += `<div class="amBox"><h3 style="color:${R.col}">${R.ic} ${phEsc(R.name)}<small>${phEsc(R.desc)}</small></h3><ul class="amUl">${R.have.map(t => `<li>${phEsc(t)}</li>`).join('')}</ul>
-      <div class="amRow"><button class="btn" data-amg="1">Route to ${phEsc(G.name)}</button><button class="btn primary" data-amtab="board">Mission board</button>${typeof window.anStart === 'function' && s.rank >= 2 && R.big ? `<button class="btn" data-ambig="1">Big job</button>` : ''}</div></div>`;
+    h += '<div class="amLadder">' + RANKS.map((Q, i) => `<div class="amStep${i < s.rank ? ' done' : i === s.rank ? ' cur' : ''}"><i>${Q.ic}</i><b>${L.phEsc(Q.name)}</b><small>${i < s.rank ? 'done' : i === s.rank ? 'you' : 'rank ' + (i + 1)}</small></div>`).join('') + '</div>';
+    h += `<div class="amBox"><h3 style="color:${R.col}">${R.ic} ${L.phEsc(R.name)}<small>${L.phEsc(R.desc)}</small></h3><ul class="amUl">${R.have.map(t => `<li>${L.phEsc(t)}</li>`).join('')}</ul>
+      <div class="amRow"><button class="btn" data-amg="1">Route to ${L.phEsc(G.name)}</button><button class="btn primary" data-amtab="board">Mission board</button>${typeof window.anStart === 'function' && s.rank >= 2 && R.big ? `<button class="btn" data-ambig="1">Big job</button>` : ''}</div></div>`;
     if (nx){
-      h += `<div class="amBox"><h3>Next rank: ${nx.ic} ${phEsc(nx.name)}<small>${P.met} / ${R.next.length} done</small></h3>` + R.next.map(M => { const v = amVal(M[0]), f = clamp(v / M[2], 0, 1);
-        return `<div class="amMs${f >= 1 ? ' ok' : ''}"><em>${f >= 1 ? '✅' : '⬜'}</em><b>${phEsc(amMsText(M))}</b><span>${amMsShow(M, v)}</span><div class="amBar"><i style="width:${Math.round(f * 100)}%"></i></div></div>`; }).join('')
-        + `<p>Unlocks: ${nx.have.map(phEsc).join(' · ')} · a new garage: ${phEsc(nx.g.name)}</p></div>`;
+      h += `<div class="amBox"><h3>Next rank: ${nx.ic} ${L.phEsc(nx.name)}<small>${P.met} / ${R.next.length} done</small></h3>` + R.next.map(M => { const v = amVal(M[0]), f = clamp(v / M[2], 0, 1);
+        return `<div class="amMs${f >= 1 ? ' ok' : ''}"><em>${f >= 1 ? '✅' : '⬜'}</em><b>${L.phEsc(amMsText(M))}</b><span>${amMsShow(M, v)}</span><div class="amBar"><i style="width:${Math.round(f * 100)}%"></i></div></div>`; }).join('')
+        + `<p>Unlocks: ${nx.have.map(L.phEsc).join(' · ')} · a new garage: ${L.phEsc(nx.g.name)}</p></div>`;
     } else h += '<div class="amBox"><h3>👑 You are a Chennai Legend!</h3><p>You climbed all the way from a leaky shed. Keep chasing 3 stars on the Mission board!</p></div>';
   } else {
     const B = amBoard(), lv = playerLevel();
-    h += `<div class="amRow"><span style="font-size:13px;opacity:.85">${R.ic} ${phEsc(R.name)} jobs · ${s.done} done · ${s.s3} with ★★★ · harder twists as you rank up</span><button class="btn" data-amnew="1" style="margin-left:auto">New offers</button></div><div class="amCards">`;
-    for (const C of B){ const J = jobById(C.job); if (!J) continue; const st = s.cs[C.id] || 0, rk = !!AM.risk[C.id], col = tc(J.T.col);
-      h += `<div class="amC" style="--tc:${col}"><header><i>${J.T.ic}</i><div><b>${phEsc(J.name)}</b><small>${phEsc(J.T.label)} · ${phEsc(J.giver.name)} · ${phEsc(J.area.name)}</small></div></header><p>${phEsc(J.intro)}</p>
-        <div class="amChips">${C.mods.map(k => `<span title="${phEsc(MODS[k].tip)}">${MODS[k].ic} ${phEsc(MODS[k].name)}</span>`).join('')}${C.mods.length ? '' : '<span>Plain job</span>'}</div>
-        <p style="font-size:11px;opacity:.7">${C.mods.map(k => phEsc(MODS[k].tip)).join(' · ')}</p>
+    h += `<div class="amRow"><span style="font-size:13px;opacity:.85">${R.ic} ${L.phEsc(R.name)} jobs · ${s.done} done · ${s.s3} with ★★★ · harder twists as you rank up</span><button class="btn" data-amnew="1" style="margin-left:auto">New offers</button></div><div class="amCards">`;
+    for (const C of B){ const J = L.jobById(C.job); if (!J) continue; const st = s.cs[C.id] || 0, rk = !!AM.risk[C.id], col = tc(J.T.col);
+      h += `<div class="amC" style="--tc:${col}"><header><i>${J.T.ic}</i><div><b>${L.phEsc(J.name)}</b><small>${L.phEsc(J.T.label)} · ${L.phEsc(J.giver.name)} · ${L.phEsc(J.area.name)}</small></div></header><p>${L.phEsc(J.intro)}</p>
+        <div class="amChips">${C.mods.map(k => `<span title="${L.phEsc(MODS[k].tip)}">${MODS[k].ic} ${L.phEsc(MODS[k].name)}</span>`).join('')}${C.mods.length ? '' : '<span>Plain job</span>'}</div>
+        <p style="font-size:11px;opacity:.7">${C.mods.map(k => L.phEsc(MODS[k].tip)).join(' · ')}</p>
         ${C.route ? `<div class="amRt"><button class="${rk ? '' : 'on'}" data-amrt="${C.id}" data-v="0">🛣️ Safe · more time</button><button class="${rk ? 'on' : ''}" data-amrt="${C.id}" data-v="1">⚡ Risky · ×1.5 pay, police</button></div>` : ''}
-        <div class="amPay"><strong>${fmtR(jbR50(C.pay * (rk ? 1.5 : 1)))}</strong><span class="${st ? 'got' : ''}">${jbStars(st)}</span></div>
+        <div class="amPay"><strong>${fmtR(L.jbR50(C.pay * (rk ? 1.5 : 1)))}</strong><span class="${st ? 'got' : ''}">${L.jbStars(st)}</span></div>
         <div class="amBt"><button class="btn" data-amdrv="${C.id}">Drive there</button><button class="btn primary" data-amgo="${C.id}">Go now</button></div></div>`; }
     h += '</div>';
-    if (s.hist.length){ h += '<div class="amBox"><h3>Recent jobs<small>replay for more stars</small></h3><div class="amHist">' + s.hist.map(C => { const J = jobById(C.job); if (!J) return ''; const st = s.cs[C.id] || 0;
-      return `<div class="amH"><span>${J.T.ic}</span><b>${phEsc(J.name)}</b><small>${C.mods.map(k => MODS[k].ic).join(' ')}</small><span style="color:var(--gold)">${jbStars(st)}</span><button class="btn" data-amrep="${C.id}">${st >= 3 ? 'Play again' : 'Replay for ★'}</button></div>`; }).join('') + '</div></div>'; }
+    if (s.hist.length){ h += '<div class="amBox"><h3>Recent jobs<small>replay for more stars</small></h3><div class="amHist">' + s.hist.map(C => { const J = L.jobById(C.job); if (!J) return ''; const st = s.cs[C.id] || 0;
+      return `<div class="amH"><span>${J.T.ic}</span><b>${L.phEsc(J.name)}</b><small>${C.mods.map(k => MODS[k].ic).join(' ')}</small><span style="color:var(--gold)">${L.jbStars(st)}</span><button class="btn" data-amrep="${C.id}">${st >= 3 ? 'Play again' : 'Replay for ★'}</button></div>`; }).join('') + '</div></div>'; }
     persist();
   }
   $('amBody').innerHTML = h;
@@ -471,7 +471,7 @@ $('amPanel').addEventListener('click', e => {
   if (d.amg){ const G = amGarage().G; amClose(true); $('menu').hidden = true; if (game.mode !== 'free') startMode('free'); else if (game.state !== 'play') resume(); setWaypoint({ x: G.door.x, z: G.door.z, name: G.name }); banner('ROUTE SET', G.name, 'var(--cyan)'); return; }
   if (d.ambig){ const R = RANKS[amS().rank]; amClose(true); $('menu').hidden = true; if (game.mode !== 'free') startMode('free'); else if (game.state !== 'play') resume(); amBig(); return; }
   const C = amFind(d.amgo || d.amdrv || d.amrep); if (!C) return;
-  const J = jobById(C.job), lv = playerLevel(); if (!J) return;
+  const J = L.jobById(C.job), lv = playerLevel(); if (!J) return;
   amClose(true); $('menu').hidden = true; if (game.state === 'ampanel' && game.mode === 'free') resume();
   if (d.amdrv) amDrive(C, !!AM.risk[C.id]); else amGoNow(C, !!AM.risk[C.id]);
 });

@@ -8,7 +8,7 @@ const qOnline = () => game.mode === 'race' && !!game.race.online;
 // how much the game helps you: Arcade more than Real; in races the Stability help switch and Easy add more
 function qAssist(){
   let a = game.driveArcade ? 1 : 0.6;
-  if (game.mode === 'race'){ a *= aidOn.stab ? 1.1 : 0.55; if (game.raceCfg.diff === 'easy') a *= 1.25; }
+  if (game.mode === 'race'){ a *= L.aidOn.stab ? 1.1 : 0.55; if (game.raceCfg.diff === 'easy') a *= 1.25; }
   return a;
 }
 
@@ -319,9 +319,9 @@ function qTrickPop(list, bad){   // group AG: through the one-at-a-time message 
 // ---------- the player's car each frame: crash check, tumble, stunts ----------
 wrap('updatePlayerCar', _upc => function(dt){
     const c = game.player;
-    if (game.QT.on && (game.QT.car !== c || (typeof RWD !== 'undefined' && RWD.on))) qEndTumble(true);
+    if (game.QT.on && (game.QT.car !== c || (typeof L.RWD !== 'undefined' && L.RWD.on))) qEndTumble(true);
     if (game.QT.on) return qTumbleStep(dt);
-    const vx0 = c.vx, vz0 = c.vz, x0 = c.x, z0 = c.z, sp0 = Math.hypot(vx0, vz0), loop0 = !!game.loopRun, rw = typeof RWD !== 'undefined' && RWD.on, d0 = game.drift.on;
+    const vx0 = c.vx, vz0 = c.vz, x0 = c.x, z0 = c.z, sp0 = Math.hypot(vx0, vz0), loop0 = !!game.loopRun, rw = typeof L.RWD !== 'undefined' && L.RWD.on, d0 = game.drift.on;
     const speed = _upc(dt);
     if (game.player !== c || game.state !== 'play') return speed;
     game.QT.camCD -= dt;
@@ -377,7 +377,7 @@ function qTrafficStep(dt){
 // ---------- 3. engines: a voice for every car ----------
 // electric cars get their own silent-motor profile (no petrol bangs, pops or gear changes) and a motor whine instead
 ENGINE_PROFILES.electric = { cyl: 4, style: 'even', idle: 800, red: 3000, f: [[200, 1, 0], [600, 1, 0], [1500, 1, 0]], echo: 2, muf: [1000, 3000], sub: 0, howl: [1, 0], vol: 0 };
-for (const c of CARS) if (mfxEV(c)){ ENGINE_OF[c.id] = 'electric'; ENGINE_VOICE[c.id] = [4, 0, 'even']; }
+for (const c of CARS) if (L.mfxEV(c)){ ENGINE_OF[c.id] = 'electric'; ENGINE_VOICE[c.id] = [4, 0, 'even']; }
 const QE = { built: false, ev: false, flameT: 0, vid: null, var: 1, mix: [0.3, 1, 0.35], hl: 0.06, flames: [] };
 // a little bit different for every car: its exhaust notes move up or down a few percent with the car (and its power)
 const qHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };
@@ -422,7 +422,7 @@ function qFlame(big){
 function qPopsQuiet(dt, speed){
   const gas = !!(keys.gas || game.nosOn);
   if (game.actx && !game.muted){ QE.gasT = 0; QE.qPop = 0; return; }
-  const id = game.player.spec.id, sporty = (engineProfile(id).cyl >= 6 || !!(ENGINE_VOICE[id] || [])[1] || (game.player.owned && game.save.up.turbo)) && !mfxEV(game.player.spec);
+  const id = game.player.spec.id, sporty = (engineProfile(id).cyl >= 6 || !!(ENGINE_VOICE[id] || [])[1] || (game.player.owned && game.save.up.turbo)) && !L.mfxEV(game.player.spec);
   if (QE.wasGasQ && !gas && speed > 14 && QE.gasT > 0.6 && sporty) QE.qPop = 1;
   QE.gasT = gas ? (QE.gasT || 0) + dt : 0; QE.wasGasQ = gas;
   if (QE.qPop > 0){ QE.qPop -= dt; if (Math.random() < dt * 5) qFlame(Math.random() < 0.3); }

@@ -306,12 +306,12 @@ const RRUI = (() => {
   }
   const IMS = [...new Set(items.map(i => i.im))];
   function buildCar(){
-    const id = game.save.current, spec = CARS.find(c => c.id === id) || CARS[0], col = carColor(id);
+    const id = game.save.current, spec = CARS.find(c => c.id === id) || CARS[0], col = L.carColor(id);
     const key = [id, col, game.save.rim, game.save.glow, JSON.stringify((game.save.paint || {})[id] || null)].join('|');
     if (key === S.key && S.car) return; S.key = key;
     if (S.car) freeObj(S.car);
     S.car = makeCar(spec, col, 'show', G, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow] });
-    try { if (game.save.owned.includes(id)) dressCar(S.car, id); } catch(e){}
+    try { if (game.save.owned.includes(id)) L.dressCar(S.car, id); } catch(e){}
     const ud = S.car.userData; if (ud.under) ud.under.material.opacity = ud.glow ? 0.22 : 0;
     glowL.color.setHex(ud.glow || 0xffffff); S.glow = ud.glow ? 1 : 0;
     S.obj = { x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0, mesh: S.car, spec, gy: 0 };

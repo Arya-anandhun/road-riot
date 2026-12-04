@@ -128,11 +128,11 @@ function drawMinimapBase(){
     dot(garageSpot.x, garageSpot.z, 9, '#8a6cff');
     for (const P of PAINT_SHOPS) dot(P.x, P.z, 8, '#9dff3a'); for (const H of HIDE_SPOTS) dot(H.x, H.z, 8, '#3fa8ff');
     if (game.mission && objMarker.visible) dot(game.mission.target.x, game.mission.target.z, 10, '#ffd166');
-    cMapDots(dot);
-    festMini(mm, s, dot);   // festival, speed cameras, danger signs, flood water
+    L.cMapDots(dot);
+    L.festMini(mm, s, dot);   // festival, speed cameras, danger signs, flood water
   }
   for (const t of game.traffic) dot(t.x, t.z, t.patrol ? 4.2 : 3.2, t.patrol ? '#3f7bff' : '#9a8ab0');   // patrol cars are blue (group R)
-  CROWD.mini(mm, s, f, range);   // the many cheap far cars, only those close to you
+  L.CROWD.mini(mm, s, f, range);   // the many cheap far cars, only those close to you
   for (const R of netRemotes.values()) if (R.shown) dot(R.x, R.z, 7, '#5ef2ff');
   for (const p of parked) dot(p.x, p.z, 4.5, '#ffffff');
   if (game.mission && game.mission.cars) for (const c of game.mission.cars) if (!c.dead) dot(c.x, c.z, 8, c.ring ? '#ff2a6a' : '#5ef2ff');
@@ -146,13 +146,13 @@ function drawMinimapBase(){
   const flash = (performance.now() / 150 | 0) % 2;
   for (const p of game.police) dot(p.x, p.z, 7, flash ? (SET.cb ? '#ffa000' : '#ff2040') : '#2f6bff');
   if (heli.active) heliMini(mm, s);   // the police helicopter and its searchlight (group R)
-  slMinimap(dot, s);   // search circle, CCTV, street events
+  L.slMinimap(dot, s);   // search circle, CCTV, street events
   mm.restore();
   mm.fillStyle = '#fff3f8'; mm.beginPath(); mm.moveTo(R, R - 14); mm.lineTo(R + 9, R + 10); mm.lineTo(R, R + 5); mm.lineTo(R - 9, R + 10); mm.closePath(); mm.fill();
   let tgt = null;
   if (game.mode === 'race' && game.race.state !== 'off' && game.race.state !== 'done') tgt = [game.ROUTE[game.race.cp][0], game.ROUTE[game.race.cp][1], '#5ef2ff'];
   else if (game.mission && objMarker.visible) tgt = [game.mission.target.x, game.mission.target.z, '#ffd166'];
-  if (!tgt) tgt = slTgt();
+  if (!tgt) tgt = L.slTgt();
   if (tgt){ const dx = tgt[0] - f.x, dz = tgt[1] - f.z; if (Math.hypot(dx, dz) * s > R - 10){ const a = Math.atan2(dz, dx) + f.h - Math.PI; mm.fillStyle = tgt[2]; mm.beginPath(); mm.arc(R + Math.cos(a) * (R - 12), R + Math.sin(a) * (R - 12), 9, 0, Math.PI * 2); mm.fill(); } }
 }
 

@@ -16,15 +16,15 @@ const frInt = v => Number.isInteger(v) && v >= 0 && v < 1e9 ? v : -1;
 function crewShowName(by, nick){ const p = by && FR.prof[by]; return (p && p.name) || frNick(nick) || 'Someone'; }
 function crewCleanCV(v){
   const o = {}; if (!v || typeof v !== 'object') return o;
-  if (typeof v.f === 'string' && FINISH[v.f]) o.f = v.f; if (typeof v.r === 'string' && RIMS[v.r] !== undefined) o.r = v.r; if (typeof v.g === 'string' && GLOWS[v.g] !== undefined) o.g = v.g;
+  if (typeof v.f === 'string' && L.FINISH[v.f]) o.f = v.f; if (typeof v.r === 'string' && RIMS[v.r] !== undefined) o.r = v.r; if (typeof v.g === 'string' && GLOWS[v.g] !== undefined) o.g = v.g;
   return o;
 }
 // extra fields in what your crew sees of you: speed (for smooth motion), brake light, real paint, horn and chat counters
 function crewSendExtra(f){
-  const c = game.player && !game.onFoot ? game.player : null, M = c && c.mesh && c.mesh.userData.bodyMat, P = c && c.spec ? paintOf(c.spec.id) : null;
+  const c = game.player && !game.onFoot ? game.player : null, M = c && c.mesh && c.mesh.userData.bodyMat, P = c && c.spec ? L.paintOf(c.spec.id) : null;
   const o = { vx: c ? Math.round(c.vx * 10) / 10 : 0, vz: c ? Math.round(c.vz * 10) / 10 : 0, br: !!(c && keys.brake), hn: FR.hornN, ch: FR.chatM >= 0 ? { n: FR.chatN, m: FR.chatM } : null,
     cv: { r: String(game.save.rim || 'gold'), g: String(game.save.glow || 'off') }, follow: FR.follow ? { of: FR.follow } : { at: 0 }, uid: FR.myId };
-  if (P && P.fin && FINISH[P.fin]) o.cv.f = P.fin;
+  if (P && P.fin && L.FINISH[P.fin]) o.cv.f = P.fin;
   if (M) o.col = M.color.getHex();
   return o;
 }
@@ -131,7 +131,7 @@ function crewPeers(ch){
     R.nick = frNick(P.name); R.id = p.by || frId(P.uid); if (R.id) ids.push(R.id);
     // horn, chat and following: counters, so each one plays once (and not when you first see them)
     const S = FR.seen[p.peer] || (FR.seen[p.peer] = { hn: frInt(P.hn), ch: P.ch ? frInt(P.ch.n) : -1, fol: false });
-    const hn = frInt(P.hn); if (hn !== S.hn){ S.hn = hn; if (hn >= 0 && R.shown && game.actx && !game.muted) slHorn(R.x, R.z, !!(R.car && R.car.spec && (R.car.spec.auto || R.car.spec.bike)), false); }
+    const hn = frInt(P.hn); if (hn !== S.hn){ S.hn = hn; if (hn >= 0 && R.shown && game.actx && !game.muted) L.slHorn(R.x, R.z, !!(R.car && R.car.spec && (R.car.spec.auto || R.car.spec.bike)), false); }
     const c = P.ch && typeof P.ch === 'object' ? P.ch : null, cn = c ? frInt(c.n) : -1;
     if (cn !== S.ch){ S.ch = cn; const m = c ? frInt(c.m) : -1; if (cn >= 0 && m >= 0 && m < FR_SAY.length) frSaid(R, FR_SAY[m]); }
     const fol = !!(P.follow && P.follow.of === game.netMe); if (fol && !S.fol) frFeed(crewShowName(R.id, R.nick), 'is following you'); S.fol = fol;
@@ -300,7 +300,7 @@ onHook('play', () => {
   }
 });
 // your horn (H) is heard by your crew
-wrap('slPlayerHorn', _h => function(...a){ const cd = SL.hornCD; const r = _h.apply(this, a); if (SL.hornCD !== cd && FR.room){ FR.hornN++; netSend(true); } return r; });
+wrap('slPlayerHorn', _h => function(...a){ const cd = L.SL.hornCD; const r = _h.apply(this, a); if (L.SL.hornCD !== cd && FR.room){ FR.hornN++; netSend(true); } return r; });
 // recent players also come from online races
 onHook('event', (type, d) => { if (type === 'race' && d && d.online) for (const R of netRemotes.values()) if (R.id) frRecent(R.id); });
 if (!FR.lobby) frLoad();

@@ -466,13 +466,13 @@ function srLineup(){
   const rng = srRng(day), pool = SR_DRIVERS.slice(); SR.line = [];
   for (let i = 0; i < SR_BAYS.length; i++){
     const [name, style] = pool.splice(Math.floor(rng() * pool.length), 1)[0], lvl = 1 + Math.floor(rng() * 3), [bx, bz, bh] = SR_BAYS[i];
-    const spec = randomCarSpec(rng, { types: style === 'drift' ? ['coupe', 'retro', 'sedan', 'hatch'] : ['coupe', 'sedan', 'ev', 'retro', 'suv'], p: [0.25 + lvl * 0.15, 0.55 + lvl * 0.15] });
+    const spec = L.randomCarSpec(rng, { types: style === 'drift' ? ['coupe', 'retro', 'sedan', 'hatch'] : ['coupe', 'sedan', 'ev', 'retro', 'suv'], p: [0.25 + lvl * 0.15, 0.55 + lvl * 0.15] });
     spec.id = 'srmeet_' + i; const col = SR_PAINT[Math.floor(rng() * SR_PAINT.length)];
     const car = makeCar(spec, col, 'traffic', srMeet); car.position.set(bx, SR_MY, bz); car.rotation.y = bh;
     const side = bh === Math.PI ? [5, 2] : [-3.2, 2.6], man = makePerson(SR_PAINT[(i * 3 + 2) % SR_PAINT.length]); srMeet.add(man);
     man.position.set(bx + side[0], SR_MY, bz + (bh === Math.PI ? -side[1] : side[1])); bakeDeep(man);
     const lab = makeLabel(name, '#ffd166', 4.4); lab.position.set(man.position.x, 2.7 + SR_MY, man.position.z); srMeet.add(lab);
-    SR.line.push({ i, name, style, lvl, spec, col, car, man, lab, x: bx, z: bz, h: bh, pi: perfIndex(statsFor({ spec, owned: false })) });
+    SR.line.push({ i, name, style, lvl, spec, col, car, man, lab, x: bx, z: bz, h: bh, pi: L.perfIndex(statsFor({ spec, owned: false })) });
   }
   SR.meetBusy = null;
 }
@@ -540,7 +540,7 @@ function srNote(kind, v){ const m = game.mission; if (!m || !m.sr || kind !== m.
 function srPlay(dt, speed){
   const c = game.player, inside = srInPark(c.x, c.z);
   SR.warnT -= dt; SR.pipeCD -= dt;
-  if (!inside || game.loopRun || game.mode !== 'free' || !inCar()){ if (!game.loopRun) SR.on = null; return; }
+  if (!inside || game.loopRun || game.mode !== 'free' || !L.inCar()){ if (!game.loopRun) SR.on = null; return; }
   const g = srGround(c.x, c.z), hy = c.y - g, grounded = hy < 0.08 && c.vy <= 0.5;
   // just left a kicker's lip: fly off at the ramp's angle
   const R0 = SR.on && SR.on.R;
@@ -622,8 +622,8 @@ const SR_REP = [[0, 'New face'], [60, 'Known'], [180, 'Respected'], [400, 'Famou
 const srRepName = r => { let n = SR_REP[0][1]; for (const [v, t] of SR_REP) if (r >= v) n = t; return n; };
 const srDirt = () => { const id = game.player && game.player.spec && game.player.spec.id; return (game.save.srDirt && game.save.srDirt[id]) || 0; };
 function srRate(){
-  const c = game.player, sp = c.spec, owned = c.owned && game.save.owned.includes(sp.id), pi = owned ? carPI(sp.id) : perfIndex(statsFor(c)), cls = classOf(pi)[0];
-  const P = owned ? paintOf(sp.id) : null, fin = P && P.fin && FINISH[P.fin], stk = P && P.st ? P.st.length : 0, tuned = owned && game.save.tune && game.save.tune[sp.id] && Object.keys(game.save.tune[sp.id]).length;
+  const c = game.player, sp = c.spec, owned = c.owned && game.save.owned.includes(sp.id), pi = owned ? L.carPI(sp.id) : L.perfIndex(statsFor(c)), cls = L.classOf(pi)[0];
+  const P = owned ? L.paintOf(sp.id) : null, fin = P && P.fin && L.FINISH[P.fin], stk = P && P.st ? P.st.length : 0, tuned = owned && game.save.tune && game.save.tune[sp.id] && Object.keys(game.save.tune[sp.id]).length;
   const glow = owned && game.save.glow && game.save.glow !== 'off', dmg = c.dmg || 0, dirt = srDirt(), price = sp.price || 0, secret = !!(sp.secret || sp.prize);
   const F = [];   // [points, comment]
   F.push([{ D: 0, C: 0.4, B: 0.9, A: 1.4, S: 2 }[cls] || 0, { D: 'Cute little car 😄', C: 'Nice and zippy!', B: `Solid ${cls} class, nice!`, A: `A class? That thing flies! 🔥`, S: 'S CLASS?! What a monster! 😱' }[cls]]);
@@ -691,7 +691,7 @@ function srMeetWin(m){
 function srMeetUpd(m, dt){
   const D = m.meet;
   if (m.kind === 'drift'){
-    if (game.drift.on && inCar() && game.drift.pts > m.last) m.count += game.drift.pts - m.last; m.last = game.drift.on ? game.drift.pts : 0;
+    if (game.drift.on && L.inCar() && game.drift.pts > m.last) m.count += game.drift.pts - m.last; m.last = game.drift.on ? game.drift.pts : 0;
     if (m.count >= m.need){ srMeetWin(m); return ''; }
     if (m.t >= m.limit - 0.1) return { fail: `${D.name} wins · ${m.need.toLocaleString('en-IN')} vs ${Math.round(m.count).toLocaleString('en-IN')}` };
     return `Your drift ${Math.round(m.count).toLocaleString('en-IN')} · ${D.name} ${m.need.toLocaleString('en-IN')} · hold Space and slide!`;
@@ -734,12 +734,12 @@ function srRender(){
   $('srKick').textContent = `Alai Night Meet · ${night ? 'busy tonight' : 'quiet in the day · come back at night'} · ${here} drivers here`;
   $('srTitle').textContent = R.name;
   const st = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars), dirt = srDirt();
-  body.innerHTML = `<div class="srRate"><div class="srStars" aria-label="${R.stars} stars out of 5">${st}</div><div>${clsBadge(R.pi, true)}</div></div>
+  body.innerHTML = `<div class="srRate"><div class="srStars" aria-label="${R.stars} stars out of 5">${st}</div><div>${L.clsBadge(R.pi, true)}</div></div>
     <div class="srSaid">${P.said.map(([w, t]) => `<div><b>${srEsc(w)}</b> ${srEsc(t)}</div>`).join('')}</div>
     <div class="srRep">Reputation <b>${S.rep}</b> · ${srRepName(S.rep)}${P.first ? ` · <em>+${R.stars * 4} for showing this car today</em>` : ''}</div>
     <div class="srSec">Challengers</div>
     ${P.ch.map(D => { const kind = D.style === 'drift' ? 'drift' : 'race', beat = S.beat[D.name], pay = beat ? Math.round(srPrize(D, kind) * 0.3 / 50) * 50 : srPrize(D, kind);
-      return `<div class="srRow"><i>${kind === 'race' ? '🏁' : '💨'}</i><div><b>${srEsc(D.name)} ${'★'.repeat(D.lvl)}</b><span>${srEsc(D.spec.name)} · ${clsBadge(D.pi)}</span>
+      return `<div class="srRow"><i>${kind === 'race' ? '🏁' : '💨'}</i><div><b>${srEsc(D.name)} ${'★'.repeat(D.lvl)}</b><span>${srEsc(D.spec.name)} · ${L.clsBadge(D.pi)}</span>
         <small>${kind === 'race' ? 'Sprint down the coast road to Marina Beach' : `Drift battle: beat ${srDriftNeed(D).toLocaleString('en-IN')} points in 45 s`}${beat ? ' · beaten today' : ''}</small></div>
         <div class="srMed">${fmtR(pay)}</div><button class="btn primary" data-sr="${kind}:${D.i}">${kind === 'race' ? 'Race' : 'Drift'}</button></div>`; }).join('') || '<p class="srTip">Nobody wants to race right now. Come back at night!</p>'}
     ${dirt > 0.15 ? `<div class="srRow"><i>🧽</i><div><b>Quick wash</b><span>Mud costs you stars</span></div><div class="srMed">${fmtR(150)}</div><button class="btn" data-sr="wash">Wash</button></div>` : ''}`;
@@ -772,7 +772,7 @@ onHook('play', (dt, speed) => {
       const seen = game.save.areasSeen || (game.save.areasSeen = []); if (!seen.includes(nm)){ seen.push(nm); persist(); addXP(150, 'New place: ' + nm); ST.placesFound = (ST.placesFound || 0) + 1; } }
   }
   // driving off the road gets the car muddy; rain on the road slowly washes it
-  if (inCar() && game.player.owned && game.player.surf){
+  if (L.inCar() && game.player.owned && game.player.surf){
     const D = game.save.srDirt || (game.save.srDirt = {}), id = game.player.spec.id, d0 = D[id] || 0; let d = d0;
     if (game.player.surf !== SURF.road && speed > 3) d += dt * speed * 0.00025; else if (game.rainI > 0.3 && speed > 3) d -= dt * 0.002 * game.rainI;
     d = clamp(d, 0, 1); if (d !== d0){ D[id] = d; if ((SR.dirtT -= dt) <= 0){ SR.dirtT = 25; persist(); } }   // (no rounding: tiny steps every frame would be rounded away)

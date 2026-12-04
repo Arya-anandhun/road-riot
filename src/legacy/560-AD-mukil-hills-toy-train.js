@@ -107,7 +107,7 @@ const nearI = (R, x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < R.n; i++
 function joinEnd(R, atStart, O, len){ const i0 = atStart ? 0 : R.n - 1, j = nearI(O, R.x[i0], R.z[i0]), y = O.y[j]; for (let i = 0; i < R.n; i++) if (atStart ? R.s[i] < len : R.s[i] > R.len - len) R.pin[i] = y; return j; }
 
 // the ghat road: Pudur Road's north end, up the valley, 21 hairpins, over the rim into town
-const S1 = LX.S1, P0 = [S1.x[0], S1.z[0]], T0 = [-S1.tx[0], -S1.tz[0]];
+const S1 = L.LX.S1, P0 = [S1.x[0], S1.z[0]], T0 = [-S1.tx[0], -S1.tz[0]];
 const ghatPts = [];
 {
   const add = (x, z, hp) => { const L = ghatPts[ghatPts.length - 1]; if (!L || Math.hypot(L[0] - x, L[1] - z) > 0.5) ghatPts.push([x, z, hp || 0]); };
@@ -1052,7 +1052,7 @@ const _rv = new THREE.Vector3(), _rv2 = new THREE.Vector3();
     eye: { win: [1.26, 2.5, 0.2], door: [1.3, 2.15, 4.95], half: 1.16 }
   });
   // the country train between Pudur Road and Kadalur (from the countryside group)
-  const T = LX.TRAIN, R = LX.RAIL, railY = t => lerp(R.ya, R.yb, clamp(t / R.len, 0, 1)), nx = -R.uz, nz = R.ux;   // the platform side (left of the line)
+  const T = L.LX.TRAIN, R = L.LX.RAIL, railY = t => lerp(R.ya, R.yb, clamp(t / R.len, 0, 1)), nx = -R.uz, nz = R.ux;   // the platform side (left of the line)
   const cst = (t, name) => ({ name, x: R.ax + R.ux * t + nx * 3.6, z: R.az + R.uz * t + nz * 3.6, y: railY(t) + 0.9, tx: R.ux, tz: R.uz, lx: nx, lz: nz, L: 40, tx0: R.ax + R.ux * t, tz0: R.az + R.uz * t,
     park: { x: R.ax + R.ux * (t + 6) - nx * 11, z: R.az + R.uz * (t + 6) - nz * 11, h: Math.atan2(R.ux, R.uz) } });
   const CL = { id: 'country', name: 'Country Line', frame: 'country', st: [cst(45, 'Pudur Road'), cst(R.len - 45, 'Kadalur')], coaches: 3, k: 1,
@@ -1257,7 +1257,7 @@ const photoFn = realDt => photoCam ? photoCam(realDt) : false;
 }
 // --- tea deliveries from the factory ---
 const JOB = MK.job = { on: null };
-const teaDests = () => { const sh = (MK.shops || []).find(s => s.label === 'HILL TEA HOUSE') || { x: SQ.x, z: SQ.z }, bi = nearI(BAZ, sh.x, sh.z), D = LX.DHABA;
+const teaDests = () => { const sh = (MK.shops || []).find(s => s.label === 'HILL TEA HOUSE') || { x: SQ.x, z: SQ.z }, bi = nearI(BAZ, sh.x, sh.z), D = L.LX.DHABA;
   return [{ name: 'Hill Tea House', sub: 'on Bazaar Street', x: BAZ.x[bi], z: BAZ.z[bi], pay: 1500, time: 150 },
     { name: 'Malaiyadi Station', sub: 'down all 21 hairpins', x: FOOT.x[FOOT.n - 1], z: FOOT.z[FOOT.n - 1], pay: 4500, time: 330 },
     { name: 'Anna Tea Stall', sub: 'on the South Expressway', x: D.cx, z: D.cz, pay: 8000, time: 560 }]; };

@@ -995,7 +995,7 @@ const CARS = [
   { id: 'phantom', name: 'Phantom Vex', price: 0, secret: true, max: 106, accel: 38, grip: 10.8, turn: 2.6, size: [2.1, 0.42, 4.9], cabin: [1.4, 0.46, 1.8, 0.1], spoiler: true, hyper: true, tail: 'boomerang', diffuser: true, wide: true, decal: 0xc04cff, desc: 'Vex\'s own hypercar. You won it by finishing the story.' },
   { id: 'nebula', name: 'Nebula V12', price: 150000, max: 100, accel: 36, grip: 10.5, turn: 2.55, size: [2.12, 0.4, 4.95], cabin: [1.38, 0.5, 1.9, 0.15], spoiler: true, hyper: true, tail: 'boomerang', diffuser: true, wide: true, desc: 'Hand-built mid-engine hypercar. Quad exhausts, carbon everywhere.' },
 ];
-CARS.push(...genCars());   // 384 more cars made from a fixed seed (group H, see genCars)
+CARS.push(...L.genCars());   // 384 more cars made from a fixed seed (group H, see genCars)
 const SEDAN = { id: 'sedan', name: 'Sedan', max: 56, accel: 17, grip: 8, turn: 2.3, size: [2.0, 0.62, 4.4], cabin: [1.72, 0.55, 2.1, -0.3] };
 const COP = Object.assign({}, SEDAN, { id: 'cop', max: 64, accel: 22 });
 const SWAT = { id: 'swat', name: 'SWAT Truck', swat: true, max: 66, accel: 26, grip: 8, turn: 2.2, size: [2.4, 1.15, 5.4], cabin: [2.2, 0.62, 2.0, 1.3], lift: 0.62, mass: 2.5 };

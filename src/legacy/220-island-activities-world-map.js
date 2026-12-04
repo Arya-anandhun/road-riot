@@ -242,8 +242,8 @@ function drawWorldMap(){
   for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
   if (game.waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(game.waypoint.x), wmZ(game.waypoint.z), 18 + Math.sin(game.time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
   for (const pl of planes) if (pl !== game.inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
-  festWorld(g, label, k);   // festival, speed cameras, danger signs
-  slWorldMap(g, k);
+  L.festWorld(g, label, k);   // festival, speed cameras, danger signs
+  L.slWorldMap(g, k);
   const f = focus();
   if (f){ const x = wmX(f.x), z = wmZ(f.z); g.save(); g.translate(x, z); g.rotate(-f.h + Math.PI); g.fillStyle = '#ffd166'; g.strokeStyle = '#1a0f2e'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.stroke(); g.fill(); g.restore(); label('YOU', x, z + 28, 22, '#ffd166'); }
 }

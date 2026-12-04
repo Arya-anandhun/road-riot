@@ -801,7 +801,7 @@ wrap('trafficGap', _tg => function(t, fx, fz){
     for (const tr of A.trailers){ if (Math.abs(tr.cx - t.x) > 30 || Math.abs(tr.cz - t.z) > 30) continue;
       for (const k of [-5, 0, 5]){ const x = tr.cx + Math.sin(tr.h) * k, z = tr.cz + Math.cos(tr.h) * k, dx = x - t.x, dz = z - t.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 22 && Math.abs(dx * fz - dz * fx) < 2.8) gap = Math.min(gap, a); } }
     return gap; });
-const htCars = () => (typeof LX !== 'undefined' && LX && LX.cars) || [];
+const htCars = () => (typeof L.LX !== 'undefined' && L.LX && L.LX.cars) || [];
 function hwyYield(){
   const HC = htCars(); if (!HC.length) return;
   for (const tr of A.trailers){ if (!tr.lorry) continue;
@@ -825,8 +825,8 @@ function aeSound(kind){
 // H in a lorry: the big air horn instead of the car horn
 addEventListener('keydown', e => {
   if (e.repeat || game.state !== 'play' || !game.player || !game.player.aeLorry || game.onFoot || keyCode(e.code) !== 'KeyH') return;
-  if (typeof SL !== 'undefined') SL.hornCD = 0.6; aeSound('horn');
-  const p = peds.find(p => p.on && p.m.visible && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 18); if (p && typeof slSay === 'function' && Math.random() < 0.7) slSay(p, pick(['Aiyo!', 'So loud!', 'Lorry anna!', 'Super horn!']), 1.3);
+  if (typeof L.SL !== 'undefined') L.SL.hornCD = 0.6; aeSound('horn');
+  const p = peds.find(p => p.on && p.m.visible && Math.hypot(p.x - game.player.x, p.z - game.player.z) < 18); if (p && typeof L.slSay === 'function' && Math.random() < 0.7) L.slSay(p, pick(['Aiyo!', 'So loud!', 'Lorry anna!', 'Super horn!']), 1.3);
 }, true);
 
 /* ================= driving the lorry: weight, wider turns, extra probes front and back, the rig's sounds ================= */

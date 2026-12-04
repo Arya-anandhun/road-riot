@@ -344,7 +344,7 @@ onHook('play', (dt, speed) => {
 {
   const _render = post.render;
   post.render = function(sc, cam, thr){
-    const U = post.u, live = sc === scene && game.state === 'play' && !PHO.on;
+    const U = post.u, live = sc === scene && game.state === 'play' && !L.PHO.on;
     U.uDropT.value = game.time % 1000;
     U.uDrop.value = live ? clamp(PW.lens * 1.25, 0, 1) : 0;
     U.uDropV.value = clamp(PW.speed / 45, 0, 1) * (game.onFoot ? 0 : 1);
