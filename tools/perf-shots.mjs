@@ -34,10 +34,14 @@ const ev = (f, a) => page.evaluate(f, a);
 await ev(() => { document.getElementById('intro').hidden = true; __ev('WX.live = false; WX.clock = false'); __rr().setDay(0.5); __rr().openMenu(); __pump(60); });
 await shot('menu');
 
+// SHOTS=garage: only the menu, garage and person (quick look at car paint / people)
+const all = process.env.SHOTS !== 'garage';
+let perf = null;
+if (all){
 await ev(() => { document.getElementById('mFree').click(); __pump(5); });
 await ev(() => { const R = __rr(); __ev('WX.manual = true; rainI = 0; rainTarget = 0'); R.setDay(0.5); R.placePlayer(4.5, 40, 0); __pump(120); });
 await shot('city-day');
-const perf = await ev(() => {
+perf = await ev(() => {
   const R = __rr(), gl = R.renderer.getContext(), px = new Uint8Array(4);
   R.placePlayer(4.5, 40, 0); __pump(60);
   const ms = [];
@@ -56,7 +60,10 @@ await ev(() => { const R = __rr(); R.setDay(0.45); R.placePlayer(-1225, 2202, 0.
 await shot('lake');
 await ev(() => { const R = __rr(), p = __ev('TP.mukil'); R.setDay(0.45); R.placePlayer(p[0], p[1], p[2]); __pump(150); });
 await shot('hill');
+}
 
+// the garage and character cameras turn with game.time: hold it still so two builds show the same angle
+await ev(() => { const g = __ev('RR_CORE').game; window.__holdT = setInterval(() => { g.time = 5; }, 1); });
 await ev(() => { __rr().setDay(0.5); __rr().openMenu(); document.getElementById('mGarage').click(); __pump(30); });
 await shot('garage');
 await ev(() => { document.getElementById('gClose').click(); __rr().openMenu(); document.getElementById('mChar').click(); __pump(30); });

@@ -13,10 +13,12 @@
 // Usage: node tools/split-legacy.mjs [one-file-index.html]
 //   (without an argument it reads index.html from the last one-file commit, BASE_COMMIT below)
 // Anything you changed by hand in the generated files is overwritten, except debug-only legacy files (zz-debug.js).
+// HISTORICAL (refactor Step 1): it only works on a checkout from before Step 5, when npm three was pinned to 0.128.0
+// (build/three.min.js inlined on one line as <script id="three-r128">). The build now bundles newer three from ES modules.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ROOT, assemble, isDebugFile, threeText } from './rr-assemble.mjs';
+import { ROOT, assemble, isDebugFile } from './rr-assemble.mjs';
 
 const BASE_COMMIT = '572a9f47d414b45fa7865075e77398e219e65900';
 const arg = process.argv[2];
@@ -177,7 +179,7 @@ write('src/assets/hf-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 
 // three.js: the inline copy must be the npm three@0.128.0 build
 const inlineThree = L[iThree].slice('<script id="three-r128">'.length, -'</script>'.length);
-if (inlineThree !== threeText()) throw new Error('split-legacy: the inline three.js is not the npm three@0.128.0 build (npm install first?)');
+if (!inlineThree.includes('REVISION="128"') && !inlineThree.includes('"128"')) throw new Error('split-legacy: the inline three.js is not r128');
 
 // the shell
 const shell = [
@@ -196,7 +198,7 @@ const shell = [
 write('index.html', shell);
 
 // ---- self-check: the artifact build of these pieces is the input, byte for byte ------------------------------------
-const back = assemble({ mode: 'artifact', shell, core: '' });
+const back = assemble({ mode: 'artifact', shell, core: '', three: inlineThree }).replace('<script id="three-js">', '<script id="three-r128">');
 if (back !== SRC){
   let i = 0; while (i < back.length && back[i] === SRC[i]) i++;
   throw new Error('split-legacy: rebuilt page differs at byte ' + i + ': ' + JSON.stringify(SRC.slice(i, i + 80)) + ' vs ' + JSON.stringify(back.slice(i, i + 80)));

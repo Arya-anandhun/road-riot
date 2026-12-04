@@ -60,3 +60,30 @@ export async function buildModules(root = ROOT, core){
   catch (e){ throw new Error('modules-bundle: a module does work at its top level (move it into init()): ' + e.message); }
   return { code, slots: [...slots] };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// three.js (refactor Step 5): npm `three` is ES modules only since r160 (build/three.min.js was deprecated in r150 and
+// is gone), so the game's global THREE is bundled here from three's ES module build into one minified IIFE,
+// `var THREE = (function(exports){ … })({});`, with its licence comment. tools/rr-assemble.mjs puts it in
+// <script id="three-js"> before the game. Cached per three version (the dev server rebuilds the page on every save).
+export const THREE_NAME = 'THREE';
+const threeCache = new Map();
+
+/** @returns {Promise<string>} three.js as a classic script that defines the global THREE (no trailing newline) */
+export async function buildThree(root = ROOT){
+  const fs = await import('node:fs');
+  const dir = path.join(root, 'node_modules/three');
+  const version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
+  if (threeCache.has(version)) return threeCache.get(version);
+  const bundle = await rolldown({ input: path.join(dir, 'build/three.module.js'), platform: 'browser', logLevel: 'warn' });
+  let code;
+  try {
+    const { output } = await bundle.generate({ format: 'iife', name: THREE_NAME, exports: 'named', minify: true,
+      comments: { legal: true, annotation: false, jsdoc: false } });
+    code = output[0].code.replace(/\n*$/, '');
+  } finally { await bundle.close(); }
+  if (!/var THREE\s*=/.test(code.slice(0, 600))) throw new Error('three-bundle: unexpected output start: ' + code.slice(0, 120));
+  if (/<\/script/i.test(code)) throw new Error('three-bundle: the bundle contains </script');
+  threeCache.set(version, code);
+  return code;
+}

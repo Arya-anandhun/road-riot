@@ -8,7 +8,7 @@
 // (<style> tags live in directives, not in the shell, so Vite never minifies or rewrites the game's CSS)
 //   <!--@rr:hf-loading-->       the #hfLoad loading screen (src/ui/templates/hf/loading.html) with its picture
 //   <!--@rr:hf-data-->          window.HF_DATA: inline data URIs (artifact) or a loader that fetches public/assets/hf
-//   <!--@rr:three-->            three.js r128 from npm (three/build/three.min.js), as the global THREE
+//   <!--@rr:three-->            three.js from npm, bundled as the global THREE (buildThree in tools/core-bundle.mjs)
 //   <!--@rr:debug-pump-->       dev/test only: the manual frame pump (__pump / __resume)
 //   <!--@rr:game-->             the game: the typed core (src/core, bundled by tools/core-bundle.mjs as `var RR_CORE`),
 //                               the real modules (src/modules/index.ts, bundled as `var RR_MODULES`), then src/legacy/*.js
@@ -83,12 +83,10 @@ function mergedAssets(root, dir, ext){
   return all.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(([, p]) => read(root, p)).join('');
 }
 
-/** three.js r128 exactly as the one-file game had it inline: the npm build with its licence banner on one line */
-export function threeText(root = ROOT){
-  let p;
-  try { p = path.join(path.dirname(fileURLToPath(import.meta.resolve('three/package.json'))), 'build/three.min.js'); }
-  catch (e){ p = path.join(root, 'node_modules/three/build/three.min.js'); }
-  return fs.readFileSync(p, 'utf8').replace(/\n$/, '').replace(/\n/g, ' ');
+/** three.js as a classic script defining the global THREE (see buildThree in tools/core-bundle.mjs) */
+export async function threeText(root = ROOT){
+  const { buildThree } = await import('./core-bundle.mjs');
+  return buildThree(root);
 }
 
 // Python-style json.dumps (", " and ": "), which is how the one-file game stored HF_DATA
@@ -131,9 +129,11 @@ function hfLoader(M){
  * mode: 'artifact' (one self-contained file), 'pages' (assets as files), 'test' and 'dev' (assets as files + debug hooks)
  * core: the bundled core (await buildCore() from tools/core-bundle.mjs); '' only for the historical split check
  * modules: the bundled modules and their slots (await buildModules(root, core)); none by default
+ * three: three.js as the global THREE (await buildThree(root) from tools/core-bundle.mjs)
  */
-export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, core, modules = { code: '', slots: [] } } = {}){
+export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, core, three, modules = { code: '', slots: [] } } = {}){
   if (typeof core !== 'string') throw new Error('assemble: pass core (await buildCore(root) from tools/core-bundle.mjs)');
+  if (typeof three !== 'string') throw new Error('assemble: pass three (await buildThree(root) from tools/core-bundle.mjs)');
   const inline = mode === 'artifact', debug = mode === 'test' || mode === 'dev';
   shell = shell ?? read(root, 'index.html');
   const lines = shell.split('\n'), out = [];
@@ -157,7 +157,7 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
         out.push(t.replace('%HF_LOADING_SRC%', () => src));
       }
       else if (k === 'hf-data') out.push(hfData(root, inline, base));
-      else if (k === 'three') out.push('<script id="three-r128">' + threeText(root) + '</script>\n');
+      else if (k === 'three') out.push('<script id="three-js">' + three + '</script>\n');
       else if (k === 'debug-pump'){ if (debug) out.push('<script>' + read(root, 'src/debug/frame-pump.js').replace(/\n$/, '') + '</script>\n'); }
       else if (k === 'game'){
         const body = legacyBody(root, { debug, slots: modules.slots });
@@ -178,7 +178,7 @@ export function watchedDirs(root = ROOT){
 
 /** assemble() with the core bundled first (what the Vite plugin and the tests use) */
 export async function assembleWithCore(opts = {}){
-  const { buildCore, buildModules } = await import('./core-bundle.mjs');
+  const { buildCore, buildModules, buildThree } = await import('./core-bundle.mjs');
   const root = opts.root || ROOT, core = await buildCore(root);
-  return assemble({ ...opts, core, modules: await buildModules(root, core) });
+  return assemble({ ...opts, core, three: await buildThree(root), modules: await buildModules(root, core) });
 }

@@ -40,6 +40,17 @@ export function init(): void {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  /* three.js upgrade (refactor Step 5): keep the look the game was designed with on r128. Each patch says so in the
+     console if its anchor is gone after another upgrade (tools/shader-anchors.mjs lists those warnings). */
+  const chunkPatch = (name, from, to) => {
+    const C = THREE.ShaderChunk;
+    if (!C[name] || !C[name].includes(from)){ console.warn('[three-compat] ' + name + ': anchor not found: ' + from.slice(0, 80)); return; }
+    C[name] = C[name].replace(from, to);
+  };
+  // r141+ takes the multi-scattering energy out of the diffuse colour by its strongest channel; r128 did it per channel.
+  // Per channel keeps the paints the colour they were made in (by-the-strongest turns yellow cabs orange).
+  chunkPatch('lights_physical_pars_fragment', 'vec3 diffuse = material.diffuseColor * ( 1.0 - max( max( totalScattering.r, totalScattering.g ), totalScattering.b ) );',
+    'vec3 diffuse = material.diffuseColor * ( 1.0 - totalScattering );');
   // group AO: Graphics "Ultra" (above High): soft shadows, ambient occlusion, sun rays, film colour, wet shine. Needs WebGL2.
   const GFX_ULTRA = GFX_HIGH && store.get('roadRiot.gfx') === 'ultra' && renderer.capabilities.isWebGL2;
   if (GFX_ULTRA){
@@ -142,8 +153,7 @@ export function init(): void {
   const post = (() => {
     const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: floatRT ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false };
     const msaa = GFX_HIGH && renderer.capabilities.isWebGL2;
-    const main = msaa ? new THREE.WebGLMultisampleRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true })) : new THREE.WebGLRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true }));
-    if (msaa){ main.samples = 4; main.ignoreDepthForMultisampleCopy = false; }   // three r137 skips resolving the depth unless told (Ultra reads it)
+    const main = new THREE.WebGLRenderTarget(1, 1, Object.assign({}, opt, { depthBuffer: true, samples: msaa ? 4 : 0 }));
     if (GFX_ULTRA){ main.depthTexture = new THREE.DepthTexture(1, 1); main.depthTexture.type = THREE.UnsignedIntType; }   // group AO: the depth feeds ambient occlusion and sun rays
     const LV = GFX_HIGH ? 5 : 3, ITER = GFX_HIGH ? 6 : 2;
     const bright = new THREE.WebGLRenderTarget(1, 1, opt), blurA = [], blurB = [];

@@ -16,14 +16,19 @@ const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 //   tests/saves.spec.ts (old saves load and keep cash, cars and progress), and the unit tests in this folder.
 // tests/fixtures/original.json keeps the hashes of the last one-file game for reference.
 describe('the build', () => {
-  it('three.js is the pinned npm release, inlined on one line as the global THREE', () => {
-    // the one-file game had r128 inline (original.threeInline); since Step 5 the build uses whatever package.json pins
+  it('three.js is the pinned npm release, bundled as the global THREE', async () => {
+    // the one-file game had r128 inline (original.threeInline); since Step 5 the build bundles whatever package.json pins
     const pin: string = pkg.dependencies.three, rev = pin.split('.')[1];
     expect(threePkg.version).toBe(pin);
-    const t: string = threeText();
-    expect(t).not.toContain('\n');
-    expect(t).toContain('"' + rev + '"');
+    const t: string = await threeText();
+    expect(t.startsWith('var THREE=')).toBe(true);
+    expect(t).toContain('@license');
+    const g: any = new Function('self', 'window', t + '; return THREE;')({}, {});
+    expect(g.REVISION).toBe(rev);
+    expect(typeof g.WebGLRenderer).toBe('function');
     expect(sha(t)).not.toBe(original.threeInline);
+    const page: string = await assembleWithCore({ mode: 'artifact' });
+    expect(page).toContain('<script id="three-js">' + t + '</script>');
   });
   it('puts the core bundle at the top of the one game IIFE, before the legacy files', async () => {
     const core = await buildCore();

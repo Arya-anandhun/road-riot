@@ -34,7 +34,7 @@ export function init(): void {
     sh.uniforms.apSun = AP_SUN;
     sh.fragmentShader = (mat.userData.apPlaster ? '#define AP_PLASTER\n' : '') + sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 apSun;')
       .replace('#include <emissivemap_fragment>', `{
-      float apId = floor(vUv.x / 32.0);
+      float apId = floor(vMapUv.x / 32.0);
       float h1 = fract(sin(apId * 12.9898 + 4.1) * 43758.5453), h2 = fract(h1 * 57.31 + 0.13), h3 = fract(h2 * 23.17 + 0.71);
       float apNear = 1.0 - smoothstep(18.0, 75.0, length(vFW - cameraPosition));
       if (vFN.y > 0.6){

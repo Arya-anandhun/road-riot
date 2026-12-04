@@ -235,12 +235,12 @@ export function init(): void {
       else {
         updateLOD(); updateFade();
         // group T: work out every matrix once for both the road reflection and the main picture, and skip what the fog hides
-        CULL.skipHidden = true; scene.updateMatrixWorld(); CULL.skipHidden = false; scene.autoUpdate = false;
+        CULL.skipHidden = true; scene.updateMatrixWorld(); CULL.skipHidden = false; scene.matrixWorldAutoUpdate = false;
         try {
           refl.update(camera, game.wetness); applyHeatHaze(camera);
           CULL.from(camera, fog.far, (GFX_HIGH ? 2.5 : 4) / Math.max(0.5, dyn.detail), renderer.domElement.height);
           post.render(scene, camera, lerp(1.7, 1.0, game.darkness));
-        } finally { CULL.off(); scene.autoUpdate = true; }
+        } finally { CULL.off(); scene.matrixWorldAutoUpdate = true; }
       }
     }
   }

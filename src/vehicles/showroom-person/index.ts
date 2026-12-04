@@ -325,7 +325,7 @@ vec3 hCol(){
     H.fill = (sc, cam) => {
       const t0 = performance.now();
       let Sx = H.scenes.get(sc); if (!Sx) Sx = mkScene(sc);
-      if (sc !== scene || sc.autoUpdate) sc.updateMatrixWorld();
+      if (sc !== scene || sc.matrixWorldAutoUpdate) sc.updateMatrixWorld();
       cam.updateMatrixWorld(); IV.copy(cam.matrixWorld).invert(); PM.multiplyMatrices(cam.projectionMatrix, IV); frus.setFromProjectionMatrix(PM);
       const ce = cam.matrixWorld.elements, cx = ce[12], cy = ce[13], cz = ce[14], nD2 = H.nearD * H.nearD * (sc === scene ? 1 : 100), fD2 = H.farD * H.farD;
       const capN = Sx.near.instanceMatrix.count, capF = Sx.far.instanceMatrix.count, capB = Sx.blob.instanceMatrix.count, be = Sx.blob.instanceMatrix.array;
