@@ -13,6 +13,9 @@ export interface RRModule { slot: string; init(): void }
 import { bootFinished } from '@core';
 import * as worldHelpers from '../world/helpers';
 import * as carCatalogue from '../vehicles/car-catalogue';
+import * as garageCharacter from '../ui/garage-character';
+import * as playerFrame from '../systems/player-frame';
+import * as islandsPlanes from '../world/islands-planes';
 import * as space from '../world/space';
 import * as solarSystem from '../world/solar-system';
 import * as funCombos from '../systems/fun-combos';
@@ -70,6 +73,9 @@ import * as start from '../systems/start';
 export const MODULES: RRModule[] = [
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
+  garageCharacter,// 190  garage, character, admin, intro, save slots
+  playerFrame,    // 200  per frame: player car, on foot, blaster, online, police
+  islandsPlanes,  // 210  the world: airports, islands, planes, island activities, the world map (220 merged in)
   space,          // 230  space: rocket, ship, planets, black holes
   solarSystem,    // 240  the solar system and its activities, deep space, galaxies
   funCombos,      // 250  fun: combos, drift, smash, sparks and smoke (damageCar…), radio

@@ -16,7 +16,7 @@ function spawnPolice(swat){
   // out of the city (an island, the beach, the airport): the local police turn up near you instead of driving 2 km
   if (!(f.x > XMIN - 20 && f.x < 500 && f.z > -500 && f.z < ZMAX + 20)){
     for (let k = 0; k < 40; k++){ const a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 60, x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d;
-      if (onLand(x, z) && !L.inBuilding(x, z, 1) && clearAt(x, z, 3)){ c.x = x; c.z = z; break; } }
+      if (L.onLand(x, z) && !L.inBuilding(x, z, 1) && L.clearAt(x, z, 3)){ c.x = x; c.z = z; break; } }
   }
   c.h = Math.atan2(f.x - c.x, f.z - c.z);
   // chasing you up the hill: start on the hill road some way behind you
@@ -174,7 +174,7 @@ function updateDebris(dt){
 function cinePos(x, y, z, fx, fz, ahead, side){
   for (const [a, sd] of [[ahead, side], [ahead, -side], [ahead * 0.6, side * 0.7], [ahead * 0.6, -side * 0.7]]){
     const px = x + fx * a + fz * sd, pz = z + fz * a - fx * sd;
-    if (L.inBuilding(px, pz, 1.5) || !lineClear(px, pz, x, z)) continue;
+    if (L.inBuilding(px, pz, 1.5) || !L.lineClear(px, pz, x, z)) continue;
     let py = y; if (inHillBox(px, pz)) py = Math.max(py, hillH(px, pz) + 1.3);
     return new THREE.Vector3(px, py, pz);
   }
@@ -196,7 +196,7 @@ function shotCam(s){
     // a spot beside the subject that isn't inside a wall or a stunt ramp, and can see it
     const pick = (py, ahead, sd) => { for (const [a, q] of [[ahead, sd], [ahead, -sd], [ahead * 0.6, sd * 0.7], [ahead * 0.6, -sd * 0.7], [-ahead, sd]]){
       const px = x + fx * a + fz * q, pz = z + fz * a - fx * q;
-      if (L.inBuilding(px, pz, py + 0.5) || !lineClear(px, pz, x, z) || ramps.some(r => r.kind === 'slope' && Math.abs(px - r.x) < r.w / 2 + 1 && Math.abs(pz - r.z) < r.len / 2 + 1)) continue;
+      if (L.inBuilding(px, pz, py + 0.5) || !L.lineClear(px, pz, x, z) || ramps.some(r => r.kind === 'slope' && Math.abs(px - r.x) < r.w / 2 + 1 && Math.abs(pz - r.z) < r.len / 2 + 1)) continue;
       return new THREE.Vector3(px, inHillBox(px, pz) ? Math.max(py, hillH(px, pz) + 0.6) : py, pz); } return null; };
     let P = null, ly = y + 1.1;
     if (o.shot === 'orbit'){

@@ -6,12 +6,12 @@ addEventListener('keydown', e => {
   if (game.rebinding) return;
   const code = L.keyCode(e.code);   // your own key choices (Controls) turn into the game's keys here
   if (cine.active && game.state === 'play' && (code === 'Space' || code === 'Enter') && !e.repeat){ e.preventDefault(); nextCine(); return; }
-  if (code === 'Backquote'){ e.preventDefault(); toggleAdmin(); return; }
+  if (code === 'Backquote'){ e.preventDefault(); L.toggleAdmin(); return; }
   raw[code] = true;
-  if (code === 'KeyV' && !e.repeat && (game.state === 'play' || game.state === 'map')){ toggleWorldMap(); return; }
+  if (code === 'KeyV' && !e.repeat && (game.state === 'play' || game.state === 'map')){ L.toggleWorldMap(); return; }
   if (K[code]){ keys[K[code]] = true; if (game.state === 'play') e.preventDefault(); }
   if (e.repeat) return;
-  if (code === 'Escape'){ if (game.state === 'map') toggleWorldMap(false); else if (game.state === 'play') openMenu(); else if (game.state === 'garage') closeGarage(); else if (game.state === 'character') closeChar(); else if (game.state === 'menu' && game.mode) resume(); }
+  if (code === 'Escape'){ if (game.state === 'map') L.toggleWorldMap(false); else if (game.state === 'play') openMenu(); else if (game.state === 'garage') closeGarage(); else if (game.state === 'character') L.closeChar(); else if (game.state === 'menu' && game.mode) resume(); }
   if (game.state !== 'play') return;
   if (code === 'KeyC') cycleCam();
   if (code === 'KeyM'){ setMuted(!game.muted); banner('', game.muted ? 'Sound off' : 'Sound on'); }
@@ -40,13 +40,13 @@ document.querySelectorAll('#touch button').forEach(b => {
 // the on-screen buttons do what the keyboard keys do
 function tapAction(a){
   if (a === 'use') useAction();
-  else if (a === 'zap') fireBlaster();
+  else if (a === 'zap') L.fireBlaster();
   else if (a === 'lock' && game.inSpace && !game.inSurface) L.cycleTarget(false);
   else if (a === 'hyper' && game.inSpace && !game.inSurface) L.hyperdrive();
 }
 document.querySelectorAll('#tbar button').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault(); const a = b.dataset.a;
-  if (a === 'map'){ if (game.state === 'play' || game.state === 'map') toggleWorldMap(); return; }
+  if (a === 'map'){ if (game.state === 'play' || game.state === 'map') L.toggleWorldMap(); return; }
   if (game.state !== 'play') return;
   if (a === 'menu') openMenu(); else if (a === 'cam') cycleCam(); else if (a === 'reset') resetCar();
 }));

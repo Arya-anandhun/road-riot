@@ -88,7 +88,7 @@ function racePosition(){
   if (game.race.state === 'done') return game.race.order.findIndex(o => o.name === 'You') + 1;
   const p = progOf(game.race.cp, game.player.x, game.player.z); let pos = 1;
   for (const r of game.rivals) if (r.done || progOf(RW[Math.min(r.idx, RW.length - 1)].cp, r.x, r.z) > p) pos++;
-  for (const R of netRemotes.values()) if (R.race && game.race.online && R.race.id === game.race.online && (R.race.fin || (R.race.prog || 0) > p)) pos++;
+  for (const R of L.netRemotes.values()) if (R.race && game.race.online && R.race.id === game.race.online && (R.race.fin || (R.race.prog || 0) > p)) pos++;
   return pos;
 }
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)] || 'th');

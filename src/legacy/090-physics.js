@@ -14,13 +14,13 @@ const SURF = { road: { mu: 1, roll: 0.15, name: 'road' }, grass: { mu: 0.72, rol
   dirt: { mu: 0.78, roll: 0.7, name: 'dirt' }, snow: { mu: 0.45, roll: 1.0, name: 'snow' }, ice: { mu: 0.2, roll: 0.1, name: 'ice' }, water: { mu: 0.3, roll: 1.6, name: 'water' } };
 function surfaceAt(x, z){
   for (const fn of SURF_FNS){ const v = fn(x, z); if (v) return v; }
-  if (onBridge(x, z)) return SURF.road;
+  if (L.onBridge(x, z)) return SURF.road;
   if (x >= -497 && x <= 568 && z >= -497 && z <= 497){
     if (x > 500) return SURF.sand;
     for (const p of parks) if (x > p.x0 && x < p.x0 + p.S && z > p.z0 && z < p.z0 + p.S) return SURF.grass;
     return SURF.road;
   }
-  for (const I of ISLANDS){
+  for (const I of L.ISLANDS){
     const dx = x - I.x, dz = z - I.z, d = Math.hypot(dx, dz); if (d > I.r + 2) continue;
     if ((d > 298 && d < 316) || (Math.abs(x - (I.x - 170)) < 22 && z > I.z - 335 && z < I.z + 335)) return SURF.road;
     if (I.theme === 'snow') return Math.hypot(x - (I.x + 110), z - (I.z + 140)) < 70 ? SURF.ice : SURF.snow;
@@ -150,9 +150,9 @@ function collideWorld(c, r){
     const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz), m = r + s.r;
     if (d < m && d > 1e-4){ const nx = dx / d, nz = dz / d; c.x = s.x + nx * m; c.z = s.z + nz * m; hit = Math.max(hit, wallBounce(c, nx, nz)); }
   }
-  for (const B of islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
+  for (const B of L.islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
   if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = L.hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
-  if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
+  if (!L.onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
   else { c.onWater = false; c.lx = c.x; c.lz = c.z; }
   return hit;
 }

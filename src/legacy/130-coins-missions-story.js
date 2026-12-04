@@ -38,7 +38,7 @@ function setObjective(p, color){ objMarker.position.set(p.x, 0, p.z); objMarker.
 function startMission(g){
   if (g.type === 'story') return startStory(g);
   game.mission = { g, type: g.type, t: 0, count: 0 };
-  if (g.act && actStart(game.mission) === false){ game.mission = null; g.cd = 4; return; }
+  if (g.act && L.actStart(game.mission) === false){ game.mission = null; g.cd = 4; return; }
   const f = focus();
   if (g.type === 'delivery'){ const p = roadPoint(f.x, f.z, 300, 650), d = Math.hypot(p.x - f.x, p.z - f.z); game.mission.limit = Math.round(d / 21 + 18); game.mission.reward = Math.round((1500 + d * 6) / 50) * 50; game.mission.stage = 'drop'; setObjective(p, 0xffb08a); }
   if (g.type === 'taxi'){ const p = roadPoint(f.x, f.z, 120, 260); game.mission.limit = 45; game.mission.stage = 'pickup'; setObjective(p, 0xffd166); passenger.position.set(p.x, 0, p.z); passenger.visible = true; }
@@ -55,7 +55,7 @@ function endMission(ok, msg){
   gameEvent('mission', { ok, name: game.mission.g && game.mission.g.name, story: game.mission.type === 'story' ? game.mission.ch : -1 });
   if (ok){ ST.missions++; addCash(game.mission.reward); banner('MISSION PASSED', `+${fmtR(game.mission.reward)}${msg ? ' · ' + msg : ''}`, 'var(--gold)'); blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); }
   else { banner('MISSION FAILED', msg || 'Out of time', 'var(--pink)'); blip(180, .4, 'sawtooth'); }
-  game.mission.g.cd = 8; game.mission = null; objMarker.visible = false; actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
+  game.mission.g.cd = 8; game.mission = null; objMarker.visible = false; L.actCleanup(); passenger.visible = false; $('missionBox').hidden = true; arrow.visible = false;
   if (story && ok) storyPassed(story);
 }
 // hill sprint: drive past the start of the hill road and race to the lookout; your best time is saved
@@ -118,7 +118,7 @@ function updateMission(dt, speed){
     if (r && r.fail){ endMission(false, r.fail); return; }
     obj = r;
   } else if (m.g.act){
-    const r = actUpdate(m, dt, speed);
+    const r = L.actUpdate(m, dt, speed);
     if (r === true){ endMission(true); return; }
     if (r && r.fail){ endMission(false, r.fail); return; }
     obj = r;

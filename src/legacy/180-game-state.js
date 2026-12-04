@@ -277,7 +277,7 @@ function placePlayerBase(x, z, h){ const g = groundAt(x, z); Object.assign(game.
 function resetCar(...a){ return api.resetCar.apply(this, a); }   // wrappable: wrap('resetCar', next => …)
 function resetCarBase(){
   if (game.mode === 'race' && game.race.state === 'running'){ L.raceBack(); return; }
-  if (game.inPlane){ if (game.inPlane.crash <= 0) respawnPlane(game.inPlane, nearestAirport(game.inPlane.x, game.inPlane.z)); return; }
+  if (game.inPlane){ if (game.inPlane.crash <= 0) L.respawnPlane(game.inPlane, L.nearestAirport(game.inPlane.x, game.inPlane.z)); return; }
   if (game.onFoot){ game.ped.x = L.nearestRoad(game.ped.x) + 11; return; }
   game.loopRun = null; if (game.player.dmg && game.mode !== 'free') L.repairCar(game.player); else if (game.player.dmg > 0.3) banner('', 'R does not fix your car · find a mechanic 🔧 on the map', 'var(--gold)');   // repairs cost money in Free Roam (group M)
   if (game.player.z < -500 && game.player.z > -770 && Math.abs(game.player.x) < 260){ placePlayer(clamp(game.player.x, -240, 240), clamp(game.player.z, -740, -520), game.player.h); return; }   // the old stunt park (only when you are in it: group T)
@@ -300,7 +300,7 @@ function useActionBase(){
   if (game.inSurface){ L.surfaceAction(); return; }
   if (game.inSpace) return;
   if (game.inRocket){ L.exitRocket(); return; }
-  if (game.inPlane){ exitPlane(); return; }
+  if (game.inPlane){ L.exitPlane(); return; }
   if (!game.onFoot){
     const sp = Math.hypot(game.player.vx, game.player.vz);
     if (sp > 8 || game.player.y - (game.player.gy || 0) > 0.3 || game.loopRun){ banner('', 'Slow down to get out'); return; }
@@ -312,7 +312,7 @@ function useActionBase(){
   }
   const near = findEnterable(); if (!near) return;
   const [c, kind] = near;
-  if (kind === 'plane'){ enterPlane(c); return; }
+  if (kind === 'plane'){ L.enterPlane(c); return; }
   if (kind === 'rocket'){ L.enterRocket(); return; }
   if (kind === 'parked'){ parked.splice(parked.indexOf(c), 1); c.fixed = false; }
   else if (kind === 'traffic' && c.patrol){ game.traffic.splice(game.traffic.indexOf(c), 1); c.patrol = false; c.owned = false; if (game.mode === 'free'){ setHeat(game.heat + 2); banner('COP CAR STOLEN', 'Bold move', 'var(--pink)'); } }   // a patrol car (group R)
@@ -328,7 +328,7 @@ function findEnterable(){
   for (const t of game.traffic) check(t, 'traffic');
   for (const p of game.police) check(p, 'police');
   if (L.rocket.phase === 'pad' && Math.hypot(L.rocket.x - game.ped.x, L.rocket.z - game.ped.z) < 14) return [L.rocket, 'rocket'];
-  for (const pl of planes){ if (pl.crash > 0 || pl.y > 0.5) continue; const d = Math.hypot(pl.x - game.ped.x, pl.z - game.ped.z); if (d < 9 && (!best || d - 4 < bd)){ bd = d; best = [pl, 'plane']; } }
+  for (const pl of L.planes){ if (pl.crash > 0 || pl.y > 0.5) continue; const d = Math.hypot(pl.x - game.ped.x, pl.z - game.ped.z); if (d < 9 && (!best || d - 4 < bd)){ bd = d; best = [pl, 'plane']; } }
   return best;
 }
 function startMode(m){ game.sprint = null;
@@ -336,16 +336,16 @@ function startMode(m){ game.sprint = null;
   clearParked(); clearRivals(); L.endGhost(); game.raceNet = null; game.onFoot = false; game.ped.mesh.visible = false; game.bustT = 0; game.airT = 0; game.loopRun = null;
   L.restoreEaten(); game.inSurface = false; game.spaceTarget = null; game.hyperT = 0; if (game.spaceRegion !== 'solar' && game.spaceScene){ game.spaceScene.add(game.ship); } game.spaceRegion = 'solar';
   game.inRocket = false; game.inSpace = false; Object.assign(L.rocket, { phase: 'pad', x: L.rocket.padX, z: L.rocket.padZ, y: 0, vy: 0 }); L.rocket.mesh.position.set(L.rocket.padX, 0.3, L.rocket.padZ); L.rocket.mesh.rotation.z = 0; L.rocket.mesh.userData.flame.visible = false;
-  game.inPlane = null; document.body.classList.remove('flying'); planes.forEach(pl => respawnPlane(pl, pl.home)); setWaypoint(null); toggleWorldMap(false); $('worldmap').hidden = true;
+  game.inPlane = null; document.body.classList.remove('flying'); L.planes.forEach(pl => L.respawnPlane(pl, pl.home)); L.setWaypoint(null); L.toggleWorldMap(false); $('worldmap').hidden = true;
   for (const id of ['tl', 'tr', 'tc', 'br', 'bl']) $(id).hidden = false;
   $('result').hidden = true; $('missionBox').hidden = true;
   game.mode = m === 'race' ? 'race' : 'free';
   equipCurrent(0, 0, 0);
   if (game.mode === 'free'){
-    spawnIslandCars();
+    L.spawnIslandCars();
     if (m === 'park'){ placePlayer(-150, -505, Math.PI); banner('STUNT PARK', 'Loop · mega ramp · air rings', 'var(--peach)'); }
     else if (m === 'space'){ placePlayer(L.rocket.padX - 30, L.rocket.padZ, Math.PI / 2); game.player.vx = game.player.vz = 0; parked.push(game.player); L.enterRocket(); }
-    else if (m === 'fly'){ placePlayer(660, -380, Math.PI); game.player.vx = game.player.vz = 0; parked.push(game.player); enterPlane(planes[0]); setWaypoint(AIRPORTS[1]); }
+    else if (m === 'fly'){ placePlayer(660, -380, Math.PI); game.player.vx = game.player.vz = 0; parked.push(game.player); L.enterPlane(L.planes[0]); L.setWaypoint(L.AIRPORTS[1]); }
     else { placePlayer(4.5, 40, 0); banner('CHENNAI', 'Find mission markers · press F to get out', 'var(--sakura)'); L.startTutorial(); }
     $('modeLabel').textContent = m === 'space' ? 'Space Center · Dune Isle' : m === 'park' ? 'Stunt Park' : m === 'fly' ? 'World · Chennai Intl' : 'Free Roam · Chennai';
     $('cash').hidden = false; $('stars').hidden = false; $('raceBox').hidden = true;
@@ -371,7 +371,7 @@ function startMode(m){ game.sprint = null;
 function openMenu(){ setPrompt(''); bannerClear(); game.state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !game.mode; $('touch').hidden = true; addCash(0); }
 function resume(){ initAudio(); game.state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
 function openGarage(...a){ return api.openGarage.apply(this, a); }   // wrappable: wrap('openGarage', next => …)
-function openGarageBase(from){ document.body.classList.add('inGarage'); garageFrom = from; game.showId = game.save.current; rebuildShowCar(); game.state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
+function openGarageBase(from){ document.body.classList.add('inGarage'); garageFrom = from; game.showId = game.save.current; L.rebuildShowCar(); game.state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; L.renderGarage(); }
 function closeGarage(...a){ return api.closeGarage.apply(this, a); }   // wrappable: wrap('closeGarage', next => …)
 function closeGarageBase(){ document.body.classList.remove('inGarage'); $('garage').hidden = true; if (garageFrom === 'play'){ garageSpot.lock = true; resume(); } else openMenu(); }
 $('mFree').onclick = () => startMode('free');

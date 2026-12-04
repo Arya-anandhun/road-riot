@@ -49,14 +49,5 @@ RR_CORE.define({
   useAction: useActionBase,
   openGarage: openGarageBase,
   closeGarage: closeGarageBase,
-  rebuildShowCar: rebuildShowCarBase,
-  renderGarage: renderGarageBase,
-  runAdmin: runAdminBase,
-  updatePlayerCar: updatePlayerCarBase,
-  updatePed: updatePedBase,
-  fireBlaster: fireBlasterBase,
-  exitPlane: exitPlaneBase,
-  updatePlane: updatePlaneBase,
-  planeCam: planeCamBase,
 });
 // @wrappable-end

@@ -202,7 +202,7 @@ function updateEnv(dt){
   groundMat.specular.setScalar(0.1 + game.roadWet * 0.4); groundMat.shininess = 30 + game.roadWet * 50;
   game.wetness = clamp(Math.max(game.rainI, game.roadWet) + game.darkness * 0.3, 0, 1); rainSound();
   if (game.windSock){ game.windSock.rotation.y = Math.atan2(-game.WX.wz, game.WX.wx) + Math.sin(game.time * 1.3) * 0.15; game.windSock.rotation.z = -clamp(0.9 - game.WX.wind / 12, 0.05, 0.9) + Math.sin(game.time * 2.1) * 0.05; }
-  for (const pl of planes) if (pl.trails && pl !== game.inPlane) for (const k of ['wl', 'wr', 'el', 'er']) pl.trails[k].m.material.uniforms.uOp.value *= Math.exp(-dt * 2);
+  for (const pl of L.planes) if (pl.trails && pl !== game.inPlane) for (const k of ['wl', 'wr', 'el', 'er']) pl.trails[k].m.material.uniforms.uOp.value *= Math.exp(-dt * 2);
   windU.uTime.value = game.time; windU.uWind.value = clamp(0.35 + (game.WX.live ? game.WX.wind : 4) / 9 + game.rainI * 0.8 + game.WX.storm * 0.6, 0.3, 2.5); if (game.birds && !game.inPlane) game.birds(dt);
   if (game.darkness > 0.6) setEnvMap(true); else if (game.darkness < 0.4) setEnvMap(false);
   updateStreetLife(dt);
@@ -237,7 +237,7 @@ function updateEnv(dt){
     splash.instanceMatrix.needsUpdate = true; splash.instanceColor.needsUpdate = true;
   }
   // falling blossom petals only where the cherry trees are: the west side of the city and Sakura Isle
-  const nearBlossom = (cx < -120 && cx > -520 && Math.abs(cz) < 520) || Math.hypot(cx - ISLANDS[0].x, cz - ISLANDS[0].z) < 650;
+  const nearBlossom = (cx < -120 && cx > -520 && Math.abs(cz) < 520) || Math.hypot(cx - L.ISLANDS[0].x, cz - L.ISLANDS[0].z) < 650;
   petMat.opacity = 0.9 * (1 - game.rainI) * (0.4 + 0.6 * (1 - game.darkness * 0.5)); petals.visible = game.rainI < 0.95 && nearBlossom && cy < 120;
   if (petals.visible) for (let i = 0; i < PET_N; i++){
     let y = petOff[i * 3 + 1] - 1.6 * dt; if (y < 0) y += 30; petOff[i * 3 + 1] = y;

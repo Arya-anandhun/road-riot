@@ -112,15 +112,15 @@ function drawMinimapBase(){
   mm.fillStyle = '#2f78a6'; mm.fillRect(f.x - range * 1.5, f.z - range * 1.5, range * 3, range * 3);
   mm.fillStyle = '#5c6e4c'; mm.fillRect(-6000, -3000, 6575, 6000);
   for (const d of MAP_DRAWERS) if (d.mini) d.mini(mm, s, f);
-  for (const I of ISLANDS){ mm.fillStyle = '#e8c49a'; mm.beginPath(); mm.arc(I.x, I.z, I.r + 40, 0, Math.PI * 2); mm.fill(); mm.fillStyle = I.hex; mm.beginPath(); mm.arc(I.x, I.z, I.r, 0, Math.PI * 2); mm.fill(); }
-  for (const I of ISLANDS) if (I.lagoon){ mm.fillStyle = '#2fc8c0'; mm.beginPath(); mm.arc(I.x + I.lagoon.dx, I.z + I.lagoon.dz, I.lagoon.r, 0, Math.PI * 2); mm.fill(); }
-  mm.strokeStyle = '#e6d6f0'; mm.lineWidth = 18; for (const B of BRIDGES){ mm.beginPath(); mm.moveTo(B.x0, B.z0); mm.lineTo(B.x1, B.z1); mm.stroke(); }
+  for (const I of L.ISLANDS){ mm.fillStyle = '#e8c49a'; mm.beginPath(); mm.arc(I.x, I.z, I.r + 40, 0, Math.PI * 2); mm.fill(); mm.fillStyle = I.hex; mm.beginPath(); mm.arc(I.x, I.z, I.r, 0, Math.PI * 2); mm.fill(); }
+  for (const I of L.ISLANDS) if (I.lagoon){ mm.fillStyle = '#2fc8c0'; mm.beginPath(); mm.arc(I.x + I.lagoon.dx, I.z + I.lagoon.dz, I.lagoon.r, 0, Math.PI * 2); mm.fill(); }
+  mm.strokeStyle = '#e6d6f0'; mm.lineWidth = 18; for (const B of L.BRIDGES){ mm.beginPath(); mm.moveTo(B.x0, B.z0); mm.lineTo(B.x1, B.z1); mm.stroke(); }
   mm.drawImage(mapC, -500, -760);
   if (Math.abs(f.z - 760) < range + 300){ mm.fillStyle = '#5f8a44'; mm.beginPath(); mm.arc(HILL_C.x, HILL_C.z, HILL_C.r, 0, Math.PI * 2); mm.fill(); mm.fillStyle = '#7a7a70'; mm.beginPath(); mm.arc(612, 960, 70, 0, Math.PI * 2); mm.fill(); mm.strokeStyle = '#e8e6e0'; mm.lineWidth = 12; mm.stroke(hillPath); }
   mm.fillStyle = '#7a7080'; mm.fillRect(620, -480, 145, 960); mm.fillRect(560, -11, 70, 22);
-  mm.fillStyle = '#2b2730'; for (const A of AIRPORTS) mm.fillRect(A.rx - 20, A.rz0, 40, A.rz1 - A.rz0);
+  mm.fillStyle = '#2b2730'; for (const A of L.AIRPORTS) mm.fillRect(A.rx - 20, A.rz0, 40, A.rz1 - A.rz0);
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r / s, 0, Math.PI * 2); mm.fill(); };
-  for (const pl of planes) if (pl !== game.inPlane && pl.mesh.visible) dot(pl.x, pl.z, 6, '#5ef2ff');
+  for (const pl of L.planes) if (pl !== game.inPlane && pl.mesh.visible) dot(pl.x, pl.z, 6, '#5ef2ff');
   if (game.waypoint) dot(game.waypoint.x, game.waypoint.z, 10, '#5ef2ff');
   if (game.mode === 'free'){
     for (const c of coins) dot(c.x, c.z, 3.5, '#ffd166');
@@ -133,7 +133,7 @@ function drawMinimapBase(){
   }
   for (const t of game.traffic) dot(t.x, t.z, t.patrol ? 4.2 : 3.2, t.patrol ? '#3f7bff' : '#9a8ab0');   // patrol cars are blue (group R)
   L.CROWD.mini(mm, s, f, range);   // the many cheap far cars, only those close to you
-  for (const R of netRemotes.values()) if (R.shown) dot(R.x, R.z, 7, '#5ef2ff');
+  for (const R of L.netRemotes.values()) if (R.shown) dot(R.x, R.z, 7, '#5ef2ff');
   for (const p of parked) dot(p.x, p.z, 4.5, '#ffffff');
   if (game.mission && game.mission.cars) for (const c of game.mission.cars) if (!c.dead) dot(c.x, c.z, 8, c.ring ? '#ff2a6a' : '#5ef2ff');
   for (const s of spikes) dot(s.x, s.z, 5, '#ff8a3a');
