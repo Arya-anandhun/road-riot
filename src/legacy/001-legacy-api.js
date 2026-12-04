@@ -2378,8 +2378,6 @@ RR_CORE.provideLegacy({
   apWallHQ,
   // 690-AQ-people-city-life.js
   get AQ(){ return AQ; },
-  // 700-AR-city-sounds.js
-  get ARS(){ return ARS; },
   // 710-G-settings-admin-abuse.js
   get CB_COLS(){ return CB_COLS; },
   applyCB,

@@ -2379,8 +2379,6 @@ export interface LegacyApi {
   apWallHQ(sh?: any, mat?: any): any;
   // 690-AQ-people-city-life.js
   readonly AQ: any;   // const
-  // 700-AR-city-sounds.js
-  readonly ARS: any;   // const
   // 710-G-settings-admin-abuse.js
   readonly CB_COLS: any;   // const
   applyCB(): any;
