@@ -322,7 +322,7 @@ SP.flood = (() => {
 
 /* ---------------- 4. Cyclone Night: wind, sideways rain, flying debris, falling trees and hoardings, power cuts ---------------- */
 SP.cyclone = (() => {
-  const START = [-400, -394, Math.PI * 0.25], HOS = () => AC.hosp && AC.hosp.carSpot ? AC.hosp.carSpot : { x: 164.5, z: 200 };
+  const START = [-400, -394, Math.PI * 0.25], HOS = () => L.AC.hosp && L.AC.hosp.carSpot ? L.AC.hosp.carSpot : { x: 164.5, z: 200 };
   let deb = null, obs = [], C0 = null;
   const ND = 56, DB = [];
   const build = () => {

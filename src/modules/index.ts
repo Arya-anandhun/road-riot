@@ -11,6 +11,9 @@
 export interface RRModule { slot: string; init(): void }
 
 import * as menuHelpers from '../ui/menu-helpers';
+import * as festivalsTraffic from '../features/festivals-traffic';
+import * as airport from '../features/airport';
+import * as hillStation from '../features/hill-station';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as citySounds from '../features/city-sounds';
@@ -19,6 +22,9 @@ import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
   menuHelpers,    // 450  group T: menu helpers
+  festivalsTraffic, // 540  group AB: festival nights + traffic
+  airport,        // 550  group AC: airport + helicopters
+  hillStation,    // 560  group AD: Mukil hills + toy train
   tidyHud,        // 590  group AG: a tidy HUD
   ultraShaders,   // 670  group AO: the Ultra shaders pack
   citySounds,     // 700  group AR: a city you can hear

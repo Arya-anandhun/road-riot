@@ -73,7 +73,7 @@ const AQ = (() => {
   }
   function placeWalker(w, f){
     const h = hr(); w.P = getP(walkerKind(h)); w.m = w.P.m; w.st = 'walk'; w.wait = 0; w.stop = null;
-    const stops = typeof ABX !== 'undefined' ? ABX.STOPS : [];
+    const stops = typeof L.ABX !== 'undefined' ? L.ABX.STOPS : [];
     if ((w.P.kind === 'office' || w.P.kind === 'officew') && stops.length){
       const near = stops.filter(S => Math.hypot(S.x - f.x, S.z - f.z) < 120);
       if (near.length){ const S = pickA(near); w.stop = S; w.ax = S.ax; w.lat = S.ax === 'z' ? S.x - S.c : S.z - S.c; w.c = S.c; w.s = S.s + (Math.random() < 0.5 ? -1 : 1) * rnd(18, 55); w.dir = Math.sign(S.s - w.s); w.goal = S.s + rnd(-2.5, 2.5); w.sp = rnd(1.3, 1.7); return true; }
@@ -104,7 +104,7 @@ const AQ = (() => {
       } else if (w.st === 'wait'){
         w.wait -= dt; m.rotation.y = w.face; humPose(m, (i % 3) ? 'phone' : 'idle', game.time);
         // the bus is here: get on (walk into its door and go)
-        const B = typeof ABX !== 'undefined' && ABX.buses.find(B => B.on && B.st === 'stop' && B.stop === w.stop);
+        const B = typeof L.ABX !== 'undefined' && L.ABX.buses.find(B => B.on && B.st === 'stop' && B.stop === w.stop);
         if (B || w.wait <= 0){ w.st = 'board'; w.bx = B ? B.x : x0; w.bz = B ? B.z : z0; w.bt = 2.5; }
       } else if (w.st === 'board'){
         w.bt -= dt; const dx = w.bx - m.position.x, dz = w.bz - m.position.z, d = Math.hypot(dx, dz);
