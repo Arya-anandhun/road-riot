@@ -1,6 +1,57 @@
 # Road Riot architecture
 
-## Today (refactor Step 4b: typed core, every feature group a real module, the core chunks still legacy)
+## Today (refactor Step 4c: a typed core and 76 real modules; no legacy game code left)
+
+### The layout now
+
+```
+index.html                         the shell (directives, see "Step 2" below)
+src/core/                          the typed core (RR_CORE): state, events, wrap/define, registries, store, rng, format,
+                                   settings, input, stats, dom, the facade L + provide() + afterBoot()
+src/modules/index.ts               every module in boot order (RR_MODULES); boot('<slot>') runs the modules of one slot
+src/render/                        renderer + post (010), car reflections, weather fx, Ultra shaders, surfaces
+src/world/                         city layout (020), helpers (025), buildings (030), nature/hill (040), street detail
+                                   (050), environment/day-night/rain (150), islands/planes/world map (210), space (230),
+                                   solar system (240), districts, expressway/islands, water
+src/vehicles/                      cars (060), car catalogue (065), car bodies/makeCar (070), showroom/person (080),
+                                   physics/stepCar (090), garage 400 cars, driving/crashes, bodies/wheels
+src/systems/                       save/accounts (100), traffic/peds (110), police (120), missions (130), race (140),
+                                   input/audio (160), game state (180), per-frame player/on-foot/blaster/online/police
+                                   (200), fun combos/drift/smash (250), main-loop vars/plug-in points (260), crowd
+                                   traffic, traffic lights, chases, race-start police, the frame loop (720), start (740)
+src/ui/                            HUD/minimap (170), garage/character/admin/intro/slots (190), menu helpers, menu
+                                   (RRUI), settings panel, settings/admin; shared/ (partials used by many: overlays)
+src/features/<name>/               one folder per feature group (A…AR)
+src/legacy/                        000-core.js (the core's names in the game IIFE), 001-legacy-api.js (GENERATED, now
+                                   empty), zz-debug.js (dev/test hooks)
+src/styles/hf, src/ui/templates/hf the loading screen (special directives); every other CSS / HTML partial sits next to its
+                                   module (NNN-*.css / NNN-*.html, merged into the page by base name)
+```
+
+The build still makes ONE game IIFE: `RR_CORE`, `RR_MODULES`, `000-core.js`, `001-legacy-api.js`, then one
+`RR_MODULES.boot('<slot>');` line per slot in slot order (then `zz-debug.js` in dev/test). The slots are the old file
+names, so everything runs in exactly the order the one-file game ran it: the city takes the same numbers from the shared
+`rand` (layout hash unchanged), hooks register in the same order, every `wrap` comes after its `define`.
+
+**Why `src/legacy/` still has three files.** `000-core.js` puts the core's names (`game`, `fmtR`, `onHook`, `L`, …)
+into the game IIFE's scope: the debug hooks use them and `__ev('…')` (tests, console) evaluates code there, e.g.
+`__ev('fmtR(cash)')`. `001-legacy-api.js` is generated (`npm run gen:api`) and lists no names any more; it stays so the
+generator and its unit test keep guarding the facade. `zz-debug.js` is the dev/test-only `__rr` / `__ev` / `__f`. None of
+them is game code; they can go once the debug hooks become a module (`__ev` would then need its own scope object).
+
+**How the modules see each other: `L`.** Every module hands the names others need to `provide({ … })` and reads other
+modules' names from the facade `L` (`src/core/legacy-api.ts`): names from EARLIER slots are copied once at the start of
+`init()` (`const { scene, banner } = L;`), names from LATER slots are read as `L.name` where used (a getter call). For a
+later name in a per-car / per-frame loop, `afterBoot()` binds it once every module has booted:
+```ts
+let onLand = (x, z) => L.onLand(x, z);      // during loading: through L (the owner may not have booted yet)
+afterBoot(() => { onLand = L.onLand; });    // after the last slot: the plain function
+```
+(`src/vehicles/physics`, `src/systems/traffic-peds`, `src/world/helpers` do this). `tools/module-provides.mjs` lists what
+each module provides and which names are stable (functions, consts, classes nothing reassigns): only those may be bound
+once. Measured in Step 4c (city scene, headless Chrome with the GPU, 10 alternating fresh-page samples of 120 frames
+each, medians): the facade's getters cost ~0.01 ms per frame; frame CPU 8.0 ms (base 53e5922: 8.0 ms), frame with GPU
+sync 17.3 ms (base 18.2 ms); draw calls 762-840 (base 758-891: they follow the random traffic).
 
 ### Step 2: the "concatenation split"
 
@@ -49,9 +100,9 @@ same data URI the one-file game had (same keys, same order), sets `window.HF_DAT
 (which waits in `<script type="text/x-road-riot" id="rr-game">`). HFX reads `window.HF_DATA` at startup and nulls it,
 as before. A file that fails to load is skipped (HFX already copes with a missing key).
 
-### The legacy files
+### The legacy files (Steps 2 to 4b; all converted now)
 
-`src/legacy/` holds ~75 files cut at the old section comments and anchors: `000-helpers-rng-store.js` …
+`src/legacy/` held ~75 files cut at the old section comments and anchors: `000-helpers-rng-store.js` …
 `260-main-loop-plug-in-points.js` are the original core (renderer, city, cars, physics, traffic, police, missions,
 input, audio, HUD, game state, per-frame updates, world, space, main loop, plug-in points); `270-A-…` to `700-AR-…` are the
 feature groups in their original order; then `710-G-settings-admin-abuse.js`, `720-speedometer.js`, `730-hfx-art-sound.js`
@@ -201,20 +252,32 @@ length). Where such a local is in scope, `L.name` would read the local, not the 
   (make those reads lazy: `L.x` / `LG.x`), and `npm run test:all` (the smoke test also catches init-time calls into
   modules that boot later, and hook errors).
 
-Converted so far (Steps 4a + 4b): every feature group and the frame loop. Slot → module (each with its own CSS / HTML
-partials next to it; partials shared by several groups stay in `src/styles` / `src/ui/templates`: `020-menu-A-to-X-…`,
-`120-menu-AO-to-G-…`, `330-AO-to-G-settings.css`, `380-AO-to-G-…`, `150-T-menu-helpers.css`):
+Converted (Steps 4a, 4b, 4c): everything. Slot → module (each with its CSS / HTML partials next to it; `src/ui/shared`
+holds `010-overlays.css`, used by many):
 
 | slots | modules |
 | --- | --- |
-| `065-H-car-catalogue` | `src/vehicles/car-catalogue` (car classes + `genCars`, split out of 330-H: 070-Z-car-bodies.js calls `genCars()` while it loads) |
+| `010-renderer-post` | `src/render/renderer` (renderer, scene, camera, lights, post, adaptive resolution) |
+| `020-city-layout-ground-backdrop`, `025-world-helpers` | `src/world/city-layout`, `src/world/helpers` (hasGround, nearestRoad, weld, mergeStatic, paintGeo, mergeColored, mergeGeos, makeLabel, inBuilding: moved out of 000/050/060/080/180/210 because the city build calls them while it loads) |
+| `030`, `040`, `050` | `src/world/buildings`, `src/world/nature-hill`, `src/world/street-detail` |
+| `060-cars`, `065-H-car-catalogue`, `070-Z-car-bodies` | `src/vehicles/cars` (buildFar), `src/vehicles/car-catalogue`, `src/vehicles/car-bodies` (makeCar, freeObj) |
+| `080-showroom-person`, `090-physics` | `src/vehicles/showroom-person`, `src/vehicles/physics` (stepCar, puddleAt, syncMesh) |
+| `100-save-accounts-player` | `src/systems/save-accounts` (mergeSaves, equipCurrent; the save keys are unchanged) |
+| `110`, `120`, `130`, `140` | `src/systems/{traffic-peds, police, missions, race}` |
+| `150-environment-day-night-rain` | `src/world/environment` (wxDesc, strike, thunder) |
+| `160-input-audio`, `170-hud-minimap` | `src/systems/input-audio` (+ `350-touch.css`), `src/ui/hud-minimap` (+ `000-base-layout-hud.css`, `000-canvas-hud.html`) |
+| `180-game-state`, `190-garage-character-admin-intro-slots` | `src/systems/game-state`, `src/ui/garage-character` (+ `020-garage.css`, `340-intro.css`, `130-garage-…html`) |
+| `200-frame-player-blaster-online-police` | `src/systems/player-frame` (updatePlayerCar, updatePed, fireBlaster) |
+| `210-world-airports-islands-planes` | `src/world/islands-planes` (220-island-activities-world-map was appended: 210 calls its `clearAt` while it loads) |
+| `230-space`, `240-solar-system-activities` | `src/world/space`, `src/world/solar-system` |
+| `250-fun-combos-drift-radio`, `260-main-loop-plug-in-points` | `src/systems/fun-combos` (emitSmoke … damageCar … musicTick), `src/systems/more-to-do` (renderStats, findMark, openRacePick, addXP) |
 | `270-A` … `320-F` | `src/features/{phone-radio, street-life, leads-property-heist, circuits-rewind, tuning-photo, levels-fest-floods}` |
 | `330-H`, `340-I`, `350-J` | `src/vehicles/garage-400-cars`, `src/systems/crowd-traffic`, `src/world/districts` |
 | `360-K`, `370-L`, `380-M`, `390-N` | `src/features/jobs`, `src/world/expressway-islands`, `src/features/damage-fuel`, `src/systems/traffic-lights` |
 | `400-O`, `410-P` | `src/render/car-reflections`, `src/render/weather-fx` |
-| `415-G-settings-render` | `src/ui/settings-panel` (typed; `renderSettings`, split out of 710-G because 420-Q and 580-AF wrap it) |
+| `415-G-settings-render` | `src/ui/settings-panel` (typed; `renderSettings`; + the shared settings partials `120-menu-AO-to-G-…html`, `330-AO-to-G-settings.css`, `380-AO-to-G-…html`) |
 | `420-Q`, `430-R`, `440-S` | `src/vehicles/driving-crashes`, `src/systems/chases-drag`, `src/features/stunt-park-meet` |
-| `450-T`, `460-U` | `src/ui/menu-helpers` (typed), `src/ui/menu` (`RRUI`) |
+| `450-T`, `460-U` | `src/ui/menu-helpers` (typed; + `150-T-menu-helpers.css`), `src/ui/menu` (`RRUI`; + `010-menu.html`, `020-menu-A-to-X-…html`) |
 | `470-V` … `500-Y` | `src/features/{rally, body-kits, friends, crews}` |
 | `510-Z-ZZ`, `520-water`, `530-AA` | `src/vehicles/bodies-wheels`, `src/world/water`, `src/features/replays` |
 | `540-AB` … `580-AF` | `src/features/{festivals-traffic, airport, hill-station, port-lorries, water-phone-controls}` |
@@ -223,10 +286,18 @@ partials next to it; partials shared by several groups stay in `src/styles` / `s
 | `670-AO`, `680-AP`, `690-AQ`, `700-AR` | `src/render/ultra-shaders`, `src/render/surfaces`, `src/features/people`, `src/features/city-sounds` |
 | `710-G`, `720`, `730`, `740` | `src/ui/settings-admin`, `src/systems/frame`, `src/features/hfx-art-sound`, `src/systems/start` |
 
-Still legacy: the original core, `000-helpers-rng-store.js` … `260-main-loop-plug-in-points.js` (renderer, city, cars,
-physics, traffic, police, missions, input, audio, HUD, game state, per-frame updates, world, space), plus `000-core.js`,
-`001-legacy-api.js` (generated) and `zz-debug.js`. They are next (Step 4c): many names, read by almost every module.
-All converted modules except `menu-helpers` and `settings-panel` still start with `// @ts-nocheck`.
+How Step 4c converted the core chunks (useful for any later move of code between slots):
+- **Load-time forward calls first.** A function declared in a later file but called while an earlier file loads worked
+  in one scope (hoisting) but not across modules (a module's functions exist from its `init()` on). They were found by
+  instrumenting every top-level function to record calls made before its own file ran, then moved into an early slot
+  (`025-world-helpers`) or merged with their caller (220 into 210).
+- **Back to front** (260 → 010): a module copies names of EARLIER slots at `init()`, so converting the late chunks first
+  lets every module copy its earlier names once. `to-module.mjs` also copies `L.x` reads (left by earlier conversions)
+  when x is a stable name of an earlier-slot module (`tools/module-provides.mjs`), and counts names that modules copy
+  out of `L` (`const { … } = L;`) as users, so the converted chunk provides them.
+- Names the tests read through `__ev('…')` (tests/smoke-steps.js, tools/perf-shots.mjs) are provided automatically.
+
+All modules except `menu-helpers` and `settings-panel` still start with `// @ts-nocheck`.
 
 How "same game" is proven now (the byte-identity test is gone because the code changed on purpose):
 - `tests/layout-hash.spec.ts`: the city layout hash equals the one recorded from the one-file game;
@@ -241,12 +312,20 @@ How "same game" is proven now (the byte-identity test is gone because the code c
 ## Where it is going (from the refactor plan)
 
 - **Step 3 — core APIs (TypeScript)**: done for state, events, wrap, registries, store, rng, format, types, settings,
-  input, stats (see above). Still to come in `src/core/`: `save/` (schema, versions, migrations), `quality.ts`,
-  `audio/`, `loop.ts`.
-- **Step 4 — features become modules** (4a: the pattern and the first leaves; 4b: every feature group, above), leaves first: `src/features/<name>/` (`index.ts` + `style.css` + `ui.html`)
-  importing from core; target folders `src/render`, `src/world`, `src/vehicles`, `src/systems`, `src/ui`,
-  `src/features`. `strict` TypeScript folder by folder.
-- **Step 5 — three.js upgrade** (r128 → current) once systems are isolated.
+  input, stats, the facade and late binding. Still to come in `src/core/`: `save/` (schema, versions, migrations),
+  `quality.ts`, `audio/`, `loop.ts`.
+- **Step 4 — everything is a module** (4a: the pattern; 4b: every feature group; 4c: the original core). Next, at
+  leisure and folder by folder:
+  - **remove `// @ts-nocheck`**: type a module, then turn on `strict` for its folder; move pure data and helpers to the
+    module's top level (exports other modules can `import` directly: plain bindings instead of `L`);
+  - **type the facade**: give `ModuleApi` real types where modules `provide()` them (today `any`), then replace
+    `L.name` reads with imports between modules where the boot order allows it (a module may import another's
+    top-level exports; values created in `init()` still go through `L`, a getter or `afterBoot`);
+  - shrink `src/legacy/` to nothing by making the debug hooks a module.
+- **Step 5 — three.js upgrade** (r128 → current) in stages: colour management, `sRGBEncoding` → `colorSpace`,
+  `Geometry` leftovers, the `onBeforeCompile` shader-chunk patches (`src/render/renderer`, `ultra-shaders`, `surfaces`,
+  `car-reflections`), `WebGLMultisampleRenderTarget` → `samples`; one system at a time, with the smoke test and
+  screenshots after each.
 
 After the refactor a feature is one folder that only uses core APIs, so helpers can work in parallel without anchors,
 and PRs must pass CI (typecheck, build, smoke, layout hash) before `main` deploys to Pages.
