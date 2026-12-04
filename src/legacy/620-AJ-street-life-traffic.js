@@ -218,7 +218,7 @@ const AJ = (() => {
       if (-al < bd){ bd = -al; best = v; }
     };
     if (ax) L.CROWD.each(M.c - 9, lo, M.c + 9, hi, look); else L.CROWD.each(lo, M.c - 9, hi, M.c + 9, look);
-    for (const B of ABX.buses) if (B.on) look(B);
+    for (const B of L.ABX.buses) if (B.on) look(B);
     return best;
   }
   const speedOf = o => o.speed !== undefined ? o.speed : Math.hypot(o.vx || 0, o.vz || 0);
@@ -259,7 +259,7 @@ const AJ = (() => {
       let bd = 1e9;
       const look = o => { if (o === game.player || o.abBlk || (o.speed === undefined && !o.ajAg) || game.police.includes(o)) return; const v = o.ajAg || o; const dx = v.x - game.player.x, dz = v.z - game.player.z, al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); if (al > 2 && al < 32 && lat < al * 0.45 + 1.5 && al < bd){ bd = al; tgt = v; } };
       L.CROWD.each(game.player.x - 34, game.player.z - 34, game.player.x + 34, game.player.z + 34, look);
-      for (const B of ABX.buses) if (B.on) look(B);
+      for (const B of L.ABX.buses) if (B.on) look(B);
     }
     if (!tgt) return;
     let react;
@@ -438,7 +438,7 @@ const AJ = (() => {
       const k = nO++ * 5; OA[k] = al; OA[k + 1] = q; OA[k + 2] = w; OA[k + 3] = l; OA[k + 4] = me ? -1 - v : v; };
     const cb = o => { if (o.ajAg || o.abBus) return; const [w, l] = L.ovHalf(o, a.axis); add(o.x, o.z, o === game.player ? Math.max(w, 1.05) : w, l, speedOf(o), o === game.player); };
     if (ax) L.CROWD.each(a.c - 11, lo, a.c + 11, hi, cb); else L.CROWD.each(lo, a.c - 11, hi, a.c + 11, cb);
-    for (const B of ABX.buses) if (B.on && Math.abs(B.x - a.x) + Math.abs(B.z - a.z) < 60){ const [w, l] = L.ovHalf(B, a.axis); add(B.x, B.z, w, l, B.speed); }
+    for (const B of L.ABX.buses) if (B.on && Math.abs(B.x - a.x) + Math.abs(B.z - a.z) < 60){ const [w, l] = L.ovHalf(B, a.axis); add(B.x, B.z, w, l, B.speed); }
     for (const o of AG) if (o !== a && o.on && Math.abs(o.x - a.x) + Math.abs(o.z - a.z) < 50){ const down = o.st !== 'ride'; add(o.x, o.z, down ? 0.95 : o.hw, down ? 1.2 : o.hl, down ? 0 : o.speed); }
     if (game.onFoot) add(game.ped.x, game.ped.z, 0.45, 0.45, 0);
   }
@@ -621,7 +621,7 @@ const AJ = (() => {
   function hail(t, dist){
     const s = t.s + t.dir * (dist || rnd(28, 46)), R0 = nearestRoad(s);
     if (Math.abs(s) > 466 || Math.abs(s - R0) < 22) return false;
-    if (ABX.STOPS.some(S => S.ax === t.axis && S.c === t.c && Math.abs(S.s - s) < 24) || ABX.CROSS.some(X => X.ax === t.axis && X.c === t.c && Math.abs(X.s - s) < 10)) return false;
+    if (L.ABX.STOPS.some(S => S.ax === t.axis && S.c === t.c && Math.abs(S.s - s) < 24) || L.ABX.CROSS.some(X => X.ax === t.axis && X.c === t.c && Math.abs(X.s - s) < 10)) return false;
     const p = freePed(); if (!p) return false;
     const side = Math.sign(t.lane - t.c) || 1, S = { ax: t.axis, c: t.c, dir: t.dir, s, bs: s, side, i: 5000 + (HAIL.n++ % 1000), aj: true };
     const lane = t.c + side * 9.8, x = t.axis === 'z' ? lane : s, z = t.axis === 'z' ? s : lane;
@@ -676,7 +676,7 @@ const AJ = (() => {
   }
   function rudeOut(B){ B.st = 'ajOut'; B.lastStop = B.stop; B.ajRude = true; B.offGoal = B.off; B.outT = 0; ST.rudeBuses = (ST.rudeBuses || 0) + 1; gameEvent('busPullOut', { x: B.x, z: B.z }); }
   function busStep(dt, f){
-    for (const B of ABX.buses){
+    for (const B of L.ABX.buses){
       if (!B.on) continue;
       if (B.st === 'stop'){
         if (!B.ajD && B.stopT > 2.2 && playerBehind(B)){ B.ajD = true; if (Math.random() < 0.75) rudeOut(B); }

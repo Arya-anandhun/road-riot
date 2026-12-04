@@ -96,7 +96,7 @@ const AKX = (() => {
   const onTN = (x, z, pad) => Math.abs(z - TN.c) < 13 + (pad || 0) && x > TN.s0 - 10 - (pad || 0) && x < TN.s1 + 10 + (pad || 0);
   const WORKS = [{ axis: 'z', c: -240, s0: 134, s1: 156, dir: 1 }, { axis: 'x', c: 160, s0: -306, s1: -284, dir: -1 }];
   const xzOf = (axis, c, s, lat) => axis === 'z' ? [c + lat, s] : [s, c + lat];
-  const zebraNear = (axis, c, s) => ABX.CROSS.some(X => X.ax === axis && X.c === c && Math.abs(X.s - s) < 9);
+  const zebraNear = (axis, c, s) => L.ABX.CROSS.some(X => X.ax === axis && X.c === c && Math.abs(X.s - s) < 9);
   const floodNear = (x, z, r) => L.FLOOD_SPOTS.some(F => Math.abs(F.x - x) < F.hl + r && Math.abs(F.z - z) < F.hl + r);
   const worksNear = (axis, c, s, r) => WORKS.some(W => W.axis === axis && W.c === c && s > W.s0 - 16 - r && s < W.s1 + r);
   const sigAt = (x, z) => L.SIG.list.some(S => Math.hypot(S.x - x, S.z - z) < 40);

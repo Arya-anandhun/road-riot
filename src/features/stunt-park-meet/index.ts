@@ -17,7 +17,7 @@ export function init(): void {
     makePerson, SURF, vFr, stepCar, collideBox, wallBounce, collideWorld, syncMesh, persist, statsFor, focus,
     objMarker, setObjective, endMission, IST, hash3, isTouch, blip, banner, addCash, setHeat, mapC, placePlayer,
     startMode, addStyle, emitSparks, addXP, perfIndex, classOf, carPI, clsBadge, FINISH, paintOf, inCar,
-    randomCarSpec, ahGate } = LG;
+    randomCarSpec } = LG;
   provide({ srRivalStep, get SR_CORK(){ return SR_CORK; } });   // SR_CORK: read by src/systems/frame
   // ---
   /*@@JS_S@@*/
@@ -718,7 +718,7 @@ export function init(): void {
       return `Your drift ${Math.round(m.count).toLocaleString('en-IN')} · ${D.name} ${m.need.toLocaleString('en-IN')} · hold Space and slide!`;
     }
     const r = m.rv; if (!r || !game.rivals.includes(r)) return { fail: 'The race was cancelled' };
-    if (m.hold > 0){ if (ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold); if (n !== m.cnt){ m.cnt = n; if (n > 0){ banner(String(n), 'Get ready…', 'var(--gold)'); blip(660, .15, 'triangle'); } else { banner('GO!', 'Race to Marina Beach', 'var(--cyan)'); blip(990, .3, 'triangle'); } }
+    if (m.hold > 0){ if (LG.ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold); if (n !== m.cnt){ m.cnt = n; if (n > 0){ banner(String(n), 'Get ready…', 'var(--gold)'); blip(660, .15, 'triangle'); } else { banner('GO!', 'Race to Marina Beach', 'var(--cyan)'); blip(990, .3, 'triangle'); } }
       game.player.x = 509; game.player.z = -700; game.player.vx = game.player.vz = 0; game.player.h = 0; syncMesh(game.player, 0); r.vx = r.vz = 0; syncMesh(r); r.label.position.set(r.x, 3.6, r.z); m.t = 0; return 'Get ready…'; }
     srRivalStep(r, m.route, dt);
     const f = focus(), W = m.route[m.wp], dW = Math.hypot(f.x - W[0], f.z - W[1]);

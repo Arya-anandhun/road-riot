@@ -15,7 +15,7 @@ export function init(): void {
   const { GFX_HIGH, renderer, scene, camera, makeWaterMat, groundAt, makeBeacon, freeObj, paintGeo, SURF, vFr,
     wallBounce, syncMesh, persist, statsFor, ord, hash3, isTouch, toBus, sfxOsc, blip, banner, addCash, setHeat,
     placePlayer, startMode, openMenu, resume, mergeGeos, setWaypoint, WM, wmC, rearWheel, keyCode, keyName, addXP,
-    specOf, ahGate } = LG;
+    specOf } = LG;
   provide({ get RLY(){ return RLY; } });
   // ---
   /*@@JS_V@@*/
@@ -705,7 +705,7 @@ export function init(): void {
       if (game.heat > 0) setHeat(0);
       game.nos = 0;
       const S = run.S, R = S.R;
-      if (run.st !== 'count' || ahGate(run, dt)) run.t += dt;   // the countdown waits for you (group AH)
+      if (run.st !== 'count' || LG.ahGate(run, dt)) run.t += dt;   // the countdown waits for you (group AH)
       // where you are along the stage (only forwards, and only near the road)
       const p = R_.nearOn(R, game.player.x, game.player.z, run.i - 8, run.i + 60);
       // (a short cut that skips a big piece of the stage doesn't count: it's "off the stage" until you go back)

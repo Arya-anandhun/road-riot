@@ -17,7 +17,7 @@ export function init(): void {
     CARS, makePerson, animPerson, syncMesh, persist, statsFor, equipCurrent, focus, objMarker, setObjective,
     endMission, playCine, spawnRunner, stepRunner, YOU, strike, isTouch, blip, banner, addCash, setHeat, dispatchMsg,
     placePlayer, startMode, openMenu, resume, ISLANDS, clearNear, setWaypoint, wmC, wmX, wmZ, drawWorldMap,
-    emitSparks, DIFFS, keyName, addXP, PH, phOpen, paintFor, applyFinish, inCar, ahGate } = LG;
+    emitSparks, DIFFS, keyName, addXP, PH, phOpen, paintFor, applyFinish, inCar } = LG;
   provide({ get CY(){ return CY; }, get cySave(){ return cySave; } });
   // ---
   /*@@JS_Y@@*/
@@ -328,7 +328,7 @@ export function init(): void {
     // sprint or circuit against the racer
     const r = m.rv; if (!r || !game.rivals.includes(r)) return { fail: 'The race was cancelled' };
     if (m.hold > 0){
-      if (ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold);   // waits for you (group AH)
+      if (LG.ahGate(m, dt)) m.hold -= dt; else m.cnt = Math.ceil(m.hold); const n = Math.ceil(m.hold);   // waits for you (group AH)
       if (n !== m.cnt){ m.cnt = n; if (n > 0){ banner(String(n), 'Get ready…', 'var(--gold)'); blip(660, .15, 'triangle'); } else { banner('GO!', m.boss ? 'Beat ' + name + '!' : 'Race ' + name + '!', m.hx); blip(990, .3, 'triangle'); } }
       const p = m.pin, q = m.rpin; game.player.x = p[0]; game.player.z = p[1]; game.player.h = p[2]; game.player.vx = game.player.vz = 0; syncMesh(game.player, 0);
       r.x = q[0]; r.z = q[1]; r.h = q[2]; r.vx = r.vz = 0; syncMesh(r); r.label.position.set(r.x, 3.6, r.z); m.t = 0;
