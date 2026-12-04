@@ -11,7 +11,12 @@
 export interface RRModule { slot: string; init(): void }
 
 import { bootFinished } from '@core';
+import * as renderer from '../render/renderer';
+import * as cityLayout from '../world/city-layout';
 import * as worldHelpers from '../world/helpers';
+import * as buildings from '../world/buildings';
+import * as natureHill from '../world/nature-hill';
+import * as streetDetail from '../world/street-detail';
 import * as cars from '../vehicles/cars';
 import * as carCatalogue from '../vehicles/car-catalogue';
 import * as carBodies from '../vehicles/car-bodies';
@@ -84,7 +89,12 @@ import * as hfxArtSound from '../features/hfx-art-sound';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
+  renderer,       // 010  renderer, scene, camera, lights, post (bloom, grade), adaptive resolution
+  cityLayout,     // 020  the city layout (roads, grid), ground and backdrop
   worldHelpers,   // 025  ground and geometry helpers (hasGround, weld, mergeStatic, makeLabel, inBuilding…; the city build calls them while it loads)
+  buildings,      // 030  buildings and landmarks
+  natureHill,     // 040  trees, nature, the sea view, the hill
+  streetDetail,   // 050  street detail, the beach, ramps, labels and beacons
   cars,           // 060  cars: specs, wheels, far LOD (buildFar)
   carCatalogue,   // 065  groups E + H: car classes and the generated cars (genCars runs while 070 loads)
   carBodies,      // 070  group Z: car bodies (makeCar, freeObj)
