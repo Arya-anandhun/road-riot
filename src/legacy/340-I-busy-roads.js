@@ -256,7 +256,7 @@ const CROWD = (() => {
     hidden.length = 0;
     const cp = camera.position, det = dyn.detail || 1, nearD = NEAR_D * det, nearCap = Math.round(NEAR_CAP * det), midD2 = (MID_D * det) ** 2, farD2 = FAR_D * FAR_D;
     camera.getWorldDirection(camDir);
-    const giant = abuseOn('giant') ? 2.6 : 1;
+    const giant = L.abuseOn('giant') ? 2.6 : 1;
     nearList.length = 0;
     for (const t of game.traffic) if (t.cty >= 0){ t.cD2 = (t.x - cp.x) ** 2 + (t.z - cp.z) ** 2; nearList.push(t); }
     nearList.sort((a, b) => a.cD2 - b.cD2);

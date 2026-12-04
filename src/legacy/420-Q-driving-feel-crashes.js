@@ -248,7 +248,7 @@ wrap('placePlayer', _pp => function(x, z, h){ qEndTumble(true); QA.air = false; 
 const QA = { air: false, ok: false, p: 0, r: 0, wp: 0, wr: 0, yaw: 0, ph: 0, t: 0, x0: 0, z0: 0, held: {}, vy: 0, landP: 0, landR: 0, tips: +(store.get('roadRiot.qTips') || 0) };
 function qAirStep(dt){
   // the admin flying-car power: Space lifts and the arrows steer, so no flips or spins (they made the car spin while flying)
-  if (typeof ABUSE !== 'undefined' && ABUSE.fly){ QA.air = false; QA.p = QA.r = QA.wp = QA.wr = QA.landP = QA.landR = 0; return; }
+  if (typeof L.ABUSE !== 'undefined' && L.ABUSE.fly){ QA.air = false; QA.p = QA.r = QA.wp = QA.wr = QA.landP = QA.landR = 0; return; }
   const c = game.player, gy = c.gy || 0, air = c.y - gy > 0.02 && !c.onRamp;
   const st = qSteerIn();
   if (air && !QA.air){
@@ -327,7 +327,7 @@ wrap('updatePlayerCar', _upc => function(dt){
     game.QT.camCD -= dt;
     // a sudden big change of speed in one step = you hit something hard
     const dvx = c.vx - vx0, dvz = c.vz - vz0, dv = Math.hypot(dvx, dvz), moved = Math.hypot(c.x - x0, c.z - z0);
-    if (!rw && !loop0 && !game.loopRun && !c.onWater && !(c.pit > 0) && moved < sp0 * dt * 2 + 4 && !(typeof ABUSE !== 'undefined' && ABUSE.fly)){
+    if (!rw && !loop0 && !game.loopRun && !c.onWater && !(c.pit > 0) && moved < sp0 * dt * 2 + 4 && !(typeof L.ABUSE !== 'undefined' && L.ABUSE.fly)){
       if (dv > 9 && d0) qDriftLost();
       // the harder the hit, the likelier a flip (heavy trucks hardly ever; races flip less so a wall doesn't ruin them)
       const race1 = game.mode === 'race', need = (c.spec.monster || c.spec.swat ? 32 : 22) + (race1 ? 8 : 0);

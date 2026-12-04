@@ -100,6 +100,5 @@ RR_CORE.define({
   wkRate: wkRateBase,
   waterSurf: waterSurfBase,
   wtLevel: wtLevelBase,
-  renderSettings: renderSettingsBase,
 });
 // @wrappable-end

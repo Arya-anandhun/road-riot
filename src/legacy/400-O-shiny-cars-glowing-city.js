@@ -197,7 +197,7 @@ const OVIS = (() => {
       for (const t of game.traffic) if (t.mesh && !t.crushed) carGlow(t.x, t.y || 0, t.z, t.h, t.spec, t.braking || (t.speed || 0) < 0.4, t.mesh.scale.x, 1);
       for (const p of game.police) if (p.mesh && p.mesh.visible && !p.dead) carGlow(p.x, p.y || 0, p.z, p.h, p.spec, braking(p, Math.hypot(p.vx || 0, p.vz || 0), dt), 1, 1);
       for (const r of game.rivals) if (r && r.mesh && r.mesh.visible && r.spec) carGlow(r.x, r.y || 0, r.z, r.h, r.spec, r.braking, 1, 1);
-      if (!CROWD.asleep){ const gk = abuseOn('giant') ? 2.6 : 1; for (const k of CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
+      if (!CROWD.asleep){ const gk = L.abuseOn('giant') ? 2.6 : 1; for (const k of CROWD.cars){ const sp = crowdTypes[k.ty]; if (sp) carGlow(k.x, 0, k.z, k.h, sp, braking(k, Math.hypot(k.vx, k.vz), dt), gk, 1); } }
     }
     G.g.instanceCount = G.n; G.m.visible = G.n > 0;
     if (G.n){ for (const [a, w] of [[G.aP, 3], [G.aC, 3], [G.aD, 4]]){ a.updateRange.offset = 0; a.updateRange.count = G.n * w; a.needsUpdate = true; } }

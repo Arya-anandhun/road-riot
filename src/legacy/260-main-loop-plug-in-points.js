@@ -384,7 +384,7 @@ $('tutAgain').onclick = () => { store.set('roadRiot.tutDone', ''); $('ctrlSec').
 function menuSec(id){
   for (const s of ['slots', 'dailySec', 'statsSec', 'ctrlSec', 'setSec']) if (s !== id) $(s).hidden = true;
   const el = $(id); el.hidden = !el.hidden; game.rebinding = null;
-  if (!el.hidden){ if (id === 'dailySec') renderDaily(); if (id === 'statsSec') renderStats(); if (id === 'ctrlSec') renderKeys(); if (id === 'setSec') renderSettings(); if (id === 'slots') renderSlots(); }
+  if (!el.hidden){ if (id === 'dailySec') renderDaily(); if (id === 'statsSec') renderStats(); if (id === 'ctrlSec') renderKeys(); if (id === 'setSec') L.renderSettings(); if (id === 'slots') renderSlots(); }
 }
 $('dailyBtn').onclick = () => menuSec('dailySec');
 $('statsBtn').onclick = () => menuSec('statsSec');
