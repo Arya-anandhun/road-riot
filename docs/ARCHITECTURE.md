@@ -152,13 +152,18 @@ RR_MODULES.boot("450-T-menu-helpers");                         a module's slot, 
      …the chunk's code, unchanged (constants from later files are read as L.name where used)…
    }
    ```
-   It rewrites the other legacy files' references to the chunk's names into `L.name`, deletes the legacy file, and
+   It rewrites the other legacy files' references to the chunk's names into `L.name`, moves the chunk's wrappable
+   originals (`F: FBase` in `RR_CORE.define` in 000-core.js) into the module (`define({ F: FBase })` at the start of
+   `init()`; every `wrap('F')` must then be in a later file), deletes the legacy file, and
    refuses chunks that write variables they don't own (move them into `game` first with `tools/codemods/state.mjs`),
    assign undeclared globals or use `this` at their top level.
 2. Add it to `MODULES` in `src/modules/index.ts`; move its own CSS / HTML file next to it (keep the `NNN-` name).
 3. Check `tests/smoke-steps.js` / `zz-debug.js` for `__ev('…')` strings that use the chunk's names: provide them
    (`provide({ get X(){ return X; } })`) so `__ev` still finds them.
-4. `npm run gen:api && npm run test:all`. Then tidy and type the module at leisure (drop `@ts-nocheck`, move pure data
+4. `npm run gen:api && npm run test:all`. A chunk whose functions are called before its slot (at load time, by an
+   earlier file) can't simply move: give the module an earlier slot or split it.
+   When two branches convert chunks in parallel, `src/legacy/001-legacy-api.js`, `src/core/legacy-api.gen.ts` and
+   `src/modules/index.ts` will conflict: keep both module entries and re-run `npm run gen:api`. Then tidy and type the module at leisure (drop `@ts-nocheck`, move pure data
    and helpers to the module's top level, import from other modules instead of `L` once those are modules).
 
 Converted so far: `450-T-menu-helpers` → `src/ui/menu-helpers` (typed), `590-AG-tidy-hud` → `src/features/tidy-hud`
