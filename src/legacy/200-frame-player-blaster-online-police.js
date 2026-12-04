@@ -27,7 +27,7 @@ function updatePlayerCarBase(dt){
   game.player.steerVis += (sIn - game.player.steerVis) * (1 - Math.exp(-(back ? 11 : 6.5) * dt));
   inp.steer = game.player.steerVis; game.player.yawK = 16;
   if (game.mode === 'race') raceAidsCar(P, inp, dt);   // tyre wear, pit stop, stability + auto-brake helpers (group D)
-  if (typeof qDriveMods === 'function') qDriveMods(P, inp, dt);   // drifts you can hold (group Q)
+  if (typeof L.qDriveMods === 'function') L.qDriveMods(P, inp, dt);   // drifts you can hold (group Q)
   let speed = 0, pitch = 0;
   if (game.loopRun){
     if (game.loopRun.run) return game.loopRun.run(dt);   // stunt park lock-ons: loops, corkscrew, half-pipe, wall ride (group S)
@@ -411,7 +411,7 @@ function updateHeat(dt, speed){
     let block = false; if (p.role === 'box' && !game.onFoot && game.player && speed > 8){ const r = relToPlayer(p); block = r.lf > 3 && r.lf < 16 && Math.abs(r.lr) < 3.5 && pvF > speed - 6; }
     const ram = p.role === 'ram' && dist < 25 && !T.way, PC = p.swat ? PS : PP, PR = ram ? Object.assign({}, PC, { accel: PC.accel * 1.3, max: PC.max + 8 }) : PC;
     p.steerVis = clamp(diff * 2.2, -1, 1);
-    const redB = copAtRed(p, pvF);   // a red light ahead: slow down, siren on, then cross carefully (group R)
+    const redB = L.copAtRed(p, pvF);   // a red light ahead: slow down, siren on, then cross carefully (group R)
     const { vF: pv } = stepCar(p, { gas: !reverse && !close && !corner && !block && !redB, brake: reverse || close || corner || block || redB, hand: Math.abs(diff) > 1.2 && dist > 20, steer: clamp(diff * 2.2, -1, 1) * (reverse ? -1 : 1) }, dt, PR);
     const wallHit = collideWorld(p);
     // slamming into a wall at speed wrecks a police car (and you get the credit if you were close)
@@ -438,8 +438,8 @@ function updateHeat(dt, speed){
   // helicopter
   // helicopter from 3 stars: it follows you, and at night its searchlight finds you (group R: heliStep)
   let heliSees = false;
-  if (game.heat >= 3){ heliSees = heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
-  else if (heli.active) heliOff();
+  if (game.heat >= 3){ heliSees = L.heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
+  else if (heli.active) L.heliOff();
   // bust / evade
   // hiding under a car wash roof: the police and the helicopter lose sight of you (unless they're right next to you)
   game.hidNow = !!hideSpotAt(f.x, f.z) && nearest > 25;

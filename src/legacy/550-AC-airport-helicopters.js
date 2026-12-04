@@ -528,12 +528,12 @@ function acAiSound(P){
 // those few fields point at the runway for a while and go back when the race is cleared.
 const AC_RW = { at: (d, lat) => ({ x: 690 + lat, z: -400 + d, y: 0, h: 0, i: 0 }), S0: -1e9 };
 function acRwSwap(on, lanes){
-  if (!DRAG) return;
-  if (on && !AC.rr.swapped){ AC.rr.swapped = { at: DRAG.at, S0: DRAG.S0, lanes: DRAG.lanes, setArch: DRAG.setArch, lamps: DRAG.lamps };
-    Object.assign(DRAG, { at: AC_RW.at, S0: AC_RW.S0, lanes, lamps: AC.race.lamps, setArch: d => { AC.race.arch.position.set(690, 0, -400 + d); AC.race.arch.visible = true; } }); }
-  else if (!on && AC.rr.swapped){ Object.assign(DRAG, AC.rr.swapped); AC.rr.swapped = null; AC.race.arch.visible = false; }
+  if (!L.DRAG) return;
+  if (on && !AC.rr.swapped){ AC.rr.swapped = { at: L.DRAG.at, S0: L.DRAG.S0, lanes: L.DRAG.lanes, setArch: L.DRAG.setArch, lamps: L.DRAG.lamps };
+    Object.assign(L.DRAG, { at: AC_RW.at, S0: AC_RW.S0, lanes, lamps: AC.race.lamps, setArch: d => { AC.race.arch.position.set(690, 0, -400 + d); AC.race.arch.visible = true; } }); }
+  else if (!on && AC.rr.swapped){ Object.assign(L.DRAG, AC.rr.swapped); AC.rr.swapped = null; AC.race.arch.visible = false; }
 }
-wrap('dragClear', _clr => function(){ const D = RX.drag; if (D && D.acJet) D.acJet.visible = false; _clr.apply(this, arguments); if (!AC.rr.starting) acRwSwap(false); });
+wrap('dragClear', _clr => function(){ const D = L.RX.drag; if (D && D.acJet) D.acJet.visible = false; _clr.apply(this, arguments); if (!AC.rr.starting) acRwSwap(false); });
 wrap('dragBegin', _db => function(dist, n){ if (!AC.rr.swapped) AC.rr.wasRunway = false; return _db.apply(this, arguments); });
 // the jet as a drag-race rival: spools up, rolls, lifts off at 70 m/s and keeps climbing over the finish line
 wrap('rivalTick', _rt => function(r, dt, tt, dist){
@@ -542,8 +542,8 @@ wrap('rivalTick', _rt => function(r, dt, tt, dist){
     if (r.fin === null && r.prog >= dist) r.fin = tt - (r.prog - dist) / Math.max(r.v, 1);
   });
 wrap('dragResults', _dr => function(){
-    const D = RX.drag, rw = !!(D && AC.rr.swapped), jet = rw && D.rivals.some(r => r.acJet);
-    let mine = null; if (jet){ const r = D.rivals.find(r => r.acJet); let tt = D.tg; const c = Object.assign({}, r); for (let i = 0; i < 4000 && c.fin === null; i++){ tt += 1 / 60; rivalTick(c, 1 / 60, tt, D.dist); } mine = D.fin !== null && D.fin < (c.fin === null ? 99 : c.fin); }
+    const D = L.RX.drag, rw = !!(D && AC.rr.swapped), jet = rw && D.rivals.some(r => r.acJet);
+    let mine = null; if (jet){ const r = D.rivals.find(r => r.acJet); let tt = D.tg; const c = Object.assign({}, r); for (let i = 0; i < 4000 && c.fin === null; i++){ tt += 1 / 60; L.rivalTick(c, 1 / 60, tt, D.dist); } mine = D.fin !== null && D.fin < (c.fin === null ? 99 : c.fin); }
     const last = rw ? AC.rr.last : null; _dr.apply(this, arguments);
     if (!rw) return; AC.rr.wasRunway = true; AC.rr.last = last;
     $('drKick').textContent = jet ? 'Runway race · you vs a jet!' : 'Runway race · ' + (last ? last.dist : '') + ' m';
@@ -554,25 +554,25 @@ wrap('dragResults', _dr => function(){
 { const _ag = $('drAgain').onclick; $('drAgain').onclick = () => { if (AC.rr.wasRunway && AC.rr.last){ $('dragRes').hidden = true; resume(); acRunwayRace(AC.rr.last); } else _ag(); }; }
 // start a runway race. cfg: { dist, n, jet }
 function acRunwayRace(cfg){
-  if (!DRAG || !game.player) return;
+  if (!L.DRAG || !game.player) return;
   if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface) startMode('free');
   if (game.mission){ banner('', 'Finish the mission first (or press X)', 'var(--pink)'); return; }
   if (game.heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
   if (game.onFoot){ banner('', 'Get in a car first', 'var(--pink)'); return; }
-  acAiClearRunway(); if (RX.drag) dragClear(); AC.rr.last = cfg;
+  acAiClearRunway(); if (L.RX.drag) L.dragClear(); AC.rr.last = cfg;
   acRwSwap(true, cfg.jet ? [-14, 8] : [-4, -12, 4, 12]);
-  AC.rr.starting = true; try { dragBegin(cfg.dist, cfg.jet ? 0 : cfg.n); } finally { AC.rr.starting = false; }
-  const D = RX.drag; if (!D){ acRwSwap(false); return; }
+  AC.rr.starting = true; try { L.dragBegin(cfg.dist, cfg.jet ? 0 : cfg.n); } finally { AC.rr.starting = false; }
+  const D = L.RX.drag; if (!D){ acRwSwap(false); return; }
   if (cfg.jet){
     const spec = CARS.find(c => c.id === 'rally') || CARS[0], car = newCar(makeCar(spec, 0xffffff, 'player'), spec); car.mesh.visible = false;
     const label = makeLabel('Mayil Air jet', '#5ef2ff', 6); label.userData.dy = 9; scene.add(label);
     const jet = AC.raceJet || (AC.raceJet = acMakeLiner(0, { gear: true, lights: true })); jet.visible = true; D.acJet = jet;
     D.rivals.push({ car, label, name: 'Mayil Air jet ✈', spec, P: statsFor({ spec, owned: false }), gk: 1, df: 0, lat: 8, prog: 0, v: 0, gear: 0, cutT: 0, bogT: 0, react: 0.9, shiftAt: 9, fin: null, acJet: true });
     banner('RACE THE JET!', 'Beat the plane to the 700 m line before it takes off!', 'var(--cyan)');
-  } else banner('RUNWAY RACE · ' + cfg.dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(game.userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
+  } else banner('RUNWAY RACE · ' + cfg.dist + ' M', L.rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(game.userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
 }
 onHook('play', () => {
-  const D = RX.drag; if (!D || !D.acJet) return;
+  const D = L.RX.drag; if (!D || !D.acJet) return;
   const r = D.rivals.find(r => r.acJet); if (!r) return; const J = D.acJet, lift = Math.max(0, r.prog - 470);
   r.car.mesh.visible = false; const y = Math.min(60, lift * lift * 0.0009 + lift * 0.05);
   J.position.set(698, y, -400 + r.prog); J.rotation.set(-(r.v > 66 ? Math.min(0.17, (r.v - 66) * 0.02) : 0), 0, 0); J.userData.gear.visible = y < 25;
@@ -581,12 +581,12 @@ onHook('play', () => {
   if (AC.jetSnd === undefined && game.actx) AC.jetSnd = acJetSound();
   if (AC.jetSnd){ const d = Math.hypot(J.position.x - camera.position.x, J.position.z - camera.position.z); AC.jetSnd.out.gain.setTargetAtTime(game.muted ? 0 : 0.6 * Math.pow(clamp(1 - d / 900, 0, 1), 1.6), game.actx.currentTime, 0.2); AC.jetSnd.bp.frequency.setTargetAtTime(1200, game.actx.currentTime, 0.5); AC.jetSnd.wh.frequency.setTargetAtTime(3300, game.actx.currentTime, 0.8); }
 });
-onHook('frame', () => { if (AC.jetSnd && !(RX.drag && RX.drag.acJet) && game.actx) AC.jetSnd.out.gain.setTargetAtTime(0, game.actx.currentTime, 0.4); });
+onHook('frame', () => { if (AC.jetSnd && !(L.RX.drag && L.RX.drag.acJet) && game.actx) AC.jetSnd.out.gain.setTargetAtTime(0, game.actx.currentTime, 0.4); });
 // the picker
 function acRacePick(from){
   AC.rpFrom = from;
   if (from === 'play'){ game.state = 'result'; $('touch').hidden = true; } else $('menu').hidden = true;
-  const B = dragBest(); $('acRpBest').textContent = `Your best · 400 m: ${B.b400 ? dSec(B.b400) : 'none yet'} · 700 m: ${B.b700 ? dSec(B.b700) : 'none yet'} · jets beaten: ${ST.acJetWins || 0}`;
+  const B = L.dragBest(); $('acRpBest').textContent = `Your best · 400 m: ${B.b400 ? L.dSec(B.b400) : 'none yet'} · 700 m: ${B.b700 ? L.dSec(B.b700) : 'none yet'} · jets beaten: ${ST.acJetWins || 0}`;
   $('acRacePick').hidden = false; setTimeout(() => { const b = $('acRacePick').querySelector('.btn.primary'); if (b) b.focus(); }, 30);
 }
 function acRacePickClose(go){
@@ -595,7 +595,7 @@ function acRacePickClose(go){
   else if (AC.rpFrom === 'play') resume(); else openMenu();
 }
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || game.onFoot || game.inPlane || Math.hypot(f.x - AC_RACE.x, f.z - AC_RACE.z) > 14) return null;
+  if (L.RX.drag || game.onFoot || game.inPlane || Math.hypot(f.x - AC_RACE.x, f.z - AC_RACE.z) > 14) return null;
   if (game.heat > 0) return { label: 'Lose the police first', go: () => banner('', 'Lose the police first', 'var(--pink)') };
   return { label: 'Runway races', go: () => { game.player.vx = game.player.vz = 0; acRacePick('play'); } };
 });
@@ -772,7 +772,7 @@ function acHeliPose(H, dt){
 function acHeliEnter(pad){
   if (game.inPlane || game.inSpace || game.inRocket || game.inSurface) return;
   if (game.mode !== 'free'){ startMode('free'); }
-  if (RX.drag) dragAbort('');
+  if (L.RX.drag) L.dragAbort('');
   const H = AC.heli && AC.heli.mesh.visible && pad && Math.hypot(AC.heli.x - pad.x, AC.heli.z - pad.z) < 25 ? AC.heli : acHeliPlace(pad || AC.pads[0]);
   if (!game.onFoot && game.player){ game.player.vx = game.player.vz = 0; if (!parked.includes(game.player)) parked.push(game.player); }
   game.inPlane = H; game.onFoot = false; game.ped.mesh.visible = false; H.inside = true; H.fleeT = 0; H.landed = H.y - acSurf(H.x, H.z, H.y + 1).g < 0.3;
@@ -901,11 +901,11 @@ onHook('frame', (realDt, dt) => {
 // press F at a pad (in a car, or on foot)
 const acPadNear = (f, r) => AC.pads.find(p => p.street ? Math.hypot(p.street.x - f.x, p.street.z - f.z) < (r || 13) - 2 : Math.hypot(p.x - f.x, p.z - f.z) < (r || 13) && Math.abs((f.y || 0) - p.y) < 3);
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || game.inPlane) return null; const p = acPadNear(f); if (!p) return null;
+  if (L.RX.drag || game.inPlane) return null; const p = acPadNear(f); if (!p) return null;
   return { label: p.kind === 'hospital' ? 'Rescue helicopter · save people!' : p.street ? 'Take the lift up to the helicopter' : 'Fly the helicopter', go: () => { game.player.vx = game.player.vz = 0; acHeliEnter(p); if (p.kind === 'hospital') acRescueStart(); } };
 });
 MARK_FINDERS.push((speed, f) => {
-  if (RX.drag || game.inPlane) return null; const d = AC.desks.find(d => Math.hypot(d.x - f.x, d.z - f.z) < 9); if (!d || !d.A) return null;
+  if (L.RX.drag || game.inPlane) return null; const d = AC.desks.find(d => Math.hypot(d.x - f.x, d.z - f.z) < 9); if (!d || !d.A) return null;
   return { label: 'Buy a plane ticket ✈', go: () => { game.player.vx = game.player.vz = 0; acTicketOpen(d); } };
 });
 // on foot: the same spots, plus walking up to the parked helicopter
@@ -1016,7 +1016,7 @@ onHook('frame', (realDt, dt) => {
     for (const d of AC.desks) d.lab.visible = Math.hypot(cp.x - d.x, cp.z - d.z) < 260;
     for (const b of AC.streetBeacons) b.visible = Math.hypot(cp.x - b.position.x, cp.z - b.position.z) < 500 && game.mode === 'free';
     for (const [o, r] of AC_NEAR){ if (!o.userData.acC){ if (o.isSprite || !o.geometry) o.userData.acC = o.position; else { o.geometry.computeBoundingSphere(); o.userData.acC = o.geometry.boundingSphere.center.clone().add(o.position); } } const c = o.userData.acC; o.visible = Math.hypot(cp.x - c.x, cp.z - c.z) < r; }
-    AC.race.beacon.visible = AC.race.lab.visible = game.mode === 'free' && !RX.drag && !game.mission;
+    AC.race.beacon.visible = AC.race.lab.visible = game.mode === 'free' && !L.RX.drag && !game.mission;
     const flying = !!(game.inPlane && game.inPlane.acKind === 'heli'); if (AC.sightIM) AC.sightIM.visible = flying; if (!flying) for (const S of AC.sights) S.lab.visible = false;
     // lights: brighter as it gets dark
     const n = acNight(); for (const m of acGlassMats) m.emissiveIntensity = (m.userData.night || 0.75) * n + 0.08;

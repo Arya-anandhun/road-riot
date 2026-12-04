@@ -679,7 +679,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
     }
     last.R = q ? q.R : null; last.s = q ? q.s : 0;
     // during a stage the keys you hold over a jump don't start flips (group Q's air stunts)
-    if (run && air && QA.held){ QA.held.gas = QA.held.brake = QA.held.steer = true; }
+    if (run && air && L.QA.held){ L.QA.held.gas = L.QA.held.brake = L.QA.held.steer = true; }
     effects(dt, speed, q, air, run);
     if (!run) return;
     if (game.mode !== 'free' || game.mission){ rallyAbort(''); return; }
@@ -742,7 +742,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   /* ---------- dust clouds, mud, spray and stones ---------- */
   function effects(dt, speed, q, air, run){
     const s = game.player.surf; if (!s || air || speed < 5) return;
-    const S = q && q.R.st, onRoad = !!q, hi = pHigh() ? 1 : 0.55;
+    const S = q && q.R.st, onRoad = !!q, hi = L.pHigh() ? 1 : 0.55;
     const dust = S ? S.dust : onRoad ? [0.9, 0.86, 0.78] : s.name === 'red soil' ? [0.92, 0.64, 0.5] : s.name === 'dry grass' ? [0.95, 0.85, 0.66] : null;
     const sh = Math.sin(game.player.h), ch = Math.cos(game.player.h), vx = game.player.vx, vz = game.player.vz, gy = game.player.gy || 0;
     const slide = Math.abs(game.player.vx * ch - game.player.vz * sh);
@@ -750,15 +750,15 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
       run && (run.wet = 1);
       R_.dustAcc = (R_.dustAcc || 0) + dt * Math.min(40, speed * 1.4) * hi;
       while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, x = game.player.x - sh * 1.2 + ch * side * 1.1, z = game.player.z - ch * 1.2 - sh * side * 1.1, out = 2 + Math.random() * 5;
-        PX.emit(x, gy + 0.2, z, ch * side * out + vx * 0.3, 2.5 + Math.random() * 4, -sh * side * out + vz * 0.3, 0.8, 0.35, 1.3, 0.78, 0.82, 0.8, 0.55, -10, 0.6); }
-      if (!R_.splashT || game.time - R_.splashT > 0.6){ R_.splashT = game.time; if (typeof pSplashSnd === 'function') pSplashSnd(Math.min(1, speed / 25)); else blip(160, .2, 'triangle'); }
+        L.PX.emit(x, gy + 0.2, z, ch * side * out + vx * 0.3, 2.5 + Math.random() * 4, -sh * side * out + vz * 0.3, 0.8, 0.35, 1.3, 0.78, 0.82, 0.8, 0.55, -10, 0.6); }
+      if (!R_.splashT || game.time - R_.splashT > 0.6){ R_.splashT = game.time; if (typeof L.pSplashSnd === 'function') L.pSplashSnd(Math.min(1, speed / 25)); else blip(160, .2, 'triangle'); }
       return;
     }
     if (s.name === 'mud'){
       R_.dustAcc = (R_.dustAcc || 0) + dt * Math.min(30, speed * 0.9 + slide * 2) * hi;
       while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, [x, z] = rearWheel(side), b = 0.22 + Math.random() * 0.1;
-        PX.emit(x, gy + 0.25, z, -vx * 0.12 + (Math.random() - 0.5) * 3 + ch * side * 2, 1.5 + Math.random() * 3.5, -vz * 0.12 + (Math.random() - 0.5) * 3 - sh * side * 2, 0.7, 0.18, 0.35, b * 1.5, b * 1.1, b * 0.7, 0.95, -11, 0.4);
-        if (Math.random() < 0.3) PX.emit(x, gy + 0.3, z, -vx * 0.08, 0.5, -vz * 0.08, 1.6, 0.8, 3, 0.4, 0.32, 0.22, 0.35, 0.2, 1.4); }
+        L.PX.emit(x, gy + 0.25, z, -vx * 0.12 + (Math.random() - 0.5) * 3 + ch * side * 2, 1.5 + Math.random() * 3.5, -vz * 0.12 + (Math.random() - 0.5) * 3 - sh * side * 2, 0.7, 0.18, 0.35, b * 1.5, b * 1.1, b * 0.7, 0.95, -11, 0.4);
+        if (Math.random() < 0.3) L.PX.emit(x, gy + 0.3, z, -vx * 0.08, 0.5, -vz * 0.08, 1.6, 0.8, 3, 0.4, 0.32, 0.22, 0.35, 0.2, 1.4); }
       if (game.player.owned){ const D = game.save.srDirt || (game.save.srDirt = {}), id = game.player.spec.id; D[id] = Math.min(1, (D[id] || 0) + dt * speed * 0.0012); }
       return;
     }
@@ -767,11 +767,11 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
     R_.dustAcc = (R_.dustAcc || 0) + dt * Math.min(34, speed * 0.75 + slide * 3) * hi;
     while (R_.dustAcc > 1){ R_.dustAcc--; const side = Math.random() < 0.5 ? -1 : 1, [x, z] = rearWheel(side), j = () => Math.random() - 0.5, sc = 0.9 + Math.random() * 0.2;
       const out = 2.5 + Math.random() * 3.5;
-      PX.emit(x - sh * 0.6, gy + 1.2, z - ch * 0.6, vx * 0.5 + ch * side * out + j() * 1.5, 1.6 + Math.random() * 1.6, vz * 0.5 - sh * side * out + j() * 1.5, 2 + Math.random() * 1.2, 1.1, 4.2 + Math.random() * 1.6, dust[0] * sc, dust[1] * sc, dust[2] * sc, 0.55, 0.8, 1.7); }
+      L.PX.emit(x - sh * 0.6, gy + 1.2, z - ch * 0.6, vx * 0.5 + ch * side * out + j() * 1.5, 1.6 + Math.random() * 1.6, vz * 0.5 - sh * side * out + j() * 1.5, 2 + Math.random() * 1.2, 1.1, 4.2 + Math.random() * 1.6, dust[0] * sc, dust[1] * sc, dust[2] * sc, 0.55, 0.8, 1.7); }
     // stones flicked up from the wheels, pinging off the car
     R_.stoneAcc = (R_.stoneAcc || 0) + dt * Math.min(14, speed * 0.35) * hi;
     while (R_.stoneAcc > 1){ R_.stoneAcc--; const side = Math.random() < 0.5 ? -1 : 1, [x, z] = rearWheel(side), g = 0.25 + Math.random() * 0.15;
-      PX.emit(x, gy + 0.2, z, -vx * 0.2 + (Math.random() - 0.5) * 5, 2 + Math.random() * 4, -vz * 0.2 + (Math.random() - 0.5) * 5, 0.55, 0.09, 0.09, g, g * 0.95, g * 0.9, 1, -14, 0.2); }
+      L.PX.emit(x, gy + 0.2, z, -vx * 0.2 + (Math.random() - 0.5) * 5, 2 + Math.random() * 4, -vz * 0.2 + (Math.random() - 0.5) * 5, 0.55, 0.09, 0.09, g, g * 0.95, g * 0.9, 1, -14, 0.2); }
     if (onRoad && speed > 9 && Math.random() < dt * speed * 0.18) ping();
   }
 

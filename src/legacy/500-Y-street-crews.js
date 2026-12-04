@@ -188,7 +188,7 @@ const CY_G = { name: 'Crew race', cd: 0 };
 function cyReady(){
   // be in Free Roam, in your own car, with no mission or police
   if (game.mission){ banner('', 'Finish the mission first (or press ' + keyName('quit') + ')', 'var(--pink)'); return false; }
-  if (RX.drag) dragClear();
+  if (L.RX.drag) L.dragClear();
   if (game.mode !== 'free' || game.inPlane || game.inSpace || game.inRocket || game.inSurface || game.loopRun) startMode('free');
   else if (game.onFoot || !game.player || !game.player.owned) equipCurrent(focus().x, focus().z, focus().h);
   if (game.heat > 0) setHeat(0);
@@ -373,13 +373,13 @@ function cyWinClose(){ $('cyWin').hidden = true; if (game.state === 'cypanel'){ 
 
 /* ---------- drag races with the Toll Gate Tigers (the real drag strip, with the crew racer in the other lane) ---------- */
 function cyDrag(C, which, M, E){
-  dragBegin(E.dist, 1); const D = RX.drag; if (!D || !D.rivals[0]) return;
+  L.dragBegin(E.dist, 1); const D = L.RX.drag; if (!D || !D.rivals[0]) return;
   const r = D.rivals[0], spec = CARS.find(c => c.id === M.car) || CARS[0], P = Object.assign({}, statsFor(game.player));
   P.max *= E.k; P.accel *= E.k;
   freeObj(r.car.mesh, r.label); r.car = newCar(makeCar(spec, C.col, 'player', null, { rim: RIMS.black, glow: 0 }), spec);
   Object.assign(r, { name: M.name, spec, P }); r.label = makeLabel(M.name, cyHex(C.col), 3.6); r.label.userData.dy = 4.1; scene.add(r.label);
-  dragRivalsStep(0); CY.drag = { C, which, M };
-  setTimeout(() => { if (CY.drag && RX.drag) banner(M.name.toUpperCase(), M.say, cyHex(C.col)); }, 2200);
+  L.dragRivalsStep(0); CY.drag = { C, which, M };
+  setTimeout(() => { if (CY.drag && L.RX.drag) banner(M.name.toUpperCase(), M.say, cyHex(C.col)); }, 2200);
 }
 onHook('event', (type, d) => {
   if (type !== 'drag' || !CY.drag) return;
@@ -472,7 +472,7 @@ document.addEventListener('click', e => {
   if (b.id === 'cyClose'){ cyClose(); return; }
   const [id, w] = b.dataset.cy.split(':'), C = CY_ALL.find(c => c.id === id); if (!C) return;
   cyClose(true); cyStart(C, w === 'boss' ? 'boss' : +w);
-  if (!game.mission && !RX.drag){ if (CY.from === 'menu' && !game.mode) openMenu(); else if (game.state !== 'play') resume(); }
+  if (!game.mission && !L.RX.drag){ if (CY.from === 'menu' && !game.mode) openMenu(); else if (game.state !== 'play') resume(); }
 });
 addEventListener('keydown', e => {
   if (game.state !== 'cypanel' || e.repeat || performance.now() - (CY.openT || 0) < 250) return;
@@ -486,12 +486,12 @@ $('phApp').addEventListener('click', e => { const b = e.target.closest('[data-cy
 
 /* ---------- crew spots in the world: a beacon at each crew's hangout, F to see the crew ---------- */
 MARK_FINDERS.push((speed, f) => {
-  if (game.mission || game.onFoot || game.inPlane || RX.drag) return null;
+  if (game.mission || game.onFoot || game.inPlane || L.RX.drag) return null;
   for (const C of CREWS){ const H = cyHomeOf(C); if (Math.abs(f.x - H[0]) < 12 && Math.abs(f.z - H[1]) < 12) return { label: `${C.name} · street crew`, go: () => cyOpen('play', C.id) }; }
   return null;
 });
 onHook('frame', realDt => {
-  if (CY.drag && !RX.drag) CY.drag = null;   // the drag race was stopped before the finish
+  if (CY.drag && !L.RX.drag) CY.drag = null;   // the drag race was stopped before the finish
   if (CY.after && game.state === 'play'){ const a = CY.after; CY.after = null; banner(a[0], a[1], a[2]); blip(880, .2, 'triangle'); }
   if ((CY.visT -= realDt) > 0) return; CY.visT = 0.4;
   const f = focus(), on = game.mode === 'free' && !game.mission && !game.inSpace && !game.inPlane && f;

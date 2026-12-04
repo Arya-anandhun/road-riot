@@ -174,7 +174,7 @@ const RRUI = (() => {
     if ($('cyMenuBtn')) out.push({ id: 'crews', kick: 'Street crews', title: 'Beat the bosses', sub: 'Win their turf and cars', go: () => $('cyMenuBtn').click() });
     out.push({ id: 'park', kick: 'New place', title: 'Pattaasu Park', sub: 'Loops and a mega jump', go: () => $('srMenuPark').click() });
     out.push({ id: 'meet', kick: 'New place', title: 'Alai Night Meet', sub: 'Show off your car', go: () => $('srMenuMeet').click() });
-    const B = typeof dragBest === 'function' ? dragBest() : {}, best = B.b400 || B.b800;
+    const B = typeof L.dragBest === 'function' ? L.dragBest() : {}, best = B.b400 || B.b800;
     out.push({ id: 'drag', kick: 'Drag race', title: best ? (B.b400 ? '400 m · ' + B.b400.toFixed(2) + ' s' : '800 m · ' + B.b800.toFixed(2) + ' s') : 'Set a time', sub: best ? 'Your best. Beat it!' : 'Launch on green', go: () => $('mDrag').click() });
     return out;
   }
@@ -265,7 +265,7 @@ const RRUI = (() => {
   const sky = new THREE.Mesh(skyDome.geometry, skyDome.material); sky.frustumCulled = false; sky.renderOrder = -2; sc.add(sky);
   const sunS = new THREE.Sprite(sunSprite.material); sunS.renderOrder = -1; sc.add(sunS);
   const cl = new THREE.Mesh(clouds.geometry, clouds.material); cl.rotation.x = -Math.PI / 2; cl.frustumCulled = false; sc.add(cl);
-  const px = new THREE.Mesh(PX.mesh.geometry, PX.mesh.material); px.frustumCulled = false; px.renderOrder = 2; sc.add(px);
+  const px = new THREE.Mesh(L.PX.mesh.geometry, L.PX.mesh.material); px.frustumCulled = false; px.renderOrder = 2; sc.add(px);
   const starG = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 360; i++){ const a = rnd() * 6.28, e = 0.08 + rnd() * 1.3; sp.push(Math.cos(a) * Math.cos(e) * 3000, Math.sin(e) * 3000, Math.sin(a) * Math.cos(e) * 3000); }
   starG.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
   const stars = new THREE.Points(starG, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.frustumCulled = false; stars.renderOrder = -1; sc.add(stars);
@@ -348,7 +348,7 @@ const RRUI = (() => {
       // thrown out sideways and up, slowing quickly, so the cloud hangs round the back of the car and never swamps the camera
       const vx = S.side * (1.5 + r * 5) + j() * 2, vz = big ? -(0.5 + r * 2.5) : -(2 + r * 6), vy = big ? 0.4 + r * 0.6 : 0.6 + r * 1.6;
       const p = toWorld(lx, big ? 0.7 : 0.3, lz), wvx = vx * cH + vz * sH, wvz = -vx * sH + vz * cH, tint = 0.9 + Math.random() * 0.15;
-      PX.emit(p.x, p.y, p.z, wvx, vy, wvz, big ? 2.6 : 1.4 + r * 0.8, big ? 1.4 : 0.5 + r * 0.4, big ? 5.5 + r * 3 : 2.4 + r * 2.6, 0.8 * tint, 0.68 * tint, 0.52 * tint, big ? 0.2 : 0.34, big ? 0.2 : 0.35, big ? 0.9 : 1.6);
+      RR_CORE.L.PX.emit(p.x, p.y, p.z, wvx, vy, wvz, big ? 2.6 : 1.4 + r * 0.8, big ? 1.4 : 0.5 + r * 0.4, big ? 5.5 + r * 3 : 2.4 + r * 2.6, 0.8 * tint, 0.68 * tint, 0.52 * tint, big ? 0.2 : 0.34, big ? 0.2 : 0.35, big ? 0.9 : 1.6);
     }
     // camera: low and behind, a little to the left; the gap grows as the car pulls away, then it catches up a bit
     const k = clamp(S.len / 4.4, 1, 1.9), gap = (lerp(3.2, 6.6, e) + Math.sin(t * 0.42) * 1.2 * e) * k;
@@ -389,7 +389,7 @@ const RRUI = (() => {
     cam.aspect = W / H; cam.fov = W / H < 1.2 ? 2 * Math.atan(Math.tan(23 * Math.PI / 180) * 1.2 / (W / H)) * 180 / Math.PI : 46;
     cam.setViewOffset(W, H, -(S.fx - 0.5) * W, -(S.fy - 0.5) * H, W, H); cam.updateProjectionMatrix();
     post.u.uSpeed.value = 0.3 * S.ease; post.u.uHeatK.value = 0; post.u.uBloom.value = (floatRT ? 1 : 0.55) * lerp(0.6, 1.15, game.darkness);
-    px.visible = PX.mesh.visible;
+    px.visible = L.PX.mesh.visible;
     post.render(sc, cam, lerp(1.7, 1.0, game.darkness));
     return true;
   }

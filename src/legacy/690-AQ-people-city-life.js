@@ -46,7 +46,7 @@ const AQ = (() => {
   const hr = () => game.dayT * 24;
   const inW = (h, a, b) => a <= b ? h >= a && h < b : h >= a || h < b;
   const rnd = (a, b) => a + Math.random() * (b - a), pickA = a => a[Math.floor(Math.random() * a.length)];
-  const lifeOff = () => game.mode !== 'free' || game.state !== 'play' || game.inSpace || game.inPlane || game.inRocket || !!(RX && RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase|crew/i.test(String(game.mission.type || '')));
+  const lifeOff = () => game.mode !== 'free' || game.state !== 'play' || game.inSpace || game.inPlane || game.inRocket || !!(L.RX && L.RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase|crew/i.test(String(game.mission.type || '')));
   const inCity = (x, z) => x > -490 && x < 500 && z > -490 && z < 490;
   // how busy the streets are: very few people late at night, more in the rush hours
   function dens(h){ if (inW(h, 0.5, 4.5)) return 0.15; if (inW(h, 4.5, 6)) return 0.45; if (inW(h, 22.5, 0.5)) return 0.35; if (inW(h, 21, 22.5)) return 0.6; if (inW(h, 8, 10) || inW(h, 17, 20)) return 1.25; return 1; }

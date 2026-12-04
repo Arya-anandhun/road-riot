@@ -164,7 +164,7 @@ onHook('start', () => {
 onHook('frame', () => { if (game.mode === 'race' && game.race.online && game.race.state === 'countdown' && game.state === 'play') ahNetSlot(); });
 
 // ---- no traffic while you race: ordinary cars, the crowd cars, buses, share-autos and people on crossings step aside ----
-function ahRaceOn(){ return (game.mode === 'race' && game.race.state !== 'off') || !!RLY.run || !!RX.drag || !!(game.mission && game.mission.rv && (game.mission.cy || game.mission.type === 'srMeet')); }
+function ahRaceOn(){ return (game.mode === 'race' && game.race.state !== 'off') || !!RLY.run || !!L.RX.drag || !!(game.mission && game.mission.rv && (game.mission.cy || game.mission.type === 'srMeet')); }
 const AHT = { on: false, tr: [], cr: [] };
 function ahClearStep(){
   if (ahRaceOn()){

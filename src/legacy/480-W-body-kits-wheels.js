@@ -363,13 +363,13 @@ const wkSmokeC = new THREE.Color(), wkWhite = new THREE.Color(1, 1, 1);
   wrap('tyrePuff', _wkPuff => function(x, z, k, hard){
     const ud = game.player && game.player.mesh && game.player.mesh.userData, sm = hard && game.player.owned && ud && ud.wkSmoke;
     const s = sm && (game.player.surf || SURF.road);
-    if (!sm || s !== SURF.road || game.player.onWater || wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
+    if (!sm || s !== SURF.road || game.player.onWater || L.wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
     const S = WK_SLOTS.smoke.st.find(q => q[0] === sm); if (!S) return _wkPuff(x, z, k, hard);
     if (S[3] === 'rb') wkSmokeC.setHSL((game.time * 0.9 + Math.random() * 0.12) % 1, 0.95, 0.6);
     else wkSmokeC.setHex(SET.cb && S[0] === 'red' ? 0xffa000 : S[3]);
     wkSmokeC.lerp(wkWhite, 0.28);   // a little milky, like real coloured smoke, so the road behind stays easy to read
     const j = () => Math.random() - 0.5, gy = game.player.gy || 0;
-    PX.emit(x, gy + 0.4, z, j() * 1.6 - game.player.vx * 0.05, 0.4, j() * 1.6 - game.player.vz * 0.05, 1.7 + Math.random() * 0.5, 0.8, 5.5, wkSmokeC.r, wkSmokeC.g, wkSmokeC.b, 0.48 * k, 1.2, 1);
+    L.PX.emit(x, gy + 0.4, z, j() * 1.6 - game.player.vx * 0.05, 0.4, j() * 1.6 - game.player.vz * 0.05, 1.7 + Math.random() * 0.5, 0.8, 5.5, wkSmokeC.r, wkSmokeC.g, wkSmokeC.b, 0.48 * k, 1.2, 1);
   });
 
 // ---------- saves: parts you own on either device are kept when two saves meet ----------

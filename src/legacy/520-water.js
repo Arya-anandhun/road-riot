@@ -160,7 +160,7 @@ const wtWake = (() => {
   return { emit, update, im };
 })();
 // water droplets: small fast white bits (the old spray was big soft puffs)
-const wtDrop = (x, y, z, vx, vy, vz, big) => PX.emit(x, y, z, vx, vy, vz, 0.55 + Math.random() * 0.4, big ? 0.22 : 0.14, big ? 0.9 : 0.5, 0.9, 0.95, 1, 0.55, -9.8, 0.4);
+const wtDrop = (x, y, z, vx, vy, vz, big) => L.PX.emit(x, y, z, vx, vy, vz, 0.55 + Math.random() * 0.4, big ? 0.22 : 0.14, big ? 0.9 : 0.5, 0.9, 0.95, 1, 0.55, -9.8, 0.4);
 override('emitSpray', function(n){
   game.pSmokeAcc += n * 1.6;
   while (game.pSmokeAcc > 1){ game.pSmokeAcc--; game.pSide = -game.pSide; const [x, z] = rearWheel(game.pSide), j = () => Math.random() - 0.5, y = (game.player.onWater ? game.player.mesh.position.y + 0.3 : (game.player.gy || 0) + 0.2);
@@ -192,7 +192,7 @@ onHook('frame', (realDt, dt) => {
     R.U.uCol.value.copy(env.fog).lerp(_wtW, 0.55).multiplyScalar(lerp(1.0, 0.35, game.darkness) + LT.flash * 0.8); R.U.uA.value = (0.22 + 0.2 * game.rainI) * (game.inPlane ? 0.6 : 1); }
   wtWake.update(dt);
   // lens drops: only a few on the chase camera, and the wind blows them away at speed (in the cockpit view the windscreen keeps them)
-  if (!pov3()){ const cap = game.rainI * 0.22 * (1 - clamp(PW.speed / 18, 0, 1)); if (PW.lens > cap) PW.lens = Math.max(cap, PW.lens - realDt * 1.5); }
+  if (!L.pov3()){ const cap = game.rainI * 0.22 * (1 - clamp(L.PW.speed / 18, 0, 1)); if (L.PW.lens > cap) L.PW.lens = Math.max(cap, L.PW.lens - realDt * 1.5); }
 });
 const _wtV = new THREE.Vector3(), _wtV2 = new THREE.Vector2(), _wtW = new THREE.Color(1, 1, 1);
 // reflections: on High, also when the road is dry if there is water in view

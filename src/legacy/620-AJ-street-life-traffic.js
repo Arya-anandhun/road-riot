@@ -34,7 +34,7 @@ const AJ = (() => {
   // any kind of race running? (group AH clears the traffic for races; everything of ours hides too)
   function racing(){
     if (game.mode !== 'free') return true;
-    if ((typeof RX !== 'undefined' && RX.drag) || (typeof RLY !== 'undefined' && RLY.run) || (typeof CY !== 'undefined' && CY.drag) || (game.mission && game.mission.cy)) return true;
+    if ((typeof L.RX !== 'undefined' && L.RX.drag) || (typeof RLY !== 'undefined' && RLY.run) || (typeof CY !== 'undefined' && CY.drag) || (game.mission && game.mission.cy)) return true;
     if (typeof TTR !== 'undefined' && TTR && TTR.run) return true;
     return game.race.state === 'running' || game.race.state === 'countdown';
   }

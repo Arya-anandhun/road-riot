@@ -175,7 +175,7 @@ onHook('frame', (realDt) => {
   if (!game.actx || !game.engGain) return;
   if (!AFS.lp){ try { afsBuild(); } catch(e){ AFS.lp = { off: 1 }; return; } }
   if (AFS.lp.off) return;
-  if (!AFS.ev && typeof QE !== 'undefined' && QE.evOut){ AFS.ev = true; try { QE.evOut.disconnect(); QE.evOut.connect(AFS.lp); } catch(e){} }
+  if (!AFS.ev && typeof L.QE !== 'undefined' && L.QE.evOut){ AFS.ev = true; try { L.QE.evOut.disconnect(); L.QE.evOut.connect(AFS.lp); } catch(e){} }
   const T = game.actx.currentTime, P = game.state === 'play' && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket, sp = P ? Math.abs(game.curSpeed) : 0;
   const fl = P && !!game.player.onWater, wade = P && !fl && game.player.surf === SURF.water;
   AFS.lp.frequency.setTargetAtTime(fl ? (game.player.spec.amphib ? 1600 : 520) : wade ? 3200 : 20000, T, 0.12);
@@ -273,7 +273,7 @@ onHook('frame', (realDt) => {
   else if (AFT.lk || AFT.rk || AFT.usedSt){ keys.left = keys.right = false; AFT.lk = AFT.rk = false; if (!(PAD && PAD.on)) game.padSteer = 0; }
   AFT.usedSt = st !== null;
   // auto gas: the car drives itself forward; hold BRAKE to slow down or reverse (off in drag races: you launch on green yourself)
-  const autoOn = AFC.auto && car && !(typeof RX !== 'undefined' && RX.drag);
+  const autoOn = AFC.auto && car && !(typeof L.RX !== 'undefined' && L.RX.drag);
   if (autoOn){ keys.gas = !keys.brake; AFT.gasAuto = true; } else if (AFT.gasAuto){ AFT.gasAuto = false; const gb = document.querySelector('#touch [data-k=gas]'); keys.gas = !!(gb && gb.classList.contains('on')); }
   // which steering shows
   const wantWheel = AFC.steer === 'wheel', wantBtns = AFC.steer === 'buttons' || (AFC.steer === 'tilt' && !tiltOK);

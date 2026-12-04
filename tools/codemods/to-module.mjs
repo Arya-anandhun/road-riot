@@ -55,6 +55,12 @@ function toMember(id, name, obj){
   else m.overwrite(s, e, obj + '.' + name);
 }
 
+/** true when a scope between `scope` and the game's top level declares its own `L` (the facade's name is shadowed there) */
+function shadowsL(scope){
+  for (let s = scope; s && s !== P.top; s = s.upper) if (s.set.has('L')) return true;
+  return false;
+}
+
 // wrappable functions: `RR_CORE.define({ F: FBase, … })` in 000-core.js. When FBase lives in this chunk, its entry
 // moves into the module (`define({ F: FBase })` at the start of init); every wrap('F') must then run after the slot.
 const defineProps = new Map();   // identifier node (the FBase value) -> Property node
@@ -96,7 +102,7 @@ for (const v of P.top.variables){
     if (!ext.length) continue;
     for (const r of ext){
       if (r.isWrite()) errors.push(`${v.name}: written in ${fileOf(r.identifier.start).name}; move it into game first`);
-      else toMember(r.identifier, v.name, 'L');
+      else toMember(r.identifier, v.name, shadowsL(r.from) ? 'RR_CORE.L' : 'L');   // a local `L` there: reach the facade through RR_CORE
     }
     provides.push({ name: v.name, fn: d.type === 'FunctionName', users: [...new Set(ext.map(r => fileOf(r.identifier.start).name))] });
     continue;

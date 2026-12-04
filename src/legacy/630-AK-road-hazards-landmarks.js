@@ -25,7 +25,7 @@ const AKX = (() => {
   const AIB = typeof aiAddBump === 'function';
   const nightK = () => clamp(game.darkness * 1.5 - 0.15, 0, 1);
   // hazards only in Free Roam, not in any kind of race
-  const hazOff = () => !AK.on || game.mode !== 'free' || !!(RX && RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase/i.test(String(game.mission.type || '')));
+  const hazOff = () => !AK.on || game.mode !== 'free' || !!(L.RX && L.RX.drag) || !!game.sprint || !!(game.mission && /race|sprint|drag|rally|chase/i.test(String(game.mission.type || '')));
 
   /* ---------- geometry helpers: quads with colours, merged with typed arrays (no giant spreads) ---------- */
   function GB(){
@@ -203,7 +203,7 @@ const AKX = (() => {
       if (!AIB){ game.player.vy = Math.max(game.player.vy || 0, 0.35 + k * 0.85); game.shake = Math.max(game.shake, 0.1 + 0.22 * k); game.player.h += (Math.random() - .5) * 0.025 * k; }
       if (AK.bumpCD <= 0){ thud(k, false); AK.bumpCD = 0.12; }
       if (speed > 25) damageCar(game.player, Math.min(0.03, 0.006 + (speed - 25) * 0.0012), x - game.player.x, z - game.player.z);
-      if (wet > 0.3){ splashAt(x, z, Math.round(4 + k * 8), speed > 12); if (typeof pSplashSnd === 'function') pSplashSnd(0.5 * k); }
+      if (wet > 0.3){ splashAt(x, z, Math.round(4 + k * 8), speed > 12); if (typeof L.pSplashSnd === 'function') L.pSplashSnd(0.5 * k); }
       ST.potholes = (ST.potholes || 0) + 1;
     }
     AK.bumpCD -= dt;

@@ -250,8 +250,8 @@ game.drift = { on: false, pts: 0, off: 0 };
 function funCar(dt, speed, vR){
   const hy = game.player.y - (game.player.gy || 0), air = hy > 0.02 && !game.player.onRamp;
   const sliding = !air && Math.abs(vR) > 3.5 && speed > 10;
-  if (sliding){ game.drift.on = true; game.drift.off = 0; game.drift.pts += typeof qDriftRate === 'function' ? qDriftRate(dt, speed, vR) : Math.abs(vR) * speed * dt * 0.9; emitSmoke(dt, 1); placeSkid(dt); }
-  else if (game.drift.on){ game.drift.off += dt; if (game.drift.off > 0.35){ if (game.drift.pts > 40){ if (typeof qDriftEnd === 'function') qDriftEnd(game.drift.pts); else addStyle('DRIFT', Math.round(game.drift.pts)); } game.drift.on = false; game.drift.pts = 0; } }
+  if (sliding){ game.drift.on = true; game.drift.off = 0; game.drift.pts += typeof L.qDriftRate === 'function' ? L.qDriftRate(dt, speed, vR) : Math.abs(vR) * speed * dt * 0.9; emitSmoke(dt, 1); placeSkid(dt); }
+  else if (game.drift.on){ game.drift.off += dt; if (game.drift.off > 0.35){ if (game.drift.pts > 40){ if (typeof L.qDriftEnd === 'function') L.qDriftEnd(game.drift.pts); else addStyle('DRIFT', Math.round(game.drift.pts)); } game.drift.on = false; game.drift.pts = 0; } }
   if (!air && keys.gas && keys.brake && speed < 6){ emitSmoke(dt, 1.5); placeSkid(dt); }
   if (speed > 20 && !air) for (const t of game.traffic){ if (t.hit || (t.nm || 0) > game.time) continue; const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = game.time + 3; addStyle('NEAR MISS', 150); } }
   if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); game.slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5; } else { game.player.peak = 0; game.slowmo = false; }

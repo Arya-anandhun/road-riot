@@ -10,6 +10,10 @@
 // Modules with the same slot boot in the order they are listed here.
 export interface RRModule { slot: string; init(): void }
 
+import * as carReflections from '../render/car-reflections';
+import * as weatherFx from '../render/weather-fx';
+import * as drivingCrashes from '../vehicles/driving-crashes';
+import * as chasesDrag from '../systems/chases-drag';
 import * as menuHelpers from '../ui/menu-helpers';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
@@ -18,6 +22,10 @@ import * as frame from '../systems/frame';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
+  carReflections, // 400  group O: shiny cars, a glowing city
+  weatherFx,      // 410  group P: weather and speed effects
+  drivingCrashes, // 420  group Q: driving feel, crashes
+  chasesDrag,     // 430  group R: chases, drag races
   menuHelpers,    // 450  group T: menu helpers
   tidyHud,        // 590  group AG: a tidy HUD
   ultraShaders,   // 670  group AO: the Ultra shaders pack

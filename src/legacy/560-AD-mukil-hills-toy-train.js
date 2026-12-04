@@ -859,7 +859,7 @@ function hillWeather(dt){
   lampPts.visible = nk > 0.02 && kL > 0.2; lampPts.material.opacity = Math.min(1, nk); townWin.emissiveIntensity = Math.min(1, nk) * 0.85; winMat.emissiveIntensity = Math.min(1, nk) * 1.1;
   // cold air: your breath puffs when you're on foot up here on a cool, misty day or at night
   if (game.onFoot && !MK.riding && k > 0.6 && (m > 0.35 || game.darkness > 0.4)){ HWX.breath -= dt; if (HWX.breath <= 0){ HWX.breath = 2.4 + Math.random(); const s2 = Math.sin(game.ped.h), c2 = Math.cos(game.ped.h);
-    for (let q = 0; q < 3; q++) PX.emit(game.ped.x + s2 * 0.35, (game.ped.y || 0) + 1.68, game.ped.z + c2 * 0.35, s2 * 0.5 + (Math.random() - 0.5) * 0.2, 0.15, c2 * 0.5, 1.3, 0.06, 0.32, 0.95, 0.96, 1.0, 0.32, 0.12, 1.6); } }
+    for (let q = 0; q < 3; q++) L.PX.emit(game.ped.x + s2 * 0.35, (game.ped.y || 0) + 1.68, game.ped.z + c2 * 0.35, s2 * 0.5 + (Math.random() - 0.5) * 0.2, 0.15, c2 * 0.5, 1.3, 0.06, 0.32, 0.95, 0.96, 1.0, 0.32, 0.12, 1.6); } }
 }
 // rowing boats on the lake, and the tea pickers at work
 function hillLife(dt){
@@ -912,7 +912,7 @@ function trainStep(dt){
   // smoke and steam from the little engine
   if (vis && dc < 700){ T.smoke -= dt; if (T.smoke <= 0){ const L = T.loco, a = L.rotation.y, mv = T.v > 0.3;
     T.smoke = mv ? 0.09 : 0.5; const x = L.position.x + Math.sin(a) * 3.55, z = L.position.z + Math.cos(a) * 3.55, y = L.position.y + 4.1 + Math.sin(-L.rotation.x) * 3.5;
-    PX.emit(x, y, z, (Math.random() - 0.5) * 0.6 - Math.sin(a) * T.v * T.dir * 0.3, 1.6 + T.v * 0.15, (Math.random() - 0.5) * 0.6 - Math.cos(a) * T.v * T.dir * 0.3, mv ? 2.6 : 3.5, 0.5, mv ? 3.2 : 2.2, 0.32, 0.32, 0.34, mv ? 0.5 : 0.25, 0.6, 0.5); } }
+    RR_CORE.L.PX.emit(x, y, z, (Math.random() - 0.5) * 0.6 - Math.sin(a) * T.v * T.dir * 0.3, 1.6 + T.v * 0.15, (Math.random() - 0.5) * 0.6 - Math.cos(a) * T.v * T.dir * 0.3, mv ? 2.6 : 3.5, 0.5, mv ? 3.2 : 2.2, 0.32, 0.32, 0.34, mv ? 0.5 : 0.25, 0.6, 0.5); } }
 }
 // the train pushes anything on the line out of the way
 MOVERS.push((c, r) => {
