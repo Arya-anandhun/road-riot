@@ -90,8 +90,6 @@ RR_CORE.define({
   laneOvertake: laneOvertakeBase,
   laneSteer: laneSteerBase,
   jumpedRed: jumpedRedBase,
-  waterSurf: waterSurfBase,
-  wtLevel: wtLevelBase,
   renderSettings: renderSettingsBase,
 });
 // @wrappable-end

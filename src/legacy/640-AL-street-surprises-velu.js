@@ -21,7 +21,7 @@ const ALX = (() => {
   const css = c => '#' + new THREE.Color(c).getHexString();
   const racing = () => ahRaceOn() || !!(RR_CORE.L.RX && RR_CORE.L.RX.drag) || !!(RR_CORE.L.RLY && RR_CORE.L.RLY.run) || !!game.sprint || (game.mode === 'race' && game.race.state !== 'off');
   // may a new event start now? (strict) / may an offered event stay? (looser: the phone being open is fine)
-  const keepOk = () => game.state === 'play' && game.mode === 'free' && !game.mission && !racing() && !RP.on && !game.inSpace && !game.inRocket && !game.inSurface && !!game.player;
+  const keepOk = () => game.state === 'play' && game.mode === 'free' && !game.mission && !racing() && !RR_CORE.L.RP.on && !game.inSpace && !game.inRocket && !game.inSurface && !!game.player;
   const spawnOk = () => keepOk() && AL.on && !cine.active && !PH.open && !game.inPlane && !game.onFoot && !game.loopRun && game.heat < 2 && inCity(game.player.x, game.player.z) && (game.player.y || 0) < 1.5;
 
   // ---------- shared looks: one merged mesh per prop, cached geometry and materials ----------

@@ -20,6 +20,10 @@ import * as menu from '../ui/menu';
 import * as rally from '../features/rally';
 import * as bodyKits from '../features/body-kits';
 import * as friends from '../features/friends';
+import * as crews from '../features/crews';
+import * as bodiesWheels from '../vehicles/bodies-wheels';
+import * as water from '../world/water';
+import * as replays from '../features/replays';
 import * as tidyHud from '../features/tidy-hud';
 import * as ultraShaders from '../render/ultra-shaders';
 import * as citySounds from '../features/city-sounds';
@@ -37,6 +41,10 @@ export const MODULES: RRModule[] = [
   rally,          // 470  group V: Rally Country
   bodyKits,       // 480  group W: body kits and wheels
   friends,        // 490  group X: friends online
+  crews,          // 500  group Y: street crews
+  bodiesWheels,   // 510  groups Z, ZZ: wheels, cabins, dirt
+  water,          // 520  water
+  replays,        // 530  group AA: replays and dents
   tidyHud,        // 590  group AG: a tidy HUD
   ultraShaders,   // 670  group AO: the Ultra shaders pack
   citySounds,     // 700  group AR: a city you can hear

@@ -38,7 +38,7 @@ function updatePlayerCarBase(dt){
     return speed;
   }
   const wasAir = game.player.y - (game.player.gy || 0) > 0.02 && !game.player.onRamp, wasWater = game.player.onWater;
-  if (game.player.onWater){ P.max *= 0.85; P.turn *= 0.85; wtBoat(P); }   // water helper: plain cars float slowly
+  if (game.player.onWater){ P.max *= 0.85; P.turn *= 0.85; L.wtBoat(P); }   // water helper: plain cars float slowly
   P.mu *= P.grip / grip0; if (ES.shiftT > 0.1 && !(game.player.shiftCut > 0)) game.player.shiftCut = 0.12;
   // small physics steps at high speed, so a fast car can never jump through a wall in one frame
   const nSub = clamp(Math.ceil(Math.hypot(game.player.vx, game.player.vz) * dt / 0.7), 1, 8);

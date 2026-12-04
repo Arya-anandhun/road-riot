@@ -208,7 +208,7 @@ function syncMeshBase(c, pitch){
   c.mesh.rotation.z = (c.spec && c.spec.bike ? clamp(-(c.steerVis || 0) * Math.min(1, Math.abs(vF) / 22) * 0.5, -0.5, 0.5) : 0) + (c.roll || 0);
   if (c.onWater){
     // floating: the hull sits on the wave under it and tips with the slope of the water (buoyancy keeps it level-ish)
-    const W = waterSurf(c.x, c.z), sh = Math.sin(c.h), chh = Math.cos(c.h), slF = W.dx * sh + W.dz * chh, slR = W.dx * chh - W.dz * sh;
+    const W = L.waterSurf(c.x, c.z), sh = Math.sin(c.h), chh = Math.cos(c.h), slF = W.dx * sh + W.dz * chh, slR = W.dx * chh - W.dz * sh;
     c.bob = lerp(c.bob === undefined ? W.h : c.bob, W.h, Math.min(1, dt * 6)); c.mesh.position.y = c.bob - (c.spec && c.spec.amphib ? 0.18 : 0.5) + (c.wtLift || 0);
     c.mesh.rotation.x += Math.atan(-slF) * 0.8; c.mesh.rotation.z += Math.atan(slR) * 0.8; if (ud.prop) ud.prop.rotation.z += dt * 40; }
   if (ws){ ud.spinA += vF * dt / (ud.wheelR || WR); for (const wh of ws){ wh.spin.rotation.x = ud.spinA; wh.pivot.position.y = (wh.baseY || WR) + S.droop; if (wh.front) wh.pivot.rotation.y = (c.steerVis || 0) * 0.45; } }
