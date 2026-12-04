@@ -299,7 +299,7 @@ const ARS = (() => {
       s.connect(lp); lp.connect(g); g.connect(out); s.start(t0, rnd() * 3); s.stop(t0 + d + 0.1); }
     LOG.push(['thunder', Math.round(dist), +K.hour.toFixed(1)]); if (LOG.length > 40) LOG.shift();
   }
-  if (typeof thunder === 'function') thunder = d => thunderAR(d);
+  if (typeof thunder === 'function') override('thunder', d => thunderAR(d));
 
   /* ---------- places ---------- */
   const TOWNS = [[-800, -560, 420, 0.7], [-800, 401, 360, 0.6], [163, -1034, 560, 0.55], [140, -1460, 380, 0.5], [-1439, 1343, 150, 0.35], [-1670, 2120, 150, 0.35], [-560, 2180, 160, 0.35], [-1900, -380, 330, 0.3]];

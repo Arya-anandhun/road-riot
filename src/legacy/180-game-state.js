@@ -12,7 +12,8 @@ function inBuilding(x, z, y){
 /* driver view (camMode 3): sit behind the wheel. Chennai cars are right-hand drive, so the seat is on the right.
    The cockpit is built the first time you sit in a car and rides on the body, so it leans and bounces with it. */
 const CAM_NAMES = ['CHASE CAM', 'CLOSE CAM', 'FAR CAM', 'COCKPIT VIEW'];
-function cycleCam(){ camMode = (camMode + 1) % 4; store.set('marinaHeat.cam', camMode); banner('', CAM_NAMES[camMode], null, 4); bannerT = 1.2; }
+function cycleCam(...a){ return api.cycleCam.apply(this, a); }   // wrappable: wrap('cycleCam', next => …)
+function cycleCamBase(){ camMode = (camMode + 1) % 4; store.set('marinaHeat.cam', camMode); banner('', CAM_NAMES[camMode], null, 4); bannerT = 1.2; }
 const dashMat = new THREE.MeshStandardMaterial({ color: 0x1e1d22, roughness: 0.75, metalness: 0.05, emissive: 0x070709 });
 const dashTrim = new THREE.MeshStandardMaterial({ color: 0x34333b, roughness: 0.35, metalness: 0.6, envMap });
 const headlinerMat = new THREE.MeshStandardMaterial({ color: 0x4c4b55, roughness: 0.95 });
@@ -37,7 +38,8 @@ function drawMirror(g){
 }
 let povOn = null, povYaw = 0;
 const povQ = new THREE.Quaternion(), povFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-function povRig(mesh){
+function povRig(...a){ return api.povRig.apply(this, a); }   // wrappable: wrap('povRig', next => …)
+function povRigBase(mesh){
   const ud = mesh.userData;
   if (ud.pov) return ud.pov;
   if (!ud.bodyG) return null;
@@ -248,7 +250,8 @@ function drawNav(S){
   g.textAlign = 'right'; g.fillText(String(hr).padStart(2, '0') + ':' + String(mn).padStart(2, '0'), W - 8, 13);
   S.tex.needsUpdate = true;
 }
-function povCam(dt, speed){
+function povCam(...a){ return api.povCam.apply(this, a); }   // wrappable: wrap('povCam', next => …)
+function povCamBase(dt, speed){
   const P = povRig(player.mesh); if (!P) return false;
   setPov(player);
   const ud = player.mesh.userData;
@@ -275,8 +278,10 @@ function camClear(x, z, dx, dz, dist, y){
   for (let t = 2; t <= dist; t += 0.5) if (inBuilding(x + dx * t, z + dz * t, y)) return Math.max(2.5, t - 0.8);
   return dist;
 }
-function placePlayer(x, z, h){ const g = groundAt(x, z); Object.assign(player, { x, z, h, y: g, gy: g, vy: 0, vx: 0, vz: 0, yr: 0, onRamp: null }); syncMesh(player); camH = h; camPos.set(x - Math.sin(h) * 11, 5, z - Math.cos(h) * 11); camLook.set(x, 1, z); }
-function resetCar(){
+function placePlayer(...a){ return api.placePlayer.apply(this, a); }   // wrappable: wrap('placePlayer', next => …)
+function placePlayerBase(x, z, h){ const g = groundAt(x, z); Object.assign(player, { x, z, h, y: g, gy: g, vy: 0, vx: 0, vz: 0, yr: 0, onRamp: null }); syncMesh(player); camH = h; camPos.set(x - Math.sin(h) * 11, 5, z - Math.cos(h) * 11); camLook.set(x, 1, z); }
+function resetCar(...a){ return api.resetCar.apply(this, a); }   // wrappable: wrap('resetCar', next => …)
+function resetCarBase(){
   if (mode === 'race' && race.state === 'running'){ raceBack(); return; }
   if (inPlane){ if (inPlane.crash <= 0) respawnPlane(inPlane, nearestAirport(inPlane.x, inPlane.z)); return; }
   if (onFoot){ ped.x = nearestRoad(ped.x) + 11; return; }
@@ -294,7 +299,8 @@ function resetCar(){
   if (Math.abs(nx - player.x) < Math.abs(nz - player.z)) placePlayer(nx + 4.5, player.z, 0); else placePlayer(player.x, nz - 4.5, Math.PI / 2);
 }
 function clearParked(){ while (parked.length) disposeCar(parked.pop()); }
-function useAction(){
+function useAction(...a){ return api.useAction.apply(this, a); }   // wrappable: wrap('useAction', next => …)
+function useActionBase(){
   if (mode === 'race') return;
   if (!onFoot && nearMark && !inPlane && !inSpace && !inRocket && !inSurface){ const m = nearMark; nearMark = null; m.go(); return; }
   if (inSurface){ surfaceAction(); return; }
@@ -370,8 +376,10 @@ function startMode(m){ sprint = null;
 }
 function openMenu(){ setPrompt(''); bannerClear(); state = 'menu'; $('menu').hidden = false; $('resumeBtn').hidden = !mode; $('touch').hidden = true; addCash(0); }
 function resume(){ initAudio(); state = 'play'; $('menu').hidden = true; $('garage').hidden = true; $('touch').hidden = !isTouch; }
-function openGarage(from){ document.body.classList.add('inGarage'); garageFrom = from; showId = save.current; rebuildShowCar(); state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
-function closeGarage(){ document.body.classList.remove('inGarage'); $('garage').hidden = true; if (garageFrom === 'play'){ garageSpot.lock = true; resume(); } else openMenu(); }
+function openGarage(...a){ return api.openGarage.apply(this, a); }   // wrappable: wrap('openGarage', next => …)
+function openGarageBase(from){ document.body.classList.add('inGarage'); garageFrom = from; showId = save.current; rebuildShowCar(); state = 'garage'; $('menu').hidden = true; $('garage').hidden = false; $('touch').hidden = true; renderGarage(); }
+function closeGarage(...a){ return api.closeGarage.apply(this, a); }   // wrappable: wrap('closeGarage', next => …)
+function closeGarageBase(){ document.body.classList.remove('inGarage'); $('garage').hidden = true; if (garageFrom === 'play'){ garageSpot.lock = true; resume(); } else openMenu(); }
 $('mFree').onclick = () => startMode('free');
 $('mRace').onclick = () => openRacePick();
 $('mPark').onclick = () => startMode('park');

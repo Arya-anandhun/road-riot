@@ -644,7 +644,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
   onHook('start', () => { $('rlRes').hidden = true; $('rlPick').hidden = true; if (R_.run) rallyClear(true); R_.champ = null; });
   addEventListener('keydown', e => { if (rebinding || e.repeat || (e.target && e.target.id === 'adminIn')) return; if (keyCode(e.code) === 'KeyX' && state === 'play' && R_.run){ e.preventDefault(); rallyAbort('You quit the stage'); } });
   // your car on loose ground: less grip from the side and less help straightening up, so it slides; rally cars and 4x4s cope better
-  { const _mods = mfxCarMods; mfxCarMods = (P, dt) => {
+  wrap('mfxCarMods', _mods => (P, dt) => {
       _mods(P, dt);
       if (!player || onFoot) return;
       const run = R_.run;
@@ -654,7 +654,7 @@ const RLY = { run: null, sky: null, near: -1, visT: 0, voice: null, champ: null,
       P.stabK = (P.stabK === undefined ? 1 : P.stabK) * lerp(0.32 - mud * 0.08, 0.62, k);
       P.latK = (P.latK || 1) * lerp(0.8 - mud * 0.06, 0.95, k);
       P.mu *= lerp(1, 1.14, k); if (k) P.accel *= 1 + 0.08 * k;
-    }; }
+    });
 
   onHook('frame', () => { if (R_.run && R_.sky){ dayT = R_.run.S.day; if (R_.run.S.rain) rainTarget = 1; } });
 

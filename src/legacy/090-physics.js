@@ -31,7 +31,8 @@ function surfaceAt(x, z){
   return SURF.road;
 }
 // standing water on the road in the rain: hit a puddle fast and the tyres skim (aquaplane) for a moment
-function puddleAt(x, z){ const n = Math.sin(x * 0.07) * Math.sin(z * 0.083) + Math.sin(x * 0.031 + z * 0.047) * 0.6; return clamp((n - 0.75) / 0.4, 0, 1); }
+function puddleAt(...a){ return api.puddleAt.apply(this, a); }   // wrappable: wrap('puddleAt', next => …)
+function puddleAtBase(x, z){ const n = Math.sin(x * 0.07) * Math.sin(z * 0.083) + Math.sin(x * 0.031 + z * 0.047) * 0.6; return clamp((n - 0.75) / 0.4, 0, 1); }
 // the player's car: forces instead of fixed turn rates. The car points where you steer, but the tyres can only pull it
 // round so hard (about 1 g on a dry road, much less on sand, snow, ice or in the rain); ask for more and it slides
 function stepCarReal(c, inp, dt, P){
@@ -167,7 +168,8 @@ function hillCollide(c, r){
   return wallBounce(c, nx, nz);
 }
 const inSea = (x, z) => x > -1000 && x < 15000 && Math.abs(z) < 12000;
-function syncMesh(c, pitch){
+function syncMesh(...a){ return api.syncMesh.apply(this, a); }   // wrappable: wrap('syncMesh', next => …)
+function syncMeshBase(c, pitch){
   c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.y = c.h; c.mesh.rotation.x = pitch || 0;
   const gy = c.gy || 0, b = c.mesh.userData.blob; if (b){ b.position.y = 0.03 + gy - c.y; b.material.opacity = Math.max(0.1, 0.55 - (c.y - gy) / 15); b.visible = Math.abs(pitch || 0) < 0.6; }
   const ud = c.mesh.userData, ws = ud.wheels;

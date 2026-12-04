@@ -95,7 +95,7 @@ const CROWD = (() => {
     t.cty = types.indexOf(t.spec); t.ccol = t.spec.auto ? 0xffc21a : ud.bodyMat.color.getHex();
   }
   for (const t of traffic) adopt(t);
-  const _addTraffic = addTraffic; addTraffic = away => { const t = _addTraffic(away); adopt(t); return t; };
+  wrap('addTraffic', _addTraffic => away => { const t = _addTraffic(away); adopt(t); return t; });
   // give a full car another car's colour (the instanced look it had must match when it swaps)
   function paint(F, col){
     if (F.spec.auto || F.ccol === col) return;
@@ -150,13 +150,12 @@ const CROWD = (() => {
     if (now - jWl[j * 2 + me] > 1) jWs[j * 2 + me] = now; jWl[j * 2 + me] = now;
     t.qT = time; return a - 9;   // stops about 15 m from the middle, before it starts to turn
   }
-  const _trafficGap = trafficGap;
-  trafficGap = (t, fx, fz) => {
+  wrap('trafficGap', _trafficGap => (t, fx, fz) => {
     let g = _trafficGap(t, fx, fz);
     if (cars.length){ const g2 = gGap(t, fx, fz, true); if (g2 < g) g = g2; }
     const jy = jYield(t); if (jy < g){ g = jy; t.wait = 0; }   // waiting at a junction is not "stuck": don't squeeze through
     return g;
-  };
+  });
 
   // ---- crowd cars
   function newRec(){ const spec = TRAFFIC_SPECS[Math.floor(Math.random() * TRAFFIC_SPECS.length)]; return { ty: types.indexOf(spec), col: spec.auto ? 0xffc21a : TCOL[Math.floor(Math.random() * TCOL.length)], x: 0, z: 0, h: 0, vx: 0, vz: 0, s: 0, c: 0, axis: 'z', dir: 1, lane: 0, speed: 0, baseSpeed: 14, turn: null, lastR: null, off: 0, hOff: 0, wait: 0, ghost: 0, stuck: 0, jw: 0 }; }
@@ -307,8 +306,7 @@ const CROWD = (() => {
     }
     draw();
   }
-  const _updateTraffic = updateTraffic;
-  updateTraffic = dt => { now += dt; gBuild(); _updateTraffic(dt); post(dt); };
+  wrap('updateTraffic', _updateTraffic => dt => { now += dt; gBuild(); _updateTraffic(dt); post(dt); });
   onHook('start', () => scatter());
 
   // ---- minimap: crowd cars close to you, all in one path

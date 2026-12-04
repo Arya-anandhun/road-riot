@@ -102,7 +102,8 @@ const wtScan = () => scene.traverse(o => { const m = o.material; if (o.isMesh &&
 wtScan();
 
 // height of the water under a car: the sea swell, flat (with a little lap) on lakes
-function waterSurf(x, z){ const s = seaHeight(x, z); if (x > 560) return s; return { h: 0.05 + (s.h + 0.2) * 0.15, dx: s.dx * 0.15, dz: s.dz * 0.15 }; }
+function waterSurf(...a){ return api.waterSurf.apply(this, a); }   // wrappable: wrap('waterSurf', next => …)
+function waterSurfBase(x, z){ const s = seaHeight(x, z); if (x > 560) return s; return { h: 0.05 + (s.h + 0.2) * 0.15, dx: s.dx * 0.15, dz: s.dz * 0.15 }; }
 // where a raindrop splash ring sits: on the ground (hills, countryside) or on the water
 function wtSplashY(x, z){ if (!onLand(x, z)) return -0.12; if (inHillBox(x, z)) return Math.max(0, hillH(x, z)) + 0.03; return (hasGround(x, z) ? groundAt(x, z, 50) : 0) + 0.03; }
 // plain cars float like a slow boat; boat-cars stay fast
@@ -160,13 +161,14 @@ const wtWake = (() => {
 })();
 // water droplets: small fast white bits (the old spray was big soft puffs)
 const wtDrop = (x, y, z, vx, vy, vz, big) => PX.emit(x, y, z, vx, vy, vz, 0.55 + Math.random() * 0.4, big ? 0.22 : 0.14, big ? 0.9 : 0.5, 0.9, 0.95, 1, 0.55, -9.8, 0.4);
-emitSpray = function(n){
+override('emitSpray', function(n){
   pSmokeAcc += n * 1.6;
   while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide), j = () => Math.random() - 0.5, y = (player.onWater ? player.mesh.position.y + 0.3 : (player.gy || 0) + 0.2);
     wtDrop(x, y, z, j() * 4 - player.vx * 0.12, 2 + Math.random() * 3, j() * 4 - player.vz * 0.12, false); }
-};
+});
 // the water level under a point, for wakes in shallow lakes and rivers too
-function wtLevel(x, z){
+function wtLevel(...a){ return api.wtLevel.apply(this, a); }   // wrappable: wrap('wtLevel', next => …)
+function wtLevelBase(x, z){
   if (player && player.onWater) return player.mesh.position.y + (player.spec.amphib ? 0.18 : 0.5) - 0.02;
   if (typeof lakeD === 'function' && lakeD(x, z) < 8) return LAKE.y + 0.03;
   if (typeof riverNear === 'function'){ const r = riverNear(x, z); if (r.d < 12) return r.y + 0.03; }

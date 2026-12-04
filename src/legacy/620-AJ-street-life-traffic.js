@@ -115,32 +115,32 @@ const AJ = (() => {
   }
 
   // ---------------------------------------------------------------- lane car behaviour ----------------------------------------------------------------
-  { const _lo = laneOvertake;
-    laneOvertake = (t, dt, target) => {
+  
+    wrap('laneOvertake', _lo => (t, dt, target) => {
       if (C.on && t.baseSpeed){
         const cap = t.baseSpeed * spdK(t); target = target >= t.baseSpeed - 0.01 ? cap : Math.min(target, cap);
         if (t.turn && t.turn.ajU) target = Math.min(target, 4.2);   // an auto's U-turn: slow and wide
       }
       return _lo(t, dt, target);
-    }; }
+    });
   // rush hour: cars on an arterial mostly stay on it, cars on side streets often turn onto it
-  { const _pj = planJunction;
-    planJunction = (t, r) => {
+  
+    wrap('planJunction', _pj => (t, r) => {
       if (C.on && C.rush > 0.2 && t.axis !== undefined && !t.isBus){
         if (isMain(t.axis, t.c) && Math.abs(r + t.dir * 80) <= 480 && Math.random() < 0.8 * C.rush){ t.abPR = undefined; t.abPk = undefined; return; }
         const na = t.axis === 'z' ? 'x' : 'z';
         if (!isMain(t.axis, t.c) && isMain(na, r) && Math.random() < 0.55 * C.rush){ const pk = Math.random() < .5 ? 1 : -1; if (!(Math.abs(t.c) >= 480 && Math.sign(t.c) === pk)){ t.abPR = r; t.abPk = pk; } }
       }
       return _pj(t, r);
-    }; }
-  { const _pt = placeTraffic;
-    placeTraffic = function(t, away){
+    });
+  
+    wrap('placeTraffic', _pt => function(t, away){
       _pt(t, away);
       if (away && C.on && mainP() && !isMain(t.axis, t.c) && Math.random() < mainP()){
         const A = { x: clamp(away.x, -470, 470), z: clamp(away.z, -470, 470) }, o = {};
         if (spotOnRoad(o, A, 120, 260, true, 1)){ Object.assign(t, { axis: o.axis, dir: o.dir, c: o.c, s: o.s, lane: o.lane, turn: null, lastR: null, off: 0, hOff: 0 }); syncTraffic(t); }
       }
-    }; }
+    });
 
   // ---------------------------------------------------------------- horns ----------------------------------------------------------------
   const V3 = new THREE.Vector3();
@@ -190,13 +190,13 @@ const AJ = (() => {
     return true;
   }
   // traffic honking at a blocked road (group B) uses the horn of that car, placed where it is; less of it in a queue at a red light
-  { const _h = slHorn;
-    slHorn = function(x, z, auto, mine){
+  
+    wrap('slHorn', _h => function(x, z, auto, mine){
       if (mine || !C.on) return _h.apply(this, arguments);
       const t = traffic.find(t => t.x === x && t.z === z); if (!t) return _h.apply(this, arguments);
       if (time - (t.qT === undefined ? -9 : t.qT) < 1.5 && Math.random() < 0.75) return;
       honk(t, 'block', Math.random() < 0.5 ? 'double' : 'short');
-    }; }
+    });
 
   // the player's road: which lane, which way, how far from the centre line (q)
   function myRoad(){

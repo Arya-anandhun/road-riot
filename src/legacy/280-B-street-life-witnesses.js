@@ -49,7 +49,8 @@ function slVoice(x, z, hi){
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.setValueAtTime(0.5, t + 0.18); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
   o.connect(g); g.connect(bp); o.start(t); o.stop(t + 0.4);
 }
-function slHorn(x, z, auto, mine){
+function slHorn(...a){ return api.slHorn.apply(this, a); }   // wrappable: wrap('slHorn', next => …)
+function slHornBase(x, z, auto, mine){
   const v = mine ? 1 : slVol(x, z, 150); if (v < 0.03) return;
   const t = actx.currentTime + 0.01, out = slOut(v * 0.8), lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(out);
   const fr = auto ? [640, 720] : [392, 494];
@@ -163,7 +164,8 @@ function slRaise(n, x, z){
   setHeat(heat + n);
   if (!was && heat && bannerT < 0.6) banner('WANTED', 'Lose the police to escape', 'var(--pink)');
 }
-function slCrime(kind, n, x, z, victim){
+function slCrime(...a){ return api.slCrime.apply(this, a); }   // wrappable: wrap('slCrime', next => …)
+function slCrimeBase(kind, n, x, z, victim){
   if (mode !== 'free' || (mission && mission.type === 'smash')) return;
   // in a chase, a police car close by sees it for itself
   if (heat > 0 && police.some(p => Math.hypot(p.x - x, p.z - z) < 95)){ slRaise(n, x, z); return; }
@@ -509,7 +511,8 @@ MARK_FINDERS.push((speed, f) => {
 });
 
 // ---- your horn (H): people notice, festival crowds cheer ----
-function slPlayerHorn(){
+function slPlayerHorn(...a){ return api.slPlayerHorn.apply(this, a); }   // wrappable: wrap('slPlayerHorn', next => …)
+function slPlayerHornBase(){
   if (SL.hornCD > 0 || !player || onFoot || inPlane || inSpace || inRocket) return; SL.hornCD = 0.35;
   slHorn(player.x, player.z, player.spec && (player.spec.auto || player.spec.bike), true);
   const E = SLEV.cur;

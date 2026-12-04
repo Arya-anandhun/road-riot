@@ -11,7 +11,8 @@ function applyCB(){
   GIVERS.forEach((g, i) => { if (g.color0 === undefined) g.color0 = g.color; g.color = SET.cb ? CB_COLS[i % CB_COLS.length] : g.color0;
     const u = g.beacon && g.beacon.userData; if (u){ u.ring.material.color.setHex(g.color); u.beam.material.color.setHex(g.color); } });
 }
-function renderSettings(){
+function renderSettings(...a){ return api.renderSettings.apply(this, a); }   // wrappable: wrap('renderSettings', next => …)
+function renderSettingsBase(){
   $('setFov').value = SET.fov; $('setFovV').textContent = (SET.fov > 0 ? '+' : '') + SET.fov + '°';
   $('setVol').value = Math.round(SET.vol * 100); $('setVolV').textContent = Math.round(SET.vol * 100) + '%';
   $('setMusic').value = Math.round(SET.music * 100); $('setMusicV').textContent = Math.round(SET.music * 100) + '%';
@@ -131,13 +132,12 @@ function abuseSpawn(id, drive){
 }
 // the tank's cannon: a shell that blows cars away where it lands
 const shells = [];
-const _fireBlaster = fireBlaster;
-fireBlaster = function(){
+wrap('fireBlaster', _fireBlaster => function(){
   if (!(player && player.spec && player.spec.tank && !onFoot)) return _fireBlaster();
   const h = player.h, m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), abuseMat.rock); scene.add(m);
   shells.push({ m, x: player.x + Math.sin(h) * 4.5, y: (player.y || 0) + 2.1, z: player.z + Math.cos(h) * 4.5, vx: Math.sin(h) * 120 + player.vx, vy: 4, vz: Math.cos(h) * 120 + player.vz, life: 3 });
   shake = Math.max(shake, 0.35); blip(70, .3, 'sawtooth'); player.vx -= Math.sin(h) * 2; player.vz -= Math.cos(h) * 2;
-};
+});
 function updateAbuse(dt){
   // hear events from the admin
   if (netLobby && !ABUSE.hooked && netLobby.on){ ABUSE.hooked = true; try { netLobby.on('admin', msg => { const d = msg && msg.data && msg.data.ev ? msg.data : msg; if (d && ABUSE_EV[d.ev]) abuseStart(d.ev, String(d.from || 'The admin').slice(0, 14)); }); } catch(e){} }

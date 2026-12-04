@@ -34,7 +34,8 @@ async function liveWeather(){
   } catch (e){ seasonWeather(); }
 }
 function refreshWeather(){ if (!WX.live) return; WX.nextT = performance.now() + 15 * 60e3; seasonWeather(); liveWeather(); }
-function wxDesc(){
+function wxDesc(...a){ return api.wxDesc.apply(this, a); }   // wrappable: wrap('wxDesc', next => …)
+function wxDescBase(){
   if (rainI > 0.08) return WX.storm && rainI > 0.4 ? 'Thunderstorm' : rainI > 0.7 ? 'Heavy rain' : rainI > 0.3 ? 'Rain' : 'Drizzle';
   if (WX.haze > 0.8) return 'Mist';
   const cl = WX.live ? WX.cloud : 0.25;
@@ -82,7 +83,8 @@ const LT = { flash: 0, next: 6, bt: 0 }, lightPos = new Float32Array(60 * 6);
 const lightGeo = new THREE.BufferGeometry(); lightGeo.setAttribute('position', new THREE.BufferAttribute(lightPos, 3));
 const lightning = new THREE.LineSegments(lightGeo, new THREE.LineBasicMaterial({ color: 0xf0eaff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
 lightning.frustumCulled = false; lightning.visible = false; scene.add(lightning);
-function strike(){
+function strike(...a){ return api.strike.apply(this, a); }   // wrappable: wrap('strike', next => …)
+function strikeBase(){
   const a = Math.random() * Math.PI * 2, d = 450 + Math.random() * 1600; let x = camera.position.x + Math.cos(a) * d, z = camera.position.z + Math.sin(a) * d, y = 640, n = 0;
   const seg = (x1, y1, z1) => { if (n >= 60) return; lightPos.set([x, y, z, x1, y1, z1], n * 6); n++; };
   while (y > 0 && n < 44){ const x1 = x + (Math.random() - .5) * 40, z1 = z + (Math.random() - .5) * 40, y1 = y - 12 - Math.random() * 22;
@@ -93,7 +95,8 @@ function strike(){
 }
 let noiseBuf2 = null;
 const noiseBuffer = () => { if (!noiseBuf2){ noiseBuf2 = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate); const d = noiseBuf2.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++){ const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b; } } return noiseBuf2; };
-function thunder(dist){
+function thunder(...a){ return api.thunder.apply(this, a); }   // wrappable: wrap('thunder', next => …)
+function thunderBase(dist){
   if (!actx || muted) return;
   const t = actx.currentTime + dist / 343, len = 3 + Math.random() * 2.5, peak = clamp(1.5 - dist / 1500, 0.2, 1.1) * 0.55;
   const src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true;

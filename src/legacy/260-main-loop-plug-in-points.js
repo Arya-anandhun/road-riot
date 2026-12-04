@@ -87,7 +87,8 @@ function checkBadges(){
   const B = save.badges || (save.badges = {});
   for (const [id, name, desc, ok] of BADGES) if (!B[id] && ok()){ B[id] = Date.now(); persist(); banner('BADGE UNLOCKED', name + ' · ' + desc, 'var(--gold)'); blip(1320, .2, 'triangle'); return; }
 }
-function renderStats(){
+function renderStats(...a){ return api.renderStats.apply(this, a); }   // wrappable: wrap('renderStats', next => …)
+function renderStatsBase(){
   const t = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
   const rows = [['Distance driven', (ST.dist / 1000).toFixed(1) + ' km'], ['Police escapes', ST.escapes], ['Longest chase escaped', t(ST.bestChase)], ['Most stars escaped', ST.maxStars + ' ★'],
     ['Police cars wrecked', ST.cops], ['Longest jump', ST.jump.toFixed(1) + ' s'], ['Races won', ST.wins + ' of ' + ST.races], ['Missions passed', ST.missions], ['Cash coins', ST.coins],
@@ -126,7 +127,8 @@ const HIDE_SPOTS = [{ x: -80, z: 280, ax: 'z' }, { x: 360, z: -240, ax: 'x' }, {
 }
 function hideSpotAt(x, z){ for (const H of HIDE_SPOTS){ const a = H.ax === 'z' ? Math.abs(z - H.z) : Math.abs(x - H.x), c = H.ax === 'z' ? Math.abs(x - H.x) : Math.abs(z - H.z); if (a < 13 && c < 10) return H; } return null; }
 // what's next to you that F starts: missions, the garage, the paint shop
-function findMark(speed){
+function findMark(...a){ return api.findMark.apply(this, a); }   // wrappable: wrap('findMark', next => …)
+function findMarkBase(speed){
   if (mission || loopRun || speed > 8 || !player || inPlane) return null;
   const f = focus(), near = o => Math.hypot(f.x - o.x, f.z - o.z) < 11;
   for (const g of GIVERS) if (g.beacon.visible && g.cd <= 0 && near(g)) return { label: 'Start ' + g.name, go: () => { player.vx = player.vz = 0; startMission(g); } };
@@ -225,7 +227,8 @@ function endGhost(t, best){
   ghost = null;
 }
 // the race picker
-function openRacePick(){
+function openRacePick(...a){ return api.openRacePick.apply(this, a); }   // wrappable: wrap('openRacePick', next => …)
+function openRacePickBase(){
   const box = $('rpTracks'); box.textContent = '';
   for (const T of TRACKS){
     const b = document.createElement('button'); b.className = 'mode' + (raceCfg.track === T.id ? ' on' : '');
@@ -408,7 +411,8 @@ function updateMore(dt, speed){
 // experience points and levels (shared by the festival, wheelspins and the phone)
 const playerLevel = () => Math.floor(Math.sqrt(ST.xp / 400)) + 1;
 const levelXP = lv => (lv - 1) * (lv - 1) * 400;
-function addXP(n, why){
+function addXP(...a){ return api.addXP.apply(this, a); }   // wrappable: wrap('addXP', next => …)
+function addXPBase(n, why){
   if (!(n > 0)) return; const before = playerLevel(); ST.xp += Math.round(n); const after = playerLevel();
   if (after > before){ banner('LEVEL ' + after + '!', why ? 'Level up · ' + why : 'Level up', 'var(--gold)'); blip(1320, .25, 'triangle'); gameEvent('levelup', { level: after }); }
 }

@@ -103,11 +103,11 @@ onHook('frame', (realDt) => {
 });
 const _afV = new THREE.Vector3();
 // wakes sit on the real level of lakes and rivers too (group L keeps its lake and river private)
-wtLevel = function(x, z){
+override('wtLevel', function(x, z){
   if (player && player.onWater) return player.mesh.position.y + (player.spec.amphib ? 0.18 : 0.5) - 0.02;
   if (afwWaterAt(x, z)) return afwLevel(x, z) + 0.03;
   return (player.gy || 0) + 0.7;
-};
+});
 { const _u = refl.update; refl.update = (cam, wet) => { if (AFW.near && WTQ.hi && refl.on && !dyn.noRefl && wet < 0.03){ _u(cam, 0.035); groundUni.uWet.value = wet; } else _u(cam, wet); }; }
 
 // cars float on the real swell in all of the open sea (the west and south of the city too), flat on lagoons
@@ -118,13 +118,13 @@ function afShoreD(x, z){
   for (const I of waterU.uIsl.value){ if (I.x > 9e5) continue; d = Math.min(d, Math.hypot(x - I.x, z - I.y) - I.z); }
   return d;
 }
-waterSurf = function(x, z){
+override('waterSurf', function(x, z){
   const sd = afShoreD(x, z), s = seaHeight(x, z);
   if (sd < -1) return { h: 0.05 + (s.h + 0.2) * 0.15, dx: s.dx * 0.15, dz: s.dz * 0.15 };   // lagoons inside the islands: flat with a little lap
   const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const cp = camera.position, f = ss(-2, 30, sd) * (0.35 + 0.65 * ss(-2, 120, sd)) * (1 - ss(250, 700, Math.hypot(x - cp.x, z - cp.z)));
   return { h: -0.2 + (s.h + 0.2) * f, dx: s.dx * f, dz: s.dz * f };
-};
+});
 
 // wake foam: thin lacy webs of bubbles instead of round blobs (they looked lumpy close up)
 {
@@ -292,7 +292,7 @@ onHook('frame', (realDt) => {
   B.classList.toggle('afAuto', !!AFC.auto && !!car);
 });
 // a buzz on crashes (phones that can)
-{ const _dc = damageCar; damageCar = function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.015 && (AFT.bz || 0) < time){ AFT.bz = time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; }; }
+wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.015 && (AFT.bz || 0) < time){ AFT.bz = time + 0.25; afBuzz(amt > 0.06 ? 90 : 35); } return r; });
 
 // ---------- the button editor: drag buttons, make them bigger or smaller, reset ----------
 const AFE = { sel: null, id: null, drag: null };
@@ -354,6 +354,6 @@ function afcRender(){
   $('afCtx').textContent = 'Smart buttons: ' + (AFC.ctx ? 'On' : 'Off');
   $('afUpr').textContent = 'Play upright too: ' + (AFC.upright ? 'On' : 'Off');
 }
-{ const _rs = renderSettings; renderSettings = function(){ _rs.apply(this, arguments); afcRender(); }; }
+wrap('renderSettings', _rs => function(){ _rs.apply(this, arguments); afcRender(); });
 setInterval(() => { if (!$('setSec').hidden && AFC.steer === 'tilt') afcRender(); }, 400);
 afcApply();

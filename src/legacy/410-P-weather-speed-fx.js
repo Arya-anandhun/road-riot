@@ -115,16 +115,17 @@ const SPK = (() => {
   return { emit, update };
 })();
 // the game's own spark / smoke calls now use these (cheaper and nicer); everything that calls them keeps working
-emitSparks = function(x, y, z, n){
+override('emitSparks', function(x, y, z, n){
   const near = player && !onFoot && Math.abs(x - player.x) < 5 && Math.abs(z - player.z) < 5;
   SPK.emit(x, y, z, Math.ceil(n * 1.3), near ? player.vx * 0.55 : 0, near ? player.vz * 0.55 : 0);
   if (near) PW.scrape = Math.min(1, PW.scrape + n * 0.12);
-};
-emitSparksAt = function(x, y, z){ SPK.emit(x, y, z, 18, 0, 0, true); };
+});
+override('emitSparksAt', function(x, y, z){ SPK.emit(x, y, z, 18, 0, 0, true); });
 const wetAmt = () => Math.max(rainI, roadWet);
 const pov3 = () => camMode === 3 && !onFoot && !inPlane && !inRocket;
 // what the tyres throw up depends on the ground: grey smoke on tarmac, spray on a wet road, dust on dirt and sand
-function tyrePuff(x, z, k, hard){
+function tyrePuff(...a){ return api.tyrePuff.apply(this, a); }   // wrappable: wrap('tyrePuff', next => …)
+function tyrePuffBase(x, z, k, hard){
   const s = player.surf || SURF.road, gy = (player.gy || 0), vx = player.vx, vz = player.vz;
   const j = () => (Math.random() - 0.5);
   if (player.onWater || s === SURF.water || (s === SURF.road && wetAmt() > 0.3)){
@@ -138,15 +139,15 @@ function tyrePuff(x, z, k, hard){
   else if (s === SURF.snow || s === SURF.ice) PX.emit(x, gy + 0.3, z, j() * 2.5 - vx * 0.1, 1.2, j() * 2.5 - vz * 0.1, 1.4, 0.6, 4.5, 0.96, 0.98, 1, 0.6 * k, -0.4, 1.4);
 }
 let pSmokeAcc = 0, pSide = 1;
-emitSmoke = function(dt, rate){
+override('emitSmoke', function(dt, rate){
   pSmokeAcc += dt * 34 * rate * (pHigh() ? 1 : 0.6);
   while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide); tyrePuff(x, z, 1, true); }
-};
-emitSpray = function(n){
+});
+override('emitSpray', function(n){
   pSmokeAcc += n * 1.6;
   while (pSmokeAcc > 1){ pSmokeAcc--; pSide = -pSide; const [x, z] = rearWheel(pSide); const j = () => Math.random() - 0.5;
     PX.emit(x, 0.15, z, j() * 4 - player.vx * 0.15, 1.5 + Math.random() * 2.5, j() * 4 - player.vz * 0.15, 0.9, 0.4, 2.2, 0.88, 0.94, 1, 0.5, -6, 1); }
-};
+});
 
 // ---------- puddles: the same deep patches the road shader draws, so what you see is what you splash through ----------
 const PUD = (() => {
@@ -161,7 +162,7 @@ const PUD = (() => {
 })();
 // only city ground has the puddle shader; elsewhere there are no puddles
 const pudOK = (x, z) => x >= -497 && x <= 500 && z >= -497 && z <= 497 && (player ? (player.surf || SURF.road) === SURF.road : true) && !(player && (player.y || 0) > 0.6);
-puddleAt = function(x, z){ return pudOK(x, z) ? PUD.deep(x, z) : 0; };
+override('puddleAt', function(x, z){ return pudOK(x, z) ? PUD.deep(x, z) : 0; });
 const PUD_U = { uPudW: { value: 0 }, uPudT: { value: 0 }, uPudR: { value: 0 }, uPudSky: { value: new THREE.Color() } };
 {
   const prev = groundMat.onBeforeCompile;
@@ -228,14 +229,12 @@ const BOLT = (() => {
   return { mesh, mat, build };
 })();
 {
-  const _strike = strike;
-  strike = function(){ _strike(); BOLT.build(); };
+  wrap('strike', _strike => function(){ _strike(); BOLT.build(); });
 }
 
 // ---------- admin console: storm and fog ----------
 {
-  const _ra = runAdmin;
-  runAdmin = function(line){
+  wrap('runAdmin', _ra => function(line){
     const [cmd, a0] = line.trim().split(/\s+/), c = (cmd || '').toLowerCase(), arg = (a0 || '').toLowerCase();
     if (adminOk && (c === 'storm' || c === 'fog')){
       adminLog('› ' + line, 'dim');
@@ -251,9 +250,9 @@ const BOLT = (() => {
     }
     _ra(line);
     if (adminOk && c === 'help') adminLog('storm on/off · fog on/off/auto', 'dim');
-  };
+  });
 }
-{ const _wx = wxDesc; wxDesc = function(){ return PW.fogK > 0.45 && rainI < 0.2 ? 'Fog' : _wx(); }; }
+wrap('wxDesc', _wx => function(){ return PW.fogK > 0.45 && rainI < 0.2 ? 'Fog' : _wx(); });
 
 // ---------- every frame: weather ----------
 const _fogC = new THREE.Color(), _pC = new THREE.Color();

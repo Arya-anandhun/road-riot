@@ -216,14 +216,14 @@ hgFixSave();
 // each new car comes in its own colour: the first time you own it, that colour becomes its paint
 function hgPaint(id){ const c = CARS.find(x => x.id === id); if (c && c.col != null && save.owned.includes(id) && !(save.paint && save.paint[id])){ paintFor(id).col = c.col; persist(); } }
 {
-  const _rs = rebuildShowCar; rebuildShowCar = function(){ const id = showId || save.current; hgPaint(id); _rs();
+  wrap('rebuildShowCar', _rs => function(){ const id = showId || save.current; hgPaint(id); _rs();
     const spec = CARS.find(c => c.id === id); if (spec && spec.col != null && !save.owned.includes(id) && showCar && showCar.userData.bodyMat) showCar.userData.bodyMat.color.setHex(spec.col);
     // the showroom camera steps back for tall or long cars (vans, limos, monster trucks) so the whole car fits
     if (showCar){ const ud = showCar.userData, bx = new THREE.Box3(), tmp = new THREE.Box3(); showCar.updateMatrixWorld(true);
       showCar.traverse(o => { if (!o.isMesh || o === ud.blob || o === ud.under || (o.material && o.material.blending === THREE.AdditiveBlending)) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bx.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
-      const sz = bx.getSize(new THREE.Vector3()); ud.showK = Math.min(1.7, 1 + (Math.max(1, bx.max.y / 1.6, Math.max(sz.x, sz.z) / 5.0) - 1) * 0.7); } };
-  const _eq = equipCurrent; equipCurrent = function(...a){ hgFixSave(); hgPaint(save.current); _eq(...a); };
+      const sz = bx.getSize(new THREE.Vector3()); ud.showK = Math.min(1.7, 1 + (Math.max(1, bx.max.y / 1.6, Math.max(sz.x, sz.z) / 5.0) - 1) * 0.7); } });
+  wrap('equipCurrent', _eq => function(...a){ hgFixSave(); hgPaint(save.current); _eq(...a); });
 }
 
 // ---------- garage for 400 cars: search, filters, sort and pages (only one page of cards is built at a time) ----------
@@ -271,14 +271,14 @@ HG = { q: '', cls: '', type: '', own: '', price: '', sort: 'price', page: 0, per
   for (const [id, k] of [['hgType', 'type'], ['hgOwn', 'own'], ['hgPrice', 'price'], ['hgSort', 'sort']]) $(id).addEventListener('change', e => { HG[k] = e.target.value; go(); });
   bar.addEventListener('click', e => { const b = e.target.closest('[data-hcls]'); if (!b) return; e.stopPropagation(); HG.cls = b.dataset.hcls; go(); });
   pager.addEventListener('click', e => { const b = e.target.closest('[data-hpg]'); if (!b || b.disabled) return; e.stopPropagation(); HG.page += +b.dataset.hpg; renderGarage(); bar.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-  const _rg = renderGarage; renderGarage = function(){ _rg();
+  wrap('renderGarage', _rg => function(){ _rg();
     bar.querySelectorAll('[data-hcls]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hcls === HG.cls));
     const a = HG.page * HG.per;
     $('hgCount').textContent = HG.total === 1 ? '1 car' : HG.total ? `${a + 1}–${Math.min(HG.total, a + HG.per)} of ${HG.total} cars` : 'No cars match. Try fewer filters.';
     $('hgPage').textContent = `Page ${HG.page + 1} of ${HG.pages}`;
     pager.querySelector('[data-hpg="-1"]').disabled = HG.page <= 0; pager.querySelector('[data-hpg="1"]').disabled = HG.page >= HG.pages - 1;
     pager.hidden = HG.pages <= 1;
-  };
+  });
   // opening the garage shows the page with the car you drive
-  const _og = openGarage; openGarage = function(...a){ hgFixSave(); HG.jump = true; _og(...a); };
+  wrap('openGarage', _og => function(...a){ hgFixSave(); HG.jump = true; _og(...a); });
 }

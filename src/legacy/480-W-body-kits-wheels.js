@@ -59,7 +59,7 @@ function wkStats(o, s){
   o.max *= 1 + mx; o.accel *= 1 + ac; o.grip += gr; o.dfK = (o.dfK || 1) + df; o.handK = (o.handK || 0) + hd;
   return o;
 }
-{ const _wkTS = tuneStats; tuneStats = function(o, s){ return wkStats(_wkTS(o, s), s); }; }
+wrap('tuneStats', _wkTS => function(o, s){ return wkStats(_wkTS(o, s), s); });
 
 // ---------- materials and little shapes ----------
 const wkCarbon = cached('wCarbon', () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
@@ -306,7 +306,8 @@ function wkWheelGeo(style, Ri, hw){
   return (wkRimCache[key] = { tire: wkTyreGeo(Ri, hw), rim: W2(rim), dark: W2(dark), chrome: W2(chrome), deep: style === 'deep' });
 }
 const wkSharedGeo = new Set([tireGeo, rimGeo, rimFaceGeo, lipGeo, capGeo, discGeo, spokeGeo]);
-function wkWheels(g, D, f, rimCol){
+function wkWheels(...a){ return api.wkWheels.apply(this, a); }   // wrappable: wrap('wkWheels', next => …)
+function wkWheelsBase(g, D, f, rimCol){
   const ud = g.userData, T = wkSt('tyre', f.tyre)[3], G = wkWheelGeo(f.rim || 'stock', T.Ri, T.hw), rm = wkRimMat(f.rc, rimCol), track = f.arch === 'wide' ? 0.06 : f.arch === 'flare' ? 0.03 : 0;
   for (const wh of ud.wheels){
     const p = wh.pivot, sx = Math.sign(p.position.x) || 1, k0 = p.scale.y, fx = Math.abs(p.position.x) + 0.15 * k0, spin = wh.spin;
@@ -341,25 +342,25 @@ function wkDress(g, spec, f, opts){
   ud.wkSmoke = f.smoke && f.smoke !== 'stock' ? f.smoke : null; ud.wkFit = f;
 }
 // makeCar builds your car with its kit whenever wkNext names it (set just around equipCurrent and the showroom)
-{ const _wkMake = makeCar;
-  makeCar = function(spec, color, kind, target, opts){
+
+  wrap('makeCar', _wkMake => function(spec, color, kind, target, opts){
     const K = wkNext;
     if (!K || !spec || spec.id !== K.id || (kind !== 'player' && kind !== 'show') || !wkFits(spec)) return _wkMake(spec, color, kind, target, opts);
     wkNext = null;
     const g = _wkMake(wkStrip(spec, K.f), color, kind, target, opts);
     try { wkDress(g, spec, K.f, opts); } catch (e){ console.warn('kit', e); }
     return g;
-  }; }
+  });
 const wkReq = id => { const f = wkFit(id); return Object.keys(f).length ? { id, f } : null; };
-{ const _wkEq = equipCurrent; equipCurrent = function(...a){ wkNext = wkReq(save.current); try { return _wkEq(...a); } finally { wkNext = null; } }; }
-{ const _wkRs = rebuildShowCar; rebuildShowCar = function(){ const id = showId || save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
-    wkNext = save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { wkNext = null; } }; }
-{ const _wkCg = closeGarage; closeGarage = function(){ wkPrev = null; return _wkCg(); }; }
+wrap('equipCurrent', _wkEq => function(...a){ wkNext = wkReq(save.current); try { return _wkEq(...a); } finally { wkNext = null; } });
+wrap('rebuildShowCar', _wkRs => function(){ const id = showId || save.current; if (wkPrev && wkPrev.id !== id) wkPrev = null;
+    wkNext = save.owned.includes(id) ? wkReq(id) : null; try { return _wkRs(); } finally { wkNext = null; } });
+wrap('closeGarage', _wkCg => function(){ wkPrev = null; return _wkCg(); });
 
 // ---------- coloured tyre smoke (your own car's tyres only; wet roads, dirt and sand keep their own spray and dust) ----------
 const wkSmokeC = new THREE.Color(), wkWhite = new THREE.Color(1, 1, 1);
-{ const _wkPuff = tyrePuff;
-  tyrePuff = function(x, z, k, hard){
+
+  wrap('tyrePuff', _wkPuff => function(x, z, k, hard){
     const ud = player && player.mesh && player.mesh.userData, sm = hard && player.owned && ud && ud.wkSmoke;
     const s = sm && (player.surf || SURF.road);
     if (!sm || s !== SURF.road || player.onWater || wetAmt() > 0.3) return _wkPuff(x, z, k, hard);
@@ -369,16 +370,17 @@ const wkSmokeC = new THREE.Color(), wkWhite = new THREE.Color(1, 1, 1);
     wkSmokeC.lerp(wkWhite, 0.28);   // a little milky, like real coloured smoke, so the road behind stays easy to read
     const j = () => Math.random() - 0.5, gy = player.gy || 0;
     PX.emit(x, gy + 0.4, z, j() * 1.6 - player.vx * 0.05, 0.4, j() * 1.6 - player.vz * 0.05, 1.7 + Math.random() * 0.5, 0.8, 5.5, wkSmokeC.r, wkSmokeC.g, wkSmokeC.b, 0.48 * k, 1.2, 1);
-  }; }
+  });
 
 // ---------- saves: parts you own on either device are kept when two saves meet ----------
-{ const _wkMs = mergeSaves; mergeSaves = function(a, b){ const m = _wkMs(a, b), A = a.kit || {}, B = b.kit || {}, newer = (b.t || 0) > (a.t || 0) ? B : A;
+wrap('mergeSaves', _wkMs => function(a, b){ const m = _wkMs(a, b), A = a.kit || {}, B = b.kit || {}, newer = (b.t || 0) > (a.t || 0) ? B : A;
     if (!a.kit && !b.kit) return m; m.kit = {};
     for (const id of new Set([...Object.keys(A), ...Object.keys(B)])){ const x = A[id] || { f: {}, o: [] }, y = B[id] || { f: {}, o: [] };
       m.kit[id] = { f: Object.assign({}, (newer[id] || x).f), o: [...new Set([...(x.o || []), ...(y.o || [])])] }; }
-    return m; }; }
+    return m; });
 // the car meet notices a kit (group S)
-function wkRate(id){
+function wkRate(...a){ return api.wkRate.apply(this, a); }   // wrappable: wrap('wkRate', next => …)
+function wkRateBase(id){
   const K = wkOf(id); if (!K) return null; const n = Object.keys(K.f).filter(k => k !== 'rc' && k !== 'ride').length;
   return n >= 5 ? [0.8, 'That body kit is WILD 🔥'] : n >= 3 ? [0.5, 'Love the kit and the wheels!'] : n >= 1 ? [0.25, K.f.rim ? 'Those rims though 👌' : 'Nice parts on it!'] : null;
 }
@@ -415,11 +417,11 @@ function wkPanel(){
   }
   return h;
 }
-{ const _wkRT = renderETab;
-  renderETab = function(){
+
+  wrap('renderETab', _wkRT => function(){
     if (eTab !== 'kit' && eTab !== 'wheels'){ if (wkPrev){ wkPrev = null; rebuildShowCar(); return; } return _wkRT(); }
     const box = $('eTabBox'); if (!box) return; box.hidden = false; decorateGarage(); box.innerHTML = wkPanel();
-  }; }
+  });
 // a fitted part goes on the showroom car and on the car you are driving
 function wkApply(id){ rebuildShowCar(); if (mode && player && player.owned && !onFoot && player.spec.id === id) equipCurrent(); }
 function wkPick(id, k, v){

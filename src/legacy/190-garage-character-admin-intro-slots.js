@@ -1,7 +1,8 @@
 /* ================= garage UI ================= */
 COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.onclick = () => { save.color = i; persist(); if (player && player.owned) player.mesh.userData.bodyMat.color.setHex(c); if (showCar) showCar.userData.bodyMat.color.setHex(c); renderGarage(); }; $('swatches').appendChild(b); });
 for (const [id, obj, key] of [['rims', RIMS, 'rim'], ['glows', GLOWS, 'glow']]) for (const k in obj){ const b = document.createElement('button'); b.className = 'pill'; b.textContent = k; b.dataset[key] = k; $(id).appendChild(b); }
-function rebuildShowCar(){
+function rebuildShowCar(...a){ return api.rebuildShowCar.apply(this, a); }   // wrappable: wrap('rebuildShowCar', next => …)
+function rebuildShowCarBase(){
   if (showCar) freeObj(showCar);
   const spec = CARS.find(c => c.id === (showId || save.current)) || CARS[0], owned = save.owned.includes(spec.id);
   showCar = makeCar(spec, COLORS[!owned && spec.paint !== undefined ? spec.paint : save.color], 'show', showScene, { rim: RIMS[save.rim], glow: GLOWS[save.glow] });
@@ -9,7 +10,8 @@ function rebuildShowCar(){
   showGlow.color.setHex(ud.glow || 0xffffff); showGlow.intensity = ud.glow ? 0.5 : 0;
   $('gShowName').textContent = spec.name + (owned ? '' : ' · ' + fmtR(spec.price));
 }
-function renderGarage(){
+function renderGarage(...a){ return api.renderGarage.apply(this, a); }   // wrappable: wrap('renderGarage', next => …)
+function renderGarageBase(){
   document.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.rim ? b.dataset.rim === save.rim : b.dataset.glow === save.glow));
   $('gCash').textContent = fmtCash();
   document.querySelectorAll('.sw').forEach((b, k) => b.setAttribute('aria-pressed', k === save.color));
@@ -99,7 +101,8 @@ function parseAmount(s){ const m = s.replace(/[,₹$\s]/g, '').toLowerCase().mat
 Object.assign(TP, { hill: [400, 470, 0], viewpoint: [HILL_TOP.x, HILL_TOP.z + 6, Math.PI], marina: [530, 140, 0], lighthouse: [530, 140, 0], airport: [660, -380, Math.PI], city: [4.5, 40, 0], park: [-150, -505, Math.PI], garage: [84.5, 75, Math.PI], beach: [530, 0, 0], flamingo: [515, -300, Math.PI], bridge: [600, -515, 2.16], sakura: [-315.5, 0, 0], downtown: [164.5, 100, Math.PI] });
 if (stationPark) TP.central = [stationPark.x0 + stationPark.S / 2 + 4.5, nearestRoad(stationPark.z0 + stationPark.S) + 30, Math.PI];
 const HELP = ['money <amount>  · e.g. money 500 trillion, money 2 crore', 'infinite  · infinite money on/off', 'unlock  · own every car', 'maxup  · max every upgrade', 'god  · police can\'t bust you, tyres can\'t burst', 'nitro  · infinite nitro on/off', 'speed <1-3>  · speed multiplier', 'wanted <0-5>  · set police stars', 'time <0-24>  · set the clock, e.g. time 18', 'rain on  |  rain off', 'tp city | park | garage | beach | flamingo | bridge | rocket | sakura | downtown | airport | sakuraisle | dune | frost | ember | docks | jungle | canyon | atoll', 'heal  · fix tyres and reset a stuck jump', 'abuse <event>  · meteor, money, lowgrav, giant, disco, carrain, flood, copcars, tornado', 'stop  · stop all events', 'fly / fast / invis  · admin powers on/off', 'tank  · drive a tank (J fires)', 'spawn <car> / drive <car>  · any car next to you, e.g. drive kaze', 'clear  · clear this log'];
-function runAdmin(line){
+function runAdmin(...a){ return api.runAdmin.apply(this, a); }   // wrappable: wrap('runAdmin', next => …)
+function runAdminBase(line){
   const [cmd, ...rest] = line.trim().split(/\s+/), arg = rest.join(' '); if (!cmd) return;
   if (!adminOk){
     adminLog('› ' + '•'.repeat(Math.min(12, line.length)), 'dim');

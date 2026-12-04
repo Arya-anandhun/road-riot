@@ -178,14 +178,16 @@ function payDay(){
   for (const p of PROPS) if (p.kind === 'biz' && P.owned[p.id]){ const before = P.stash[p.id] || 0; P.stash[p.id] = Math.min(p.cap, before + p.pay); if (P.stash[p.id] > before) any = true; }
   if (any){ persist(); if (!mission) banner('', 'Your businesses made money · collect it with ' + keyName('use'), 'var(--gold)'); }
 }
-function restHome(){
+function restHome(...a){ return api.restHome.apply(this, a); }   // wrappable: wrap('restHome', next => …)
+function restHomeBase(){
   if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
   player.vx = player.vz = 0; if (player.dmg) repairCar(player); nos = nosCap();
   if (darkness > 0.45){ WX.clock = false; dayT = 0.28; skyTimer = 0; payDay(); }
   banner('HOME SWEET HOME', 'Car fixed · fully rested', 'var(--peach)'); blip(660, .2, 'triangle');
   if (heistOpen()) setTimeout(() => { if (state === 'play' && !mission) openBoard(); }, 1100);
 }
-function lockupVisit(){
+function lockupVisit(...a){ return api.lockupVisit.apply(this, a); }   // wrappable: wrap('lockupVisit', next => …)
+function lockupVisitBase(){
   if (heat > 0){ banner('', 'Lose the police first', 'var(--pink)'); return; }
   player.vx = player.vz = 0; if (player.dmg) repairCar(player);
   if (player.owned){ save.color = (save.color + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length; persist(); equipCurrent(); }
@@ -439,7 +441,8 @@ addEventListener('blur', () => { FH.held = false; });
   b.addEventListener('pointerdown', e => { e.preventDefault(); switchLead(); }); }
 { const t = document.createElement('div'); t.id = 'leadTag'; t.hidden = true; $('modeLabel').after(t); }
 // minimap: your property, the lead markers, where the other lead is waiting, the heist spots
-function cMapDots(dot){
+function cMapDots(...a){ return api.cMapDots.apply(this, a); }   // wrappable: wrap('cMapDots', next => …)
+function cMapDotsBase(dot){
   const S = leads(), P = propSave();
   for (const p of PROPS) dot(p.x, p.z, P.owned[p.id] ? 9 : 5, P.owned[p.id] ? p.css : 'rgba(255,243,248,.45)');
   if (!mission){ const i = S.cur; if (S.list[i].m < 2) dot(LEADS[i].mark.x, LEADS[i].mark.z, 9, LEADS[i].col); if (heistOpen()) dot(HEIST.hide.x, HEIST.hide.z, 10, '#ffd166'); }

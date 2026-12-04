@@ -131,7 +131,8 @@ function makeEngineCycle(cyl, style, load){
   for (let i = 0; i < L; i++) d[i] = d[i] / pk * 0.9;
   const buf = actx.createBuffer(1, L, sr); buf.copyToChannel(d, 0); return (cycleCache[key] = buf);
 }
-function setEngineVoice(id){
+function setEngineVoice(...a){ return api.setEngineVoice.apply(this, a); }   // wrappable: wrap('setEngineVoice', next => …)
+function setEngineVoiceBase(id){
   if (ES.voice === id || !ES.cyc) return; ES.voice = id;
   const P = engineProfile(id), t = actx.currentTime;
   for (const k of ['on', 'off']){ if (ES[k]) try { ES[k].stop(); } catch (e){} const src = actx.createBufferSource(); src.buffer = makeEngineCycle(P.cyl, P.style, k === 'on'); src.loop = true; src.playbackRate.value = ES.rpm / 1000; src.connect(ES[k + 'G']); src.start(); ES[k] = src; }
@@ -211,7 +212,8 @@ function buildEngineSound(){
   [[JS.w1, 0.6], [JS.w2, 0.25], [JS.w3, 0.3]].forEach(([o, v]) => { const g = gain(v); o.connect(g); g.connect(JS.wG); }); JS.wG.connect(engGain);
 }
 // an exhaust pop: a sharp crack with a low boom behind it (unburnt fuel going bang in the exhaust)
-function exhaustPop(big){
+function exhaustPop(...a){ return api.exhaustPop.apply(this, a); }   // wrappable: wrap('exhaustPop', next => …)
+function exhaustPopBase(big){
   if (!actx || muted) return;
   const t = actx.currentTime + 0.002, out = actx.createGain(); toBus(out, 0.35); const k = big ? 1.5 : 1;
   sfxNoise('bandpass', 900 + Math.random() * 900, 0.9, t, 0.05 + Math.random() * 0.04, 0.22 * k, out, 0.001);
@@ -219,14 +221,16 @@ function exhaustPop(big){
   if (big) sfxNoise('highpass', 3000, 0.7, t, 0.04, 0.08, out, 0.001);
 }
 // turbo blow-off: air rushing out of a valve with a fluttery "chu-tu-tu" at the end
-function blowOff(){
+function blowOff(...a){ return api.blowOff.apply(this, a); }   // wrappable: wrap('blowOff', next => …)
+function blowOffBase(){
   if (!actx || muted) return;
   const t = actx.currentTime + 0.003, ch = actx.createGain(); toBus(ch, 0.2); ch.gain.setValueAtTime(1, t);
   const f = sfxNoise('bandpass', 3600, 1.4, t, 0.55, 0.16, ch, 0.01); f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.5);
   for (let k = 0; k < 6; k++){ const tt = t + 0.18 + k * 0.045; ch.gain.setValueAtTime(1, tt); ch.gain.linearRampToValueAtTime(0.25, tt + 0.03); }
 }
 // a gear change: a little mechanical clunk
-function gearClunk(sporty){
+function gearClunk(...a){ return api.gearClunk.apply(this, a); }   // wrappable: wrap('gearClunk', next => …)
+function gearClunkBase(sporty){
   if (!actx || muted) return;
   const t = actx.currentTime + 0.002, out = actx.createGain(); toBus(out, 0.1);
   sfxOsc('sine', 140, t, 0.09, 0.2, out, 0.002, 70); sfxNoise('bandpass', 1400, 2.5, t, 0.04, 0.07, out, 0.001);
@@ -243,7 +247,8 @@ function engineBurst(dur, freq, type, vol){
   const s = actx.createBufferSource(); s.buffer = engNoise; s.loopStart = Math.random(); const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = actx.createGain(), t = actx.currentTime;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); toBus(g, 0.25); s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
-function updateEngineSound(dt, speed){
+function updateEngineSound(...a){ return api.updateEngineSound.apply(this, a); }   // wrappable: wrap('updateEngineSound', next => …)
+function updateEngineSoundBase(dt, speed){
   if (!actx || !ES.o1) return;
   const t = actx.currentTime, set = (param, v, tc) => param.setTargetAtTime(v, t, tc || 0.04);
   const kind = onFoot ? 'off' : inSurface ? 'rover' : inSpace ? 'space' : inRocket ? 'rocket' : inPlane ? 'jet' : 'car';

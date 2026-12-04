@@ -723,7 +723,7 @@ const ABX = (() => {
   function closeBoard(){ $('abFestBoard').hidden = true; if (state === 'abfest'){ state = 'play'; $('touch').hidden = !isTouch; } }
   MARK_FINDERS.push((speed, f) => active && !EV && !FX.ev && Math.hypot(f.x - HUB.x, f.z - HUB.z) < 12 ? { label: INFO[active].name + ' fun', go: openBoard } : null);
   // a festival event of group F starting ends ours first
-  { const _sfe = startFestEvent; startFestEvent = def => { if (EV) evEnd(false, true); _sfe(def); }; }
+  wrap('startFestEvent', _sfe => def => { if (EV) evEnd(false, true); _sfe(def); });
 
   /* ================= smarter traffic ================= */
   const NEAR = 150;
@@ -970,27 +970,27 @@ const ABX = (() => {
     const pk = opts[Math.floor(Math.random() * opts.length)];
     t.abPR = R; t.abPk = pk; t.abPs = pk ? sideOf(t.axis, t.dir, pk) : 0; t.abA = a;
   }
-  { const _pj = planJunction;
-    planJunction = (t, r) => {
+  
+    wrap('planJunction', _pj => (t, r) => {
       const pk = t.abPR === r ? t.abPk : undefined; t.abPR = undefined; t.abPk = undefined;
       if (pk !== undefined && (pk === 0 ? Math.abs(r + t.dir * 80) <= 480 : !(Math.abs(t.c) >= 480 && Math.sign(t.c) === pk))){
         if (pk){ const nAxis = t.axis === 'z' ? 'x' : 'z', nLane = laneOf(nAxis, r, pk), k = Math.abs(nLane - t.s), corner = t.axis === 'z' ? [t.lane, nLane] : [nLane, t.lane], end = t.axis === 'z' ? [t.lane + pk * k, nLane] : [nLane, t.lane + pk * k];
           t.turn = { p: [t.x, t.z, corner[0], corner[1], end[0], end[1]], u: 0, len: k * 1.6, next: { axis: nAxis, c: r, dir: pk, lane: nLane, s: t.lane + pk * k } }; }
       } else _pj(t, r);
       if (t.turn) t.turn.abSide = sideOf(t.axis, t.dir, t.turn.next.dir);
-    }; }
+    });
   // lane cars near you: slow down for turns, pull in at bus stops (autos), signal first and steer out gently when overtaking
-  { const _lo = laneOvertake;
-    laneOvertake = (t, dt, target) => {
+  
+    wrap('laneOvertake', _lo => (t, dt, target) => {
       if (t.abN){
         if (t.turn) target = Math.min(target, 7.5);
         else if (t.abPk && t.abA < 40) target = Math.min(target, 7.5 + Math.max(0, t.abA - 16) * 0.45);
         if (t.abSA) target = shareAuto(t, dt, target);
       }
       return _lo(t, dt, target);
-    }; }
-  { const _ls = laneSteer;
-    laneSteer = (t, dt) => { const O = t.ov; if (O && !O.pull && t.abN){ if (O.ph === 0 && O.T < 0.8) return true; return _ls(t, dt * 0.75); } return _ls(t, dt); }; }
+    });
+  
+    wrap('laneSteer', _ls => (t, dt) => { const O = t.ov; if (O && !O.pull && t.abN){ if (O.ph === 0 && O.T < 0.8) return true; return _ls(t, dt * 0.75); } return _ls(t, dt); });
 
   // ---- indicators and hazard lights: one draw call of small amber lamps ----
   const IND = glowIM('solid', Array.from({ length: 260 }, () => [0, -50, 0, 0, 0.2, 0.2, 0.2, 0xff8010])); IND.count = 0; scene.add(IND);
@@ -1132,8 +1132,8 @@ const ABX = (() => {
   addEventListener('keydown', e => { if (state !== 'abfest' || e.repeat || performance.now() - EVB.t < 300) return; const c = keyCode(e.code); if (c === 'Escape' || c === 'KeyF' || c === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeBoard(); } }, true);
   // admin: festival <name> shows any festival today; fireworks puts on a show
   HELP.push('festival <auto|diwali|pongal|christmas|newyear|golu|vinayaka|off>  · see a festival any day', 'fireworks  · a fireworks show over you');
-  { const _ra = runAdmin;
-    runAdmin = line => {
+  
+    wrap('runAdmin', _ra => line => {
       const [cmd, ...rest] = String(line).trim().split(/\s+/), c = (cmd || '').toLowerCase(), arg = (rest[0] || '').toLowerCase();
       if (adminOk && (c === 'festival' || c === 'fest')){
         adminLog('› ' + line, 'dim'); const map = { deepavali: 'diwali', xmas: 'christmas', ny: 'newyear', 'new': 'newyear', navaratri: 'golu', ganesh: 'vinayaka' }, v = map[arg] || arg;
@@ -1142,7 +1142,7 @@ const ABX = (() => {
       }
       if (adminOk && c === 'fireworks'){ adminLog('› ' + line, 'dim'); show(25); const f = focus(); if (f) for (let k = 0; k < 6; k++) FW.launch(f.x + rnd(-70, 70), f.z + rnd(-70, 70), rnd(55, 95), null, k * 0.4); adminLog('Fireworks!', 'ok'); return; }
       return _ra(line);
-    }; }
+    });
   // minimap: the stall, event spots and the bus stops near you (drawn on top of the city)
   { const _mini = CROWD.mini;
     CROWD.mini = (mm, s, f, range) => {

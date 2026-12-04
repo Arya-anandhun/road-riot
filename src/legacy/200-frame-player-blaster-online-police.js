@@ -1,5 +1,6 @@
 /* ================= per-frame: player car ================= */
-function updatePlayerCar(dt){
+function updatePlayerCar(...a){ return api.updatePlayerCar.apply(this, a); }   // wrappable: wrap('updatePlayerCar', next => …)
+function updatePlayerCarBase(dt){
   if (rewindCar(dt)) return Math.hypot(player.vx, player.vz);   // holding B: play your car backwards (group D)
   const frozen = (mode === 'race' && race.state === 'countdown') || cine.active;
   if (frozen){ player.vx = player.vz = 0; }
@@ -173,7 +174,8 @@ function updatePlayerCar(dt){
 }
 
 /* ================= per-frame: on foot ================= */
-function updatePed(dt){
+function updatePed(...a){ return api.updatePed.apply(this, a); }   // wrappable: wrap('updatePed', next => …)
+function updatePedBase(dt){
   const run = keys.nos ? 8 : 4.6, fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   ped.h += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * 3 * dt;
   const tx = Math.sin(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1), tz = Math.cos(ped.h) * fwd * run * (fwd < 0 ? 0.5 : 1);
@@ -213,7 +215,8 @@ function blastTargets(){
   for (const R of netRemotes.values()) if (R.shown) T.push({ kind: 'player', o: R, x: R.x, y: R.y + (R.foot ? 1 : 0.9), z: R.z, r: R.foot ? 1 : 2.1 });
   return T;
 }
-function fireBlaster(){
+function fireBlaster(...a){ return api.fireBlaster.apply(this, a); }   // wrappable: wrap('fireBlaster', next => …)
+function fireBlasterBase(){
   if (!canBlast() || zapCD > 0) return;
   zapCD = 0.22;
   const f = focus(), car = !onFoot, fx = Math.sin(f.h), fz = Math.cos(f.h);

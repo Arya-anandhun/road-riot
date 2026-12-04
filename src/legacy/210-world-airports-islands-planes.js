@@ -724,14 +724,16 @@ function enterPlane(pl){
   inPlane = pl; onFoot = false; ped.mesh.visible = false; document.body.classList.add('flying');
   banner('STORM HAWK X-9', 'W throttle up · hold ↑ to lift off · A/D turn · Shift afterburner', 'var(--cyan)'); blip(500, .15, 'triangle');
 }
-function exitPlane(){
+function exitPlane(...a){ return api.exitPlane.apply(this, a); }   // wrappable: wrap('exitPlane', next => …)
+function exitPlaneBase(){
   const pl = inPlane;
   if (pl.y > 0.2 || pl.v > 6){ banner('', 'Land and stop to get out'); return; }
   Object.assign(ped, { x: pl.x + Math.cos(pl.h) * 8, z: pl.z - Math.sin(pl.h) * 8, h: pl.h, y: 0, vy: 0, vx: 0, vz: 0 });
   if (!onLand(ped.x, ped.z)){ ped.x = pl.x - Math.cos(pl.h) * 8; ped.z = pl.z + Math.sin(pl.h) * 8; }
   inPlane = null; onFoot = true; ped.mesh.visible = true; document.body.classList.remove('flying'); nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
 }
-function updatePlane(dt){
+function updatePlane(...a){ return api.updatePlane.apply(this, a); }   // wrappable: wrap('updatePlane', next => …)
+function updatePlaneBase(dt){
   const pl = inPlane;
   if (pl.crash > 0){ pl.crash -= dt; if (pl.crash <= 0) respawnPlane(pl, nearestAirport(pl.x, pl.z)); setPrompt(''); return 0; }
   const up = raw.KeyW || (keys.gas && !raw.ArrowUp), dn = raw.KeyS || (keys.brake && !raw.ArrowDown);
@@ -908,7 +910,8 @@ function drawRadar(S, pl){
   c.fillStyle = '#5ef2ff'; for (const A of AIRPORTS){ const dx = A.rx - pl.x, dz = (A.rz0 + A.rz1) / 2 - pl.z, s = Math.sin(-pl.h), co = Math.cos(-pl.h), rx = dx * co + dz * s, rz = -dx * s + dz * co, k = 90 / 3000; if (rz < 0 || Math.hypot(rx, rz) * k > 92) continue; c.fillRect(W / 2 - rx * k - 3, H - 10 - rz * k - 3, 6, 6); }
   c.fillStyle = HUDG; c.font = '700 18px "Chakra Petch", monospace'; c.fillText('RADAR', 12, 24); S.tex.needsUpdate = true;
 }
-function planeCam(dt){
+function planeCam(...a){ return api.planeCam.apply(this, a); }   // wrappable: wrap('planeCam', next => …)
+function planeCamBase(dt){
   if (camMode === 3) return jetPovCam(dt);
   hideCockpits(); if (inPlane.mesh.userData.canopy) inPlane.mesh.userData.canopy.visible = true;
   const pl = inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;

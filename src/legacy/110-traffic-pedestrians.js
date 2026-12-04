@@ -6,7 +6,8 @@ const traffic = [];
 const laneOf = (axis, c, dir) => axis === 'z' ? c + (dir > 0 ? 4.5 : -4.5) : c + (dir > 0 ? -4.5 : 4.5);
 const camFwd = new THREE.Vector3();
 function seenByCam(x, z){ camera.getWorldDirection(camFwd); const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz) || 1; return (dx * camFwd.x + dz * camFwd.z) / d / Math.hypot(camFwd.x, camFwd.z || 1e-6) > 0.35 && d < 420; }
-function placeTraffic(t, away){
+function placeTraffic(...a){ return api.placeTraffic.apply(this, a); }   // wrappable: wrap('placeTraffic', next => …)
+function placeTrafficBase(t, away){
   for (let tries = 0; tries < 30; tries++){
     t.axis = Math.random() < .5 ? 'x' : 'z'; t.dir = Math.random() < .5 ? 1 : -1;
     if (away){
@@ -32,7 +33,8 @@ function syncTraffic(t){
   t.vx = Math.sin(t.h) * t.speed; t.vz = Math.cos(t.h) * t.speed;
 }
 // pick straight on, left or right at the junction coming up (never off the edge of the city)
-function planJunction(t, r){
+function planJunction(...a){ return api.planJunction.apply(this, a); }   // wrappable: wrap('planJunction', next => …)
+function planJunctionBase(t, r){
   const opts = [];
   if (Math.abs(r + t.dir * 80) <= 480) opts.push(0, 0);
   for (const nd of [-1, 1]) if (!(Math.abs(t.c) >= 480 && Math.sign(t.c) === nd)) opts.push(nd);
@@ -44,10 +46,12 @@ function planJunction(t, r){
   const end = t.axis === 'z' ? [t.lane + pick * k, nLane] : [nLane, t.lane + pick * k];
   t.turn = { p: [t.x, t.z, corner[0], corner[1], end[0], end[1]], u: 0, len: k * 1.6, next: { axis: nAxis, c: r, dir: pick, lane: nLane, s: t.lane + pick * k } };
 }
-function addTraffic(away){ const spec = TRAFFIC_SPECS[traffic.length % TRAFFIC_SPECS.length], t = newCar(makeCar(spec, TCOL[Math.floor(Math.random() * TCOL.length)], 'traffic'), spec); placeTraffic(t, away); traffic.push(t); return t; }
+function addTraffic(...a){ return api.addTraffic.apply(this, a); }   // wrappable: wrap('addTraffic', next => …)
+function addTrafficBase(away){ const spec = TRAFFIC_SPECS[traffic.length % TRAFFIC_SPECS.length], t = newCar(makeCar(spec, TCOL[Math.floor(Math.random() * TCOL.length)], 'traffic'), spec); placeTraffic(t, away); traffic.push(t); return t; }
 for (let n = 0; n < 34; n++) addTraffic();
 const focus = () => inSpace || inRocket ? rocket : inPlane ? inPlane : onFoot ? ped : player;
-function trafficGap(t, fx, fz){
+function trafficGap(...a){ return api.trafficGap.apply(this, a); }   // wrappable: wrap('trafficGap', next => …)
+function trafficGapBase(t, fx, fz){
   // distance to whatever is in front of this car in its lane (other traffic, police, the player, a wreck)
   let gap = 1e9;
   const look = o => { const dx = o.x - t.x, dz = o.z - t.z, ahead = dx * fx + dz * fz; if (ahead > 0.5 && ahead < 22 && Math.abs(dx * fz - dz * fx) < 2.6) gap = Math.min(gap, ahead); };
@@ -57,7 +61,8 @@ function trafficGap(t, fx, fz){
   if (SL_BLOCK) for (const o of SL_BLOCK) look(o);   // street events block the road
   return gap;
 }
-function updateTraffic(dt){
+function updateTraffic(...a){ return api.updateTraffic.apply(this, a); }   // wrappable: wrap('updateTraffic', next => …)
+function updateTrafficBase(dt){
   const f = focus();
   for (const t of traffic){
     if (t.hit > 0){

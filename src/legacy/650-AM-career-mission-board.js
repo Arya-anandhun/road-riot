@@ -93,7 +93,7 @@ function amProgress(){ const s = amS(), R = RANKS[s.rank]; let sum = 0, met = 0,
   return { R, s, frac: R.next.length ? sum / R.next.length : 1, met, all: R.next.length > 0 && met === R.next.length, nx }; }
 
 // money you earn (not the rewards a rank-up gives) counts for the "Earn" milestones
-{ const _ac = addCash; addCash = function(n){ if (n > 0 && !infMoney && bootDone && !AM.noEarn && save){ amS().earned += n; } return _ac(n); }; }
+wrap('addCash', _ac => function(n){ if (n > 0 && !infMoney && bootDone && !AM.noEarn && save){ amS().earned += n; } return _ac(n); });
 
 // ---------- placing a save: new players start at the bottom, old ones where their record puts them ----------
 function amPlace(){
@@ -209,7 +209,7 @@ COLLIDE_FNS.push((c, r) => {
   if (Math.abs(c.x - G.x) > B.R + r || Math.abs(c.z - G.z) > B.R + r || (c.y || 0) > G.y + 9) return 0;
   let hit = 0; for (const b of B.boxes) hit = Math.max(hit, collideBox(c, b, r)); return hit;
 });
-{ const _cmd = cMapDots; cMapDots = function(dot){ _cmd(dot); const B = AM.g; if (B && B.grp.visible) dot(B.G.x, B.G.z, 8, '#ffd166'); }; }
+wrap('cMapDots', _cmd => function(dot){ _cmd(dot); const B = AM.g; if (B && B.grp.visible) dot(B.G.x, B.G.z, 8, '#ffd166'); });
 MAP_DRAWERS.push({ world(g, X, Z){ const B = AM.g; if (!B || mode !== 'free') return; g.fillStyle = '#ffd166'; g.strokeStyle = '#1a0f2e'; g.lineWidth = 2; g.beginPath(); g.rect(X(B.G.x) - 5, Z(B.G.z) - 5, 10, 10); g.fill(); g.stroke(); } });
 
 // ---------- the Mission board: offers made from K's jobs ----------

@@ -23,7 +23,8 @@ const TUNES = [
 ];
 const hasWing = s => !!(s.spoiler || s.gtWing || s.duck);
 // statsFor() passes every owned car's numbers through here, so tuning changes what the physics really uses
-function tuneStats(o, s){
+function tuneStats(...a){ return api.tuneStats.apply(this, a); }   // wrappable: wrap('tuneStats', next => …)
+function tuneStatsBase(o, s){
   o.dfK = 1; o.rollK = 1; o.susp = 0; o.bias = 0; o.handK = 0;
   const T = save.tune && save.tune[s.id]; if (!T) return o;
   const v = k => clamp(+T[k] || 0, -1, 1), g = v('gear'), p = v('tyre'), su = v('susp'), a = hasWing(s) ? v('aero') : 0;
@@ -99,7 +100,8 @@ const stkThumb = (t, col, n) => { const k = t + col + n; if (stkThumbs[k]) retur
 const stkMat = (t, col, n) => cached('eStk|' + t + '|' + col + '|' + (t === 'num' ? n : ''), () => { const tx = new THREE.CanvasTexture(stkCanvas(t, col, n)); tx.anisotropy = 4;
   return new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.32, metalness: 0.15, envMap, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); });
 // lays every sticker onto the painted body: a grid whose points are dropped onto the real surface (so it bends with the car)
-function dressCar(g, id){
+function dressCar(...a){ return api.dressCar.apply(this, a); }   // wrappable: wrap('dressCar', next => …)
+function dressCarBase(g, id){
   if (!g || !g.userData) return;
   const ud = g.userData, P = paintOf(id), M = ud.bodyMat;
   if (M){ if (P && P.col != null) M.color.setHex(P.col); applyFinish(M, P && P.fin); }
@@ -152,9 +154,9 @@ function dressCar(g, id){
 const carColor = id => { const P = paintOf(id); return P && P.col != null ? P.col : COLORS[save.color]; };
 // the showroom car and your own car get their paint and stickers whenever they are built
 {
-  const _eq = equipCurrent; equipCurrent = function(...a){ _eq(...a); if (player && player.owned) dressCar(player.mesh, player.spec.id); };
-  const _rs = rebuildShowCar; rebuildShowCar = function(){ _rs(); const id = showId || save.current; if (save.owned.includes(id)) dressCar(showCar, id);
-    const n = $('gShowName'); n.insertAdjacentHTML('beforeend', ' ' + clsBadge(carPI(id), true)); renderETab(); };
+  wrap('equipCurrent', _eq => function(...a){ _eq(...a); if (player && player.owned) dressCar(player.mesh, player.spec.id); });
+  wrap('rebuildShowCar', _rs => function(){ _rs(); const id = showId || save.current; if (save.owned.includes(id)) dressCar(showCar, id);
+    const n = $('gShowName'); n.insertAdjacentHTML('beforeend', ' ' + clsBadge(carPI(id), true)); renderETab(); });
 }
 function redress(id){ if (showCar && (showId || save.current) === id) dressCar(showCar, id); if (mode && player && player.owned && !onFoot && player.spec.id === id) dressCar(player.mesh, id); }
 
@@ -167,7 +169,7 @@ function decorateGarage(){
   document.querySelectorAll('#gCars .carCard').forEach(card => { if (!card.querySelector('.eCls')) card.querySelector('b').insertAdjacentHTML('beforebegin', clsBadge(carPI(card.dataset.id))); });
   eGar.querySelectorAll('[data-etab]').forEach(b => b.classList.toggle('primary', b.dataset.etab === eTab));
 }
-{ const _rg = renderGarage; renderGarage = function(){ _rg(); decorateGarage(); }; }
+wrap('renderGarage', _rg => function(){ _rg(); decorateGarage(); });
 const statRow = (name, v, base, max, unit) => { const a = unit(v), d = Math.round((a - unit(base)) * 10) / 10;
   return `<div class="stat">${name}<span class="track"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i><u style="left:${clamp(base / max * 100, 0, 100)}%"></u></span><em>${a}${d ? `<small class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</small>` : ''}</em></div>`; };
 function tunePreview(id){
@@ -177,7 +179,8 @@ function tunePreview(id){
   return `<div class="ePrev"><div>${clsBadge(perfIndex(now), true)}<small>was ${perfIndex(base)}</small></div><div class="eBars">
     ${statRow('Top speed', now.max, base.max, 110, v => Math.round(v * 3.6))}${statRow('Acceleration', now.accel, base.accel, 46, v => Math.round(v / 4.6 * 10) / 10)}${statRow('Handling', hand(now), hand(base), 12, v => Math.round(v * 10) / 10)}</div></div>`;
 }
-function renderETab(){
+function renderETab(...a){ return api.renderETab.apply(this, a); }   // wrappable: wrap('renderETab', next => …)
+function renderETabBase(){
   const box = $('eTabBox'); if (!box) return; box.hidden = !eTab; decorateGarage(); if (!eTab) return;
   const id = showId || save.current, spec = specOf(id), owned = save.owned.includes(id);
   if (!owned){ box.innerHTML = `<p class="eNote">Buy the ${spec.name} to ${eTab === 'tune' ? 'tune' : 'paint'} it.</p>`; return; }
@@ -233,8 +236,8 @@ $('swatches').addEventListener('click', e => { if (!e.target.closest('.sw')) ret
   if (player && player.owned && player.spec.id !== id) player.mesh.userData.bodyMat.color.setHex(carColor(player.spec.id)); if (eTab === 'paint') renderETab(); });
 
 // ---------- race picker and races show your class ----------
-{ const _orp = openRacePick; openRacePick = function(){ _orp(); let el = $('eRpCls'); if (!el){ el = document.createElement('div'); el.id = 'eRpCls'; $('rpDiff').before(el); }
-  const spec = specOf(save.current); el.innerHTML = `Your car: <b>${spec.name}</b> ${clsBadge(carPI(save.current), true)}`; }; }
+wrap('openRacePick', _orp => function(){ _orp(); let el = $('eRpCls'); if (!el){ el = document.createElement('div'); el.id = 'eRpCls'; $('rpDiff').before(el); }
+  const spec = specOf(save.current); el.innerHTML = `Your car: <b>${spec.name}</b> ${clsBadge(carPI(save.current), true)}`; });
 onHook('start', m => { if (m === 'race' && player && player.owned){ const c = classOf(carPI(player.spec.id)); $('modeLabel').textContent += ' · Class ' + c[0]; } });
 
 // ---------- wheelspins: one for every level up ----------
@@ -244,7 +247,7 @@ const SPIN_PRIZES = [
 ];
 const prizeLabel = p => p.k === 'cash' ? fmtR(p.v) : p.k === 'paint' ? 'Paint' : p.k === 'sticker' ? 'Sticker' : p.k === 'xp' ? 'Double XP' : 'A CAR!';
 const xpBoostOn = () => (save.xpBoost || 0) > Date.now();
-{ const _ax = addXP; addXP = function(n, why){ return _ax(xpBoostOn() ? n * 2 : n, why); }; }
+wrap('addXP', _ax => function(n, why){ return _ax(xpBoostOn() ? n * 2 : n, why); });
 // one spin per level, even when a big XP win jumps several levels at once
 onHook('event', (t, d) => { if (t !== 'levelup') return; const lv = d.level || playerLevel(), n = Math.max(1, lv - (save.spinLv || lv - 1)); save.spinLv = lv; save.spins = (save.spins || 0) + n; persist(); updateSpinBtn(); setTimeout(() => banner('WHEELSPIN!', 'You won a spin. Open the menu to spin it', 'var(--gold)'), 2600); });
 function updateSpinBtn(){ const b = $('eSpinBtn'), n = save.spins || 0; if (!b) return; const t = 'Wheelspin (' + n + ')'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('primary', n > 0); }

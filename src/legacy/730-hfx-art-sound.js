@@ -39,8 +39,7 @@ const HFX = (() => {
   STATIONS.push({ name: 'Chennai Beats', file: 'chennai' });
   let song = null, songOf = null, songGain = null;
   const stopSong = () => { if (song){ try { song.stop(); } catch (e){} song.disconnect(); song = null; } };
-  const _mt = musicTick;
-  musicTick = function(){
+  wrap('musicTick', _mt => function(){
     if (!actx || !musicGain) return;
     const S = STATIONS[save.radio], f = S && S.file;
     if (f !== songOf){ stopSong(); songOf = f; }
@@ -48,13 +47,13 @@ const HFX = (() => {
       if (b){ if (!song){ if (!songGain){ songGain = actx.createGain(); songGain.gain.value = 0.5; songGain.connect(musicGain); } song = actx.createBufferSource(); song.buffer = b; song.loop = true; song.connect(songGain); song.start(); } return; }
       load('song_' + f); }
     _mt();
-  };
+  });
   // sound effects on game moments
   const near = (x, z, r) => player && Math.hypot(x - player.x, z - player.z) < r;
-  { const _dc = damageCar; damageCar = function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.012) sfx(amt > 0.05 ? 'crash_big' : 'crash_small', clamp(0.3 + amt * 5, 0.3, 0.85), 0.3, 0.9 + Math.random() * 0.2); return r; }; }
-  { const _es = emitShards; emitShards = function(x, y, z){ if (near(x, z, 35)) sfx('glass', 0.45, 0.6, 0.9 + Math.random() * 0.25); return _es.apply(this, arguments); }; }
-  { const _st = strike; strike = function(){ const r = _st.apply(this, arguments); setTimeout(() => sfx('thunder', 0.55, 1.5, 0.9 + Math.random() * 0.2), 250 + Math.random() * 900); return r; }; }
-  { const _ac = addCash; addCash = function(n){ const r = _ac.apply(this, arguments); if (n >= 200 && state === 'play') sfx('cash', 0.4, 0.5); return r; }; }
+  wrap('damageCar', _dc => function(c, amt){ const r = _dc.apply(this, arguments); if (c === player && !onFoot && amt > 0.012) sfx(amt > 0.05 ? 'crash_big' : 'crash_small', clamp(0.3 + amt * 5, 0.3, 0.85), 0.3, 0.9 + Math.random() * 0.2); return r; });
+  wrap('emitShards', _es => function(x, y, z){ if (near(x, z, 35)) sfx('glass', 0.45, 0.6, 0.9 + Math.random() * 0.25); return _es.apply(this, arguments); });
+  wrap('strike', _st => function(){ const r = _st.apply(this, arguments); setTimeout(() => sfx('thunder', 0.55, 1.5, 0.9 + Math.random() * 0.2), 250 + Math.random() * 900); return r; });
+  wrap('addCash', _ac => function(n){ const r = _ac.apply(this, arguments); if (n >= 200 && state === 'play') sfx('cash', 0.4, 0.5); return r; });
   onHook('event', (t, d) => {
     d = d || {};
     if (t === 'levelup') sfx('levelup', 0.55, 1);

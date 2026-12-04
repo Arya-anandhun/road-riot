@@ -88,11 +88,11 @@ const SIG = (() => {
   return { list, at, light, rule, update, poles, DUR, bodyIM, lampIM, lineMesh };
 })();
 // traffic waits for a parked car too (yours, after you get out)
-{ const _tg = trafficGap; trafficGap = (t, fx, fz) => {
+wrap('trafficGap', _tg => (t, fx, fz) => {
     let g = _tg(t, fx, fz);
     for (const o of parked){ const dx = o.x - t.x, dz = o.z - t.z; if (Math.abs(dx) + Math.abs(dz) > 30) continue; const a = dx * fx + dz * fz; if (a > 0.5 && a < g && Math.abs(dx * fz - dz * fx) < 2.6) g = a; }
     return g;
-  }; }
+  });
 
 // ---- overtaking: shared by the full cars (updateTraffic) and the crowd cars (CROWD stepCar) ----
 const OV_TYPES = []; for (const s of TRAFFIC_SPECS) if (!OV_TYPES.includes(s)) OV_TYPES.push(s);   // the crowd's car shapes, same order
@@ -167,7 +167,8 @@ function copBehind(t){
   return false;
 }
 // called every step for a lane car once its target speed is known; returns the new target speed
-function laneOvertake(t, dt, target){
+function laneOvertake(...a){ return api.laneOvertake.apply(this, a); }   // wrappable: wrap('laneOvertake', next => …)
+function laneOvertakeBase(t, dt, target){
   // a police car with its siren on is right behind: pull over to the kerb and slow down
   if (heat > 0 && police.length && t.mesh && !t.turn && !(t.ov && !t.ov.pull) && (t.plT = (t.plT || 0) - dt) <= 0){
     t.plT = 0.3;
@@ -203,7 +204,8 @@ function laneOvertake(t, dt, target){
   return target;
 }
 // move sideways towards the overtaking line (or back); returns false when the car isn't overtaking
-function laneSteer(t, dt){
+function laneSteer(...a){ return api.laneSteer.apply(this, a); }   // wrappable: wrap('laneSteer', next => …)
+function laneSteerBase(t, dt){
   const O = t.ov; if (!O) return false;
   const goal = O.ph === 0 ? O.off : 0, vmax = (O.pull ? 1.9 : 1.7) + 0.25 * t.speed, st = clamp(goal - t.off, -vmax * dt, vmax * dt);
   t.off += st;
@@ -233,7 +235,8 @@ const TCOPS = (() => {
 
 // ---- red-light jumping: a traffic cop or a police car that can see you gives you a star; cameras and people report it ----
 const RL = { S: null, ax: '', a: 0, cd: 0 };
-function jumpedRed(x, z){
+function jumpedRed(...a){ return api.jumpedRed.apply(this, a); }   // wrappable: wrap('jumpedRed', next => …)
+function jumpedRedBase(x, z){
   RL.cd = 4; ST.redLights = (ST.redLights || 0) + 1;
   if (mode !== 'free' || heat > 0 || (mission && mission.type === 'smash') || ahRaceOn()) return;   // in a chase (or a race) nobody cares about the lights
   const was = heat, cop = TCOPS.find(c => c.m.visible && Math.hypot(c.x - x, c.z - z) < 70 && lineClear(c.x, c.z, x, z)) || police.find(p => Math.hypot(p.x - x, p.z - z) < 95 && lineClear(p.x, p.z, x, z));

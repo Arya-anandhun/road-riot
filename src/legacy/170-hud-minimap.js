@@ -48,7 +48,8 @@ function banner(main, sub, color, pri){
   while (BQ.q.length > 3){ let lo = BQ.q.length - 1; BQ.q.forEach((o, j) => { if (o.pri < BQ.q[lo].pri) lo = j; }); BQ.q.splice(lo, 1); }
   bqSync(BQ.q.includes(m) || BQ.cur === m ? m : null);
 }
-function addCash(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
+function addCash(...a){ return api.addCash.apply(this, a); }   // wrappable: wrap('addCash', next => …)
+function addCashBase(n){ if (infMoney){ cash = Math.max(cash, 1e18); n = Math.max(0, n); } cash = Math.max(0, cash + n); persist(); const t = fmtCash(); $('cash').textContent = t; $('cash').classList.toggle('agLong', t.length > 11); $('menuCash').textContent = t; $('menuCash').classList.toggle('agLong', t.length > 11); }
 const fmtCash = () => infMoney ? '₹∞' : fmtR(cash);
 addCash(0);
 let heat = 0, heatCD = 0, evadeT = 0, bustT = 0, spikeT = 6, blockT = 10;
@@ -102,7 +103,8 @@ const mapC = document.createElement('canvas'); mapC.width = 1100; mapC.height = 
   g.fillStyle = '#e8e6e0'; for (const c of ROADS){ g.fillRect(X(c - 7), Z(-500), 14, 1000); g.fillRect(0, Z(c - 7), 1000, 14); }
 }
 const mm = $('minimap').getContext('2d');
-function drawMinimap(){
+function drawMinimap(...a){ return api.drawMinimap.apply(this, a); }   // wrappable: wrap('drawMinimap', next => …)
+function drawMinimapBase(){
   const f = focus(), range = inPlane ? clamp(700 + inPlane.y * 5 + inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
   mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, 340, 340);
   mm.save(); mm.beginPath(); mm.arc(R, R, R, 0, Math.PI * 2); mm.clip();

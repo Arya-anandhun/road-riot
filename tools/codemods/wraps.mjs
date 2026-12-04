@@ -57,7 +57,7 @@ for (const F of targets){
       // the capture and the reassignment must run together (same function), or wrap() would capture a later chain
       if (v.scope.variableScope !== w.from.variableScope){ problems.push(name + ': capture and reassignment in different functions at ' + where(as.start)); bad = true; break; }
     }
-    plan.push({ as, R, cap: cap[0] });
+    plan.push({ as, R, cap: cap[0], st });
     if (process.env.VERBOSE) console.log((cap[0] ? 'wrap     ' : 'override ') + name.padEnd(18) + where(as.start) + (w.from.variableScope.block !== P.iife ? '   (inside a function: runs later)' : ''));
   }
   if (bad) continue;
@@ -67,17 +67,22 @@ for (const F of targets){
   if (unused.length){ problems.push(name + ': capture(s) not used by a reassignment: ' + unused.map(v => v.name + ' @' + where(v.defs[0].node.start)).join(', ')); continue; }
 
   // 1. the declaration: dispatcher + renamed base
-  insert(decl.start, 'function ' + name + '(...a){ return api.' + name + '.apply(this, a); }   // wrappable: wrap(\'' + name + '\', next => …) (src/core/hooks.ts)\n');
+  insert(decl.start, 'function ' + name + '(...a){ return api.' + name + '.apply(this, a); }   // wrappable: wrap(\'' + name + '\', next => …)\n');
   edit('overwrite', decl.id.start, decl.id.end, baseName);
   defined.push([name, baseName]);
   // 2. each reassignment
-  for (const { as, R, cap } of plan){
+  for (const { as, R, cap, st } of plan){
     if (cap){
       edit('overwrite', as.start, R.start, 'wrap(\'' + name + '\', ' + cap.name + ' => ');
       nWrap++;
       // remove the capture declarator
-      const dn = cap.defs[0].node, dd = cap.defs[0].parent;
-      if (dd.declarations.length === 1){
+      const dn = cap.defs[0].node, dd = cap.defs[0].parent, blk = parent.get(dd);
+      // `{ const _x = F; F = …; }` on one line → `wrap('F', _x => …);` (the block only scoped the capture)
+      if (blk?.type === 'BlockStatement' && blk.body.length === 2 && blk.body[0] === dd && blk.body[1] === st
+          && !/\n/.test(code.slice(blk.start, dd.end)) && !/\n/.test(code.slice(st.end, blk.end)) && /^\s*$/.test(code.slice(st.end, blk.end - 1))){
+        edit('remove', blk.start, dd.end + (code[dd.end] === ' ' ? 1 : 0));
+        edit('remove', st.end, blk.end);
+      } else if (dd.declarations.length === 1){
         let s = dd.start, e = dd.end;
         const lineStart = code.lastIndexOf('\n', s - 1) + 1, lineEnd = code.indexOf('\n', e);
         if (/^\s*$/.test(code.slice(lineStart, s)) && /^\s*$/.test(code.slice(e, lineEnd))) { s = lineStart; e = lineEnd + 1; }

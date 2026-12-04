@@ -720,14 +720,13 @@ const AKX = (() => {
     }
   }
   // a crime in front of somebody filming you: the video is the proof, so it is reported straight away
-  const _slCrime = slCrime;
-  slCrime = function(kind, n, x, z, victim){
+  wrap('slCrime', _slCrime => function(kind, n, x, z, victim){
     if (mode === 'free' && !(mission && mission.type === 'smash')){
       const w = peds.find(p => p.on && p.slRole === 'film' && p !== victim && !(p.ko > 0) && Math.hypot(p.x - x, p.z - z) < 60);
       if (w){ slRaise(n, x, z); slNote('🎥 FILMED! THE VIDEO WENT TO THE POLICE', 'var(--pink)'); AK.crimeFilm = true; if (heat) dispatchMsg('Video sent in: ' + kind); return; }
     }
     return _slCrime(kind, n, x, z, victim);
-  };
+  });
 
   /* =====================================================================================================
      MAPS, OPTIONS, EVERY FRAME

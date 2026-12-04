@@ -259,7 +259,8 @@ function avgTexColor(tex){
   try { const img = tex.image, cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d'); g.drawImage(img, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4){ r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4 * 255; c.setRGB(r / n, gg / n, b / n); } catch (e){}
   _avgTex.set(tex, c); return c;
 }
-function buildFar(g){
+function buildFar(...a){ return api.buildFar.apply(this, a); }   // wrappable: wrap('buildFar', next => …)
+function buildFarBase(g){
   const ud = g.userData, inv = new THREE.Matrix4(), mw = new THREE.Matrix4(), lit = [], glow = [];
   g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
   const take = m => {

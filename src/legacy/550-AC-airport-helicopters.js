@@ -533,15 +533,15 @@ function acRwSwap(on, lanes){
     Object.assign(DRAG, { at: AC_RW.at, S0: AC_RW.S0, lanes, lamps: AC.race.lamps, setArch: d => { AC.race.arch.position.set(690, 0, -400 + d); AC.race.arch.visible = true; } }); }
   else if (!on && AC.rr.swapped){ Object.assign(DRAG, AC.rr.swapped); AC.rr.swapped = null; AC.race.arch.visible = false; }
 }
-{ const _clr = dragClear; dragClear = function(){ const D = RX.drag; if (D && D.acJet) D.acJet.visible = false; _clr.apply(this, arguments); if (!AC.rr.starting) acRwSwap(false); }; }
-{ const _db = dragBegin; dragBegin = function(dist, n){ if (!AC.rr.swapped) AC.rr.wasRunway = false; return _db.apply(this, arguments); }; }
+wrap('dragClear', _clr => function(){ const D = RX.drag; if (D && D.acJet) D.acJet.visible = false; _clr.apply(this, arguments); if (!AC.rr.starting) acRwSwap(false); });
+wrap('dragBegin', _db => function(dist, n){ if (!AC.rr.swapped) AC.rr.wasRunway = false; return _db.apply(this, arguments); });
 // the jet as a drag-race rival: spools up, rolls, lifts off at 70 m/s and keeps climbing over the finish line
-{ const _rt = rivalTick; rivalTick = function(r, dt, tt, dist){
+wrap('rivalTick', _rt => function(r, dt, tt, dist){
     if (!r.acJet) return _rt.apply(this, arguments);
     if (tt < r.react) return; const a = r.v < 12 ? 5 : 7.2; r.v = Math.min(100, r.v + a * dt); r.prog += r.v * dt;
     if (r.fin === null && r.prog >= dist) r.fin = tt - (r.prog - dist) / Math.max(r.v, 1);
-  }; }
-{ const _dr = dragResults; dragResults = function(){
+  });
+wrap('dragResults', _dr => function(){
     const D = RX.drag, rw = !!(D && AC.rr.swapped), jet = rw && D.rivals.some(r => r.acJet);
     let mine = null; if (jet){ const r = D.rivals.find(r => r.acJet); let tt = D.tg; const c = Object.assign({}, r); for (let i = 0; i < 4000 && c.fin === null; i++){ tt += 1 / 60; rivalTick(c, 1 / 60, tt, D.dist); } mine = D.fin !== null && D.fin < (c.fin === null ? 99 : c.fin); }
     const last = rw ? AC.rr.last : null; _dr.apply(this, arguments);
@@ -550,7 +550,7 @@ function acRwSwap(on, lanes){
     ST.acRunwayRaces = (ST.acRunwayRaces || 0) + 1;
     if (jet && mine){ addCash(4000); addXP(120, 'Beat a jet'); ST.acJetWins = (ST.acJetWins || 0) + 1; $('drPlace').textContent = 'YOU BEAT THE JET!'; $('drCash').textContent += ' · +' + fmtR(4000) + ' jet bonus'; gameEvent('acJetWin', {}); }
     else if (jet) $('drPlace').textContent = 'THE JET WON!';
-  }; }
+  });
 { const _ag = $('drAgain').onclick; $('drAgain').onclick = () => { if (AC.rr.wasRunway && AC.rr.last){ $('dragRes').hidden = true; resume(); acRunwayRace(AC.rr.last); } else _ag(); }; }
 // start a runway race. cfg: { dist, n, jet }
 function acRunwayRace(cfg){
@@ -916,12 +916,12 @@ function acFootSpot(){
   const p = acPadNear(ped, 11); if (p) return { label: p.kind === 'hospital' ? 'F · Rescue helicopter · save people!' : 'F · Fly the helicopter', go: () => { acHeliEnter(p); if (p.kind === 'hospital') acRescueStart(); } };
   return null;
 }
-{ const _upd = updatePed; updatePed = function(dt){ _upd.apply(this, arguments); const s = acFootSpot(); if (s) setPrompt(s.label); }; }
-{ const _ua = useAction; useAction = function(){ if (state === 'play' && mode === 'free' && onFoot && !inPlane){ const s = acFootSpot(); if (s){ s.go(); return; } } return _ua.apply(this, arguments); }; }
-{ const _up = updatePlane; updatePlane = function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxStep(dt); if (P && P.acKind === 'heli') return acHeliStep(dt); return _up.apply(this, arguments); }; }
-{ const _pc = planeCam; planeCam = function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxCam(dt); if (P && P.acKind === 'heli') return acHeliCam(dt); return _pc.apply(this, arguments); }; }
-{ const _ep = exitPlane; exitPlane = function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliExit(); return _ep.apply(this, arguments); }; }
-{ const _rc = resetCar; resetCar = function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliReset(); return _rc.apply(this, arguments); }; }
+wrap('updatePed', _upd => function(dt){ _upd.apply(this, arguments); const s = acFootSpot(); if (s) setPrompt(s.label); });
+wrap('useAction', _ua => function(){ if (state === 'play' && mode === 'free' && onFoot && !inPlane){ const s = acFootSpot(); if (s){ s.go(); return; } } return _ua.apply(this, arguments); });
+wrap('updatePlane', _up => function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxStep(dt); if (P && P.acKind === 'heli') return acHeliStep(dt); return _up.apply(this, arguments); });
+wrap('planeCam', _pc => function(dt){ const P = inPlane; if (P && P.acKind === 'pax') return acPaxCam(dt); if (P && P.acKind === 'heli') return acHeliCam(dt); return _pc.apply(this, arguments); });
+wrap('exitPlane', _ep => function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliExit(); return _ep.apply(this, arguments); });
+wrap('resetCar', _rc => function(){ const P = inPlane; if (P && P.acKind === 'pax') return; if (P && P.acKind === 'heli') return acHeliReset(); return _rc.apply(this, arguments); });
 
 /* ---------- rescue missions: people waving on roofs, in flooded streets and on the beach. Fly them to the hospital ---------- */
 const AC_SHIRTS = [0xff4fa3, 0x5ef2ff, 0xffd166, 0x9dff6a, 0xff8a3a, 0xb48cff];

@@ -408,7 +408,7 @@ vec3 hCol(){
 })();
 function makePerson(shirt, look, opt){ return HUM.make(shirt, look, opt); }
 // forget people that are thrown away
-{ const fo = freeObj; freeObj = function(...roots){ for (const r of roots) if (r && r.traverse) r.traverse(o => { if (o.name === 'aqPerson') HUM.list.delete(o); }); return fo.apply(this, roots); }; }
+wrap('freeObj', fo => function(...roots){ for (const r of roots) if (r && r.traverse) r.traverse(o => { if (o.name === 'aqPerson') HUM.list.delete(o); }); return fo.apply(this, roots); });
 // a walk with swinging arms and bending elbows and knees, a little bob, sway and twist through the hips and shoulders;
 // amt 0..1 walks (0.75 is a normal stroll), above 1 runs; near 0 stands still and breathes and looks around
 function animPerson(m, phase, amt, wave){

@@ -1178,7 +1178,7 @@ onHook('frame', () => { if (stnOpen && state === 'station' && performance.now() 
 onHook('start', () => { endRide(); closeStation(); });
 // F, C, R and moving on foot behave differently while you ride
 {
-  const _use = useAction; useAction = function(){
+  wrap('useAction', _use => function(){
     if (MK.riding){ getOff(); return; }
     if (state === 'play' && onFoot && !inPlane && !inSpace && !inRocket && !inSurface && mode === 'free'){
       const hit = stationNear(ped.x, ped.z); const near = findEnterable();
@@ -1186,14 +1186,14 @@ onHook('start', () => { endRide(); closeStation(); });
       if (MK.footMark){ const m = MK.footMark(); if (m && !near){ m.go(); return; } }
     }
     _use();
-  };
-  const _cyc = cycleCam; cycleCam = function(){ if (MK.riding){ rideCycleCam(); return; } _cyc(); };
-  const _rst = resetCar; resetCar = function(){ if (MK.riding) return; _rst(); };
-  const _up = updatePed; updatePed = function(dt){
+  });
+  wrap('cycleCam', _cyc => function(){ if (MK.riding){ rideCycleCam(); return; } _cyc(); });
+  wrap('resetCar', _rst => function(){ if (MK.riding) return; _rst(); });
+  wrap('updatePed', _up => function(dt){
     if (MK.riding){ setPrompt(''); return; }
     _up(dt);
     if (state === 'play' && mode === 'free' && !findEnterable()){ const hit = stationNear(ped.x, ped.z); if (hit) setPrompt('F · ' + hit.S.name + ' station · ' + hit.L.name); else if (MK.footMark){ const m = MK.footMark(); if (m) setPrompt('F · ' + m.label); } }
-  };
+  });
 }
 MARK_FINDERS.push((speed, f) => { if (mode !== 'free' || speed > 6 || MK.riding) return null; const hit = stationNear(f.x, f.z, 22); return hit ? { label: 'Take the train · ' + hit.S.name, go: () => openStation(hit) } : null; });
 addEventListener('keydown', e => {

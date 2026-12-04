@@ -65,7 +65,7 @@ onHook('play', dt => {
   } else { RX.chatT = 6; RX.swatN = 0; }
 });
 // patrol cars see you jump a red light too
-{ const _jr = jumpedRed; jumpedRed = (x, z) => {
+wrap('jumpedRed', _jr => (x, z) => {
     if (mode === 'free' && heat === 0 && !(mission && mission.type === 'smash')){
       const pc = traffic.find(t => t.patrol && !(t.hit > 0) && Math.hypot(t.x - x, t.z - z) < 85 && lineClear(t.x, t.z, x, z));
       if (pc){
@@ -76,7 +76,7 @@ onHook('play', dt => {
       }
     }
     _jr(x, z);
-  }; }
+  });
 
 /* ---------- police in a chase at a red light: slow down, then cross; the other cars hold for them ---------- */
 function copAtRed(p, pvF){
@@ -296,7 +296,8 @@ function dragGo(){
   dragBegin(dragCfg.dist, dragCfg.n);
 }
 // ---- the race itself ----
-function dragBegin(dist, n){
+function dragBegin(...a){ return api.dragBegin.apply(this, a); }   // wrappable: wrap('dragBegin', next => …)
+function dragBeginBase(dist, n){
   if (!DRAG || !player || onFoot) return;
   dragClear();
   const P = statsFor(player), pi = perfIndex(P), mine = save.current;
@@ -321,7 +322,8 @@ function dragBegin(dist, n){
   banner('DRAG RACE · ' + dist + ' M', rxTouch() ? 'GAS on green · SHIFT at the glow' : `${keyName('gas')} on green · ${keyLabel(userKeys.gearup || 'KeyK')} to shift`, 'var(--gold)');
   ST.dragRaces = (ST.dragRaces || 0) + 1;
 }
-function dragClear(){
+function dragClear(...a){ return api.dragClear.apply(this, a); }   // wrappable: wrap('dragClear', next => …)
+function dragClearBase(){
   const D = RX.drag; if (!D) return;
   for (const r of D.rivals) freeObj(r.car.mesh, r.label);
   RX.drag = null; nos = Math.max(nos, D.nosSave || 0);
@@ -341,7 +343,8 @@ function rivalAcc(r, v){
   const a0 = Math.min(P.accel * (arc ? 0.85 : 0.45), gripA * (arc ? 1.6 : 1.05)), pw = a0 * P.max * (arc ? 0.75 : 0.4), roll = SURF.road.roll, drag = Math.max(0, pw / P.max - roll) / (P.max * P.max);
   return Math.min(a0, pw / Math.max(v, 1)) - drag * v * v - (v > 0.1 ? roll : 0);
 }
-function rivalTick(r, dt, tt, dist){
+function rivalTick(...a){ return api.rivalTick.apply(this, a); }   // wrappable: wrap('rivalTick', next => …)
+function rivalTickBase(r, dt, tt, dist){
   if (tt < r.react) return;
   const vmax = Math.max(10, r.P.max * 1.05), G = DRAG.gears, u = gearU(r.v, vmax, r.gear);
   if (r.gear < G.length - 2 && u >= r.shiftAt){ if (u < 0.86) r.bogT = 0.4; r.gear++; r.cutT = 0.12; r.shiftAt = 0.84 + Math.random() * 0.16; }
@@ -382,14 +385,14 @@ addEventListener('keydown', e => {
 $('dragShift').addEventListener('pointerdown', e => { e.preventDefault(); dragShift(); });
 ACTIONS.push(['gearup', 'Gear up (drag race)', 'KeyK']); ACT_DEF.gearup = 'KeyK'; buildTR();
 // your car during a drag race: held at the line, the rev limiter, launch and shift boosts, a bog after an early shift
-{ const _mods = mfxCarMods; mfxCarMods = (P, dt) => {
+wrap('mfxCarMods', _mods => (P, dt) => {
     _mods(P, dt);
     const D = RX.drag; if (!D || !player || onFoot) return;
     if (D.st === 'stage' || D.st === 'tree' || D.holdT > 0 || D.st === 'done'){ P.accel = 0; return; }
     if (gearU(vFr(player), D.vmax, D.gear) >= 1 && D.gear < D.gears.length - 2){ P.accel = 0; return; }   // the rev limiter: change up!
     if (D.boostT > 0) P.accel *= 1.15;
     if (D.bogT > 0) P.accel *= 0.55;
-  }; }
+  });
 onHook('play', dt => {
   const D = RX.drag; if (!D) return;
   if (mode !== 'free' || !player || onFoot || inPlane || inSpace || inRocket){ dragAbort(''); return; }
@@ -467,7 +470,8 @@ onHook('play', dt => {
   // a game controller's right bumper changes gear too
   if (PAD.on && navigator.getGamepads){ const g = [...navigator.getGamepads()].find(p => p && p.connected), b = !!(g && g.buttons[5] && g.buttons[5].pressed); if (b && !D.padB) dragShift(); D.padB = b; }
 });
-function dragResults(){
+function dragResults(...a){ return api.dragResults.apply(this, a); }   // wrappable: wrap('dragResults', next => …)
+function dragResultsBase(){
   const D = RX.drag; if (!D || D.fin === null) return;
   // rivals still racing: work out when they'll cross the line
   for (const r of D.rivals){ let tt = D.tg; const c = Object.assign({}, r); for (let i = 0; i < 4000 && c.fin === null; i++){ tt += 1 / 60; rivalTick(c, 1 / 60, tt, D.dist); } r.fin = c.fin === null ? 99 : c.fin; }

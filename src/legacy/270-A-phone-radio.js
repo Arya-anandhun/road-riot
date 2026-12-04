@@ -76,7 +76,8 @@ function phOffer(){
   phText(PH_GIVER_WHO[g.type], phPick(PH_OFFERS[g.type]), { giver: i, rep: ['On my way! 🚗', 'Busy now, later!'], ans: [who.yes, who.no] });
 }
 function phRoute(i){ const g = GIVERS[i]; if (!g) return; setWaypoint({ x: g.x, z: g.z, name: g.name }); banner('ROUTE SET', g.name, 'var(--cyan)'); blip(880, .1, 'triangle'); }
-function phReply(id, k){
+function phReply(...a){ return api.phReply.apply(this, a); }   // wrappable: wrap('phReply', next => …)
+function phReplyBase(id, k){
   const P = phData(), m = P.msgs.find(x => x.id === id); if (!m || m.done !== undefined || !m.rep || !m.rep[k]) return;
   m.done = k; P.msgs.push({ id: phId(), from: m.from, me: 1, text: m.rep[k], t: Date.now() });
   if (k === 0 && m.giver !== undefined) phRoute(m.giver);
@@ -121,7 +122,8 @@ function phPhoto(url){
 function phLike(id){ const p = phData().posts.find(q => q.id === id); if (!p) return; p.liked = !p.liked; p.likes += p.liked ? 1 : -1; if (p.liked) blip(1320, .06, 'sine'); PH.dirty = true; phRender(); }
 
 // ---------- map places ----------
-function phPlaces(){
+function phPlaces(...a){ return api.phPlaces.apply(this, a); }   // wrappable: wrap('phPlaces', next => …)
+function phPlacesBase(){
   const L = [{ sec: 'Around town', ic: '🔧', col: '#8a6cff', name: 'Garage', sub: 'Buy and upgrade cars', x: garageSpot.x, z: garageSpot.z }];
   PAINT_SHOPS.forEach((p, i) => L.push({ ic: '🎨', col: '#9dff3a', name: 'Paint Shop ' + (i + 1), sub: 'New colours', x: p.x, z: p.z }));
   HIDE_SPOTS.forEach((p, i) => L.push({ ic: '🧽', col: '#5ef2ff', name: 'Car Wash ' + (i + 1), sub: 'Hide from the police', x: p.x, z: p.z }));
@@ -145,7 +147,8 @@ function phPostHtml(p){
     + `<p>${phEsc(p.cap)}</p><button class="phLike${p.liked ? ' on' : ''}" data-like="${p.id}">${p.liked ? '♥' : '♡'} <span data-lk="${p.id}">${phNum(p.likes)}</span> likes</button>`
     + `<div class="phCm" data-cm="${p.id}">${phCms(p)}</div></div>`;
 }
-function phRender(soft){
+function phRender(...a){ return api.phRender.apply(this, a); }   // wrappable: wrap('phRender', next => …)
+function phRenderBase(soft){
   if (!PH.open) return;
   const P = phData(), el = $('phApp'), app = PH.app; let h = '';
   $('phTime').textContent = ($('clock').textContent.split('·')[0] || '').trim();

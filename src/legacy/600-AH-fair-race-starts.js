@@ -218,8 +218,7 @@ const AHO = { a: new Float32Array(4), b: new Float32Array(4), c: new Float32Arra
 
 // ---- the race picker: one track is always picked (the last one you raced), Race! works straight away ----
 {
-  const _orp = openRacePick;
-  openRacePick = function(){
+  wrap('openRacePick', _orp => function(){
     if (!TRACKS.some(t => t.id === raceCfg.track)) raceCfg.track = (TRACKS.find(t => t.id === store.get('roadRiot.track')) || TRACKS[0]).id;
     _orp();
     const box = $('rpTracks'), btns = [...box.querySelectorAll('.mode')];
@@ -229,7 +228,7 @@ const AHO = { a: new Float32Array(4), b: new Float32Array(4), c: new Float32Arra
     const lab = $('rpDiff') && $('rpDiff').querySelector('.rpLab'); if (lab) lab.textContent = 'Difficulty';
     ahDiffLabel();
     setTimeout(() => { if (!$('racePick').hidden) $('rpGo').focus({ preventScroll: true }); }, 0);
-  };
+  });
   $('mRace').onclick = () => openRacePick();
   const _go = $('rpGo').onclick; $('rpGo').onclick = () => { store.set('roadRiot.track', raceCfg.track); _go(); };
 }

@@ -431,7 +431,7 @@ onHook('frame', realDt => {
   if (JB.sayT > 0 && (JB.sayT -= realDt) <= 0) $('jbSay').hidden = true;
 });
 // minimap and world map dots for the nearby jobs
-{ const _cmd = cMapDots; cMapDots = function(dot){ _cmd(dot); if (!mission) for (const J of JB.near) dot(J.spot.x, J.spot.z, 6.5, '#' + new THREE.Color(J.T.col).getHexString()); }; }
+wrap('cMapDots', _cmd => function(dot){ _cmd(dot); if (!mission) for (const J of JB.near) dot(J.spot.x, J.spot.z, 6.5, '#' + new THREE.Color(J.T.col).getHexString()); });
 MAP_DRAWERS.push({ world(g, X, Z){ if (mode !== 'free' || mission) return; for (const J of JB.near){ g.fillStyle = '#' + new THREE.Color(J.T.col).getHexString(); g.beginPath(); g.arc(X(J.spot.x), Z(J.spot.z), 3.5, 0, Math.PI * 2); g.fill(); } } });
 
 // ---------- routes and jumping straight into a job ----------
@@ -496,8 +496,8 @@ addEventListener('keydown', e => { if (!JB.open || e.repeat || performance.now()
 $('jobsBtn').onclick = jbOpenBoard;
 
 // ---------- stats, badges, the phone ----------
-{ const _rs = renderStats; renderStats = function(){ _rs(); const D = jbDone(), el = $('statList');
-  for (const [a, b] of [['Jobs done', `${D.n} / ${JB_N}`], ['Job stars', `${D.st} / ${JB_N * 3} ★`]]){ const r = document.createElement('div'); r.className = 'srow'; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = b; r.append(x, y); el.append(r); } }; }
+wrap('renderStats', _rs => function(){ _rs(); const D = jbDone(), el = $('statList');
+  for (const [a, b] of [['Jobs done', `${D.n} / ${JB_N}`], ['Job stars', `${D.st} / ${JB_N * 3} ★`]]){ const r = document.createElement('div'); r.className = 'srow'; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = b; r.append(x, y); el.append(r); } });
 BADGES.push(['jobs25', 'Handy Helper', 'Finish 25 city jobs', () => jbDone().n >= 25], ['jobs100', 'Job Hero', 'Finish 100 city jobs', () => jbDone().n >= 100], ['jobs400', 'Job Legend', 'Finish all 400 city jobs', () => jbDone().n >= JB_N],
   ['crown', 'Crown Keeper', 'Finish Leela\'s story', () => (save.story || 0) >= 14]);
 for (const P of Object.values(JB_PEOPLE)) PH_PEOPLE['jb_' + P.id] = { name: P.name, sub: P.sub, color: P.col, ini: P.ini, yes: P.yes, no: P.no, ok: '😊' };
@@ -508,9 +508,9 @@ function jbOffer(){
   phText('jb_' + J.giver.id, jbPick(Math.random, JB_ASK).replace('{n}', J.name).replace('{r}', fmtR(J.reward)), { jobId: J.id, rep: ['On my way! 🚗', 'Busy now, later!'], ans: [J.giver.yes, J.giver.no] });
 }
 onHook('play', dt => { if (mode !== 'free' || mission || PH.open) return; if ((JB.offerT -= dt) <= 0){ JB.offerT = 170 + Math.random() * 120; if (Math.random() < 0.6) jbOffer(); } });
-{ const _rp = phReply; phReply = function(id, k){ const m = phData().msgs.find(x => x.id === id), go = m && m.done === undefined && m.jobId && k === 0; _rp(id, k); if (go){ const J = jobById(m.jobId); if (J) jbRoute(J); } }; }
+wrap('phReply', _rp => function(id, k){ const m = phData().msgs.find(x => x.id === id), go = m && m.done === undefined && m.jobId && k === 0; _rp(id, k); if (go){ const J = jobById(m.jobId); if (J) jbRoute(J); } });
 // a Jobs app on the phone: the closest jobs, with a route button
-{ const _pr = phRender; phRender = function(soft){
+wrap('phRender', _pr => function(soft){
   if (!PH.open) return;
   if (PH.app !== 'jobs'){ _pr(soft); if (PH.app === 'home'){ const grid = $('phApp').querySelector('.phGrid'); if (grid && !grid.querySelector('[data-go="jobs"]')){ const D = jbDone();
     grid.insertAdjacentHTML('beforeend', `<button class="phIco" data-go="jobs"><span style="background:linear-gradient(140deg,#ffb08a,#ff4fa3)">🧰</span>Jobs${D.n ? `<em class="jbNum">${D.n}</em>` : ''}</button>`); } } return; }
@@ -522,7 +522,7 @@ onHook('play', dt => { if (mode !== 'free' || mission || PH.open) return; if ((J
     h += `<button class="phRow${on ? ' on' : ''}" data-jbr="${J.id}"><div class="phAv" style="background:#${new THREE.Color(J.T.col).getHexString()}">${J.T.ic}</div><div class="tx"><b>#${J.id} ${phEsc(J.name)}</b><span>${phEsc(J.giver.name)} · ${fmtR(J.reward)}${S[J.id] ? ' · ' + jbStars(S[J.id]) : ''}</span></div><span class="d">${phDist(Math.hypot(J.spot.x - f.x, J.spot.z - f.z))}</span></button>`; }
   if (!JB.near.length) h += '<div class="phEmpty">No jobs nearby right now. Try at night, in the rain, or level up!</div>';
   el.innerHTML = h;
-}; }
+});
 $('phApp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.jbr){ const J = jobById(+b.dataset.jbr); if (J){ jbRoute(J); phRender(); } }

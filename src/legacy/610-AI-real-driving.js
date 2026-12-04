@@ -161,7 +161,7 @@ function aiDriveMods(P, inp, dt){
   if (mfxFuelActive() && inp.gas){ const f = mfxFuel(c);
     if (f > 0 && f < 0.015){ if ((AIW.sput -= dt) <= 0){ AIW.sput = 0.4 + Math.random() * 0.9; AIW.sputT = 0.12 + Math.random() * 0.15; } if (AIW.sputT > 0){ AIW.sputT -= dt; P.accel *= 0.25; } } }
 }
-{ const _q = qDriveMods; qDriveMods = function(P, inp, dt){ _q(P, inp, dt); aiDriveMods(P, inp, dt); }; }
+wrap('qDriveMods', _q => function(P, inp, dt){ _q(P, inp, dt); aiDriveMods(P, inp, dt); });
 
 // understeer feedback: front tyre smoke on tarmac / dust off it, and the scrub sound (below)
 onHook('play', (dt, speed) => {
@@ -175,14 +175,14 @@ onHook('play', (dt, speed) => {
 
 // ---------- the cockpit view: your head keeps about half of the body's lean (real heads level themselves) ----------
 const _aiQ = new THREE.Quaternion(), _aiQ2 = new THREE.Quaternion(), _aiE = new THREE.Euler();
-{ const _pc = povCam; povCam = function(dt, speed){
+wrap('povCam', _pc => function(dt, speed){
     const ok = _pc(dt, speed);
     if (ok && player && player.sus && player.mesh && !player.onWater){
       const S = player.sus; player.mesh.getWorldQuaternion(_aiQ); _aiE.set(S.pitch * 0.45, 0, S.roll * 0.45);
       camera.quaternion.copy(_aiQ.multiply(_aiQ2.setFromEuler(_aiE))).multiply(povFlip); camera.rotateY(povYaw + lookYaw); camera.rotateX(-0.02);
     }
     return ok;
-  }; }
+  });
 
 // ---------- 5. the view widens smoothly with speed (eased: most of it near top speed) ----------
 function aiFovAdd(speed, pmax, dt){
@@ -224,7 +224,7 @@ function aiSounds(dt, speed){
   const on = clamp(L, 0, 1); set(ES.onG.gain, 0.08 + on * 0.92); set(ES.offG.gain, speed < 1 && !gas ? 0.7 : 0.9 - on * 0.75);
   if (QE.hOut && QE.mix) set(QE.hOut.gain, QE.mix[3] * (0.45 + Math.min(1.4, L) * 0.55) * (ES.shiftT > 0 ? 0.25 : 1) * (QT.on ? 0.6 : 1));
 }
-{ const _u = updateEngineSound; updateEngineSound = function(dt, speed){ _u(dt, speed); aiSounds(dt, speed); }; }
+wrap('updateEngineSound', _u => function(dt, speed){ _u(dt, speed); aiSounds(dt, speed); });
 
 // ---------- 6. fuel ----------
 // litres (or kWh) used this step: per metre driven (more at high revs, under hard acceleration and load) plus a
@@ -240,7 +240,7 @@ function aiFuelL(s, speed, dt, gas){
 function aiEventOn(){
   return !!(RX.drag || (typeof RLY !== 'undefined' && RLY.run) || sprint || mode === 'race' || (mission && /sprint|circuit|cps|drag|rally|drift|crew|race|^sr/.test(mission.type || '')));
 }
-{ const _fa = mfxFuelActive; mfxFuelActive = function(){ return _fa() && !aiEventOn(); }; }
+wrap('mfxFuelActive', _fa => function(){ return _fa() && !aiEventOn(); });
 function aiFuelKey(){ return isTouch ? 'Tap ⛽' : 'Press ' + keyName('fuelRoute'); }
 function aiFuelTip(){ return aiFuelKey() + ' for a route to the nearest bunk'; }
 function aiFuelRoute(){

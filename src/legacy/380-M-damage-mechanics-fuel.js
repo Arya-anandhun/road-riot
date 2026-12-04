@@ -148,7 +148,8 @@ function mfxOnHit(c, a, wx, wz){
   if (c === player && mode === 'free') gameEvent('crash', { amt: a, dmg: c.dmg });
 }
 // put a saved car's dents and broken bits back
-function mfxRestore(c){
+function mfxRestore(...a){ return api.mfxRestore.apply(this, a); }   // wrappable: wrap('mfxRestore', next => …)
+function mfxRestoreBase(c){
   const S = save.dmg && save.dmg[c.spec.id]; if (!S || !(S.d > 0)) return;
   mfxParts(c);
   const ud = c.mesh.userData, sh = Math.sin(c.h), ch = Math.cos(c.h); let run = 0;
@@ -157,19 +158,20 @@ function mfxRestore(c){
   if (c.dmg > 0.3 && ud.cabin && !ud.cracked){ ud.cracked = true; ud.cabin.material = crackedGlassMat; }
   mfxShow(c, true);
 }
-{ const _dc = damageCar; damageCar = function(c, amt, wx, wz){
+wrap('damageCar', _dc => function(c, amt, wx, wz){
     const was = (c && c.dmg) || 0; _dc(c, amt, wx, wz);
     if (c && c === player && c.mesh && (c.dmg || 0) > was) mfxOnHit(c, c.dmg - was, wx, wz);
-  }; }
-{ const _rc = repairCar; repairCar = function(c){
+  });
+wrap('repairCar', _rc => function(c){
     _rc(c); if (!c) return; const had = !!c.mD; c.mD = null; c.lampK = 1; if (c.mesh && c.mesh.userData.mx) mfxShow(c, true);
     if (c === player && c.owned && (had || (save.dmg && save.dmg[c.spec.id]))){ if (save.dmg) delete save.dmg[c.spec.id]; MFX.dirty = 0; persist(); }
-  }; }
+  });
 // don't lose a dent or the last drop of petrol when the tab closes
 for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => { if (ev !== 'pagehide' && !document.hidden) return; if (MFX.busy && typeof mfxFinish === 'function') mfxFinish(false); if (MFX.dirty){ MFX.dirty = 0; persist(); } });
 const mfxRepairPrice = c => { const d = c.dmg || 0, p = Math.min(2e6, (c.spec && c.spec.price) || 0); return Math.max(40, Math.round((40 + Math.pow(d, 1.2) * (520 + p * 0.025)) / 10) * 10); };
 // damage slows a badly hurt car a little; an empty tank stops it; the car stands still at the mechanic or the pump
-function mfxCarMods(P, dt){
+function mfxCarMods(...a){ return api.mfxCarMods.apply(this, a); }   // wrappable: wrap('mfxCarMods', next => …)
+function mfxCarModsBase(P, dt){
   const d = player.dmg || 0;
   if (d > 0.35){ const k = (d - 0.35) / 0.65; P.max *= 1 - k * 0.22; P.accel *= 1 - k * 0.25; P.grip *= 1 - k * 0.12; P.turn *= 1 - k * 0.06; }
   if (MFX.busy){ P.accel = 0.01; P.max = 0.5; player.vx *= 0.5; player.vz *= 0.5; }
@@ -177,7 +179,8 @@ function mfxCarMods(P, dt){
 }
 
 // ---------- fuel ----------
-function mfxFuelActive(){ return MFX.fuelOn && mode === 'free' && !!player && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !!player.spec && !!player.spec.size; }
+function mfxFuelActive(...a){ return api.mfxFuelActive.apply(this, a); }   // wrappable: wrap('mfxFuelActive', next => …)
+function mfxFuelActiveBase(){ return MFX.fuelOn && mode === 'free' && !!player && !onFoot && !inPlane && !inSpace && !inRocket && !inSurface && !!player.spec && !!player.spec.size; }
 function mfxCap(s){ if (mfxEV(s)) return Math.round(40 + clamp((s.max - 50) * 0.8, 0, 40)); if (s.bike) return 12; if (s.auto) return 10; return Math.round(30 + clamp((s.max - 50) * 0.8, 0, 40) + (s.mass ? 15 : 0)); }
 // litres (or kWh) per km, game-sized: a full tank lasts about 15 to 25 km; big fast engines drink more
 function mfxRate(s){ return (0.05 + Math.max(0, s.max - 45) * 0.0022 + Math.max(0, s.accel - 15) * 0.002 + (s.mass ? 0.03 : 0)) * 20 * (s.bike ? 0.4 : s.auto ? 0.45 : 1) * (mfxEV(s) ? 0.8 : 1); }
@@ -548,18 +551,18 @@ function mfxIcon(g, kind, x, y, r){
   if (kind === 'mech'){ g.save(); g.translate(x, y); g.rotate(-0.78); g.fillRect(-r * 0.14, -r * 0.15, r * 0.28, r * 0.8); g.beginPath(); g.arc(0, -r * 0.3, r * 0.34, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffc21a'; g.fillRect(-r * 0.12, -r * 0.72, r * 0.24, r * 0.4); g.restore(); }
   else { g.fillRect(x - r * 0.42, y - r * 0.5, r * 0.5, r * 1.0); g.fillStyle = '#14a06a'; g.fillRect(x - r * 0.32, y - r * 0.38, r * 0.3, r * 0.26); g.fillStyle = '#ffffff'; g.fillRect(x + r * 0.16, y - r * 0.3, r * 0.14, r * 0.62); }
 }
-{ const _cmd = cMapDots; cMapDots = function(dot){ _cmd(dot);
+wrap('cMapDots', _cmd => function(dot){ _cmd(dot);
     const t = mm.getTransform(), s = Math.hypot(t.a, t.b), rot = Math.atan2(t.b, t.a), f = focus(); if (!f || !s) return;
     for (const S of MFX.sites){ if (S.kind === 'fuel' && !MFX.fuelOn) continue; if (Math.abs(S.x - f.x) > 700 || Math.abs(S.z - f.z) > 700) continue;
-      mm.save(); mm.translate(S.x, S.z); mm.rotate(-rot); mm.scale(1 / s, 1 / s); mfxIcon(mm, S.kind, 0, 0, 10); mm.restore(); } }; }
+      mm.save(); mm.translate(S.x, S.z); mm.rotate(-rot); mm.scale(1 / s, 1 / s); mfxIcon(mm, S.kind, 0, 0, 10); mm.restore(); } });
 MAP_DRAWERS.push({ world(g, X, Z){ if (mode !== 'free') return; for (const S of MFX.sites) if (S.kind === 'mech' || MFX.fuelOn) mfxIcon(g, S.kind, X(S.x), Z(S.z), 7); } });
 // the phone map lists them too
-{ const _pp = phPlaces; phPlaces = function(){ const L = _pp();
+wrap('phPlaces', _pp => function(){ const L = _pp();
     MFX.sites.filter(S => S.kind === 'mech').forEach((S, i) => L.push({ sec: i ? null : 'Car help', ic: '🔧', col: '#ffc21a', name: S.name, sub: 'Mechanic · ' + S.area, x: S.x, z: S.z }));
     if (MFX.fuelOn) MFX.sites.filter(S => S.kind === 'fuel').forEach(S => L.push({ ic: '⛽', col: '#14a06a', name: S.name, sub: 'Petrol and charging', x: S.x, z: S.z }));
-    return L; }; }
+    return L; });
 // ...and a Roadside help app: the nearest mechanic and bunk, and a fuel can delivered
-{ const _pr = phRender; phRender = function(soft){
+wrap('phRender', _pr => function(soft){
     if (!PH.open) return;
     if (PH.app !== 'mfx'){ _pr(soft); if (PH.app === 'home'){ const grid = $('phApp').querySelector('.phGrid'); if (grid && !grid.querySelector('[data-go="mfx"]')) grid.insertAdjacentHTML('beforeend', '<button class="phIco" data-go="mfx"><span style="background:linear-gradient(140deg,#ffc21a,#ff6a1a)">🛠️</span>Roadside</button>'); } return; }
     $('phTime').textContent = ($('clock').textContent.split('·')[0] || '').trim();
@@ -573,7 +576,7 @@ MAP_DRAWERS.push({ world(g, X, Z){ if (mode !== 'free') return; for (const S of 
       h += `<div class="phActs"><button class="btn primary" data-mfxcan="1">${MFX.canT > 0 ? 'On the way…' : '🛵 Fuel can delivery · ' + fmtR(150)}</button></div>`;
     } else h += '<div class="phEmpty">Fuel is switched off. Turn it on in the menu to need petrol.</div>';
     $('phApp').innerHTML = h;
-  }; }
+  });
 $('phApp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.mfxr !== undefined){ const S = MFX.sites[+b.dataset.mfxr]; if (S){ setWaypoint({ x: S.x, z: S.z, name: S.name }); banner('ROUTE SET', S.name, 'var(--cyan)'); phRender(); } }

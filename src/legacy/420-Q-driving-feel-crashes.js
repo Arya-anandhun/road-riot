@@ -14,7 +14,8 @@ function qAssist(){
 
 // ---------- 1. drifting: start a slide with the handbrake or a quick flick, then hold it with gas and steering ----------
 const QD = { on: false, t: 0, lowT: 0, offT: 0, exitT: 0, ang: 0, dir: 1, spinT: 0, A: 1, max: 40, st: 0, chain: 0, lastEnd: -99, flickS: 0, flickT: 0, hudT: 0, lostT: 0, shown: false };
-function qDriveMods(P, inp, dt){
+function qDriveMods(...a){ return api.qDriveMods.apply(this, a); }   // wrappable: wrap('qDriveMods', next => …)
+function qDriveModsBase(P, inp, dt){
   const c = player; if (!c || !c.spec || c.spec.bike || c.onWater) { QD.on = false; return; }
   const sp = Math.hypot(c.vx, c.vz), air = c.y > (c.gy || 0) + 0.02 && !c.onRamp;
   const slip = sp > 3 ? wrapA(Math.atan2(c.vx, c.vz) - c.h) : 0, a = Math.abs(slip);
@@ -128,10 +129,10 @@ function qDebrisStep(dt){
   }
 }
 // every real hit on a car can knock bits off it (on top of the dents and glass the damage system already does)
-{ const _dq = damageCar; damageCar = function(c, amt, wx, wz){
+wrap('damageCar', _dq => function(c, amt, wx, wz){
     const was = (c && c.dmg) || 0; _dq(c, amt, wx, wz);
     if (c && c.mesh && amt > 0.07 && (c.dmg || 0) > was) qDebris(c, Math.round(1 + amt * 10), wx || 0, wz || 0);
-  }; }
+  });
 
 // the tumble: your car leaves the ground, rolls and flips with simple physics, lands, and you drive on (or flip back)
 const QT = { on: false, car: null, roll: 0, pitch: 0, wr: 0, wp: 0, t: 0, rest: 0, righting: false, hc: 0.7, said: false, camCD: 0, slideA: 0 };
@@ -241,7 +242,7 @@ function qRight(){
   blip(300, .15, 'triangle');
 }
 RESET_FNS.unshift(() => { if (!QT.on || QT.car !== player) return false; if (QT.righting) return true; qRight(); return true; });
-{ const _pp = placePlayer; placePlayer = function(x, z, h){ qEndTumble(true); QA.air = false; QA.p = QA.r = 0; return _pp(x, z, h); }; }
+wrap('placePlayer', _pp => function(x, z, h){ qEndTumble(true); QA.air = false; QA.p = QA.r = 0; return _pp(x, z, h); });
 
 // ---------- 4. stunts: flips and rolls in the air off ramps and jumps ----------
 const QA = { air: false, ok: false, p: 0, r: 0, wp: 0, wr: 0, yaw: 0, ph: 0, t: 0, x0: 0, z0: 0, held: {}, vy: 0, landP: 0, landR: 0, tips: +(store.get('roadRiot.qTips') || 0) };
@@ -316,7 +317,7 @@ function qTrickPop(list, bad){   // group AG: through the one-at-a-time message 
 }
 
 // ---------- the player's car each frame: crash check, tumble, stunts ----------
-{ const _upc = updatePlayerCar; updatePlayerCar = function(dt){
+wrap('updatePlayerCar', _upc => function(dt){
     const c = player;
     if (QT.on && (QT.car !== c || (typeof RWD !== 'undefined' && RWD.on))) qEndTumble(true);
     if (QT.on) return qTumbleStep(dt);
@@ -336,7 +337,7 @@ function qTrickPop(list, bad){   // group AG: through the one-at-a-time message 
     qPopsQuiet(dt, speed);
     if (QE.flameT > 0) qFlameStep(dt);
     return speed;
-  }; }
+  });
 
 // traffic cars can flip too when you hit them hard
 const QTR = [];
@@ -391,18 +392,18 @@ function qBuildAudio(){
   QE.evOut = gain(0); toBus(QE.evOut, 0.06); const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.connect(QE.evOut);
   QE.e = [['sine', 1], ['triangle', 0.22], ['sine', 0.05], ['sine', 0.35]].map(([t, v]) => { const o = osc(t), g = gain(v); o.connect(g); g.connect(lp); return { o, g, v }; });
 }
-{ const _sv = setEngineVoice; setEngineVoice = function(id){
+wrap('setEngineVoice', _sv => function(id){
     const was = ES.voice; _sv(id);
     if (ES.voice !== id || was === id || !ES.pipe) return;
     const P = engineProfile(id), spec = CARS.find(c => c.id === id) || (player && player.spec) || {}, h = qHash(id), t = actx.currentTime;
     QE.var = 0.9 + h * 0.2 + clamp(((spec.max || 50) - 50) / 60, -0.1, 0.12);   // faster cars sit a little higher
     P.f.forEach(([hz, q, g], i) => ES.pipe[i].frequency.setValueAtTime(hz * QE.var * (1 + (i - 1) * (h - 0.5) * 0.08), t));
     const name = ENGINE_OF[id] || 'four'; QE.mix = Q_MIX[name] || Q_MIX.four; QE.ev = name === 'electric';
-  }; }
+  });
 // gear changes cut the power for a moment; backfires pop out of the pipes with a flash of flame (not on electric cars)
-{ const _ep = exhaustPop; exhaustPop = function(big){ if (QE.ev && !onFoot && !inPlane) return; _ep(big); if (!onFoot && !inPlane && player && state === 'play') qFlame(big); }; }
-{ const _bo = blowOff; blowOff = function(){ if (QE.ev) return; _bo(); }; }
-{ const _gc = gearClunk; gearClunk = function(s){ if (QE.ev) return; _gc(s); }; }
+wrap('exhaustPop', _ep => function(big){ if (QE.ev && !onFoot && !inPlane) return; _ep(big); if (!onFoot && !inPlane && player && state === 'play') qFlame(big); });
+wrap('blowOff', _bo => function(){ if (QE.ev) return; _bo(); });
+wrap('gearClunk', _gc => function(s){ if (QE.ev) return; _gc(s); });
 const qFlameMat = () => new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.38, 0.06).multiplyScalar(HDR * 0.85), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 for (let i = 0; i < 6; i++){ const s = new THREE.Sprite(qFlameMat()); s.visible = false; scene.add(s); QE.flames.push({ s, life: 0, max: 0.1 }); }
 const _qv = new THREE.Vector3(), _qd = new THREE.Vector3();
@@ -430,7 +431,7 @@ function qFlameStep(dt){
   QE.flameT -= dt;
   for (const F of QE.flames){ if (F.life <= 0) continue; F.life -= dt; if (F.life <= 0){ F.s.visible = false; continue; } const k = F.life / F.max; F.s.scale.setScalar(F.size * (1.2 - k * 0.6)); F.s.material.opacity = k; F.s.material.rotation += dt * 9; }
 }
-{ const _ues = updateEngineSound; updateEngineSound = function(dt, speed){
+wrap('updateEngineSound', _ues => function(dt, speed){
     _ues(dt, speed);
     if (!actx || !ES.o1) return;
     qBuildAudio(); if (!QE.h) return;
@@ -456,7 +457,7 @@ function qFlameStep(dt){
       set(QE.e[0].o.frequency, w); set(QE.e[1].o.frequency, w * 2.02); set(QE.e[2].o.frequency, 5200 + sp * 40 + (gas ? 600 : 0)); set(QE.e[3].o.frequency, w * 0.5);
       set(QE.evOut.gain, vol * (nosOn ? 1.4 : 1), 0.06); set(engGain.gain, 0, 0.05);
     } else set(QE.evOut.gain, 0, 0.08);
-  }; }
+  });
 
 // ---------- per-frame bits: crash cam skip, debris, traffic flips, HUD ----------
 const qSkip = e => { if (tdCam && tdCam.q && tdCam.t > 0.25 && !(e.code && /^(Shift|Control|Alt|Meta)/.test(e.code))) tdCam.t = tdCam.dur; };
@@ -476,5 +477,5 @@ setTimeout(() => {
   b.insertAdjacentHTML('afterend', '<button class="btn" id="setCrash">Crash slow-mo: On</button>');
   const lab = () => { $('setCrash').textContent = 'Crash slow-mo: ' + (SET.crashSlow === false ? 'Off' : 'On'); };
   $('setCrash').onclick = () => { SET.crashSlow = SET.crashSlow === false; saveSet(); lab(); };
-  const _rs = renderSettings; renderSettings = function(){ _rs(); lab(); }; lab();
+  wrap('renderSettings', _rs => function(){ _rs(); lab(); }); lab();
 }, 0);

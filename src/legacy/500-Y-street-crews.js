@@ -480,8 +480,8 @@ addEventListener('keydown', e => {
 }, true);
 $('cyMenuBtn').onclick = () => cyOpen('menu');
 // a Crews app on the phone
-{ const _pr = phRender; phRender = function(soft){ _pr(soft); if (!PH.open || PH.app !== 'home') return; const grid = $('phApp').querySelector('.phGrid');
-  if (grid && !grid.querySelector('[data-cyph]')) grid.insertAdjacentHTML('beforeend', `<button class="phIco" data-cyph="1"><span style="background:linear-gradient(140deg,#ff4fa3,#7af5ff)">👑</span>Crews<em class="cyPhN">${cyTurfs()}/8</em></button>`); }; }
+wrap('phRender', _pr => function(soft){ _pr(soft); if (!PH.open || PH.app !== 'home') return; const grid = $('phApp').querySelector('.phGrid');
+  if (grid && !grid.querySelector('[data-cyph]')) grid.insertAdjacentHTML('beforeend', `<button class="phIco" data-cyph="1"><span style="background:linear-gradient(140deg,#ff4fa3,#7af5ff)">👑</span>Crews<em class="cyPhN">${cyTurfs()}/8</em></button>`); });
 $('phApp').addEventListener('click', e => { const b = e.target.closest('[data-cyph]'); if (!b) return; e.stopPropagation(); phOpen(false); cyOpen('play'); });
 
 /* ---------- crew spots in the world: a beacon at each crew's hangout, F to see the crew ---------- */

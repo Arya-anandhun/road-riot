@@ -300,7 +300,7 @@ onHook('play', () => {
   }
 });
 // your horn (H) is heard by your crew
-{ const _h = slPlayerHorn; slPlayerHorn = function(...a){ const cd = SL.hornCD; const r = _h.apply(this, a); if (SL.hornCD !== cd && FR.room){ FR.hornN++; netSend(true); } return r; }; }
+wrap('slPlayerHorn', _h => function(...a){ const cd = SL.hornCD; const r = _h.apply(this, a); if (SL.hornCD !== cd && FR.room){ FR.hornN++; netSend(true); } return r; });
 // recent players also come from online races
 onHook('event', (type, d) => { if (type === 'race' && d && d.online) for (const R of netRemotes.values()) if (R.id) frRecent(R.id); });
 if (!FR.lobby) frLoad();

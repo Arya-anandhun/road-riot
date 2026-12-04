@@ -428,7 +428,8 @@ function setGate(E){
   gate.position.set(p[0], 0, p[1]); gate.rotation.y = Math.atan2(p[0] - q[0], p[1] - q[1]); gate.visible = true;
   gate.userData.ring.material.color.setHex(col).multiplyScalar(HDR); gate.userData.beam.material.color.setHex(col);
 }
-function startFestEvent(def){
+function startFestEvent(...a){ return api.startFestEvent.apply(this, a); }   // wrappable: wrap('startFestEvent', next => …)
+function startFestEventBase(def){
   if (FX.ev || mission || mode !== 'free' || !inCar()) return;
   const E = FX.ev = { def, t: 0, sum: 0, hit: new Set(), cp: 0, cps: null, lastDrift: 0, from: [player.x, player.z] };
   if (def.id === 'trap') E.onCam = (i, kmh) => { if (kmh >= 120 && !E.hit.has(i)){ E.hit.add(i); E.sum += kmh; blip(1320, .15, 'triangle'); if (E.hit.size >= 3) festDone(true); } };

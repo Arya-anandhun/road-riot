@@ -45,7 +45,8 @@ function cloudSave(){
 }
 // Two saves (this browser and the account) are merged instead of one replacing the other, so nothing you earned
 // on any device is ever lost: every car you own on either, the best upgrades, story and collectibles, and the bigger wallet.
-function mergeSaves(a, b){
+function mergeSaves(...a){ return api.mergeSaves.apply(this, a); }   // wrappable: wrap('mergeSaves', next => …)
+function mergeSavesBase(a, b){
   const newer = (b.t || 0) > (a.t || 0) ? b : a, older = newer === a ? b : a;
   const m = Object.assign({}, older, newer);
   m.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
@@ -92,7 +93,8 @@ const parked = [];
 const ped = { mesh: makePerson(0, cleanLook(save.look)), x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 0 };
 function applyLook(){ const vis = ped.mesh.visible, old = ped.mesh; ped.mesh = makePerson(0, cleanLook(save.look)); ped.mesh.visible = vis; ped.mesh.position.copy(old.position); ped.mesh.rotation.copy(old.rotation); freeObj(old); if (player && player.owned && player.spec.bike && !onFoot) equipCurrent(); }
 ped.mesh.visible = false;
-function equipCurrent(x, z, h){
+function equipCurrent(...a){ return api.equipCurrent.apply(this, a); }   // wrappable: wrap('equipCurrent', next => …)
+function equipCurrentBase(x, z, h){
   const spec = CARS.find(c => c.id === save.current) || CARS[0];
   const old = onFoot ? null : player;
   if (x === undefined){ if (old){ x = old.x; z = old.z; h = old.h; } else { x = ped.x; z = ped.z; h = ped.h; } }

@@ -633,7 +633,7 @@ function makeLorry(spec, color, kind, target, opts){
   Object.assign(g.userData, { wheels, spinA: 0, wheelR: TWR, tail: tl, blob, bodyMat, bodyG, body, cabin, driver, screen: cabin, lamp, eye: [-0.55, 2.55, 1.35], aeLorry: true, hotTire: new THREE.MeshStandardMaterial() });
   (target || scene).add(g); return g;
 }
-{ const _mk = makeCar; makeCar = function(spec, color, kind, target, opts){ return spec && spec.lorry ? makeLorry(spec, color, kind, target, opts) : _mk(spec, color, kind, target, opts); }; }
+wrap('makeCar', _mk => function(spec, color, kind, target, opts){ return spec && spec.lorry ? makeLorry(spec, color, kind, target, opts) : _mk(spec, color, kind, target, opts); });
 function spawnLorry(x, z, h, col){
   const spec = Object.assign({}, LORRY), c = newCar(makeCar(spec, col || pick(LORRY_COLS), 'parked'), spec);
   c.aeLorry = true; c.aeTr = null; Object.assign(c, { x, z, h, y: 0, gy: 0 }); syncMesh(c); A.lorries.push(c); return c;
@@ -796,11 +796,11 @@ function bumpCars(tr, dt){
   for (const o of htCars()) if (o.mesh.visible) push(o, false);
 }
 // expressway and city traffic slow down behind the trailer instead of driving into it
-{ const _tg = trafficGap; trafficGap = function(t, fx, fz){
+wrap('trafficGap', _tg => function(t, fx, fz){
     let gap = _tg(t, fx, fz);
     for (const tr of A.trailers){ if (Math.abs(tr.cx - t.x) > 30 || Math.abs(tr.cz - t.z) > 30) continue;
       for (const k of [-5, 0, 5]){ const x = tr.cx + Math.sin(tr.h) * k, z = tr.cz + Math.cos(tr.h) * k, dx = x - t.x, dz = z - t.z, a = dx * fx + dz * fz; if (a > 0.5 && a < 22 && Math.abs(dx * fz - dz * fx) < 2.8) gap = Math.min(gap, a); } }
-    return gap; }; }
+    return gap; });
 const htCars = () => (typeof LX !== 'undefined' && LX && LX.cars) || [];
 function hwyYield(){
   const HC = htCars(); if (!HC.length) return;
@@ -851,7 +851,7 @@ function lorryDrive(dt, speed){
   if (hissArm > 0 && Math.abs(vF) < 0.4){ hissArm = 0; aeSound('hiss'); }
   L.mesh.position.set(L.x, L.y, L.z);
 }
-{ const _upc = updatePlayerCar; updatePlayerCar = function(dt){ const sp = _upc(dt); if (player && player.aeLorry && !onFoot) lorryDrive(dt, sp); return sp; }; }
+wrap('updatePlayerCar', _upc => function(dt){ const sp = _upc(dt); if (player && player.aeLorry && !onFoot) lorryDrive(dt, sp); return sp; });
 
 /* ================= F spots: hitch/unhitch, unload, the job boards, the maze ================= */
 function aeMark(speed){
@@ -866,7 +866,7 @@ function aeMark(speed){
   }
   return null;
 }
-{ const _fm = findMark; findMark = function(speed){ const r = aeMark(speed); return r || _fm(speed); }; }
+wrap('findMark', _fm => function(speed){ const r = aeMark(speed); return r || _fm(speed); });
 MARK_FINDERS.push((speed, f) => {
   if (heat > 0) return null;
   for (const B of [BOARD_PORT, BOARD_PARK]) if (Math.hypot(f.x - B.x, f.z - B.z) < 13) return { label: 'Lorry jobs · ' + B.name, go: () => openBoard(B.key) };
@@ -1081,7 +1081,7 @@ MAP_DRAWERS.push({
   mini(m, s, f){ const R = 200 / s; if (f.x + R < SEA_CUT.x0 || f.x - R > SEA_CUT.x1 || f.z + R < SEA_CUT.z0 || f.z - R > SEA_CUT.z1 + 40) return; m.fillStyle = '#2f78a6'; m.fillRect(SEA_CUT.x0, SEA_CUT.z0, SEA_CUT.x1 - SEA_CUT.x0 + 1, SEA_CUT.z1 - SEA_CUT.z0); m.drawImage(MC, MP.x0, MP.z0); },
   world(g, wmX, wmZ, k, label){ g.fillStyle = '#2f78a6'; g.fillRect(wmX(SEA_CUT.x0), wmZ(SEA_CUT.z0), (SEA_CUT.x1 - SEA_CUT.x0) * k, (SEA_CUT.z1 - SEA_CUT.z0) * k); g.drawImage(MC, wmX(MP.x0), wmZ(MP.z0), (MP.x1 - MP.x0) * k, (MP.z1 - MP.z0) * k); label('Container Port', wmX(70), wmZ(-2010), 18, '#ffb08a'); }
 });
-{ const _dm = drawMinimap; drawMinimap = function(){
+wrap('drawMinimap', _dm => function(){
     _dm();
     if (!A.trailers.length && !(mission && mission.type === 'aeHaul')) return;
     const f = focus(); if (!f) return;
@@ -1091,7 +1091,7 @@ MAP_DRAWERS.push({
     for (const tr of A.trailers){ if (Math.abs(tr.cx - f.x) > range || Math.abs(tr.cz - f.z) > range) continue;
       mm.save(); mm.translate(tr.cx, tr.cz); mm.rotate(-tr.h); mm.fillStyle = tr.job ? '#ff9a3a' : '#d8d0c0'; mm.strokeStyle = '#1a0f2e'; mm.lineWidth = 2 / s; const w = Math.max(1.3, 2.5 / s); mm.fillRect(-w, -7.5, w * 2, 15); mm.strokeRect(-w, -7.5, w * 2, 15); mm.restore(); }
     mm.restore();
-  }; }
+  });
 
 /* ================= menu tiles (Places) and the HUD's cargo bar ================= */
 {

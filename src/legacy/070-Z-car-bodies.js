@@ -578,7 +578,8 @@ function zbDetails(P, hq){
   const hA = P.headAt || [W0 * 0.6, Bf + Hf * 0.7, zF - 0.06], tA = P.tailAt || [W0 * 0.6, Br + Hr * 0.7, zB + 0.06];
   P.lamps = { hx: hA[0] + wl * 0.12, hy: hA[1], hz: hA[2] + 0.04, tx: tA[0], ty: tA[1], tz: tA[2] - 0.05, hw: wl, hh: hl, tw: wt, th: ht };
 }
-function makeCar(spec, color, kind, target, opts){
+function makeCar(...a){ return api.makeCar.apply(this, a); }   // wrappable: wrap('makeCar', next => …)
+function makeCarBase(spec, color, kind, target, opts){
   opts = opts || {};
   if (spec.bike) return makeBike(spec, color, kind, target, opts);
   if (spec.auto) return makeAuto(spec, color, kind, target, opts);
@@ -961,7 +962,8 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const newCar = (mesh, spec) => ({ mesh, spec, x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, hit: 0, spin: 0, steerVis: 0 });
 // take things out of the world AND free their 3D data, so long sessions don't slowly fill up memory.
 // Shapes, materials and pictures still used by anything else in the world (or kept in a cache) are left alone.
-function freeObj(...roots){
+function freeObj(...a){ return api.freeObj.apply(this, a); }   // wrappable: wrap('freeObj', next => …)
+function freeObjBase(...roots){
   roots = roots.filter(Boolean); if (!roots.length) return;
   for (const r of roots) if (r.parent) r.parent.remove(r);
   const keep = new Set(), mats = o => Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];

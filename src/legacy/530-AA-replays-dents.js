@@ -169,7 +169,7 @@ function adAddHit(c, lx, ly, lz, amt){
   AD.dirty.add(c);
 }
 // replaces the old dent (which pushed single triangles in and flattened them into foil)
-dentCar = function(c, wx, wz, amt){
+override('dentCar', function(c, wx, wz, amt){
   if (!c || !c.mesh || !c.mesh.userData.body || !(amt > 0)) return;
   let lx, ly = 0, lz;
   if (typeof QT !== 'undefined' && QT.on && QT.car === c){
@@ -183,7 +183,7 @@ dentCar = function(c, wx, wz, amt){
   }
   AD.last = c; AD.lastDir = [lx, ly, lz];
   adAddHit(c, lx, ly, lz, amt);
-};
+});
 function adReset(c){
   const ud = c && c.mesh && c.mesh.userData, S = ud && ud.aaD; AD.dirty.delete(c); if (!S) return;
   for (const E of S.ents){
@@ -298,21 +298,21 @@ function glReset(c){
   if (ud.cabin && G.orig) ud.cabin.material = G.orig; if (G.mat) G.mat.dispose(); ud.aaG = null;
 }
 // damage: keep the old all-over cracked texture off (our cracks replace it) and crack the window that was hit
-{ const _dc = damageCar; damageCar = function(c, amt, wx, wz){
+wrap('damageCar', _dc => function(c, amt, wx, wz){
     const ud = c && c.mesh && c.mesh.userData, cab = ud && ud.cabin, m0 = cab && cab.material; AD.last = null;
     const r = _dc(c, amt, wx, wz);
     if (cab && cab.material !== m0 && cab.material === crackedGlassMat) cab.material = m0;
     if (AD.last === c && amt >= 0.04){ const d = AD.lastDir; try { glHit(c, d[0], d[1], d[2], amt); } catch (e){ console.warn('aa glass', e); } }
     return r;
-  }; }
-{ const _rc = repairCar; repairCar = function(c){ const r = _rc(c); try { adReset(c); glReset(c); } catch (e){ console.warn('aa repair', e); } return r; }; }
+  });
+wrap('repairCar', _rc => function(c){ const r = _rc(c); try { adReset(c); glReset(c); } catch (e){ console.warn('aa repair', e); } return r; });
 // a saved, dented car coming back: our cracks instead of the old pattern
-{ const _mr = mfxRestore; mfxRestore = function(c){
+wrap('mfxRestore', _mr => function(c){
     const ud = c && c.mesh && c.mesh.userData, m0 = ud && ud.cabin && ud.cabin.material; const r = _mr(c);
     if (ud && ud.cabin && ud.cabin.material === crackedGlassMat) ud.cabin.material = m0;
     const S = save.dmg && c && c.spec && save.dmg[c.spec.id];
     if (S && ud && ud.cabin) for (const h of S.h || []) if (h[2] > 0.05) try { glHit(c, h[0], 0, h[1], Math.min(0.2, h[2]), true); } catch (e){}
-    return r; }; }
+    return r; });
 onHook('frame', () => {
   if (!AD.dirty.size) return;
   const now = performance.now();

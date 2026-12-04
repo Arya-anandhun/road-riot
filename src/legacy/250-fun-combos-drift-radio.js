@@ -28,17 +28,20 @@ for (let i = 0; i < 140; i++){ const s = new THREE.Sprite(new THREE.SpriteMateri
 for (let i = 0; i < 60; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.visible = false; s.scale.setScalar(0.5); scene.add(s); sparkPool.push({ s, life: 0, vx: 0, vy: 0, vz: 0 }); }
 let smokeIdx = 0, sparkIdx = 0, smokeAcc = 0, skidAcc = 0, skidIdx = 0;
 const rearWheel = (side) => { const L = player.spec.size[2] / 2 - 0.85, w = player.spec.size[0] / 2 - 0.14, sh = Math.sin(player.h), ch = Math.cos(player.h); return [player.x - sh * L + ch * side * w, player.z - ch * L - sh * side * w]; };
-function emitSmoke(dt, rate){
+function emitSmoke(...a){ return api.emitSmoke.apply(this, a); }   // wrappable: wrap('emitSmoke', next => …)
+function emitSmokeBase(dt, rate){
   smokeAcc += dt * 45 * rate;
   while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
     p.s.position.set(x, 0.45, z); p.life = 1.8; p.vx = (Math.random() - .5) * 1.6 - player.vx * 0.05; p.vz = (Math.random() - .5) * 1.6 - player.vz * 0.05; p.s.visible = true; p.s.scale.setScalar(1); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 1.2; p.s.material.color.copy(env.fog).lerp(_white, 0.55); }
 }
-function emitSpray(n){
+function emitSpray(...a){ return api.emitSpray.apply(this, a); }   // wrappable: wrap('emitSpray', next => …)
+function emitSprayBase(n){
   smokeAcc += n;
   while (smokeAcc > 1){ smokeAcc--; const p = smokePool[smokeIdx++ % smokePool.length], [x, z] = rearWheel(smokeIdx % 2 ? 1 : -1);
     p.s.position.set(x, 0.1, z); p.life = 1.2; p.vx = (Math.random() - .5) * 3 - player.vx * 0.15; p.vz = (Math.random() - .5) * 3 - player.vz * 0.15; p.s.visible = true; p.s.scale.setScalar(0.8); p.s.material.rotation = Math.random() * 6.28; p.spinR = (Math.random() - .5) * 2; p.s.material.color.setRGB(0.92, 0.97, 1); }
 }
-function emitSparks(x, y, z, n){
+function emitSparks(...a){ return api.emitSparks.apply(this, a); }   // wrappable: wrap('emitSparks', next => …)
+function emitSparksBase(x, y, z, n){
   for (let k = 0; k < n; k++){ const p = sparkPool[sparkIdx++ % sparkPool.length]; p.s.position.set(x, y, z); p.life = 0.5 + Math.random() * 0.4; p.vx = (Math.random() - .5) * 14; p.vy = 2 + Math.random() * 4.5; p.vz = (Math.random() - .5) * 14; p.s.visible = true; }
 }
 // ---- crash damage: dented panels, cracked glass, flying glass, engine smoke ----
@@ -53,7 +56,8 @@ const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.
 const shardMat = new THREE.MeshBasicMaterial({ color: 0xcdeeff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
 const shards = []; let shardIdx = 0;
 for (let i = 0; i < 60; i++){ const m = new THREE.Mesh(shardGeo, shardMat); m.visible = false; scene.add(m); shards.push({ m, life: 0, vx: 0, vy: 0, vz: 0, sx: 0, sy: 0 }); }
-function emitShards(x, y, z, n, vx, vz){
+function emitShards(...a){ return api.emitShards.apply(this, a); }   // wrappable: wrap('emitShards', next => …)
+function emitShardsBase(x, y, z, n, vx, vz){
   for (let k = 0; k < n; k++){ const p = shards[shardIdx++ % shards.length]; p.m.position.set(x + (Math.random() - .5) * 1.2, y + Math.random() * 0.4, z + (Math.random() - .5) * 1.2);
     p.vx = vx * 0.35 + (Math.random() - .5) * 9; p.vy = 1.3 + Math.random() * 3.8; p.vz = vz * 0.35 + (Math.random() - .5) * 9; p.sx = (Math.random() - .5) * 24; p.sy = (Math.random() - .5) * 24;
     p.life = 3 + Math.random() * 1.5; p.m.scale.setScalar(0.6 + Math.random()); p.m.visible = true; }
@@ -66,7 +70,8 @@ function updateShards(dt){
 }
 const noise1 = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 // push the body in around the impact point; the triangles that move get flat normals so they look crumpled
-function dentCar(c, wx, wz, amt){
+function dentCar(...a){ return api.dentCar.apply(this, a); }   // wrappable: wrap('dentCar', next => …)
+function dentCarBase(c, wx, wz, amt){
   const ud = c.mesh.userData, geo = ud.body.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, a = pos.array;
   if (!ud.dentBase){ ud.dentBase = a.slice(); ud.normBase = nor.array.slice(); geo.computeBoundingBox(); }
   const bb = geo.boundingBox, sh = Math.sin(c.h), ch = Math.cos(c.h);
@@ -86,7 +91,8 @@ function dentCar(c, wx, wz, amt){
   for (const t of hitTri){ const o = t * 9; A.fromArray(a, o); B.fromArray(a, o + 3); C.fromArray(a, o + 6); B.sub(A); C.sub(A); B.cross(C).normalize(); for (let v = 0; v < 3; v++) B.toArray(na, o + v * 3); }
   pos.needsUpdate = true; nor.needsUpdate = true;
 }
-function damageCar(c, amt, wx, wz){
+function damageCar(...a){ return api.damageCar.apply(this, a); }   // wrappable: wrap('damageCar', next => …)
+function damageCarBase(c, amt, wx, wz){
   const ud = c.mesh.userData; if (!ud.body || amt < 0.01 || admin.god) return;
   const was = c.dmg || 0; c.dmg = Math.min(1, was + amt);
   dentCar(c, wx, wz, amt);
@@ -95,7 +101,8 @@ function damageCar(c, amt, wx, wz){
   if (c === player && was < 0.6 && c.dmg >= 0.6) banner('CAR SMOKING', mode === 'free' ? 'Find a mechanic 🔧 on the map' : 'Press R to fix it', 'var(--pink)');
   if (c === player && was < 1 && c.dmg >= 1) banner('WRECKED!', mode === 'free' ? 'Drive to a mechanic 🔧 to fix it' : 'Press R to fix your car', 'var(--pink)');
 }
-function repairCar(c){
+function repairCar(...a){ return api.repairCar.apply(this, a); }   // wrappable: wrap('repairCar', next => …)
+function repairCarBase(c){
   const ud = c.mesh.userData; c.dmg = 0;
   if (ud.dentBase){ const g = ud.body.geometry; g.attributes.position.array.set(ud.dentBase); g.attributes.normal.array.set(ud.normBase); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
   if (ud.cracked){ ud.cabin.material = glassMat; ud.cracked = false; }
@@ -236,7 +243,8 @@ function checkBlossoms(f){
     }
   });
 }
-function emitSparksAt(x, y, z){ emitSparks(x, y, z, 14); sparkPool.forEach(p => { if (p.life > 0) p.s.material.color.setHex(0xffc6dc); }); }
+function emitSparksAt(...a){ return api.emitSparksAt.apply(this, a); }   // wrappable: wrap('emitSparksAt', next => …)
+function emitSparksAtBase(x, y, z){ emitSparks(x, y, z, 14); sparkPool.forEach(p => { if (p.life > 0) p.s.material.color.setHex(0xffc6dc); }); }
 // ---- per-car fun (called from updatePlayerCar) ----
 const drift = { on: false, pts: 0, off: 0 };
 function funCar(dt, speed, vR){
@@ -292,7 +300,8 @@ function musicStep(S, st, t){
   if (s % S.arpEvery === 0){ const idx = S.arp[(s / S.arpEvery) % S.arp.length]; mNote(S.wave, mtof(root + 12 + tones[idx % tones.length]), t, 60 / S.bpm / 4 * 1.6, S.arpEvery > 1 ? 0.05 : 0.045, S.wave === 'sawtooth' ? 2600 : 3600); }
   if (s === 0){ const len = 60 / S.bpm * 4; for (const k of [0, 1, 2]) mNote(S.pad, mtof(root + tones[k]), t, len * 0.98, 0.03, 1200, 0.4); }
 }
-function musicTick(){
+function musicTick(...a){ return api.musicTick.apply(this, a); }   // wrappable: wrap('musicTick', next => …)
+function musicTickBase(){
   if (!actx || !musicGain) return;
   const S = STATIONS[save.radio]; if (!S || !S.bpm){ mNext = 0; return; }
   if (mNext < actx.currentTime) mNext = actx.currentTime + 0.05;

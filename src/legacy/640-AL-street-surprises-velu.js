@@ -445,11 +445,10 @@ const ALX = (() => {
     phText('velu', pick(RV_TXT[k]).replace('{car}', VELU.car), { alCh: 1, rep: ['Bring it on! 🏁', 'Not today'], ans: ['Ha! I\'m coming to find you 😎', PH_PEOPLE.velu.no] });
     persist();
   }
-  const phReply0 = phReply;
-  phReply = function(id, k){
+  wrap('phReply', phReply0 => function(id, k){
     const m = phData().msgs.find(x => x.id === id), fresh = m && m.done === undefined; phReply0(id, k);
     if (fresh && m.alCh && m.done === k){ if (k === 0){ AL.rvGo = 1; AL.rvWait = 0; } else { AL.rvWait = 0; AL.rvGo = 0; } }
-  };
+  });
 
   // ---------- the director ----------
   function choose(){

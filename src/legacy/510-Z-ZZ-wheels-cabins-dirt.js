@@ -214,20 +214,20 @@ function zzBrakeGeo(Ri, hq, col, deep){
 // ---------- the Callipers row in the Wheels tab (free colours) ----------
 WK_SLOTS.cal = { tab: 'wheels', name: 'Callipers', free: 1, st: [['stock', 'Silver', 0, 0x8c9098], ['red', 'Red', 0, 0xd8202a], ['yellow', 'Yellow', 0, 0xf5c518], ['orange', 'Orange', 0, 0xff7a1a],
   ['pink', 'Pink', 0, 0xff4fa3], ['cyan', 'Cyan', 0, 0x5ef2ff], ['lime', 'Lime', 0, 0x9dff3a], ['blue', 'Blue', 0, 0x2f6bff], ['gold', 'Gold', 0, 0xc9a14a], ['black', 'Black', 0, 0x1c1c22]] };
-wkRate = function(id){
+override('wkRate', function(id){
   const K = wkOf(id); if (!K) return null; const n = Object.keys(K.f).filter(k => k !== 'rc' && k !== 'ride' && k !== 'cal').length;
   return n >= 5 ? [0.8, 'That body kit is WILD 🔥'] : n >= 3 ? [0.5, 'Love the kit and the wheels!'] : n >= 1 ? [0.25, K.f.rim ? 'Those rims though 👌' : 'Nice parts on it!'] : null;
-};
-{ const _zzRT = renderETab; renderETab = function(){ const r = _zzRT(); if (eTab === 'wheels') document.querySelectorAll('#eTabBox [data-wk="cal"]').forEach(b => {
-    const S = WK_SLOTS.cal.st.find(s => s[0] === b.dataset.wv); if (S && !b.querySelector('.wkDot')) b.insertAdjacentHTML('afterbegin', `<i class="wkDot" style="background:${wkHex(S[3])}"></i>`); }); return r; }; }
+});
+wrap('renderETab', _zzRT => function(){ const r = _zzRT(); if (eTab === 'wheels') document.querySelectorAll('#eTabBox [data-wk="cal"]').forEach(b => {
+    const S = WK_SLOTS.cal.st.find(s => s[0] === b.dataset.wv); if (S && !b.querySelector('.wkDot')) b.insertAdjacentHTML('afterbegin', `<i class="wkDot" style="background:${wkHex(S[3])}"></i>`); }); return r; });
 // group W places the wheels (tyre size, track, ride height); the meshes are built below for every car
-wkWheels = function(g, D, f){
+override('wkWheels', function(g, D, f){
   const ud = g.userData, T = wkSt('tyre', f.tyre)[3], track = f.arch === 'wide' ? 0.06 : f.arch === 'flare' ? 0.03 : 0;
   for (const wh of ud.wheels){ const p = wh.pivot, sx = Math.sign(p.position.x) || 1, k0 = p.scale.y, fx = Math.abs(p.position.x) + 0.15 * k0, K = k0 * T.K;
     p.scale.setScalar(K); wh.baseY = D.WRk * T.K; p.position.y = wh.baseY; p.position.x = sx * (fx + track - T.hw * K); }
   if (T.K !== 1 || ud.wheelR) ud.wheelR = D.WRk * T.K;
   return (T.K - 1) * D.WRk;
-};
+});
 const zzFree = geo => { if (geo && !geo.userData.zzKeep && !wkSharedGeo.has(geo) && geo !== caliperGeo) geo.dispose(); };
 const ZZ_TRAFFIC_RIMS = ['steel', 'five', 'multi', 'stock', 'y', 'rally', 'turbine', 'split'];
 function zzWheels(g, spec, kind, f, opts){
@@ -258,7 +258,7 @@ function zzWheels(g, spec, kind, f, opts){
   ud.zzW = list;
 }
 // traffic cars get their wheels before their far-away copy is made, so the copy and the instanced shapes match
-{ const _zzBF = buildFar; buildFar = function(g){ try { zzWheels(g, null, 'traffic', {}, null); } catch (e){ console.warn('zz wheels', e); } return _zzBF(g); }; }
+wrap('buildFar', _zzBF => function(g){ try { zzWheels(g, null, 'traffic', {}, null); } catch (e){ console.warn('zz wheels', e); } return _zzBF(g); });
 
 // ---------- see-through windows: dark glass with black frames and pillars ----------
 // zzG on the glass = (z from the middle pillar, height 0..1 up the glass, side -1..1 across, 1 when there is a middle pillar)
@@ -296,7 +296,7 @@ function zzGlass(g){
   cab.material = zzGlassMat; cab.castShadow = false; ud.zzGlass = true;
 }
 // cracked glass is put back to plain glass when the car is fixed: put the see-through glass back instead
-{ const _zzRep = repairCar; repairCar = function(c){ const r = _zzRep(c); const ud = c && c.mesh && c.mesh.userData; if (ud && ud.zzGlass && ud.cabin && ud.cabin.material === glassMat) ud.cabin.material = zzGlassMat; return r; }; }
+wrap('repairCar', _zzRep => function(c){ const r = _zzRep(c); const ud = c && c.mesh && c.mesh.userData; if (ud && ud.zzGlass && ud.cabin && ud.cabin.material === glassMat) ud.cabin.material = zzGlassMat; return r; });
 
 // ---------- the cabin: seats, dashboard, dials, console, steering wheel and a driver, merged into one mesh ----------
 // zzK per vertex = (turns with the steering wheel, part of the driver, glows at night)
@@ -400,7 +400,7 @@ function zzInterior(g, spec, kind){
   const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = true; m.userData.zzInt = true; ud.bodyG.add(m); ud.zzInt = m;
 }
 // the driver's view has its own cockpit: hide this one while you sit in it
-{ const _zzPov = povRig; povRig = function(mesh){ const had = mesh && mesh.userData.pov, P = _zzPov(mesh); if (P && !had && mesh.userData.zzInt) P.hide.push(mesh.userData.zzInt); return P; }; }
+wrap('povRig', _zzPov => function(mesh){ const had = mesh && mesh.userData.pov, P = _zzPov(mesh); if (P && !had && mesh.userData.zzInt) P.hide.push(mesh.userData.zzInt); return P; });
 
 // ---------- paint: give every painted part the measurements the dirt shader needs ----------
 function zzPaintCar(g, spec, kind){
@@ -422,9 +422,9 @@ function zzAttr(geo, v){
 }
 // stickers sit on the paint, so they get the same dirt (they live on your own cars only)
 const ZZ_STK = { uZZDirt: { value: 0 }, uZZMud: { value: 0.4 } };
-{ const _zzDress = dressCar; dressCar = function(g, id){ const r = _zzDress(g, id); const ud = g && g.userData;
+wrap('dressCar', _zzDress => function(g, id){ const r = _zzDress(g, id); const ud = g && g.userData;
     if (ud && ud.eStk && ud.zzDims) for (const m of ud.eStk){ if (!m.material.zzU){ zzPatchPaint(m.material); m.material.zzU = ZZ_STK; } zzAttr(m.geometry, ud.zzDims); }
-    return r; }; }
+    return r; });
 
 // ---------- every car goes through here once it is built ----------
 const zzDirtOf = id => (save.srDirt && save.srDirt[id]) || 0, zzMudOf = id => (save.zzMud && save.zzMud[id] != null ? save.zzMud[id] : 0.35);
@@ -433,8 +433,8 @@ function zzSetDirt(ud, d, mud){
   if (ud.roof && ud.roof.material && ud.roof.material.zzU && ud.roof.material !== ud.bodyMat){ ud.roof.material.zzU.uZZDirt.value = d; ud.roof.material.zzU.uZZMud.value = mud; }
   const O = ud.zzOwn; if (O){ O.tm.zzU.uZZDirt.value = Math.min(1, d * 1.3 + 0.03); O.tm.zzU.uZZMud.value = mud; O.rm.zzU.uZZDirt.value = d; O.rm.zzU.uZZMud.value = mud; }
 }
-{ const _zzMake = makeCar;
-  makeCar = function(spec, color, kind, target, opts){
+
+  wrap('makeCar', _zzMake => function(spec, color, kind, target, opts){
     const g = _zzMake(spec, color, kind, target, opts);
     const t0 = performance.now();
     try {
@@ -446,7 +446,7 @@ function zzSetDirt(ud, d, mud){
     } catch (e){ console.warn('zz', e); }
     ZZ.ms += performance.now() - t0; ZZ.n++;
     return g;
-  }; }
+  });
 
 // cars that were built before this code ran (the first traffic, parked cars, the police pool, the car meet) are dressed now
 function zzRetro(g, spec, kind){
@@ -468,8 +468,8 @@ function zzRetro(g, spec, kind){
 }
 // ---------- every frame, per car: steering wheel, who sits inside, near/far detail, your car's dirt and hot brakes ----------
 const _zzCam = new THREE.Vector3();
-{ const _zzSync = syncMesh;
-  syncMesh = function(c, pitch){
+
+  wrap('syncMesh', _zzSync => function(c, pitch){
     _zzSync(c, pitch);
     const ud = c.mesh && c.mesh.userData; if (!ud || (!ud.zzInt && !ud.zzW)) return;
     const d2 = c.mesh.position.distanceToSquared(camera.position), me = c === player;
@@ -490,7 +490,7 @@ const _zzCam = new THREE.Vector3();
       const id = player.owned && player.spec && player.spec.id; zzSetDirt(ud, id ? zzDirtOf(id) : 0, id ? zzMudOf(id) : 0.35);
       ZZ_STK.uZZDirt.value = id ? zzDirtOf(id) : 0; ZZ_STK.uZZMud.value = id ? zzMudOf(id) : 0.35;
     }
-  }; }
+  });
 onHook('frame', () => { const k = clamp((darkness - 0.25) / 0.45, 0, 1); ZZ.night.value = k; });
 
 // ---------- dirt builds up off the road and washes off in rain or at a mechanic ----------
@@ -512,7 +512,7 @@ onHook('play', (dt, speed) => {
 });
 const zzWash = () => { if (!player || !player.owned || !player.spec) return; (save.srDirt || (save.srDirt = {}))[player.spec.id] = 0; persist(); };
 onHook('event', type => { if (type === 'repair') zzWash(); });
-{ const _zzRH = restHome; restHome = function(...a){ const h = heat; const r = _zzRH(...a); if (!(h > 0)) zzWash(); return r; }; }
-{ const _zzLV = lockupVisit; lockupVisit = function(...a){ const h = heat; const r = _zzLV(...a); if (!(h > 0)) zzWash(); return r; }; }
+wrap('restHome', _zzRH => function(...a){ const h = heat; const r = _zzRH(...a); if (!(h > 0)) zzWash(); return r; });
+wrap('lockupVisit', _zzLV => function(...a){ const h = heat; const r = _zzLV(...a); if (!(h > 0)) zzWash(); return r; });
 
 // ---
