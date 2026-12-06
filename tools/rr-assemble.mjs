@@ -136,7 +136,7 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
   if (typeof three !== 'string') throw new Error('assemble: pass three (await buildThree(root) from tools/core-bundle.mjs)');
   const inline = mode === 'artifact', debug = mode === 'test' || mode === 'dev';
   shell = shell ?? read(root, 'index.html');
-  const lines = shell.split('\n'), out = [];
+  const lines = shell.split('\n'), out = [], head = [];
   for (let i = 0; i < lines.length; i++){
     let line = lines[i];
     const last = i === lines.length - 1, nl = last ? '' : '\n';
@@ -157,6 +157,15 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
         out.push(t.replace('%HF_LOADING_SRC%', () => src));
       }
       else if (k === 'hf-data') out.push(hfData(root, inline, base));
+      else if (k === 'pwa'){
+        // GitHub Pages only: the phone app bits (Add to Home Screen icon, full screen, offline helper). See public/sw.js.
+        if (mode === 'pages') head.push(
+          `<link rel="manifest" href="${base}manifest.webmanifest">\n<meta name="theme-color" content="#0b0710">\n` +
+          '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n' +
+          '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Road Riot">\n' +
+          `<link rel="apple-touch-icon" href="${base}icons/icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="${base}icons/icon-192.png">\n` +
+          `<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('${base}sw.js', { scope: '${base}' }).catch(() => {}));</script>\n`);
+      }
       else if (k === 'three') out.push('<script id="three-js">' + three + '</script>\n');
       else if (k === 'debug-pump'){ if (debug) out.push('<script>' + read(root, 'src/debug/frame-pump.js').replace(/\n$/, '') + '</script>\n'); }
       else if (k === 'game'){
@@ -168,7 +177,9 @@ export function assemble({ root = ROOT, mode = 'artifact', base = '/', shell, co
     }
     out.push(line + nl);
   }
-  return out.join('');
+  const html = out.join('');
+  // phones read the app tags only inside <head>
+  return head.length ? html.replace('</head>', () => head.join('') + '</head>') : html;
 }
 
 /** every file the page is built from (for the dev server's reload and Vite's watcher) */

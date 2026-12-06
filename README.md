@@ -3,6 +3,9 @@
 An open-world driving game set in Chennai, for one young player and their friends: free roam, races, drag races,
 rally, stunts, police chases, jobs, a career, planes, trains, islands, hills, a port, an airport and even space.
 It runs in the browser with three.js r187 (WebGL2), plays on its claude.ai artifact page and on GitHub Pages.
+The GitHub Pages copy is also a phone / tablet app: open it and use **Install app** in the menu's Options (or the browser's
+"Add to Home Screen"). It then has its own icon, opens full screen and plays offline (`public/manifest.webmanifest`,
+`public/sw.js`, `public/icons/`; the head tags come from `<!--@rr:pwa-->` in `tools/rr-assemble.mjs`, Pages build only).
 All pictures, music and sounds are original (no real brands, cars, games or logos).
 
 ## Quick start
