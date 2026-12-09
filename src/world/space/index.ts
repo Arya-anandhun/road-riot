@@ -225,7 +225,7 @@ export function init(): void {
     const col = new Uint8ClampedArray(W * H * 4), emi = new Uint8ClampedArray(W * H * 4), rough = new Uint8ClampedArray(W * H * 4), cloud = new Uint8ClampedArray(W * H * 4);
     let hasE = false, hasC = false, hasR = false; const o = [0, 0, 0], tA = new THREE.Color(), tB = new THREE.Color();
     for (let j = 0; j < H; j++){
-      if ((j & 1) === 1) yield;   // let the game run a frame now and then while painting in the background
+      if (j > 0) yield;   // let the game run a frame now and then while painting in the background (one row at a time: a step stays short)
       const lat = (0.5 - (j + 0.5) / H) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat), alat = Math.abs(lat) / (Math.PI / 2);
       for (let i = 0; i < W; i++){
         const lon = (i + 0.5) / W * Math.PI * 2, x = cl * Math.cos(lon), z = cl * Math.sin(lon), k4 = (j * W + i) * 4;

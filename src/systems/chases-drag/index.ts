@@ -180,7 +180,7 @@ export function init(): void {
     // at night: a beam of light from the helicopter down to a bright spot on the ground
     const night = clamp((game.darkness - 0.12) / 0.3, 0, 1);
     heli.cone.visible = false;
-    heli.spot.position.set(0, -2, 0); heli.spot.target.position.set(H.tx, H.ty, H.tz); heli.spot.intensity = 1.5 * night;
+    heli.spot.position.set(heli.x, heli.mesh.position.y - 2, heli.z); heli.spot.target.position.set(H.tx, H.ty, H.tz); heli.spot.intensity = 1.5 * night;
     const sx = heli.x, sy = H.y - 1.8, sz = heli.z, L = Math.hypot(H.tx - sx, H.ty - sy, H.tz - sz);
     H.cone.visible = H.disc.visible = night > 0.02;
     if (H.cone.visible){

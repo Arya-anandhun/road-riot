@@ -82,7 +82,10 @@ export function init(): void {
     heli.light = add(new THREE.BoxGeometry(0.5, 0.3, 0.5), new THREE.MeshBasicMaterial({ color: 0xff2040 }), 0, -1.8, 1.8);
     heli.cone = new THREE.Mesh(new THREE.ConeGeometry(9, 44, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide }));
     heli.cone.position.y = -22; heli.mesh.add(heli.cone);
-    heli.spot = new THREE.SpotLight(0xfff6d8, 0, 140, 0.3, 0.5, 1); heli.mesh.add(heli.spot); scene.add(heli.spot.target);
+    // the searchlight hangs in the scene itself, not under the (hidden) helicopter: a light that appears or disappears
+    // changes the light count every shader was built for, and three then rebuilds them all (a long freeze). It is
+    // always there, dark (intensity 0) until the helicopter switches it on; chases-drag moves it with the helicopter.
+    heli.spot = new THREE.SpotLight(0xfff6d8, 0, 140, 0.3, 0.5, 1); scene.add(heli.spot, heli.spot.target);
     heli.mesh.visible = false; scene.add(heli.mesh);
   }
   const spikes = [], roadblocks = [];

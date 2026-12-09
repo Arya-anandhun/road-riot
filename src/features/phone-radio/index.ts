@@ -142,9 +142,16 @@ export function init(): void {
   function phSnap(){
     const ids = PH.snapQ.splice(0), src = renderer.domElement, W = src.width, H = src.height; if (!W || !H) return;
     const c = PH.snapC || (PH.snapC = document.createElement('canvas')); c.width = 224; c.height = 140;
-    const k = Math.min(W / 224, H / 140);
-    try { c.getContext('2d').drawImage(src, (W - 224 * k) / 2, (H - 140 * k) / 2, 224 * k, 140 * k, 0, 0, 224, 140); const url = c.toDataURL('image/jpeg', 0.62); for (const id of ids) phSetPic(id, url); } catch(e){ return; }
-    if (PH.open && PH.app === 'feed') phRender();
+    const k = Math.min(W / 224, H / 140), sx = (W - 224 * k) / 2, sy = (H - 140 * k) / 2;
+    const done = im => { try { c.getContext('2d').drawImage(im, 0, 0, 224, 140); const url = c.toDataURL('image/jpeg', 0.62); for (const id of ids) phSetPic(id, url); } catch(e){ return; }
+      if (PH.open && PH.app === 'feed') phRender(); };
+    // copied and shrunk in the background (createImageBitmap): a drawImage of the whole game picture made the game wait
+    // for the graphics chip (a 50-250 ms hitch on a crash, the moment a post about you comes in)
+    if (typeof createImageBitmap === 'function'){
+      try { createImageBitmap(src, sx, sy, 224 * k, 140 * k, { resizeWidth: 224, resizeHeight: 140, resizeQuality: 'medium' }).then(b => { done(b); b.close(); }, () => {}); return; } catch(e){ /* below */ }
+    }
+    try { c.getContext('2d').drawImage(src, sx, sy, 224 * k, 140 * k, 0, 0, 224, 140); } catch(e){ return; }
+    done(c);
   }
   function phPhoto(url){
     const im = new Image();

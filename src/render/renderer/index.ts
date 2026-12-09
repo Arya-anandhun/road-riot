@@ -24,16 +24,21 @@ declare module '../../core/legacy-api' {
     readonly post: any;
     readonly dyn: any;
     adaptResolution: any;
+    warmShader: any;
+    readonly warmList: any;
   }
 }
 
 export function init(): void {
+  // things that only appear later (made on the first crash, ...): their shaders are built at the start with the city's
+  // (src/systems/start); the samples stay hidden in the scene so their shaders are kept even when the real ones go
+  const warmList = [], warmShader = (...objs) => { warmList.push(...objs); };
   provide({ get GFX_HIGH(){ return GFX_HIGH; }, get renderer(){ return renderer; },
     get GFX_ULTRA(){ return GFX_ULTRA; }, get floatRT(){ return floatRT; }, get HDR(){ return HDR; },
     get scene(){ return scene; }, get fog(){ return fog; }, get skyG(){ return skyG; },
     get skyTex(){ return skyTex; }, get camera(){ return camera; }, get hemi(){ return hemi; },
     get sun(){ return sun; }, get sunDir(){ return sunDir; }, get CULL(){ return CULL; }, get post(){ return post; },
-    get dyn(){ return dyn; }, adaptResolution });
+    get dyn(){ return dyn; }, adaptResolution, warmShader, warmList });
   /* ================= renderer & scene ================= */
   /* colour (three r152+): the game was made on r128 without colour management. Hex colours are used as they are (not
      converted from sRGB), textures are not decoded unless marked sRGB, and nothing is encoded on the way to the screen:
@@ -125,12 +130,13 @@ export function init(): void {
      1. CULL: while the city is drawn, things fully hidden in the fog and tiny far-away bits (a few pixels big) are skipped.
         Only lit materials (no glow) are dropped for being small, so lamps and neon still sparkle from far away.
      2. Matrices of things that didn't move aren't worked out again every frame (most of the 8,000 objects stand still). */
-  const CULL = { d: 0, k: 0, im: 0, p: new THREE.Vector3(), f: new THREE.Vector3() };
+  const CULL = { d: 0, k: 0, im: 0, all: false, p: new THREE.Vector3(), f: new THREE.Vector3() };
   {
     const _s = new THREE.Sphere();
     const fogged = m => Array.isArray(m) ? m.every(fogged) : !!m && m.fog === true;
     const dull = m => Array.isArray(m) ? m.every(dull) : !!m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial) && !m.transparent && (!m.emissive || m.emissiveIntensity === 0 || (m.emissive.r + m.emissive.g + m.emissive.b) < 0.05);
     THREE.Frustum.prototype.intersectsObject = function(o){
+      if (CULL.all) return true;   // the shader warm-up picture (src/systems/start) draws everything, shadows included
       const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere();
       _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
       if (CULL.d > 0){
@@ -261,9 +267,11 @@ export function init(): void {
       vec2 d = uv - 0.5; float r = length(d);
       float sb = uSpeed * smoothstep(0.12, 0.75, r), ca = 0.00025 + sb * 0.003;
       vec3 col = vec3(0.0);
-      for (int i = 0; i < ITER; i++){ vec2 u = uv - d * (float(i) / float(ITER) * sb * 0.07);
+      // the speed-blur steps all read the same spot where there is no blur (the middle of the screen, or standing still): read it once there
+      int its = sb > 0.0005 ? ITER : 1;
+      for (int i = 0; i < ITER; i++){ if (i >= its) break; vec2 u = uv - d * (float(i) / float(its) * sb * 0.07);
         col += vec3(texture2D(tScene, u - d * ca).r, texture2D(tScene, u).g, texture2D(tScene, u + d * ca).b); }
-      col /= float(ITER);
+      col /= float(its);
       // sharpen: push each pixel away from the average of its neighbours (stronger when drawing below full resolution)
       vec3 nb = texture2D(tScene, uv + vec2(uTexel.x, 0.0)).rgb + texture2D(tScene, uv - vec2(uTexel.x, 0.0)).rgb + texture2D(tScene, uv + vec2(0.0, uTexel.y)).rgb + texture2D(tScene, uv - vec2(0.0, uTexel.y)).rgb;
       col = max(col + (col - nb * 0.25) * uSharp * (1.0 - sb), vec3(0.0));
@@ -315,7 +323,7 @@ export function init(): void {
   function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.setSize(); }
   addEventListener('resize', resize); resize();
   // automatic resolution: if frames get slow, render fewer pixels (and never climb back above a level that was too slow)
-  const dyn = { pr: renderer.getPixelRatio(), ceil: GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1, acc: 0, n: 0, cool: 4, detail: 1, good: 0 };
+  const dyn = { pr: renderer.getPixelRatio(), ceil: GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1, acc: 0, n: 0, cool: 4, detail: 1, good: 0, cpu: 0 };
   function adaptResolution(realDt){
     dyn.acc += realDt; dyn.n++; dyn.cool -= realDt;
     if (dyn.acc < 1.5) return;
@@ -326,6 +334,13 @@ export function init(): void {
     // are drawn closer in, wet-road reflections switch off, the shadow map halves, the resolution goes a bit lower and,
     // as the very last step, shadows switch off. When it's fast again resolution and details come back.
     const slow = avg > 1 / 48, minPr = GFX_HIGH ? 0.85 : 0.75;
+    // too slow because the computer can't PREPARE the frames fast enough (dyn.cpu: the frame's own work, measured in
+    // src/systems/frame)? Then fewer pixels would only make it blurry, not faster: first draw fewer things (details
+    // closer in, no road reflection) and keep the resolution; only then the usual steps below.
+    if (slow && dyn.cpu > avg * 1000 * 0.8){
+      if (dyn.detail > 0.6){ dyn.detail = Math.max(0.6, dyn.detail - 0.2); dyn.cool = 2; return; }
+      if (L.refl.on && !dyn.noRefl){ dyn.noRefl = true; dyn.cool = 3; return; }
+    }
     if (slow && GFX_ULTRA && !dyn.ultraLow){ dyn.ultraLow = true; dyn.cool = 3; return; }   // group AO: Ultra's extra passes go first (it then looks like High)
     else if (slow && pr > 1){ pr = Math.max(1, pr - 0.25); }
     else if (slow && dyn.detail > 0.6){ dyn.detail = Math.max(0.6, dyn.detail - 0.2); dyn.cool = 2; return; }

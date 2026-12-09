@@ -129,7 +129,8 @@ export function init(): void {
     }
 
     const sp = new THREE.Vector3(), fw = new THREE.Vector3(), ts = new THREE.Vector3(), tint = new THREE.Color(), MOON = new THREE.Color(0.7, 0.8, 1);
-    const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envT: 0, envOn: true, envMats: new Set() };
+    const A = { on: true, k: { rays: 0, flare: 0, glare: 0 }, t: { aoA, rayA, visRT }, envOn: true, envMats: new Set(),
+      passes: [aoMat, aoBlur, rayMask, rayBlur, visMat] };   // passes: built at the start (src/systems/start); the sun-ray ones are only drawn when you look toward the sun
     const off = () => { U.uAOK.value = 0; U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; };
     post.mid = (sc, cam, main) => {
       if (sc !== scene || game.inSpace || dyn.ultraLow || !main.depthTexture){ off(); return; }
@@ -177,16 +178,22 @@ export function init(): void {
           U.uVig.value = lerp(0.28, 0.4, game.darkness); U.uCA.value = PHO.on ? 0.0012 : 0.0022; U.uGrain.value = 0.02;
           const w = wetNow(); window.AO_WET = w; probe.sh.coefficients[8].set(A.noWet ? 0 : w * 0.001, 0, 0);
           // the sky light: standard (shiny) materials without their own reflection map reflect the sky too, gently (so walls don't
-          // wash out); checked every few seconds for new things. r128 did this with scene.environment, but since r163 that also
+          // wash out; skyEnv below gives it to each one). r128 did this with scene.environment, but since r163 that also
           // lights Lambert / Phong and ignores the material's envMapIntensity, so each material gets the map itself.
           const ev = A.noEnv ? null : game.envMap;
           if (!ev !== !A.envOn){ A.envOn = !!ev; for (const m of A.envMats){ m.envMap = ev; m.needsUpdate = true; } }
-          const now = performance.now(); if (now > A.envT){ A.envT = now + 4000; scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined){ m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; A.envMats.add(m); if (ev){ m.envMap = ev; m.needsUpdate = true; } } }); }
           if (A.noGrade){ U.uFilm.value = 0; U.uTeal.value = 0; U.uWarm.value = 0; U.uNightK.value = 0; }
           groundMat.specular.setScalar(Math.max(groundMat.specular.r, 0.16)); groundMat.shininess = Math.max(groundMat.shininess, 42);
         } else { U.uWarm.value = 0; U.uNightK.value = 0; U.uTeal.value = 0.5; U.uGrain.value = 0.012; U.uCA.value = 0.001; U.uFilm.value = 0.3; }
         return _r.call(this, sc, cam, thr);
       }; }
+    // the sky light goes on each standard material the first time it is drawn in the city, just before its shader is
+    // built (three calls material.onBeforeRender right before it picks the program). Before, a scan every 4 s added it
+    // to materials that were already drawn, so each new one built its shader twice (a 100-400 ms hitch on Ultra).
+    const skyEnv = m => { m.userData.aoEnv = 1; m.envMapIntensity *= 0.4; A.envMats.add(m); const ev = A.noEnv ? null : game.envMap; if (ev){ m.envMap = ev; m.needsUpdate = true; } };
+    THREE.MeshStandardMaterial.prototype.onBeforeRender = function(r, sc){ if (sc === scene && !this.envMap && this.userData.aoEnv === undefined) skyEnv(this); };
+    // the same for everything under root at once: the shader warm-up (src/systems/start) runs this before it builds them
+    A.prepEnv = root => root.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.isMeshStandardMaterial && !m.envMap && m.userData.aoEnv === undefined) skyEnv(m); });
     return A;
   })();
 }

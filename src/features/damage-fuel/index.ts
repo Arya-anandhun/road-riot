@@ -67,6 +67,9 @@ float mfxN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     };
     m.userData.u = u; return m;
   }
+  // the shaders of the damage parts are built at the start (src/systems/start), not on your first crash
+  { const g = new THREE.BoxGeometry(0.1, 0.1, 0.1), grime = mfxGrimeMat();
+    for (const rs of [false, true]) for (const mat of [grime, mfxBrokenLampMat, crackedGlassMat]){ const m = new THREE.Mesh(g, mat); m.receiveShadow = rs; L.warmShader(m); } }
   function mfxDims(c){ const ud = c.mesh && c.mesh.userData, d = ud && ud.dims; if (!d || !ud.body || !ud.bodyG || !c.spec || !c.spec.size) return null; const bb = (c.spec.lift || 0.42) - 0.22; return { w: d.w, t: d.t, bb, H: d.t - bb, L: c.spec.size[2] / 2, zf: d.zf, cz: d.cz, cl: d.cl }; }
   function mfxHitBody(probe, ox, oy, oz, dx, dy, dz){
     mfxRay.set(mfxV.set(ox, oy, oz), mfxD.set(dx, dy, dz)); mfxRay.far = 8;
