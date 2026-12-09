@@ -27,7 +27,7 @@ jobs:
 
       - run: npm ci
 
-      # base is /road-riot/ (vite.config.ts), for https://crosswinndd.github.io/road-riot/
+      # base is /road-riot/ (vite.config.ts), for https://arya-anandhun.github.io/road-riot/
       - run: npm run build:pages
 
       - uses: actions/configure-pages@v5

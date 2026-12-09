@@ -4,7 +4,7 @@ import roadRiotLegacy from './tools/vite-legacy-concat.mjs';
 
 // Builds (see README.md):
 //   vite                        dev server: assets as files + debug hooks (window.__rr, __ev, __pump)
-//   vite build --mode pages     dist/           GitHub Pages (https://crosswinndd.github.io/road-riot/), assets as files
+//   vite build --mode pages     dist/           GitHub Pages (https://arya-anandhun.github.io/road-riot/), assets as files
 //   vite build --mode artifact  dist-artifact/  ONE self-contained index.html for claude.ai (assets inlined)
 //   vite build --mode test      dist-test/      like pages (base /) + debug hooks, for the Playwright tests
 type Kind = 'artifact' | 'pages' | 'test' | 'dev';

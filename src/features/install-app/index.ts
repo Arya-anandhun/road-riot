@@ -9,7 +9,7 @@ import { $ } from '@core';
 /** boots after the art and sound (730) and before the game starts (740) */
 export const slot = '735-install-app';
 
-const PAGES_URL = 'https://crosswinndd.github.io/road-riot/';
+const PAGES_URL = 'https://arya-anandhun.github.io/road-riot/';
 
 interface InstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 

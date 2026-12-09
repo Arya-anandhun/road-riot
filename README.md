@@ -62,7 +62,7 @@ node tools/pax-shots.mjs http://127.0.0.1:8891/ /tmp/plane high   # a passenger 
   (same shape: the first line is the `<!doctype …><body>` wrapper and the last line `</body></html>`; the publish routine
   strips them with `sed '1d;$d' dist-artifact/index.html`).
 - **GitHub Pages**: push to `main`; `.github/workflows/pages.yml` builds `dist/` and deploys it to
-  https://crosswinndd.github.io/road-riot/ (Settings → Pages → Source: GitHub Actions).
+  https://arya-anandhun.github.io/road-riot/ (Settings → Pages → Source: GitHub Actions).
 - CI (`.github/workflows/ci.yml`) runs typecheck, unit tests, both builds and the Playwright tests on every push and PR.
 
 ## Folder layout
