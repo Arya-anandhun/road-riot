@@ -82,7 +82,9 @@ export function init(): void {
     if (game.simAcc < STEP * 0.75) return;
     const n = clamp(Math.round(game.simAcc / STEP), 1, 4); game.simAcc = clamp(game.simAcc - n * STEP, -STEP * 0.5, STEP);
     adaptResolution(n * STEP);
+    const tc = performance.now();
     for (let i = 0; i < n; i++) simFrame(STEP, i === n - 1);
+    const c = performance.now() - tc; dyn.cpu = dyn.cpu ? dyn.cpu * 0.9 + c * 0.1 : c;   // the frame's own work in ms (adaptResolution: is the computer or the graphics chip the slow part?)
   }
   // group T: a parked car that has come to rest (no speed, on the ground, springs settled) is not worked out again every frame
   function parkedAsleep(p){

@@ -184,12 +184,18 @@ export function init(): void {
     if (rt) groundUni.tRefl.value = rt.texture; else groundUni.tRefl.value = noiseTex;
     const cam = new THREE.PerspectiveCamera(), p = new THREE.Vector3(), d = new THREE.Vector3(), up = new THREE.Vector3(), sz = new THREE.Vector2();
     const hide = [ground];
+    let fresh = false;   // the mirror picture was drawn last frame
     function update(srcCam, wet){
       groundUni.uWet.value = wet;
-      if (!rt || wet < 0.03 || dyn.noRefl){ groundUni.uReflOn.value = 0; return; }
+      if (!rt || wet < 0.03 || dyn.noRefl){ groundUni.uReflOn.value = 0; fresh = false; return; }
       groundUni.uReflOn.value = 1;
       renderer.getDrawingBufferSize(sz); const w = Math.max(1, sz.x >> 1), h = Math.max(1, sz.y >> 1);
-      if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      if (rt.width !== w || rt.height !== h){ rt.setSize(w, h); fresh = false; }
+      // the mirror picture is drawn every other frame (it is a second drawing of the whole city: about a third of a frame's
+      // work in the rain and every night on High). In between, the last one is used with the camera it was drawn with
+      // (uTexMat), so it stays in place on the road; nobody can see it is 1/30 s old under the ripples.
+      if (fresh){ fresh = false; return; }
+      fresh = true;
       srcCam.updateMatrixWorld(); p.setFromMatrixPosition(srcCam.matrixWorld); srcCam.getWorldDirection(d);
       const Y2 = 2 * (refl.planeY || 0);   // the mirror can sit at a lake's level (group AF), not just the sea's
       cam.position.set(p.x, Y2 - p.y, p.z); up.set(0, 1, 0).applyQuaternion(srcCam.quaternion); up.y = -up.y; cam.up.copy(up);

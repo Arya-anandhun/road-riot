@@ -281,6 +281,10 @@ export function init(): void {
     };
     m.customProgramCacheKey = () => 'aaGlass' + (zz ? 'z' : 'p'); m.userData.aaU = u; return m;
   }
+  // the cracked-glass shaders are built at the start (src/systems/start), not on your first crash
+  { const g = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    for (const base of [LG.glassMat, typeof LG.zzGlassMat !== 'undefined' ? LG.zzGlassMat : null]) if (base){ const mat = glMat(base);
+      for (const rs of [false, true]){ const m = new THREE.Mesh(g, mat); m.receiveShadow = rs; LG.warmShader(m); } } }
   // a hit cracks the window on that side: d = the hit's direction in the car's own space
   function glHit(c, lx, ly, lz, amt, quiet){
     const ud = c.mesh && c.mesh.userData, cab = ud && ud.cabin, D = ud && ud.dims; if (!cab || !cab.geometry || !D || !cab.parent) return;

@@ -364,3 +364,33 @@ car) is a few percent darker since r132's clear-coat model; r187's physical mode
 deprecation warnings), `node tools/perf-shots.mjs <url> <prefix> high|ultra|low` against the previous build (look at the
 pictures, the mean colours and frame ms / draw calls), then `PORT=… npm run test:all`. Read three's migration guide for
 every release in between; most breaks are chunk renames that make an `onBeforeCompile` replace silently do nothing.
+
+## Smooth frames (no shader freezes)
+
+Building a new shader program costs 50-400 ms on a Mac (Ultra's are the slowest), and three builds one the first time a
+material is drawn with a new set of options. So:
+
+- **Never change the number of lights at runtime** (adding / removing a light, hiding a light or the group it hangs in,
+  toggling `castShadow`): every lit material is built again (a 2-6 s freeze). Lights are made once, stay visible, and are
+  switched with `intensity` (shadows fade with `shadow.intensity`). Example: the police helicopter's searchlight hangs in
+  the scene itself, not under the hidden helicopter (that was the "rain freeze": its light appeared when the police sent
+  the helicopter, which happened a lot in slippery rain).
+- **Weather and day / night are uniforms**: the wet road, puddles, rain and Ultra's wet shine are always compiled and
+  driven by 0..1 values.
+- **Shader warm-up** (`src/systems/start`): after boot `renderer.compileAsync(scene, camera)` builds every material in the
+  city (hidden things too) on the driver's threads behind the loading screen and menu, then one 4x4 picture of the whole
+  city (`CULL.all`: nothing is skipped for being off screen) builds the shadow-map shaders and uploads the textures.
+  Things made later (the damage overlay and cracked glass of the first crash, ...) add a sample with `warmShader(mesh)`
+  (`src/render/renderer`); the samples stay hidden in the scene, so their shaders are kept. The people's meshes are
+  made first (`HUM.fill`), and full-screen passes drawn only now and then (Ultra's sun rays, `AOX.passes`) are built in a
+  scene without lights, like the one they are drawn in (light counts are part of every shader's key).
+- Ultra gives standard materials the sky reflection map in `material.onBeforeRender`, i.e. before their shader is first
+  built (it used to be added a few seconds later, which built each one twice).
+- To check: a real-time run (Playwright, headed Chrome, the artifact build) that wraps `WebGL2RenderingContext.prototype`
+  `compileShader` / `linkProgram`, and compares `renderer.info.programs` (name + `cacheKey`) before and after an event.
+
+Frame time: the High road reflection (a second drawing of the city, on whenever the road is wet and every night) is
+drawn every other frame; the frames in between reuse it with the camera it was drawn with (`uTexMat`). The automatic
+quality (`adaptResolution`) compares the frame's own work (`dyn.cpu`, measured in `src/systems/frame`) with the frame
+time: when the computer, not the graphics chip, is the slow part, it first draws fewer things (details, reflection)
+instead of lowering the resolution, which would only make the picture blurry.
