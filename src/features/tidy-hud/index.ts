@@ -24,7 +24,7 @@ export function init(): void {
      top of anything else and nothing covers the road in the middle of the screen. Things that stay put keep their spot. */
   document.body.appendChild($('dispatch'));   // the radio line leaves the top-middle stack and becomes a side toast
   const AGL = { t: 0, prev: new Map(), up: false };
-  const AGL_FIXED = '#tl > *, #tc > *, #minimap, #br, #bl, #prompt, #touch button, #tbar button, #slEv, #raceInvite, #frInvite, #lock, #rlHud';
+  const AGL_FIXED = '#tl > *, #tc > *, #minimap, #br, #bl, #prompt, #touch button, #tbar button, #slEv, #raceInvite, #frInvite, #lock, #rlHud, #fpsMon';
   const AGL_MOVE = [['#tut', 'tip'], ['#combo', 'side'], ['#qDrift', 'side'], ['#aaRpTip', 'side'], ['#dispatch', 'toast'], ['#slNote', 'toast'], ['#phNote', 'toast']];   // things that stay up pick first; short toasts fit around them
   function aglVis(e){
     if (!e) return false;

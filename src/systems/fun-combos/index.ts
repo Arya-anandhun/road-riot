@@ -302,7 +302,8 @@ export function init(): void {
     else if (game.drift.on){ game.drift.off += dt; if (game.drift.off > 0.35){ if (game.drift.pts > 40){ if (typeof LG.qDriftEnd === 'function') LG.qDriftEnd(game.drift.pts); else addStyle('DRIFT', Math.round(game.drift.pts)); } game.drift.on = false; game.drift.pts = 0; } }
     if (!air && keys.gas && keys.brake && speed < 6){ emitSmoke(dt, 1.5); placeSkid(dt); }
     if (speed > 20 && !air) for (const t of game.traffic){ if (t.hit || (t.nm || 0) > game.time) continue; const dx = t.x - game.player.x, dz = t.z - game.player.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const d = Math.hypot(dx, dz); if (d > 3.8 && d < 5.4){ t.nm = game.time + 3; addStyle('NEAR MISS', 150); } }
-    if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); game.slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5; } else { game.player.peak = 0; game.slowmo = false; }
+    // big-air slow motion, but never while the admin flying car is on (it stays high, so the whole flight was in slow motion)
+    if (air){ game.player.peak = Math.max(game.player.peak || 0, hy); game.slowmo = game.mode === 'free' && game.player.peak > 6.5 && game.player.vy < 3 && hy > 1.5 && !(typeof LG.ABUSE !== 'undefined' && LG.ABUSE.fly); } else { game.player.peak = 0; game.slowmo = false; }
     smashProps(game.player.x, game.player.z, game.player.y, game.player.vx, game.player.vz, speed, 2.0);
     if (game.mode === 'free') for (const tr of TRAPS){
       const along = tr.ax === 'z' ? game.player.z - tr.along : game.player.x - tr.along, across = tr.ax === 'z' ? game.player.x - tr.road : game.player.z - tr.road;
