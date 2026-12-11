@@ -202,7 +202,8 @@ export function init(): void {
       if (!ABUSE.flood){ ABUSE.flood = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1f4a5e, transparent: true, opacity: 0.62, roughness: 0.15, metalness: 0.1, depthWrite: false })); scene.add(ABUSE.flood); }
       ABUSE.flood.position.set(0, ABUSE.floodLv - 0.05, 0);
       const wade = clamp(ABUSE.floodLv / 1.3, 0, 1);
-      if (game.player && !game.onFoot && !game.inPlane && Math.abs(game.player.x) < 550 && Math.abs(game.player.z) < 550){ game.player.vx *= Math.exp(-0.9 * wade * dt); game.player.vz *= Math.exp(-0.9 * wade * dt); if (Math.hypot(game.player.vx, game.player.vz) > 8 && Math.random() < wade * dt * 20) emitSparks(game.player.x, 0.6, game.player.z, 2); }
+      // only a car down in the water wades: flying or jumping above it keeps its speed
+      if (game.player && !game.onFoot && !game.inPlane && Math.abs(game.player.x) < 550 && Math.abs(game.player.z) < 550 && (game.player.y || 0) < ABUSE.floodLv + 0.4){ game.player.vx *= Math.exp(-0.9 * wade * dt); game.player.vz *= Math.exp(-0.9 * wade * dt); if (Math.hypot(game.player.vx, game.player.vz) > 8 && Math.random() < wade * dt * 20) emitSparks(game.player.x, 0.6, game.player.z, 2); }
       if (!abuseOn('flood') && ABUSE.floodLv < 0.03){ freeObj(ABUSE.flood); ABUSE.flood = null; }
     }
     // all traffic turns into police (flashing light bars)
