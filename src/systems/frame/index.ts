@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/720-speedometer.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, $, SET, ST, clamp, fmt, game, keys, lerp, runHooks, wrapA } from '@core';
+import { L, provide, $, SET, ST, clamp, fmt, game, keys, lerp, runHooks, store, wrapA } from '@core';
 
 /** boots exactly where src/legacy/720-speedometer.js used to run (src/modules/index.ts) */
 export const slot = '720-speedometer';
@@ -73,17 +73,50 @@ export function init(): void {
 
 
   game.curSpeed = 0;
+  /* ---------- frame rate limit (Settings "FPS limit": Auto / 60 / 30) ----------
+     Auto runs as fast as the screen, up to 120: on a 120 Hz screen the game steps and draws 120 times a second
+     (STEP / 2 steps), on a 60 Hz screen 60. Phones start on 60 (cooler, longer battery); computers on Auto.
+     The screen's speed is the raw requestAnimationFrame interval (measured even on frames that are skipped). If a
+     120 Hz screen can't be kept up (frames slow down while aiming for 120), the game drops to 60 for 30 s, then tries again. */
+  const FR = { cap: store.get('roadRiot.fpsCap') || (matchMedia('(pointer: coarse)').matches ? '60' : 'auto'), raw: STEP, fast: false, hz: 60, slowT: 0, downT: 0 };
+  game.fpsCap = FR.cap; game.fpsHz = 60;
+  function frameHz(d){
+    if (d > 0.003 && d < 0.05) FR.raw = FR.raw * 0.94 + d * 0.06;   // skip odd frames (a time jump, a hidden tab)
+    if (FR.downT > 0) FR.downT -= d;
+    if (FR.cap === '30') return 30;
+    if (FR.cap === '60') return 60;
+    // a 120 Hz screen shows itself while the game runs at 60 (every other frame is skipped, so it's cheap)
+    // (for a whole second, so one burst of quick frames can't switch it)
+    FR.fastT = FR.hz === 60 && FR.raw < 1 / 100 ? (FR.fastT || 0) + d : 0;
+    if (FR.fastT > 1) FR.fast = true;
+    if (FR.hz === 60 && FR.raw > 1 / 75) FR.fast = false;
+    // aiming for 120 but the frames come slower: the computer can't keep up, so 60 for a while
+    if (FR.hz === 120){ FR.slowT = FR.raw > 1 / 90 ? FR.slowT + d : 0; if (FR.slowT > 1.5){ FR.slowT = 0; FR.downT = 30; } }
+    return FR.fast && FR.downT <= 0 && !document.hidden ? 120 : 60;
+  }
+  {
+    const sec = $('setSec');
+    if (sec){
+      const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'justify-content:flex-start;gap:8px';
+      const b = document.createElement('button'); b.className = 'btn'; b.id = 'setFpsCap'; b.title = 'Auto: as smooth as your screen allows (up to 120 FPS on 120 Hz screens). 30 saves battery.';
+      const lab = () => { b.textContent = 'FPS limit: ' + (FR.cap === 'auto' ? 'Auto (up to 120)' : FR.cap); };
+      b.onclick = () => { FR.cap = { auto: '60', '60': '30', '30': 'auto' }[FR.cap] || 'auto'; store.set('roadRiot.fpsCap', FR.cap); game.fpsCap = FR.cap; FR.downT = 0; lab(); };
+      row.append(b); sec.append(row); lab();
+    }
+  }
   function frame(now){
     requestAnimationFrame(frame);
     const d = Math.min(0.1, Math.max(0, (now - game.last) / 1000)); game.last = now;
     dyn.fd = dyn.fd ? dyn.fd * 0.92 + d * 0.08 : d;   // group T: smoothed real frame time
     pollPad(d);
     game.simAcc += d;
-    if (game.simAcc < STEP * 0.75) return;
-    const n = clamp(Math.round(game.simAcc / STEP), 1, 4); game.simAcc = clamp(game.simAcc - n * STEP, -STEP * 0.5, STEP);
-    adaptResolution(n * STEP);
+    const hz = frameHz(d), step = hz === 120 ? STEP / 2 : STEP;
+    if (hz !== FR.hz){ FR.hz = game.fpsHz = hz; game.simAcc = Math.min(game.simAcc, step); }
+    if (game.simAcc < (1 / hz) * 0.75) return;
+    const n = clamp(Math.round(game.simAcc / step), 1, hz === 120 ? 8 : 4); game.simAcc = clamp(game.simAcc - n * step, -step * 0.5, step);
+    adaptResolution(n * step);
     const tc = performance.now();
-    for (let i = 0; i < n; i++) simFrame(STEP, i === n - 1);
+    for (let i = 0; i < n; i++) simFrame(step, i === n - 1);
     const c = performance.now() - tc; dyn.cpu = dyn.cpu ? dyn.cpu * 0.9 + c * 0.1 : c;   // the frame's own work in ms (adaptResolution: is the computer or the graphics chip the slow part?)
   }
   // group T: a parked car that has come to rest (no speed, on the ground, springs settled) is not worked out again every frame

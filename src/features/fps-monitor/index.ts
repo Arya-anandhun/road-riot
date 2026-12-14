@@ -3,7 +3,7 @@
 // the graphics level and automatic detail, the picture size, draw calls and triangles, and JS memory where the browser tells.
 // Draw calls count every render of a frame (the scene plus the glow and final picture passes): renderer.info is reset by
 // hand once per frame here instead of on every render() call, which would only keep the last (full-screen) pass.
-import { L, $, onHook, store } from '@core';
+import { L, $, game, onHook, store } from '@core';
 
 /** boots after the art and sound (730) and before the game starts (740) */
 export const slot = '736-fps-monitor';
@@ -72,6 +72,7 @@ export function init(): void {
       const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
       const rows: [string, string][] = [
         ['Worst', Math.round(worst) + ' ms'],
+        ['Limit', (game.fpsCap === 'auto' ? 'Auto' : String(game.fpsCap || 60)) + ' · ' + (game.fpsHz || 60) + ' Hz'],
         ['Graphics', lvl + (R.dyn.detail < 0.99 ? ' ' + Math.round(R.dyn.detail * 100) + '%' : '')],
         ['Picture', c.width + '×' + c.height],
         ['Scale', '×' + pr.toFixed(2).replace(/\.?0+$/, '') + (R.dyn.noShadow ? ' no shadow' : '')],

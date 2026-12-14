@@ -138,6 +138,9 @@ export interface GameState {
   eater: any;
   inSurface: boolean;
   surf: any;
+  // the frame rate limit (src/systems/frame): Settings 'auto' | '60' | '30', and the rate the game runs at now
+  fpsCap: string;
+  fpsHz: number;
   // 250-fun-combos-drift-radio.js
   timeScale: number;
   slowmo: boolean;
@@ -290,6 +293,8 @@ export const game: GameState = {
   eater: null,
   inSurface: false,
   surf: null,
+  fpsCap: 'auto',
+  fpsHz: 60,
   // 250-fun-combos-drift-radio.js
   timeScale: 1,
   slowmo: false,
