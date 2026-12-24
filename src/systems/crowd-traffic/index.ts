@@ -26,12 +26,12 @@ export function init(): void {
      with the same instanced shapes, so only the closest few cars cost real draw calls. */
   const CROWD = (() => {
     const LOWQ = !GFX_HIGH || isTouch;
-    const LEVELS = { normal: LOWQ ? 50 : 90, busy: LOWQ ? 100 : 220, crazy: LOWQ ? 150 : 400 }, ORDER = ['normal', 'busy', 'crazy'], NAMES = { normal: 'Normal', busy: 'Busy', crazy: 'Crazy' };
+    const LEVELS = { off: 0, light: LOWQ ? 20 : 35, normal: LOWQ ? 50 : 90, busy: LOWQ ? 100 : 220, crazy: LOWQ ? 150 : 400 }, ORDER = ['off', 'light', 'normal', 'busy', 'crazy'], NAMES = { off: 'Off', light: 'Light', normal: 'Normal', busy: 'Busy', crazy: 'Crazy' };
     const N_FULL = isTouch ? 22 : GFX_HIGH ? 36 : 28;            // full cars (with physics) nearest to you
     const NEAR_CAP = GFX_HIGH ? 8 : isTouch ? 3 : 4, NEAR_D = GFX_HIGH ? 70 : 45; // only the closest few show their detailed model (group T: fewer on Low)
     const MID_D = GFX_HIGH ? 125 : 0, MID_CAP = 40;                  // then the merged far model (same shape), instanced
     const FAR_D = 300, KEEP = 280;                                   // low-poly shapes out to here; cars further away come back near you
-    let level = LEVELS[store.get('roadRiot.traffic')] ? store.get('roadRiot.traffic') : 'busy';
+    let level = ORDER.includes(store.get('roadRiot.traffic')) ? store.get('roadRiot.traffic') : 'normal';   // (Off is 0 cars: don't test the number)
     const types = []; for (const s of TRAFFIC_SPECS) if (!types.includes(s)) types.push(s);
     const cars = [];
     const rgbC = new Map(), rgb = hex => { let c = rgbC.get(hex); if (!c){ const C = new THREE.Color(hex); c = [C.r, C.g, C.b]; rgbC.set(hex, c); } return c; };
@@ -334,7 +334,7 @@ export function init(): void {
       for (const k of cars){ const dx = k.x - f.x, dz = k.z - f.z; if (dx * dx + dz * dz > r2) continue; mm.moveTo(k.x + rad, k.z); mm.arc(k.x, k.z, rad, 0, Math.PI * 2); }
       mm.fill();
     }
-    // ---- menu setting: Traffic Normal / Busy / Crazy
+    // ---- menu setting: Traffic Off / Light / Normal / Busy / Crazy
     const btn = $('trafficBtn'), label = () => { if (btn) btn.textContent = 'Traffic: ' + NAMES[level] + (level === 'crazy' ? ' (' + LEVELS.crazy + ')' : ''); };
     if (btn) btn.onclick = () => { level = ORDER[(ORDER.indexOf(level) + 1) % ORDER.length]; store.set('roadRiot.traffic', level); label(); resize(focus()); blip(660, .05, 'triangle'); };
     label();

@@ -85,7 +85,7 @@ export function init(): void {
 
     // ---------------------------------------------------------------- how many cars: follows the clock ----------------------------------------------------------------
     const parkedFull = [], placed = [];
-    const wantTotal = () => Math.round(Math.min((CROWD.LEVELS[CROWD.level] || 220) * C.dens, CROWD.LEVELS.crazy * 1.15));
+    const wantTotal = () => Math.round(Math.min(CROWD.LEVELS[CROWD.level] * C.dens, CROWD.LEVELS.crazy * 1.15));
     const parkable = t => t.cty >= 0 && !t.patrol && !t.owned && !(t.hit > 0) && !t.crushed && !t.abSA && t.mesh && t.mesh.parent;
     function parkOne(f, force){
       let best = null, bd = -1;
@@ -622,8 +622,8 @@ export function init(): void {
       return hit;
     });
     // how many riders and lorries for this hour
-    const lvK = () => CROWD.level === 'normal' ? 0.7 : 1;
-    const wantBikes = () => Math.round(NB * clamp(0.22 + 0.45 * C.dens, 0.3, 1) * lvK()), wantTrucks = () => Math.round(NT * C.night);
+    const lvK = () => ({ off: 0, light: 0.35, normal: 0.7 })[CROWD.level] ?? 1;   // bikes and night lorries follow the Traffic setting too
+    const wantBikes = () => Math.round(NB * clamp(0.22 + 0.45 * C.dens, 0.3, 1) * lvK()), wantTrucks = () => Math.round(NT * C.night * lvK());
     function agManage(f, instant){
       for (const [kind, want] of [['bike', wantBikes()], ['truck', wantTrucks()]]){
         const L = AG.filter(a => a.kind === kind); let on = L.filter(a => a.on).length, n = instant ? 99 : 1;
@@ -752,7 +752,7 @@ export function init(): void {
       if (mainP()){ const A = { x: clamp(f.x, -470, 470), z: clamp(f.z, -470, 470) }; for (const k of CROWD.cars) if (Math.random() < mainP()) placeCrowd(k, A, 70, 280, false); }
       agManage(f, true); was = true;
     });
-    { const b = $('trafficBtn'); if (b) b.addEventListener('click', () => { const f = live(); if (f) manage(f, true); }); }
+    { const b = $('trafficBtn'); if (b) b.addEventListener('click', () => { const f = live(); if (f){ manage(f, true); agManage(f, true); } }); }
     // Options: Rush hours On / Off
     const rb = $('ajRushBtn'), rLabel = () => { if (rb) rb.textContent = 'Rush hours: ' + (rushOn ? 'On' : 'Off'); };
     if (rb) rb.onclick = () => { rushOn = !rushOn; store.set('roadRiot.rush', rushOn ? '1' : '0'); rLabel(); clock(); blip(660, .05, 'triangle'); };

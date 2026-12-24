@@ -1054,7 +1054,8 @@ export function init(): void {
         if (t.spec && t.spec.auto && !t.abSA && !t.turn && !t.ov && !(t.speed < 3)){ const L = STOPS_BY[t.axis + t.c + '|' + t.dir]; if (L) for (const S of L){ const d = (S.s - t.s) * t.dir; if (d > 10 && d < 40 && S !== t.abLastS && hash3(S.i, Math.floor(game.time / 60), game.traffic.indexOf(t)) < 0.55){ t.abSA = { S, ph: 0, T: 0 }; break; } } } }
       for (const k of CROWD.cars){ const near = (k.x - f.x) ** 2 + (k.z - f.z) ** 2 < N2; k.abN = near; if (near) prePlan(k); }
       for (const B of buses){
-        if (!B.on || Math.hypot(B.x - f.x, B.z - f.z) > 340 || Math.abs(B.s) > 492) busPlace(B, f);
+        if (CROWD.level === 'off'){ if (B.on && B.st === 'drive') B.on = false; }   // Traffic: Off. A bus at a stop pulls out first, then goes
+        else if (!B.on || Math.hypot(B.x - f.x, B.z - f.z) > 340 || Math.abs(B.s) > 492) busPlace(B, f);
         if (!B.on){ B.m.visible = false; continue; }
         prePlan(B); busStep(B, dt);
         B.m.position.set(B.x, 0, B.z); B.m.rotation.y = B.h; B.m.visible = (B.x - camera.position.x) ** 2 + (B.z - camera.position.z) ** 2 < 280 * 280;
