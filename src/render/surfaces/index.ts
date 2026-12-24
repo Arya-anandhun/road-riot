@@ -13,7 +13,7 @@ declare module '../../core/legacy-api' {
 }
 
 export function init(): void {
-  const { GFX_HIGH, scene, fog, sunDir, buildings, groundUni, groundMat, beachDistrict, tileRoofMat, fadeParts,
+  const { GFX_HIGH, GFX_ULTRA, dyn, skyU, cloudU, scene, fog, sunDir, buildings, groundUni, groundMat, beachDistrict, tileRoofMat, fadeParts,
     paintGeo, mergeColored, inBuilding } = L;
   provide({ apWallHQ, get AP_HZP(){ return AP_HZP; } });
   // ---
@@ -81,6 +81,36 @@ export function init(): void {
       }
     }
     #include <emissivemap_fragment>`);
+    if (!GFX_ULTRA) return;
+    // Ultra: window panes reflect the sky, the drifting clouds and the sun. The panes are the blue-grey bits of the wall picture;
+    // each one is tilted a tiny bit differently, like real windows
+    Object.assign(sh.uniforms, { ugTop: skyU.uTop, ugMid: skyU.uMid, ugBot: skyU.uBot, ugSunC: skyU.uSunCol, tCloud: cloudU.tCloud, uWind: cloudU.uWind, uCov: cloudU.uCov, ugLit: cloudU.uLit, uUltraK: dyn.ultraK });
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ugTop, ugMid, ugBot, ugSunC, ugLit; uniform sampler2D tCloud; uniform vec2 uWind; uniform float uCov, uUltraK;')
+      .replace('#include <opaque_fragment>', `if (uUltraK > 0.5 && abs(vFN.y) < 0.5){
+        float uD = length(vFW - cameraPosition), pane;
+        #ifdef AP_PLASTER
+          // Chennai walls: the panes of the 4 x 8 windows in the picture (src/world/buildings chennaiFacade), behind their bars
+          vec2 uq = fract(vec2(vMapUv.x * 4.0, -vMapUv.y * 8.0)) * vec2(64.0, 32.0);
+          pane = step(19.0, uq.x) * step(uq.x, 45.0) * step(11.0, uq.y) * step(uq.y, 27.0);
+          pane *= 1.0 - (1.0 - step(0.24, fract((uq.x - 23.0) / 5.0))) * (1.0 - smoothstep(25.0, 60.0, uD)) * 0.8;
+        #else
+          vec3 ug = texture2D(map, vMapUv).rgb; float ud = ug.b - ug.r;
+          pane = smoothstep(0.07, 0.13, ud) * smoothstep(0.4, 0.5, (ug.b - ug.g) / max(ud, 0.01));
+        #endif
+        pane *= 1.0 - smoothstep(180.0, 420.0, uD);
+        if (pane > 0.01){
+          vec2 uc = floor(vMapUv * 8.0); float u1 = fract(sin(dot(uc, vec2(12.9898, 78.233))) * 43758.5453), u2 = fract(u1 * 61.7);
+          vec3 uV = normalize(vFW - cameraPosition), uN = normalize(vFN + vec3(u1 - 0.5, (u2 - 0.5) * 0.7, u2 - 0.5) * 0.05), uR = reflect(uV, uN);
+          float uF = 0.3 + 0.7 * pow(1.0 - abs(dot(uV, uN)), 4.0);
+          vec3 us = mix(ugMid, ugTop, smoothstep(0.1, 0.85, uR.y)); us = mix(ugBot, us, smoothstep(-0.02, 0.2, uR.y));
+          if (uR.y > 0.04){ vec2 cp = (vFW.xz + uR.xz / uR.y * 650.0) / 2400.0 + uWind; float cn = texture2D(tCloud, cp).r * 0.75 + texture2D(tCloud, cp * 3.1 + 0.37).r * 0.25; us = mix(us, ugLit, smoothstep(uCov, uCov + 0.25, cn) * smoothstep(0.04, 0.3, uR.y) * 0.75); }
+          us *= mix(0.45, 1.0, smoothstep(-0.05, 0.12, uR.y));   // low down they see the other side of the street, not the sky
+          float uS = max(dot(uR, normalize(apSun)), 0.0); us += ugSunC * (pow(uS, 350.0) * 5.0 + pow(uS, 40.0) * 0.35);
+          outgoingLight = mix(outgoingLight, vec3(0.035, 0.045, 0.055) + totalEmissiveRadiance, pane * 0.85);   // dark glass (lit rooms still glow), no wall paint on it
+          outgoingLight = mix(outgoingLight, us, clamp(uF * pane, 0.0, 0.85));
+        }
+      }
+      #include <opaque_fragment>`);
   }
   {
     /* ---- 4. aerial perspective: an extra blue-grey haze in the fog shader, before the normal fog ---- */

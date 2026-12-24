@@ -81,7 +81,7 @@ export function init(): void {
   const ULTRA_WANTED = GFX_HIGH && store.get('roadRiot.gfx') === 'ultra';
   chunkPatch('shadowmap_pars_fragment', /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/, ULTRA_WANTED ? `float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
 				shadow = 0.0;
-				for ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * texelSize * 2.4, shadowCoord.z ) );
+				for ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * texelSize * 3.8, shadowCoord.z ) );
 				shadow *= 1.0 / 16.0;` : `shadow = 0.0;
 				for ( int i = - 1; i <= 1; i ++ ) for ( int j = - 1; j <= 1; j ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vec2( float( i ), float( j ) ) * texelSize, shadowCoord.z ) );
 				shadow *= 1.0 / 9.0;`);
@@ -89,6 +89,8 @@ export function init(): void {
   const GFX_ULTRA = ULTRA_WANTED;   // three r162+ is WebGL2 only, so Ultra no longer needs a check
   if (GFX_ULTRA){
     const C = THREE.ShaderChunk;
+    // paint, chrome and glass mirror their surroundings a bit more (the first of these returns is the reflection)
+    chunkPatch('envmap_physical_pars_fragment', 'return envMapColor.rgb * envMapIntensity;', 'return envMapColor.rgb * envMapIntensity * 1.25;');
     // wet surfaces in the rain: the wetness rides in the (otherwise unused) last light-probe number, so every lit material
     // gets it without its own uniform. Darker colour (more on things facing up), glossier Phong/Standard surfaces.
     C.lights_pars_begin += `\n#define AO_WET_LIT 1\n#ifdef USE_LIGHT_PROBES\nfloat aoWet(){ return clamp( lightProbe[ 8 ].x * 1000.0, 0.0, 1.0 ); }\n#else\nfloat aoWet(){ return 0.0; }\n#endif\n`;   // r159+ declares lightProbe only in scenes with a probe
@@ -323,7 +325,7 @@ export function init(): void {
   function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.setSize(); }
   addEventListener('resize', resize); resize();
   // automatic resolution: if frames get slow, render fewer pixels (and never climb back above a level that was too slow)
-  const dyn = { pr: renderer.getPixelRatio(), ceil: GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1, acc: 0, n: 0, cool: 4, detail: 1, good: 0, cpu: 0 };
+  const dyn = { ultraK: { value: 1 }, pr: renderer.getPixelRatio(), ceil: GFX_HIGH ? Math.min(devicePixelRatio || 1, 1.5) : 1, acc: 0, n: 0, cool: 4, detail: 1, good: 0, cpu: 0 };
   function adaptResolution(realDt){
     dyn.acc += realDt; dyn.n++; dyn.cool -= realDt;
     if (dyn.acc < 1.5) return;

@@ -8,7 +8,7 @@ export const slot = '670-AO-ultra-shaders';
 declare module '../../core/legacy-api' { interface ModuleApi { readonly AOX: any } }
 
 export function init(): void {
-  const { renderer, GFX_ULTRA, floatRT, scene, fog, post, dyn, groundMat, sunSprite, env, PHO } = L;
+  const { renderer, GFX_ULTRA, floatRT, scene, fog, post, dyn, groundMat, sunSprite, env, PHO, clouds, cloudU, skyU } = L;
   provide({ get AOX(){ return AOX; } });   // for the tests and the console: __ev('AOX…')
   // ---
   /*@@JS_AO@@*/
@@ -119,13 +119,49 @@ export function init(): void {
       rep('      if (uLines > 0.001)', `      {
         float lg = dot(col, vec3(0.2126, 0.7152, 0.0722));
         col += uTeal * (vec3(-0.014, 0.004, 0.024) * (1.0 - smoothstep(0.04, 0.5, lg)) + vec3(0.026, 0.008, -0.024) * smoothstep(0.5, 1.0, lg));
-        col *= mix(vec3(1.0), vec3(1.07, 0.99, 0.87), uWarm);
+        col *= mix(vec3(1.0), vec3(1.1, 0.99, 0.82), uWarm);
         col = mix(col, pow(max(col, 0.0), vec3(1.15)) + vec3(0.0, 0.002, 0.008), uNightK);
         float gn = fract(sin(dot(vUv * 1.37 + fract(uTime * 7.31), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
         col = clamp(col + gn * uGrain * (0.45 + 0.55 * (1.0 - lg)), 0.0, 1.0);
       }
       if (uLines > 0.001)`);
       cm.fragmentShader = fs; cm.needsUpdate = true;
+    }
+
+    // 4. clouds: the same clouds in the same places, with fine wispy edges, lit from the side the sun is on: bright toward it, grey
+    // behind, silver edges round the sun and pink-orange bellies at sunrise and sunset
+    {
+      Object.assign(cloudU, { uSunD: skyU.uSun, uSunC: skyU.uSunCol, uUltraK: dyn.ultraK });
+      const m = clouds.material; m.fragmentShader = `uniform sampler2D tCloud; uniform vec2 uWind; uniform float uCov, uOp, uUltraK; uniform vec3 uLit, uShade, uSunD, uSunC; varying vec3 vW;
+      float cl(vec2 p){ return texture2D(tCloud, p).r * 0.75 + texture2D(tCloud, p * 3.1 + 0.37).r * 0.25; }
+      void main(){
+        float r = length(vW.xz - cameraPosition.xz) / 4300.0, edge = 1.0 - smoothstep(0.45, 1.0, r); if (edge < 0.004) discard;
+        vec2 p = vW.xz / 2400.0 + uWind; float n = cl(p), a, body = n; vec3 col;
+        if (uUltraK > 0.5){
+          body += ((texture2D(tCloud, p * 9.7 + uWind * 1.6).r - 0.5) * 0.13 + (texture2D(tCloud, p * 24.0 - uWind * 2.0).r - 0.5) * 0.06) * (1.0 - smoothstep(0.25, 0.7, r) * 0.7);
+          a = smoothstep(uCov, uCov + 0.17, body) * edge; if (a < 0.004) discard;
+          vec3 S = normalize(uSunD), V = normalize(vW - cameraPosition); vec2 q = S.xz / max(length(S.xz), 0.05) * 0.016; float occ = 0.0;
+          for (int i = 1; i <= 4; i++) occ += max(cl(p + q * float(i)) - uCov, 0.0) * (1.15 - 0.2 * float(i));
+          float thick = smoothstep(uCov + 0.04, uCov + 0.4, body), lit = exp(-occ * 3.2) * (1.0 - thick * 0.25), mu = max(dot(V, S), 0.0), low = 1.0 - smoothstep(0.05, 0.5, S.y);
+          col = mix(uShade * 0.86, uLit * 1.08, clamp(lit * 1.15, 0.0, 1.0));
+          col += uSunC * (vec3(1.0, 0.5, 0.32) * low * lit * 0.3 + pow(mu, 9.0) * (1.0 - thick) * 0.55);
+        } else { a = smoothstep(uCov, uCov + 0.2, n) * edge; col = mix(uShade, uLit, smoothstep(uCov + 0.05, uCov + 0.35, n)); }
+        col = mix(col, uShade * 1.05, smoothstep(0.3, 1.0, r) * 0.5);
+        gl_FragColor = vec4(col, a * uOp);
+      }`; m.needsUpdate = true;
+    }
+    // 5. wet roads: the mirror picture is smeared up and down like on real wet asphalt (sharp in the puddles), and a bit stronger
+    {
+      const prev = groundMat.onBeforeCompile, anchor = 'vec3 rc = texture2D(tRefl, vReflUv.xy / vReflUv.w + wob).rgb;', mixA = '+ rc * ra * 0.9;';
+      groundMat.onBeforeCompile = sh => {
+        prev(sh); sh.uniforms.uUltraK = dyn.ultraK;
+        if (!sh.fragmentShader.includes(anchor) || !sh.fragmentShader.includes(mixA)) throw new Error('AO: road shader changed');
+        sh.fragmentShader = sh.fragmentShader.replace('uniform sampler2D tRefl, tNoise;', 'uniform sampler2D tRefl, tNoise; uniform float uUltraK;')
+          .replace(anchor, `vec2 ruv = vReflUv.xy / vReflUv.w + wob; vec3 rc = texture2D(tRefl, ruv).rgb;
+      if (uUltraK > 0.5 && uReflOn * wetK > 0.02){ float sm = 0.02 * (1.0 - pud * 0.85);
+        rc = rc * 0.4 + (texture2D(tRefl, ruv + vec2(0.0, sm * 0.45)).rgb + texture2D(tRefl, ruv - vec2(0.0, sm * 0.45)).rgb) * 0.18 + (texture2D(tRefl, ruv + vec2(0.0, sm)).rgb + texture2D(tRefl, ruv - vec2(0.0, sm)).rgb) * 0.12; }`)
+          .replace(mixA, '+ rc * ra * (0.9 + 0.6 * uUltraK);');
+      };
     }
 
     const sp = new THREE.Vector3(), fw = new THREE.Vector3(), ts = new THREE.Vector3(), tint = new THREE.Color(), MOON = new THREE.Color(0.7, 0.8, 1);
@@ -164,13 +200,14 @@ export function init(): void {
         const rb = rayBlur.uniforms; rb.uSun.value.set(sx, sy);
         rb.tSrc.value = rayA.texture; rb.uLen.value = 0.65; rb.uDecay.value = 0.965; draw(rayBlur, rayB);
         rb.tSrc.value = rayB.texture; rb.uLen.value = 0.65 / 16; rb.uDecay.value = 0.995; draw(rayBlur, rayA);
-        U.tRay.value = rayA.texture; U.uRayCol.value.set(tint.r, tint.g, tint.b).multiplyScalar(rays * 1.6);
+        U.tRay.value = rayA.texture; U.uRayCol.value.set(tint.r, tint.g, tint.b).multiplyScalar(rays * 2.2);
         const vu = visMat.uniforms; vu.tDepth.value = dep; vu.uSun.value.set(sx, sy); vu.uR.value.set(0.012 * H / W, 0.012); draw(visMat, visRT);
         U.uSunTint.value.set(tint.r, tint.g, tint.b); U.uGlare.value = glare; U.uFlare.value = flare;
       } else { U.uRayCol.value.set(0, 0, 0); U.uGlare.value = 0; U.uFlare.value = 0; }
     };
     // film look: golden-hour warmth and deep nights follow the clock; everything is set just before each picture
     { const _r = post.render; post.render = function(sc, cam, thr){
+        dyn.ultraK.value = dyn.ultraLow ? 0 : 1;   // too slow: the clouds, water, windows and roads go back to how High draws them
         if (sc === scene){
           const el = Math.sin((game.dayT - 0.25) * Math.PI * 2);
           U.uWarm.value = (1 - clamp(Math.abs(el - 0.12) / 0.25, 0, 1)) * (1 - game.darkness) * (1 - game.rainI * 0.7);

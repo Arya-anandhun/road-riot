@@ -17,7 +17,7 @@ declare module '../../core/legacy-api' {
 }
 
 export function init(): void {
-  const { hasGround, GFX_HIGH, renderer, scene, camera, dyn, groundUni, refl, WATER_SHORE, seaHeight, inHillBox,
+  const { hasGround, GFX_HIGH, GFX_ULTRA, cloudU, renderer, scene, camera, dyn, groundUni, refl, WATER_SHORE, seaHeight, inHillBox,
     hillH, groundAt, SURF, env, rainLines, LT, isTouch, netRemotes, onLand, rearWheel } = LG;
   define({ waterSurf: waterSurfBase, wtLevel: wtLevelBase });   // wrappable: wrap('waterSurf', next => …)
   provide({ get WTQ(){ return WTQ; }, get WTU(){ return WTU; }, waterSurf, wtSplashY, wtBoat,
@@ -45,6 +45,9 @@ export function init(): void {
   const WT_FRAG = `uniform vec3 uSun, uSunCol, uZen, uHor, uShal; uniform float uLight, uRain, uPool, uTime, uAmp, uDark, uRefOn, uRefY; uniform sampler2D tN, tWN, tRefl, tSh; uniform mat4 uTexMat; uniform vec4 uShB, uShK;
   varying vec3 vW; varying float vShore0; varying vec2 vD;
   ${WATER_SHORE}
+  #if ${GFX_ULTRA ? 1 : 0}
+  uniform sampler2D tCloud; uniform vec2 uWind; uniform float uCov, uOp, uUltraK; uniform vec3 uLit, uShade;
+  #endif
   #include <fog_pars_fragment>
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -66,17 +69,30 @@ export function init(): void {
     g += wn(vW.xz * 0.16 + vec2(-0.03, 0.045) * uTime) * 0.45 * near;
     if (uRain > 0.05 && dist < 40.0) g += (rring(vW.xz * 1.1, 0.0) + rring(vW.xz * 1.1 + 0.5, 3.7)) * uRain * (1.0 - smoothstep(12.0, 40.0, dist)) * 1.6;
     #endif
+    #if ${GFX_ULTRA ? 1 : 0}
+    g += (wn(vW.xz * 0.43 + vec2(0.07, -0.05) * uTime) * 0.65 + wn(vec2(vW.x - vW.z, vW.z + vW.x) * 0.71 - vec2(0.05, 0.08) * uTime) * 0.45) * (1.0 - smoothstep(8.0, 90.0, dist)) * uUltraK;
+    #endif
     g *= rough * (1.0 - far * 0.85);
     vec3 n = normalize(vec3(-vD.x - g.x * 0.22, 1.0, -vD.y - g.y * 0.22));
     vec3 V = normalize(cameraPosition - vW); float ndv = max(dot(n, V), 0.0);
     float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0); fres = mix(fres, 0.55, far * 0.35);
     vec3 R = reflect(-V, n); R.y = abs(R.y);
     vec3 refl = mix(uHor, uZen, pow(clamp(R.y, 0.0, 1.0), 0.5));
+    #if ${GFX_ULTRA ? 1 : 0}
+    // Ultra: the real clouds overhead show in the sea
+    if (uUltraK > 0.5 && R.y > 0.02){ vec2 cp = (vW.xz + R.xz / max(R.y, 0.08) * 650.0) / 2400.0 + uWind; float cn = texture2D(tCloud, cp).r * 0.75 + texture2D(tCloud, cp * 3.1 + 0.37).r * 0.25;
+      refl = mix(refl, mix(uShade, uLit, smoothstep(uCov + 0.05, uCov + 0.35, cn)), smoothstep(uCov, uCov + 0.2, cn) * uOp * smoothstep(0.02, 0.3, R.y) * 0.8); }
+    #endif
     // the world in the water: the mirror picture from the reflection pass, wobbled more up-and-down (long streaks of light)
     if (uRefOn > 0.5 && abs(vW.y - uRefY) < 0.7){ vec4 rp = uTexMat * vec4(vW.x, uRefY, vW.z, 1.0); vec2 ruv = rp.xy / rp.w + vec2(g.x * 0.012, g.y * 0.035) * (1.0 - far * 0.7);
       refl = mix(refl, min(texture2D(tRefl, clamp(ruv, 0.001, 0.999)).rgb, vec3(1.4)), 0.92); }   // capped so headlight glows don't bloom into big blobs
     vec3 Ls = normalize(uSun); float sd = max(dot(R, Ls), 0.0);
     float glint = (pow(sd, 700.0) * 7.0 + pow(sd, 70.0) * 0.3 + pow(sd, 10.0) * 0.04) * (1.0 - uRain * 0.85);
+    #if ${GFX_ULTRA ? 1 : 0}
+    // Ultra: sparkles that twinkle on the path of the sun
+    if (uUltraK > 0.5 && dist < 260.0 && sd > 0.5){ vec2 gp = vW.xz * 7.0 + g * 1.5, gi = floor(gp); float gh = hash(gi), gw = max(sin(uTime * (2.5 + gh * 5.0) + gh * 40.0), 0.0);
+      glint += smoothstep(0.8, 1.0, hash(gi + 5.3)) * gw * gw * smoothstep(0.4, 0.0, length(fract(gp) - 0.5)) * pow(sd, 22.0) * 5.0 * (1.0 - smoothstep(70.0, 260.0, dist)) * (1.0 - uRain); }
+    #endif
     // under the surface: dark blue deep down, turquoise over the shallows, sand and dancing caustics right by the beach
     float sh = uPool > 0.5 ? mix(0.3, exp(-max(vShore, 0.0) / 7.0), lake * (1.0 - sPool)) : exp(-max(vShore, 0.0) / 34.0);
     vec3 deep = uPool > 0.5 ? uShal * 0.32 : vec3(0.02, 0.085, 0.14);
@@ -91,6 +107,10 @@ export function init(): void {
       body += vec3(0.5, 0.75, 0.8) * smoothstep(0.9, 1.0, 1.0 - abs(c1 - c2) * 3.0) * near * 0.35 * uLight;
       body = mix(body, vec3(0.8, 0.92, 0.96) * (0.3 + 0.7 * uLight), smoothstep(0.9, 0.2, vShore) * lake * 0.7); }
     body += vec3(0.02, 0.09, 0.08) * clamp(vD.x * 2.0 + vD.y, 0.0, 1.0) * uLight;
+    #if ${GFX_ULTRA ? 1 : 0}
+    // Ultra: looking toward the sun, light glows green-blue through the waves
+    if (uPool < 0.5) body += vec3(0.03, 0.3, 0.27) * pow(max(dot(-V.xz, normalize(Ls.xz + 1e-4)), 0.0), 2.0) * clamp(length(vD) * 4.0 + length(g) * 0.25, 0.0, 1.0) * uLight * uUltraK * 0.7;
+    #endif
     vec3 col = mix(body, refl, fres) + uSunCol * glint;
     // moonlight: a silver path on the water at night
     col += vec3(0.6, 0.66, 0.85) * (pow(sd, 260.0) * 2.5 + pow(sd, 30.0) * 0.12) * uDark * (1.0 - uRain);
@@ -118,7 +138,7 @@ export function init(): void {
   const WT_MATS = new Set();
   function wtUpgrade(m){
     if (WT_MATS.has(m)) return; WT_MATS.add(m);
-    Object.assign(m.uniforms, WTU); m.uniforms.tRefl = groundUni.tRefl; m.uniforms.uTexMat = groundUni.uTexMat;
+    Object.assign(m.uniforms, WTU); if (GFX_ULTRA) Object.assign(m.uniforms, { tCloud: cloudU.tCloud, uWind: cloudU.uWind, uCov: cloudU.uCov, uOp: cloudU.uOp, uLit: cloudU.uLit, uShade: cloudU.uShade, uUltraK: dyn.ultraK }); m.uniforms.tRefl = groundUni.tRefl; m.uniforms.uTexMat = groundUni.uTexMat;
     m.uniforms.uShK = { value: new THREE.Vector4(m.uniforms.uShal.value.getHex() === 0x38b8c8 ? 1 : 0, 0, 0, 0) };   // x = a swimming pool (tiles, no foam)
     m.fragmentShader = WT_FRAG; m.needsUpdate = true;
   }
