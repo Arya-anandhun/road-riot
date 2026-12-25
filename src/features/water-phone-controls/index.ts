@@ -15,7 +15,7 @@ declare module '../../core/legacy-api' {
 export function init(): void {
   const { GFX_HIGH, scene, camera, dyn, groundUni, refl, waterU, seaHeight, groundAt, SURF, isTouch, toBus, banner,
     openMenu, PAD, QE, RX, WTQ, WTU, wtWake } = LG;
-  provide({ afSwanWake, get AFC(){ return AFC; }, afFovAdd,   // afFovAdd: read by src/systems/frame
+  provide({ afSwanWake, afShoreD, get AFC(){ return AFC; }, afFovAdd,   // afFovAdd: read by src/systems/frame
     get AFW(){ return AFW; }, get AFS(){ return AFS; }, afEdOpen, afEdClose });   // AFW / AFS / afEdOpen / afEdClose: for the tests (__ev)
   // ---
   /*@@JS_AF@@*/
@@ -303,10 +303,10 @@ export function init(): void {
     // smart buttons: only the ones that make sense right now, with the right words on them
     if ((AFT.ctxT -= realDt) > 0) return; AFT.ctxT = 0.15;
     const q = id => document.querySelector(`#touch [data-k="${id}"], #touch [data-a="${id}"], #touch [data-af="${id}"]`), sm = AFC.ctx && !B.classList.contains('afEditing');
-    const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane;
-    const vis = { use: !sm || foot || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || game.nos > 0.25, hand: !sm || !fly, horn: !sm || car, zap: true };
+    const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane, P = game.inPlane, sea = !P ? '' : P.acKind === 'boat' ? P.kind : P.acKind === 'dive' || P.acKind === 'deck' ? P.acKind : '';   // boats and diving (src/features/sea) use these buttons too
+    const vis = { use: !sm || foot || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || game.nos > 0.25, hand: !sm || !fly || sea === 'jet' || sea === 'fish' || sea === 'dive', horn: !sm || car, zap: !sea };
     for (const id in vis){ const el = q(id); if (el) el.classList.toggle('afHide', !vis[id]); }
-    const lbl = { gas: foot ? 'GO' : 'GAS', brake: foot ? 'BACK' : 'BRAKE', hand: foot ? 'JUMP' : 'DRIFT', nos: foot ? 'RUN' : fly ? 'BOOST' : 'NOS' };
+    const lbl = { gas: foot || sea === 'deck' ? 'GO' : sea === 'dive' ? 'SWIM' : 'GAS', brake: foot || sea === 'deck' || sea === 'dive' ? 'BACK' : 'BRAKE', hand: sea === 'dive' ? 'UP' : sea === 'fish' ? 'NET' : foot || sea === 'jet' ? 'JUMP' : 'DRIFT', nos: sea === 'dive' ? 'DOWN' : foot || sea === 'deck' ? 'RUN' : fly ? 'BOOST' : 'NOS' };
     for (const id in lbl){ const el = q(id); if (el && el.textContent !== lbl[id]) el.textContent = lbl[id]; }
     B.classList.toggle('afAuto', !!AFC.auto && !!car);
   });

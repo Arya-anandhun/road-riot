@@ -83,6 +83,7 @@ import * as bigMoments from '../features/big-moments';
 import * as surfaces from '../render/surfaces';
 import * as people from '../features/people';
 import * as citySounds from '../features/city-sounds';
+import * as sea from '../features/sea';
 import * as settingsAdmin from '../ui/settings-admin';
 import * as frame from '../systems/frame';
 import * as hfxArtSound from '../features/hfx-art-sound';
@@ -164,6 +165,7 @@ export const MODULES: RRModule[] = [
   surfaces,       // 680  group AP: real-looking surfaces and distance haze
   people,         // 690  group AQ: people and city life
   citySounds,     // 700  group AR: a city you can hear
+  sea,            // 705  the sea: boats, Pavalam Island, diving, treasure
   settingsAdmin,  // 710  group G: settings, phone pausing, admin abuse
   frame,          // 720  the speedometer and the frame loop (frame, simFrame)
   hfxArtSound,    // 730  HFX: the generated art and sound
