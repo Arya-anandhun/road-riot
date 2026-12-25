@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/230-space.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L, provide, TP, clamp, fmtR, game, keys } from '@core';
+import { rocketKit } from '../../vehicles/aircraft/rocket';
 
 /** boots exactly where src/legacy/230-space.js used to run (src/modules/index.ts) */
 export const slot = '230-space';
@@ -42,30 +43,9 @@ export function init(): void {
     buildSpace });
   /* ================= space: Space Center rocket, launch, the solar system and TON 618 ================= */
   // the Space Center sits on Dune Isle (drive there over the sea bridge); board the rocket, hold W to launch
-  const rocketFlameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb060).multiplyScalar(HDR * 1.2), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-  function makeRocket(target){
-    const g = new THREE.Group();
-    const skin = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
-      x.fillStyle = '#f4f2f6'; x.fillRect(0, 0, 256, 512);
-      x.fillStyle = '#16121c'; x.fillRect(0, 60, 256, 26); x.fillRect(0, 300, 256, 14); for (let k = 0; k < 4; k++) x.fillRect(k * 64, 420, 32, 40);
-      x.fillStyle = '#ff4fa3'; x.fillRect(0, 96, 256, 6); x.fillStyle = '#5ef2ff'; x.fillRect(0, 106, 256, 3);
-      x.save(); x.translate(64, 200); x.rotate(Math.PI / 2); x.fillStyle = '#16121c'; x.font = '700 40px Teko, "Arial Narrow", sans-serif'; x.textAlign = 'center'; x.fillText('ROAD RIOT', 0, 14, 230); x.restore();
-      return new THREE.MeshPhysicalMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMap: game.envMap }); })();
-    const prof = [[0.0, 3.2], [2.0, 4.2], [2.2, 5], [2.2, 23], [2.0, 25.5], [1.5, 28], [0.8, 30.5], [0.2, 32], [0.0, 32.3]].map(([r, y]) => V2(r, y));
-    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), skin); body.castShadow = true; g.add(body);
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1a1820, metalness: 0.7, roughness: 0.35, envMap: game.envMap });
-    for (const [x, z] of [[0, 0], [1.0, 0.6], [-1.0, 0.6], [0, -1.15]]){ const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 1.9, 16, 1, true), dark); bell.position.set(x * 0.9, 2.4, z * 0.9); g.add(bell); }
-    const fin = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(2.4, -1.2); sh.lineTo(2.4, -3.4); sh.lineTo(0, -1.6); sh.lineTo(0, 0); const f = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 }); f.translate(1.9, 8.6, -0.09); return f; })();
-    const finMat = new THREE.MeshPhysicalMaterial({ color: 0xff4fa3, metalness: 0.4, roughness: 0.3, clearcoat: 1, envMap: game.envMap });
-    for (let k = 0; k < 4; k++){ const m = new THREE.Mesh(fin, finMat); m.rotation.y = k * Math.PI / 2 + Math.PI / 4; m.castShadow = true; g.add(m); }
-    for (let k = 0; k < 4; k++){ const a = k * Math.PI / 2, leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.6, 0.28), dark); leg.position.set(Math.cos(a) * 2.8, 2.1, Math.sin(a) * 2.8); leg.rotation.set(-Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35); g.add(leg); const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.15, 10), dark); foot.position.set(Math.cos(a) * 3.55, 0.08, Math.sin(a) * 3.55); g.add(foot); }
-    const win = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10), glassMat); win.scale.set(1, 1, 0.4); win.position.set(0, 26, 1.75); g.add(win);
-    const flame = new THREE.Group(); flame.visible = false; g.add(flame);
-    const core = new THREE.Mesh(new THREE.ConeGeometry(1.6, 12, 16, 1, true), rocketFlameMat); core.rotation.x = Math.PI; core.position.y = -4.6; flame.add(core);
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(2.4, 18, 16, 1, true), flameMat); outer.rotation.x = Math.PI; outer.position.y = -7; flame.add(outer);
-    g.userData.flame = flame;
-    (target || scene).add(g); return g;
-  }
+  // the rocket's shape, paint and fire are in src/vehicles/aircraft/rocket.ts
+  const buildRocket = rocketKit({ GFX_HIGH, HDR, game, paintGeo: L.paintGeo, mergeColored: L.mergeColored, V2 });
+  function makeRocket(target){ const g = buildRocket(); (target || scene).add(g); return g; }
   const rocket = { x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, phase: 'pad', mesh: null, padX: 0, padZ: 0, t: 0 };
   game.inRocket = false; game.inSpace = false;
   const rocketSmoke = [];
@@ -86,16 +66,18 @@ export function init(): void {
     const lab = makeLabel('SPACE CENTER', '#ffd166', 40); lab.position.set(px, 48, pz); scene.add(lab);
     rocket.mesh = makeRocket(); rocket.mesh.position.set(px, 0.3, pz);
     game.statics.push({ x: px, z: pz, r: 3, perm: true });
-    for (let i = 0; i < 70; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xe8e0e8, transparent: true, opacity: 0, depthWrite: false })); sp.visible = false; scene.add(sp); rocketSmoke.push({ s: sp, life: 0, vx: 0, vz: 0, vy: 0 }); }
+    for (let i = 0; i < (GFX_HIGH ? 130 : 70); i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xe8e0e8, transparent: true, opacity: 0, depthWrite: false })); sp.visible = false; scene.add(sp); rocketSmoke.push({ s: sp, life: 0, vx: 0, vz: 0, vy: 0 }); }
     TP.rocket = [px - 30, pz, Math.PI / 2];
   }
   let rsIdx = 0;
-  function puffRocketSmoke(n, y){
-    for (let k = 0; k < n; k++){ const p = rocketSmoke[rsIdx++ % rocketSmoke.length], a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 14;
-      p.s.position.set(rocket.x + Math.cos(a) * 2, Math.max(0.5, y), rocket.z + Math.sin(a) * 2); p.vx = Math.cos(a) * sp; p.vz = Math.sin(a) * sp; p.vy = 1 + Math.random() * 3; p.life = 3; p.s.visible = true; p.s.scale.setScalar(4); }
+  // rate = puffs per second for the whole pool to last a puff's full 3 seconds (a faster rate would cut the old ones short)
+  function puffRocketSmoke(share, y){
+    const want = share * rocketSmoke.length / 3.2 * Math.min(0.05, game.gdt || 0.016), n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
+    for (let k = 0; k < n; k++){ const p = rocketSmoke[rsIdx++ % rocketSmoke.length], a = Math.random() * Math.PI * 2, sp = 9 + Math.random() * 20;
+      p.s.position.set(rocket.x + Math.cos(a) * 2, Math.max(0.5, y), rocket.z + Math.sin(a) * 2); p.vx = Math.cos(a) * sp; p.vz = Math.sin(a) * sp; p.vy = 1 + Math.random() * 3; p.life = 3; p.s.visible = true; p.s.scale.setScalar(7); }
   }
   function updateRocketSmoke(dt){
-    for (const p of rocketSmoke){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 3; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += p.vy * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8; p.s.scale.setScalar(4 + a * 16); p.s.material.opacity = (1 - a) * 0.6; }
+    for (const p of rocketSmoke){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 3; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += p.vy * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8; p.s.scale.setScalar(7 + Math.sqrt(a) * 26); p.s.material.opacity = Math.min(1, a * 12) * (1 - a) * 0.75; const hot = game.inRocket && rocket.phase !== 'pad' ? Math.max(0, 1 - a * 2.2) * Math.max(0, 1 - rocket.y / 70) : 0; p.s.material.color.setRGB(0.91 + hot * 0.5, 0.88 + hot * 0.02, 0.91 - hot * 0.45); }
   }
   function enterRocket(){
     game.inRocket = true; game.onFoot = false; game.ped.mesh.visible = false; rocket.phase = 'pad'; rocket.t = 0; rocket.y = 0; rocket.vy = 0;
@@ -123,7 +105,7 @@ export function init(): void {
       rocket.y += rocket.vy * dt;
       const lean = (keys.left ? 1 : 0) - (keys.right ? 1 : 0); m.rotation.z += (lean * 0.12 - m.rotation.z) * Math.min(1, dt * 2); rocket.x -= m.rotation.z * rocket.vy * 0.3 * dt;
       ud.flame.visible = full > 0; ud.flame.scale.set(1, (0.85 + Math.random() * 0.3 + Math.min(1, rocket.vy / 120) * 0.6) * (0.5 + full * 0.5), 1);
-      if (rocket.y < 60) puffRocketSmoke(3, 1); game.shake = Math.max(game.shake, 0.25 * Math.max(0, 1 - rocket.y / 300));
+      if (rocket.y < 60) puffRocketSmoke(1, 1); game.shake = Math.max(game.shake, 0.25 * Math.max(0, 1 - rocket.y / 300));
       if (game.heat > 0 && rocket.y > 60){ const r = 2000 * game.heat; setHeat(0); addCash(r); banner('ESCAPED TO SPACE', `+${fmtR(r)}`, 'var(--cyan)'); }
       setPrompt(rocket.y < 900 ? `Altitude ${Math.round(rocket.y)} m · ${Math.round(rocket.vy)} m/s · fuel ${Math.round(rocket.fuel * 100)}% · ${(rocket.g || 0).toFixed(1)} g · space at 900 m` : '');
       if (rocket.y > 900) L.enterSpace();
@@ -131,10 +113,13 @@ export function init(): void {
       // automatic landing: slow down near the pad, touch down gently
       const target = -Math.max(6, Math.min(70, rocket.y * 0.25)); rocket.vy += (target - rocket.vy) * Math.min(1, dt * 2); rocket.y = Math.max(0, rocket.y + rocket.vy * dt);
       rocket.x += (rocket.padX - rocket.x) * Math.min(1, dt); rocket.z += (rocket.padZ - rocket.z) * Math.min(1, dt); m.rotation.z *= 1 - Math.min(1, dt * 2);
-      ud.flame.visible = true; ud.flame.scale.set(1, 0.5 + Math.random() * 0.2, 1); if (rocket.y < 40) puffRocketSmoke(2, 1);
+      ud.flame.visible = true; ud.flame.scale.set(1, 0.5 + Math.random() * 0.2, 1); if (rocket.y < 40) puffRocketSmoke(0.7, 1);
       if (rocket.y <= 0){ rocket.phase = 'pad'; rocket.x = rocket.padX; rocket.z = rocket.padZ; ud.flame.visible = false; game.shake = 0.4; banner('TOUCHDOWN', 'Welcome home! F to climb out', 'var(--cyan)'); blip(660, .2, 'triangle'); }
       setPrompt('Landing…');
     }
+    // the legs fold up after lift-off and swing down again for the landing; the steering grids open on the way down
+    const up = rocket.phase === 'ascent' && rocket.y > 25, down = rocket.phase === 'descent';
+    ud.legs(clamp(ud.legK + (up || (down && rocket.y > 110) ? dt : -dt) * 0.6, 0, 1)); ud.grids(clamp(ud.gridK + (down ? dt : -dt) * 0.8, 0, 1));
     m.position.set(rocket.x, rocket.y + 0.3, rocket.z);
     return rocket.vy;
   }
@@ -453,7 +438,7 @@ export function init(): void {
     const tl = spaceLabel('TON 618', '#ff9a5a'); tl.position.set(game.ton.pos.x, game.ton.pos.y + game.ton.r * 5, game.ton.pos.z); game.spaceScene.add(tl); game.ton.label = tl;
     spaceBodies.push({ name: 'TON 618', r: game.ton.r, pos: game.ton.pos, blackHole: true, grp: game.ton.group, label: tl, fact: 'One of the biggest black holes ever found, over 40 billion times heavier than the Sun. Its pull is strong. Don’t get too close!' });
     // the player's rocket in space: the model's nose points along -z of the ship group
-    game.ship = new THREE.Group(); const rk = makeRocket(game.ship); rk.rotation.x = -Math.PI / 2; rk.position.z = 14; game.spaceScene.add(game.ship); game.ship.userData.flame = rk.userData.flame;
+    game.ship = new THREE.Group(); const rk = makeRocket(game.ship); rk.rotation.x = -Math.PI / 2; rk.position.z = 14; rk.userData.legs(1); game.spaceScene.add(game.ship); game.ship.userData.flame = rk.userData.flame;
     L.buildSpaceFun();
   }
 }

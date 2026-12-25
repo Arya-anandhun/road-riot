@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/210-world-airports-islands-planes.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, LAND_TESTS, MAP_DRAWERS, api, clamp, define, game, keys, rand, raw } from '@core';
+import { fighterKit } from './fighter';
 
 /** boots exactly where src/legacy/210-world-airports-islands-planes.js used to run (src/modules/index.ts) */
 export const slot = '210-world-airports-islands-planes';
@@ -530,24 +531,6 @@ export function init(): void {
   /* the Storm Hawk X-9: an original single-seat stealth fighter. A faceted, chined body (flat panels to scatter radar),
      small canard wings at the front, cropped-delta wings, two tails tilted outward, side intakes, a gold-tinted bubble
      canopy, one big engine with a serrated nozzle and afterburner, and missiles on the wing pylons */
-  const FIGHTER = (() => {
-    // the body: rings of 8 points (a flattened diamond with sharp chines at the sides), joined into flat facets
-    const ST = [[7.9, 0, 0, 0], [7.0, 0.22, 0.2, 0.16], [6.0, 0.48, 0.42, 0.34], [5.0, 0.72, 0.62, 0.48], [4.0, 0.9, 0.74, 0.56], [3.0, 1.15, 0.78, 0.62], [2.0, 1.55, 0.76, 0.7],
-      [0.5, 1.8, 0.72, 0.76], [-1.5, 1.75, 0.66, 0.72], [-3.5, 1.5, 0.6, 0.64], [-5.3, 1.05, 0.52, 0.55], [-6.6, 0.66, 0.46, 0.48], [-7.0, 0.6, 0.44, 0.46]];
-    const ring = ([z, w, t, b]) => [[0, t], [w * 0.55, t * 0.82], [w, 0.04], [w * 0.62, -b * 0.82], [0, -b], [-w * 0.62, -b * 0.82], [-w, 0.04], [-w * 0.55, t * 0.82]].map(([x, y]) => [x, y, z]);
-    const pos = [], R = ST.map(ring);
-    const tri = (a, b, c) => pos.push(...a, ...b, ...c);
-    for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < 8; k++){ const a = R[i][k], b = R[i][(k + 1) % 8], c = R[i + 1][(k + 1) % 8], d = R[i + 1][k]; tri(a, c, d); tri(a, b, c); }
-    const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.computeVertexNormals();
-    // flat-topped trapezoid panels (wings, canards, tails) made from an outline in the x–z plane
-    const plan = (pts, th) => { const sh = new THREE.Shape(pts.map(([x, z]) => V2(x, z))); const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: th * 0.35, bevelSize: th * 0.5, bevelSegments: 1 }); g.rotateX(Math.PI / 2); g.translate(0, th / 2, 0); return g; };
-    const wingR = plan([[1.5, 1.4], [5.3, -2.15], [5.3, -3.15], [1.5, -4.3]], 0.1), wingL = wingR.clone().scale(-1, 1, 1);
-    const canR = plan([[1.1, 3.25], [2.5, 2.35], [2.5, 1.95], [1.1, 1.95]], 0.06), canL = canR.clone().scale(-1, 1, 1);
-    const stabR = plan([[0.8, -4.7], [3.1, -5.95], [3.1, -6.65], [0.8, -6.9]], 0.07), stabL = stabR.clone().scale(-1, 1, 1);
-    // a tail fin: outline in the y–z plane, extruded thin across x
-    const fin = (() => { const sh = new THREE.Shape([V2(-3.5, 0), V2(-5.6, 2.15), V2(-6.55, 2.15), V2(-6.45, 0)].map(v => V2(v.x, v.y))); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.04, bevelSegments: 1 }); g.rotateY(-Math.PI / 2); g.translate(0.04, 0, 0); return g; })();
-    return { body, wingR, wingL, canR, canL, stabR, stabL, fin };
-  })();
   /* ---- the jet afterburner: a real-looking flame out of the Storm Hawk's one big engine ----
      The nozzle petals glow orange-hot, then a long flame comes out: white-hot at the nozzle, yellow-orange in the middle,
      fading to blue at the tip, with a row of bright "shock diamonds" inside (the glowing knots real jet exhausts make when
@@ -659,68 +642,11 @@ export function init(): void {
     u.uHeatA.value.set(_abA.x * 0.5 + 0.5, _abA.y * 0.5 + 0.5); u.uHeatB.value.set(_abB.x * 0.5 + 0.5, _abB.y * 0.5 + 0.5);
     u.uHeatW.value = clamp(w, 0.004, 0.25); u.uHeatK.value = heatHaze.k * (game.camMode === 3 ? 0 : 1);
   }
-  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3a2a10, metalness: 1, roughness: 0.08, envMap: game.envMap, envMapIntensity: 1.8, transparent: true, opacity: 0.88 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2e2614, metalness: 0.85, roughness: 0.05, envMap: game.envMap, envMapIntensity: 1.7, transparent: true, opacity: 0.6, depthWrite: false });
+  // the jet's shape, skin, cockpit and moving parts are in ./fighter.ts
+  const JET = fighterKit({ GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, canopyMat, V2 });
   function makePlane(color, accent){
-    const g = new THREE.Group(); g.rotation.order = 'YXZ';
-    // stealth grey with a hint of the airport's colour, and the colour as an accent on the tails and stripes
-    const body = fancyPaint(new THREE.Color(color).lerp(new THREE.Color(0x565d66), 0.84).getHex()), acc = fancyPaint(accent), F = FIGHTER;
-    const dark = new THREE.MeshStandardMaterial({ color: 0x23252b, metalness: 0.5, roughness: 0.45, envMap: game.envMap }), lineMat = new THREE.MeshBasicMaterial({ color: 0x2c3036 });
-    const add = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; (parent || g).add(m); return m; };
-    add(F.body, body);
-    add(F.wingR, body, 0, -0.05, 0); add(F.wingL, body, 0, -0.05, 0);
-    for (const [geo, sx] of [[F.canR, 1], [F.canL, -1]]){ const c = add(geo, acc, 0, 0.32, 0); c.rotation.z = sx * 0.08; }
-    add(F.stabR, body, 0, 0.05, 0); add(F.stabL, body, 0, 0.05, 0);
-    for (const sx of [-1, 1]){ const f = add(F.fin, acc, sx * 0.95, 0.42, 0); f.rotation.z = -sx * 0.45; }
-    // bubble canopy with a frame, a seat and a head-up display glass inside
-    const can = add(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), canopyMat, 0, 0.66, 4.0); can.scale.set(0.5, 0.48, 1.75);
-    add(new THREE.TorusGeometry(0.5, 0.025, 6, 20, Math.PI), dark, 0, 0.66, 3.2).scale.set(1, 0.96, 1);
-    add(new THREE.BoxGeometry(0.42, 0.55, 0.3), dark, 0, 0.9, 3.4).castShadow = false;
-    // side intakes with a bump in front (no splitter plate) and a dark mouth
-    for (const sx of [-1, 1]){
-      const bump = add(new THREE.SphereGeometry(0.5, 12, 8), body, sx * 1.12, 0.12, 2.6); bump.scale.set(0.55, 0.7, 1.3);
-      const mouth = add(new THREE.BoxGeometry(0.6, 0.66, 0.06), intakeMat, sx * 1.36, 0.06, 1.95); mouth.rotation.y = sx * 0.35;
-      // weapons-bay door lines and panel seams on top and underneath
-      for (const [z, l] of [[0.0, 3.2], [-3.4, 2.4]]) add(new THREE.BoxGeometry(0.015, 0.012, l), lineMat, sx * 0.45, -0.72, z).castShadow = false;
-      add(new THREE.BoxGeometry(0.012, 0.012, 6), lineMat, sx * 0.62, 0.67, -1.5).castShadow = false;
-      // missiles on pylons under each wing
-      for (const x of [2.5, 3.9]){ add(new THREE.BoxGeometry(0.08, 0.22, 0.9), body, sx * x, -0.25, -2.1);
-        const mis = add(new THREE.CylinderGeometry(0.09, 0.09, 2.4, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8dade, roughness: 0.4 }), sx * x, -0.48, -1.9);
-        add(new THREE.ConeGeometry(0.09, 0.35, 10).rotateX(Math.PI / 2), dark, sx * x, -0.48, -0.53);
-        for (let k = 0; k < 4; k++){ const fn = add(new THREE.BoxGeometry(0.02, 0.24, 0.3), dark, sx * x, -0.48, -2.95); fn.rotation.z = k * Math.PI / 2; fn.geometry = fn.geometry.clone().translate(0, 0.12, 0); }
-        void mis; }
-    }
-    // the engine: a nozzle with serrated petals and a glowing burner disc
-    add(new THREE.CylinderGeometry(0.5, 0.56, 0.8, 24, 1, true).rotateX(Math.PI / 2), dark, 0, 0.0, -7.25);
-    // the petals and the inside of the nozzle get their own materials so they can glow hot when the afterburner is on
-    const petalMat = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.75, roughness: 0.38, envMap: game.envMap, emissive: 0x000000 }), linerMat = new THREE.MeshBasicMaterial({ color: 0x181010, side: THREE.BackSide });
-    add(new THREE.CylinderGeometry(0.47, 0.47, 0.75, 24, 1, true).rotateX(Math.PI / 2), linerMat, 0, 0, -7.3).castShadow = false;
-    for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2, p = add(new THREE.BoxGeometry(0.22, 0.03, 0.34), petalMat, Math.cos(a) * 0.5, Math.sin(a) * 0.5, -7.72); p.rotation.set(0, 0, a + Math.PI / 2); p.rotateX(0.15); }
-    for (let k = 0; k < 12; k++){ const a = (k + 0.5) / 12 * Math.PI * 2, p = add(new THREE.BoxGeometry(0.05, 0.02, 0.3), dark, Math.cos(a) * 0.53, Math.sin(a) * 0.53, -7.68); p.rotation.set(0, 0, a + Math.PI / 2); p.rotateX(0.15); }
-    // turbine blades you can just see deep inside
-    for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2, b = add(new THREE.BoxGeometry(0.035, 0.36, 0.02), dark, Math.cos(a) * 0.2, Math.sin(a) * 0.2, -7.0); b.rotation.set(0.5, 0, a - Math.PI / 2); b.castShadow = false; }
-    const burnerMat = new THREE.MeshBasicMaterial({ color: 0xff8a3a }), flame = new THREE.Group(); flame.visible = false; g.add(flame);
-    const burner = add(new THREE.CircleGeometry(0.44, 24).rotateY(Math.PI), burnerMat, 0, 0, -7.6);
-    // flaps on the inner trailing edge
-    const flaps = [];
-    for (const sx of [-1, 1]){ const piv = new THREE.Group(); piv.position.set(sx * 2.6, -0.05, -3.7); g.add(piv); add(new THREE.BoxGeometry(1.8, 0.05, 0.5), body, 0, 0, -0.25, piv); flaps.push(piv); }
-    // lights: red left tip, green right tip, white strobe on the tail, red belly beacon, landing lamps by the nose gear
-    add(new THREE.SphereGeometry(0.09, 8, 6), navRed, 5.32, -0.02, -2.7); add(new THREE.SphereGeometry(0.09, 8, 6), navGreen, -5.32, -0.02, -2.7);
-    const strobe = add(new THREE.SphereGeometry(0.1, 8, 6), strobeMat, 0.95 + 2.15 * Math.sin(0.45), 0.42 + 2.15 * Math.cos(0.45), -6.1);
-    const beacon = add(new THREE.SphereGeometry(0.12, 8, 6), navRed, 0, -0.78, -0.5);
-    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.08, 10, 8), lampMat, sx * 0.25, -0.6, 4.9);
-    // landing gear: nose leg plus two mains that fold up into the belly
-    const gear = new THREE.Group(); g.add(gear);
-    const wheelG = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16).rotateZ(Math.PI / 2);
-    for (const [x, z] of [[0, 4.6], [1.3, -1.2], [-1.3, -1.2]]){
-      const leg = new THREE.Group(); leg.position.set(x, -0.45, z); gear.add(leg);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.75, 8), chromeMat); st.position.y = -0.3; leg.add(st);
-      const wh = new THREE.Mesh(wheelG, tireMat); wh.position.set(0, -0.55, 0); wh.castShadow = true; leg.add(wh);
-      leg.userData.side = x === 0 ? 0 : Math.sign(x);
-    }
-    g.userData = { burner, flame, gear, flaps, strobe, beacon, gearT: 0, fans: [], wingTip: 5.32, wingTipZ: -2.7, nozzleZ: -7.7 };
-    bakeGroup(g, [burner, strobe, beacon]);
-    // afterburner: a real jet flame with shock diamonds, a hot nozzle, sparks and light on the runway
-    addAfterburner(g, petalMat, linerMat);
+    const g = JET.make(color, accent);
     // a white cloud cone round the plane as it gets close to the speed of sound
     const coneMat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uTime: nitroU.uTime }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec3 vP; varying float vF; void main(){ vP = position; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
@@ -767,7 +693,8 @@ export function init(): void {
     ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, game.gdt * 1.5);
     ud.gear.children.forEach(leg => { leg.rotation.x = ud.gearT * (leg.userData.side ? 1.5 : -1.6); leg.rotation.z = -leg.userData.side * ud.gearT * 0.3; });
     ud.gear.visible = ud.gearT < 0.97;
-    const flapT = pl.y < 60 && pl.v < 70 ? -0.45 : 0; ud.flaps.forEach(f => { f.rotation.x += (flapT - f.rotation.x) * Math.min(1, game.gdt * 2); });
+    const me = game.inPlane === pl, st = me ? (keys.left ? 1 : 0) - (keys.right ? 1 : 0) : 0, pi = me ? (raw.ArrowUp || keys.up ? 1 : 0) - (raw.ArrowDown || keys.down ? 1 : 0) : 0;
+    JET.pose(pl, ud, game.gdt, game.time, st, pi); ud.pilot.visible = me && game.camMode !== 3; ud.seat.visible = !(me && game.camMode === 3);
     ud.strobe.visible = (game.time * 1.6 % 1) < 0.08; ud.beacon.visible = (game.time * 1.1 % 1) < 0.5;
     const land = onLand(pl.x, pl.z);
     pl.shadow.visible = land && pl.y < 150 && pl.mesh.visible; pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
@@ -799,7 +726,7 @@ export function init(): void {
     if (pl.y > 0.2 || pl.v > 6){ banner('', 'Land and stop to get out'); return; }
     Object.assign(game.ped, { x: pl.x + Math.cos(pl.h) * 8, z: pl.z - Math.sin(pl.h) * 8, h: pl.h, y: 0, vy: 0, vx: 0, vz: 0 });
     if (!onLand(game.ped.x, game.ped.z)){ game.ped.x = pl.x - Math.cos(pl.h) * 8; game.ped.z = pl.z + Math.sin(pl.h) * 8; }
-    game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; document.body.classList.remove('flying'); game.nosOn = false; pl.mesh.userData.flame.visible = false; hideAfterburner(pl.mesh.userData);
+    game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; document.body.classList.remove('flying'); game.nosOn = false; pl.mesh.userData.flame.visible = pl.mesh.userData.pilot.visible = false; pl.mesh.userData.seat.visible = true; hideAfterburner(pl.mesh.userData);
   }
   function updatePlane(...a){ return api.updatePlane.apply(this, a); }   // wrappable: wrap('updatePlane', next => …)
   function updatePlaneBase(dt){
@@ -825,7 +752,7 @@ export function init(): void {
     }
     // ---- flight physics, real but friendly: engine thrust (less in thin air), air drag that jumps up near the speed of
     // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
-    const ground = pl.y <= 0.05, pitchIn = (climb ? 1 : 0) - (dive ? 1 : 0), mach = pl.v / SOUND, VS = 62;
+    const ground = pl.y <= 0.05, stick = (climb ? 1 : 0) - (dive ? 1 : 0), pitchIn = pl.stick = ground ? stick : (pl.stick || 0) + (stick - (pl.stick || 0)) * Math.min(1, dt * 7), mach = pl.v / SOUND, VS = 62;
     const thrust = pl.out ? 0 : (pl.thr * 7.2 * admin.speed + (boost ? 20 : 0)) * (0.35 + 0.65 * air);
     const wave = 1 + 0.6 * LG.smoothK(0.82, 1.0, mach) * (1 - 0.45 * LG.smoothK(1.1, 1.5, mach));
     const drag = 9.2e-5 * pl.v * pl.v * wave * (0.3 + 0.7 * air) + (ground ? 0.25 + (keys.hand || (dn && pl.thr === 0) ? 9 : 0) : 0);
@@ -840,9 +767,10 @@ export function init(): void {
       if (pl.v > VS - 4 && pitchIn > 0) pl.p = Math.min(0.35, pl.p + 0.6 * dt); else pl.p = Math.max(0, pl.p - 0.8 * dt);
     } else {
       const qMax = Math.min(1.1, nMax * 9.81 / Math.max(pl.v, 20)); pl.p = clamp(pl.p + pitchIn * qMax * dt, -1.3, 1.3);
-      pl.r += (steer * 1.15 - pl.r) * Math.min(1, dt * 2.8);
+      // the jet has weight: it takes a moment to start rolling and a moment to stop, and rolls slower when it flies slowly
+      const roll = clamp(pl.v / 110, 0.55, 1.15); pl.rv = (pl.rv || 0) + ((steer * 1.15 - pl.r) * 18 * roll - (pl.rv || 0) * 7.6) * Math.min(dt, 0.04); pl.r += pl.rv * Math.min(dt, 0.04);
       let turn = 9.81 * Math.tan(pl.r) / Math.max(pl.v, 45) * 1.8; const tMax = nMax * 9.81 / Math.max(pl.v, 20); turn = clamp(turn, -tMax, tMax); pl.h += turn * dt;
-      pl.gLoad = Math.min(9.5, Math.hypot(1, pl.v * turn / 9.81) + (pitchIn > 0 ? pl.v * qMax / 9.81 : pitchIn < 0 ? -0.6 : 0));
+      pl.gLoad = Math.min(9.5, Math.hypot(1, pl.v * turn / 9.81) + (pitchIn > 0 ? pitchIn * pl.v * qMax / 9.81 : pitchIn * 0.6));
       if (pl.stall) pl.p -= (1 - (pl.v / VS) ** 2) * 1.2 * dt;
       if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, dt * 0.5);   // no engine: the nose falls and you plunge
       // stall warning: a beeping horn

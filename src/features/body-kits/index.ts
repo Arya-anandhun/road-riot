@@ -297,7 +297,7 @@ export function init(): void {
     dark.push(wkDisc(Rr - 0.004, 0.01, -0.01));                     // dark backing, so you see shadow between the spokes
     const lip = col => col.push(new THREE.TorusGeometry(Rr - 0.004, 0.011, 6, 40).rotateY(Math.PI / 2).translate(xl, 0, 0));
     const hub = (r, cap) => { rim.push(wkDisc(r, 0.04, xf - 0.012)); (cap || chrome).push(wkDisc(0.045 * k, 0.02, xf + 0.01)); };
-    if (style === 'stock'){ around(10, (a, i) => rim.push(wkSpoke(0.05, rO, 0.044, 0.09 * k, 0.035, xf, a + (i % 2) * 0.2))); hub(0.07); lip(chrome); }
+    if (style === 'stock'){ around(7, a => { rim.push(wkSpoke(0.05, 0.15 * k, 0.036, 0.03, 0.034, xf - 0.01, a)); for (const o of [-0.042, 0.042]) rim.push(wkSpoke(0.135 * k, rO, 0.02, 0.024, 0.03, xf - 0.012, a, o * k, 0.014)); }); hub(0.068); lugs(5, 0.05, xf); lip(chrome); }
     else if (style === 'five'){ around(5, a => rim.push(wkSpoke(0.06, rO, 0.075, 0.13 * k, 0.04, xf - 0.025, a, 0, 0.028))); hub(0.075, rim); lugs(5, 0.05, xf); lip(rim); }
     else if (style === 'split'){ around(5, a => { for (const o of [-0.12, 0.12]) rim.push(wkSpoke(0.06, rO, 0.03, 0.046 * k, 0.035, xf - 0.015, a + o, 0, 0.02)); }); hub(0.075); lip(rim); }
     else if (style === 'mesh'){

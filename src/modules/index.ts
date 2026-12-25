@@ -88,6 +88,7 @@ import * as frame from '../systems/frame';
 import * as hfxArtSound from '../features/hfx-art-sound';
 import * as installApp from '../features/install-app';
 import * as fpsMonitor from '../features/fps-monitor';
+import * as vehicleFeel from '../features/vehicle-feel';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
@@ -168,6 +169,7 @@ export const MODULES: RRModule[] = [
   hfxArtSound,    // 730  HFX: the generated art and sound
   installApp,     // 735  the Install app tile (the Pages build is a phone web app)
   fpsMonitor,     // 736  the FPS monitor (Settings switch, a stats box under the minimap)
+  vehicleFeel,    // 738  starter motor, tyre chirp on landing, gear whirr, shaking near a stall
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

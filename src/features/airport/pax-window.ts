@@ -518,7 +518,7 @@ export function paxWindow(X){
     W.signs.visible = true; for (let i = 0; i < W.puffs.length; i++){ W.puffs[i].y = -1e5; _m.makeScale(1, 1, 1).setPosition(0, -1e5, 0); W.puffIM.setMatrixAt(i, _m); } W.puffIM.instanceMatrix.needsUpdate = true;
     W.P = P; view(P.view === 'window'); soundOn(); AC.win = W;
   }
-  function view(on){ if (!W) return; W.on = on; if (!on && W.P) W.P.fovFix = 0; W.rig.visible = on; W.detail.visible = on; W.puffIM.visible = on; $('acPaxShade').hidden = !on; if (!on){ const H = LG.heatHaze; if (H) H.k = 0; } }
+  function view(on){ if (!W) return; W.on = on; if (!on && W.P) W.P.fovFix = 0; W.rig.visible = on; W.detail.visible = on; if (W.P && W.P.mesh.userData.flaps[0]) W.P.mesh.userData.flaps[0].visible = !on; W.puffIM.visible = on; $('acPaxShade').hidden = !on; if (!on){ const H = LG.heatHaze; if (H) H.k = 0; } }
   function end(){
     if (!W) return; view(false); W.signs.visible = false; soundOff();
     const H = LG.heatHaze; if (H) H.k = 0;

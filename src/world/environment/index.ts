@@ -209,7 +209,7 @@ export function init(): void {
     hemi.color.setRGB(0.8, 0.88, 1).lerp(cNightSky, game.darkness); hemi.groundColor.setRGB(0.42, 0.4, 0.3).lerp(cNightGround, game.darkness);
     post.u.uLift.value.set(lerp(0, 0.035, game.darkness), lerp(0.004, 0, game.darkness), lerp(0.012, 0.055, game.darkness)); post.u.uVig.value = lerp(0.24, 0.35, game.darkness); post.u.uSat.value = lerp(1.2, 1.1, game.darkness) - game.rainI * 0.12;
     for (const m of allFacades) m.emissiveIntensity = s.em * lerp(1, HDR * 0.5, clamp((s.em - 0.4) / 0.8, 0, 1));
-    lampMat.emissiveIntensity = lerp(1.0, 1.4 * HDR, game.darkness); tailMat.emissiveIntensity = lerp(0.9, 1.05 * HDR, game.darkness);
+    lampMat.emissiveIntensity = lerp(0.45, 1.4 * HDR, game.darkness); tailMat.emissiveIntensity = lerp(0.42, 1.05 * HDR, game.darkness);
     for (const m of decoFacades) m.emissiveIntensity = s.em * lerp(0.5, HDR * 0.45, clamp((s.em - 0.4) / 0.8, 0, 1));
     for (const m of cityGlow) m.emissiveIntensity = s.em * 0.58 * lerp(1, HDR * 0.5, clamp((s.em - 0.4) / 0.8, 0, 1));
     game.darkness = clamp(s.dark, 0, 1);

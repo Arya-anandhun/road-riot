@@ -50,6 +50,9 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
     Object.assign(sh.uniforms, this.zzU || ZZ.defU);
     sh.vertexShader = 'attribute vec4 zzD;\nvarying vec4 vZZ;\nvarying vec3 vZZp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZZ = zzD; vZZp = position;');
     sh.fragmentShader = 'uniform float uZZDirt, uZZMud;\nvarying vec4 vZZ;\nvarying vec3 vZZp;\n' + ZZ_GLSL + ZZ_DIRT_SURF(sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  // metallic paint: it gets deeper where the body curves away from you, with tiny flakes that show close up
+  { float fc = abs(dot(normalize(vNormal), normalize(vViewPosition))), fd = 1.0 - smoothstep(2.5, 8.0, length(vViewPosition));
+    diffuseColor.rgb *= mix(0.55, 1.08, smoothstep(0.05, 0.9, fc)); if (fd > 0.01) diffuseColor.rgb *= 1.0 + (zzH(floor(vZZp * 900.0)) - 0.5) * 0.11 * fd; }
   float zzA = 0.0;
   {
     float en = step(1.5, vZZ.w), T = mix(0.95, vZZ.x, en), Wz = mix(1.3, vZZ.y, en), R = mix(0.36, vZZ.z, en);
@@ -58,7 +61,7 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       vec3 p = vZZp;
       float low = pow(clamp(1.0 - (p.y - 0.1) / max(T - 0.1, 0.25), 0.0, 1.0), 1.25), wh = 0.0;
       for (int k = 0; k < 2; k++){ float wz = k == 0 ? Wz : -Wz; vec2 d = vec2(p.z - wz, p.y - R); float L = length(d);
-        wh = max(wh, exp(-pow((L - R * 1.3) / (R * 0.6), 2.0)) * (d.x < 0.0 ? 1.0 : 0.4) * step(p.y, R * 2.6)); }
+        wh = max(wh, exp(-pow((L - R * 1.3) / (R * 0.6), 2.0)) * mix(1.0, 0.4, smoothstep(-0.5 * R, 0.5 * R, d.x)) * (1.0 - smoothstep(R * 1.9, R * 2.9, p.y))); }
       float n1 = zzN(p * 2.6), n2 = zzN(p * vec3(5.0, 12.0, 2.6) + 4.1) * 0.7 + zzN(p * 23.0 + 2.3) * 0.3, n3 = zzN(p * 31.0 + 1.7) * 0.5 + zzN(p * 73.0 + 5.9) * 0.3 + zzN(p * 157.0 + 0.7) * 0.2;
       float m = clamp(max(low, wh), 0.0, 1.0);
       float film = lvl * (0.2 + 0.4 * n1) * (0.45 + 0.55 * m);
@@ -70,7 +73,7 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       diffuseColor.rgb = mix(diffuseColor.rgb, mc * (0.75 + 0.45 * n2), mud);
       zzA = clamp(max(film * 1.25, mud), 0.0, 1.0);
     }
-  }`));
+  }`)).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n// the sun on shiny paint: bright, but not a white blob that hides the colour\n{ float zzM = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b); if (zzM > 0.95) gl_FragColor.rgb *= (0.95 + 0.75 * (1.0 - exp(-(zzM - 0.95) * 0.45))) / zzM; }');
   }
   function zzPatchPaint(mat){
     if (!mat || mat.zzU || !mat.isMeshStandardMaterial) return mat;
@@ -358,13 +361,15 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       const hw = cw * 0.72, hg = new THREE.ExtrudeGeometry(hs, { depth: hw, bevelEnabled: false, curveSegments: hq ? 8 : 4 }); hg.rotateY(-Math.PI / 2); hg.translate(hw / 2, 0, 0);
       L.push({ g: hg, c: 0x5a5862, k: [0, 0, 0] }); }
     // seats: backs and headrests stand above the window line, the cushions hide inside the body
-    const seat = x => { const top = ey - 0.06, bot = t - 0.25, h = top - bot;
+    const cy = Math.max(t - 0.5, ey - 0.72);   // height of the seat cushions
+    const seat = x => { const top = ey - 0.06, bot = cy - 0.02, h = top - bot;
+      put(box(0.46, 0.15, 0.5), x, cy, ez - 0.08, -0.1, 0, 0, seatC); if (hq) for (const s of [-1, 1]) put(box(0.08, 0.19, 0.46), x + s * 0.21, cy + 0.02, ez - 0.08, -0.1, 0, 0, seatC);
       put(box(0.46, h, 0.1), x, bot + h / 2, ez - 0.34, -0.16, 0, 0, seatC);
       if (hq) for (const s of [-1, 1]) put(box(0.07, h * 0.7, 0.14), x + s * 0.22, bot + h * 0.4, ez - 0.31, -0.16, 0, 0, seatC);
       put(box(0.25, 0.16, 0.08), x, ey + 0.05, ez - 0.43, -0.12, 0, 0, seatC);
       put(box(0.04, 0.06, 0.04), x, ey - 0.04, ez - 0.43, 0, 0, 0, 0x3a3a40); };
     seat(dx); seat(-dx);
-    if (cl > 1.6 && ez - 1.05 > zr + 0.12){ const zb = Math.max(zr + 0.2, ez - 1.0), top = Math.min(ey - 0.12, t + ch * 0.75 - 0.08), bot = t - 0.2, h = top - bot;
+    if (cl > 1.6 && ez - 1.05 > zr + 0.12){ const zb = Math.max(zr + 0.2, ez - 1.0), top = Math.min(ey - 0.12, t + ch * 0.75 - 0.08), bot = cy - 0.02, h = top - bot; put(box(cw * 0.78, 0.16, 0.42), 0, cy, zb + 0.24, -0.08, 0, 0, seatC);
       if (h > 0.12){ put(box(cw * 0.78, h, 0.12), 0, bot + h / 2, zb, -0.12, 0, 0, seatC); for (const s of [-1, 1]) put(box(0.22, 0.13, 0.07), s * cw * 0.24, top + 0.06, zb - 0.03, -0.1, 0, 0, seatC); } }
     // steering wheel: rim, three spokes and a hub, tilted towards the driver; it turns in the shader
     const tilt = 0.36, C = new THREE.Vector3(dx, B - 0.11, ez + 0.43), A = new THREE.Vector3(0, -Math.sin(tilt), Math.cos(tilt));
@@ -381,15 +386,24 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       const shirt = kind === 'police' ? 0xb49a6a : kind === 'rival' ? [0xd8202a, 0x2f6bff, 0xffd166, 0x1c1c22, 0x9dff3a][Math.floor(rnd() * 5)] : ZZ_SHIRT[Math.floor(rnd() * ZZ_SHIRT.length)];
       const hx = dx, hy = ey + 0.03, hz = ez - 0.06, helmet = kind === 'rival' || (kind === 'player' && game.mode === 'race' && !game.player);
       // torso: a rounded, slightly tapered body leaning back into the seat, with soft shoulders
-      put(new THREE.CylinderGeometry(0.2, 0.16, 0.44, hq ? 14 : 8), dx, ey - 0.4, ez - 0.19, -0.16, 0, 0, shirt, dk, [1, 1, 0.55]);
-      put(new THREE.SphereGeometry(0.2, hq ? 14 : 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), dx, ey - 0.19, ez - 0.155, -0.16, 0, 0, shirt, dk, [1, 0.35, 0.55]);
+      const hip = cy + 0.13, sh = ey - 0.17, tl = sh - hip;
+      put(new THREE.CylinderGeometry(0.2, 0.165, tl, hq ? 14 : 8), dx, (sh + hip) / 2, ez - 0.19, -0.16, 0, 0, shirt, dk, [1, 1, 0.6]);
+      // legs: thighs along the cushion, shins down to the pedals, and shoes
+      const jeans = kind === 'police' ? 0x8a744c : [0x27344f, 0x2c2c32, 0x4a4238, 0x3a4a66][Math.floor(rnd() * 4)];
+      for (const s of [-1, 1]){ const A0 = new THREE.Vector3(dx + s * 0.09, hip, ez - 0.16), K = new THREE.Vector3(dx + s * 0.13, hip + 0.09, ez + 0.26), F = new THREE.Vector3(dx + s * 0.11, hip - 0.2, ez + 0.56);
+        rod(A0, K, 0.082, jeans, dk); put(ball(0.074), K.x, K.y, K.z, 0, 0, 0, jeans, dk); rod(K, F, 0.066, jeans, dk); put(box(0.085, 0.07, 0.22), F.x, F.y - 0.02, F.z + 0.05, -0.35, 0, 0, 0x1a1a1e, dk); }
+      put(new THREE.SphereGeometry(0.2, hq ? 14 : 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), dx, ey - 0.175, ez - 0.155, -0.16, 0, 0, shirt, dk, [1, 0.42, 0.6]);
       put(new THREE.CylinderGeometry(0.045, 0.05, 0.12, 8), hx, ey - 0.12, hz - 0.02, 0, 0, 0, skin, dk);
       if (helmet){
         const hc = [0xffffff, 0xd8202a, 0xffd166, 0x5ef2ff, 0xff4fa3, 0x1c1c22][Math.floor(rnd() * 6)];
         put(ball(0.135, hq ? 16 : 8, hq ? 12 : 6), hx, hy + 0.01, hz, 0, 0, 0, hc, dk);
-        put(new THREE.SphereGeometry(0.138, hq ? 12 : 6, 4, -0.95, 1.9, 1.15, 0.6), hx, hy + 0.01, hz, 0, 0, 0, 0x0a0c12, dk);
+        put(new THREE.SphereGeometry(0.138, hq ? 12 : 6, 4, Math.PI / 2 - 0.95, 1.9, 1.15, 0.6), hx, hy + 0.01, hz, 0, 0, 0, 0x0a0c12, dk);
       } else {
         put(ball(0.095), hx, hy, hz, 0, 0, 0, skin, dk, [0.92, 1.05, 1]);
+        if (hq){ // a face: jaw, nose, ears, eyes, eyebrows and hair at the back
+          put(ball(0.07), hx, hy - 0.045, hz + 0.018, 0, 0, 0, skin, dk, [0.95, 0.8, 1]); put(ball(0.016, 8, 6), hx, hy - 0.012, hz + 0.1, 0, 0, 0, skin, dk, [0.8, 1.3, 1]);
+          put(ball(0.088), hx, hy + 0.005, hz - 0.022, 0, 0, 0, 0x15110e, dk, [1.03, 1.02, 0.98]); put(box(0.04, 0.007, 0.01), hx, hy - 0.052, hz + 0.087, 0, 0, 0, 0x6a3428, dk);
+          for (const s of [-1, 1]){ put(ball(0.02, 8, 6), hx + s * 0.088, hy - 0.008, hz + 0.004, 0, 0, 0, skin, dk, [0.5, 1.2, 0.9]); put(ball(0.013, 8, 6), hx + s * 0.033, hy + 0.008, hz + 0.084, 0, 0, 0, 0xf4f0ea, dk); put(ball(0.007, 6, 5), hx + s * 0.033, hy + 0.007, hz + 0.095, 0, 0, 0, 0x1a1210, dk); put(box(0.032, 0.007, 0.01), hx + s * 0.033, hy + 0.027, hz + 0.088, 0, 0, s * -0.1, 0x15110e, dk); } }
         const capCol = kind === 'police' ? 0x2a2f4a : kind === 'player' ? 0xff4fa3 : rnd() < 0.45 ? [0xffffff, 0x2f6bff, 0xd8202a, 0x1c1c22][Math.floor(rnd() * 4)] : 0x15110e;
         const isCap = kind === 'police' || kind === 'player' || capCol !== 0x15110e;
         put(new THREE.SphereGeometry(0.1, hq ? 12 : 7, 5, 0, Math.PI * 2, 0, Math.PI * 0.52), hx, hy + 0.012, hz - 0.006, -0.12, 0, 0, capCol, dk);
@@ -399,7 +413,7 @@ float zzN(vec3 x){ x = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 
       for (const s of [-1, 1]){
         const S = new THREE.Vector3(dx + s * 0.18, ey - 0.21, ez - 0.16), H = new THREE.Vector3(s * 0.155, 0.075, -0.02).applyMatrix4(wm);
         const E = S.clone().add(H).multiplyScalar(0.5).add(new THREE.Vector3(s * 0.08, -0.12, -0.02));
-        rod(S, E, 0.042, shirt, dk); rod(E, H, 0.034, skin, hk);
+        rod(S, E, 0.05, shirt, dk); rod(E, H, 0.036, skin, hk); put(ball(0.058, hq ? 10 : 6, hq ? 8 : 5), S.x, S.y, S.z, 0, 0, 0, shirt, dk); put(ball(0.045, hq ? 10 : 6, hq ? 8 : 5), E.x, E.y, E.z, 0, 0, 0, shirt, dk);
         put(ball(0.038, hq ? 8 : 5, hq ? 6 : 4), H.x, H.y, H.z, 0, 0, 0, skin, hk);
       }
     }

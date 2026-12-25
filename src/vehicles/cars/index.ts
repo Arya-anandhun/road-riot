@@ -125,7 +125,7 @@ export function init(): void {
   const matCache = {};
   const cached = (key, make) => matCache[key] || (matCache[key] = make());
   const stdPaint = color => cached('p' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.35, envMap: game.envMap, envMapIntensity: 1 }));
-  const fancyPaint = color => new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, envMap: game.envMap, envMapIntensity: 1.35 });
+  const fancyPaint = color => new THREE.MeshPhysicalMaterial({ color, metalness: 0.4, roughness: 0.44, clearcoat: 1, clearcoatRoughness: 0.04, envMap: game.envMap, envMapIntensity: 1.2 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b0a14, metalness: 0.9, roughness: 0.1, envMap: game.envMap, envMapIntensity: 1.6 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.4, roughness: 0.45, envMap: game.envMap, envMapIntensity: 0.6 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe8e8f0, metalness: 1, roughness: 0.12, envMap: game.envMap, envMapIntensity: 1.5 });
@@ -133,9 +133,9 @@ export function init(): void {
   const discMat = new THREE.MeshStandardMaterial({ color: 0x6a6a72, metalness: 0.9, roughness: 0.35, envMap: game.envMap });
   const caliperMat = new THREE.MeshStandardMaterial({ color: 0xd8202a, metalness: 0.3, roughness: 0.4 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.3, metalness: 0.2, roughness: 0.1, envMap: game.envMap });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x400010, emissive: 0xff1a40, emissiveIntensity: 1.1, roughness: 0.2 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x4a0206, emissive: 0xe8060c, emissiveIntensity: 1.1, metalness: 0.2, roughness: 0.12, envMap: game.envMap });
   const amberMat = new THREE.MeshStandardMaterial({ color: 0x402000, emissive: 0xffa020, emissiveIntensity: 0.9 });
-  const envMats = [glassMat, trimMat, chromeMat, discMat, lampMat];
+  const envMats = [glassMat, trimMat, chromeMat, discMat, lampMat, tailMat];
   const lensGeo = new THREE.SphereGeometry(1, 20, 10); lensGeo.scale(0.24, 0.07, 0.2);
   const drlMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf0f6ff).multiplyScalar(HDR * 0.9) });
   const roundLensGeo = new THREE.SphereGeometry(0.095, 16, 10); roundLensGeo.scale(1, 1, 0.55);
@@ -171,7 +171,7 @@ export function init(): void {
   const meshPanelMat = (() => { const m = meshMat.clone(); m.map = meshMat.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(8, 3); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; return m; })();
   const louvreMat = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#030304'; g.fillRect(0, 0, 16, 64); g.fillStyle = '#2c2c34';
     for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 16, 3); return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }); })();
-  const ledRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2440).multiplyScalar(HDR * 0.9), side: THREE.DoubleSide });
+  const ledRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff1a10).multiplyScalar(HDR * 0.8), side: THREE.DoubleSide });
   const haloLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a12).multiplyScalar(HDR * 0.8) });
   // boomerang tail lamp: a swept, pointed shape; the LED strip traces its top edge
   const boomerangCache = {};
