@@ -63,7 +63,7 @@ export function init(): void {
     const tower = new THREE.Mesh(mergeGeos(parts), steel); tower.castShadow = GFX_HIGH; scene.add(tower);
     islandBoxes.push({ x0: tx - 1.8, x1: tx + 1.8, z0: tz - 1.8, z1: tz + 1.8, h: 40 });
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) })); beacon.position.set(tx, 40.6, tz); scene.add(beacon);
-    const lab = makeLabel('SPACE CENTER', '#ffd166', 40); lab.position.set(px, 48, pz); scene.add(lab);
+    const lab = makeLabel('SPACE CENTER', '#ffd166', 40); lab.position.set(px, 48, pz); scene.add(lab); rocket.sign = lab;
     rocket.mesh = makeRocket(); rocket.mesh.position.set(px, 0.3, pz);
     game.statics.push({ x: px, z: pz, r: 3, perm: true });
     for (let i = 0; i < (GFX_HIGH ? 130 : 70); i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexEarly(), color: 0xe8e0e8, transparent: true, opacity: 0, depthWrite: false })); sp.visible = false; scene.add(sp); rocketSmoke.push({ s: sp, life: 0, vx: 0, vz: 0, vy: 0 }); }
@@ -80,7 +80,7 @@ export function init(): void {
     for (const p of rocketSmoke){ if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0){ p.s.visible = false; continue; } const a = 1 - p.life / 3; p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += p.vy * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8; p.s.scale.setScalar(7 + Math.sqrt(a) * 26); p.s.material.opacity = Math.min(1, a * 12) * (1 - a) * 0.75; const hot = game.inRocket && rocket.phase !== 'pad' ? Math.max(0, 1 - a * 2.2) * Math.max(0, 1 - rocket.y / 70) : 0; p.s.material.color.setRGB(0.91 + hot * 0.5, 0.88 + hot * 0.02, 0.91 - hot * 0.45); }
   }
   function enterRocket(){
-    game.inRocket = true; game.onFoot = false; game.ped.mesh.visible = false; rocket.phase = 'pad'; rocket.t = 0; rocket.y = 0; rocket.vy = 0;
+    game.inRocket = true; game.onFoot = false; game.ped.mesh.visible = false; rocket.phase = 'pad'; rocket.t = 0; rocket.y = 0; rocket.vy = 0; L.warmCockpit('capsule');
     banner('READY FOR LAUNCH', 'Hold W to fire the engines · F to climb out', 'var(--gold)'); blip(500, .15, 'triangle');
   }
   function exitRocket(){
@@ -129,24 +129,22 @@ export function init(): void {
     if (ud.canopy === undefined){ ud.canopy = M.children.find(o => o.isMesh && o.material === canopyMat) || null; }
     if (ud.canopy) ud.canopy.visible = false;
     camera.position.set(0, 1.02, 3.55).applyMatrix4(M.matrixWorld); M.getWorldQuaternion(camera.quaternion); camera.rotateY(Math.PI);
-    if (game.shake > 0){ camera.rotateX(wobble(game.time * 31) * game.shake * 0.01); camera.rotateY(wobble(game.time * 27 + 3) * game.shake * 0.01); game.shake = Math.max(0, game.shake - dt * 2); }
-    if (pl.gLoad > 4) camera.rotateX(-(pl.gLoad - 4) * 0.004);
-    camPos.copy(camera.position); camLook.copy(camera.position).add(new THREE.Vector3(0, 0, -10).applyQuaternion(camera.quaternion));
-    const rig = cockpitFor('jet', scene); hideCockpits(rig); placeCockpit(rig, camera);
-    const R = rig.userData; R.hud.t -= dt; if (R.hud.t <= 0){ R.hud.t = 1 / 20; drawJetHUD(R.hud, pl);
-      drawGauge(R.scr[0], 'ENGINE', [['THROTTLE', Math.round(pl.thr * 100) + '%', pl.thr], ['AFTERBURNER', game.nosOn ? 'ON' : 'OFF', game.nos / nosCap()], ['AIR', Math.round(clamp(1 - (pl.y - 450) / 450, 0, 1) * 100) + '%', clamp(1 - (pl.y - 450) / 450, 0, 1)]], '#ffb040');
-      drawGauge(R.scr[1], 'FLIGHT', [['SPEED', Math.round(pl.v * 3.6) + ' km/h', pl.v / 450], ['HEIGHT', Math.round(pl.y) + ' m', pl.y / 900], ['G LOAD', (pl.gLoad || 1).toFixed(1) + ' g', (pl.gLoad || 1) / 9]], HUDG);
-      drawRadar(R.scr[2], pl); }
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 2);
+    const rig = cockpitFor('jet', scene); hideCockpits(rig); L.cockpitTick.jet(rig, camera, pl, dt);   // seats the cockpit round the camera, then moves your head in it
+    camPos.copy(camera.position); camLook.copy(camera.position).add(_pov.set(0, 0, -10).applyQuaternion(camera.quaternion));
   }
+  const _pov = new THREE.Vector3();
   function rocketCam(dt){
     if (game.camMode === 3){
       // inside the capsule, lying on your back and looking straight up through the window as you climb
-      const m = rocket.mesh; m.visible = false; camera.position.set(rocket.x, rocket.y + 27.5, rocket.z); camera.up.set(0, 0, -1); camera.lookAt(rocket.x, rocket.y + 200, rocket.z); camera.up.set(0, 1, 0);
-      if (game.shake > 0){ camera.rotateX(wobble(game.time * 31) * game.shake * 0.02); camera.rotateY(wobble(game.time * 27 + 3) * game.shake * 0.02); game.shake = Math.max(0, game.shake - dt * 1.5); }
-      const rig = cockpitFor('capsule', scene); hideCockpits(rig); placeCockpit(rig, camera); L.capsuleScreens(rig, dt, Math.abs(rocket.vy), rocket.y, rocket.fuel === undefined ? 1 : rocket.fuel, rocket.g || 1, rocket.phase === 'pad' ? 'ON THE PAD' : rocket.phase === 'ascent' ? 'CLIMBING' : 'LANDING');
+      const m = rocket.mesh; m.visible = false; rocket.sign.visible = false;   // the big name hangs right in front of the window
+      camera.position.set(rocket.x, rocket.y + 27.5, rocket.z); camera.up.set(0, 0, -1); camera.lookAt(rocket.x, rocket.y + 200, rocket.z); camera.up.set(0, 1, 0);
+      if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 1.5);
+      const rig = cockpitFor('capsule', scene); hideCockpits(rig);
+      L.cockpitTick.capsule(rig, camera, dt, { speed: Math.abs(rocket.vy), alt: rocket.y, fuel: rocket.fuel === undefined ? 1 : rocket.fuel, g: rocket.phase === 'ascent' ? rocket.g || 1 : 1, status: rocket.phase === 'pad' ? 'ON THE PAD' : rocket.phase === 'ascent' ? 'CLIMBING' : 'LANDING', space: false, on: rocket.phase !== 'pad' && rocket.fuel !== 0, roll: m.rotation.z });
       return;
     }
-    rocket.mesh.visible = true; hideCockpits();
+    rocket.mesh.visible = rocket.sign.visible = true; hideCockpits();
     const tgt = new THREE.Vector3(rocket.x - 48, Math.max(6, rocket.y * 0.85 + 10), rocket.z + 48);
     camPos.lerp(tgt, 1 - Math.exp(-4 * dt)); camLook.lerp(_camAim.set(rocket.x, rocket.y + 16, rocket.z), 1 - Math.exp(-6 * dt));
     camera.position.copy(camPos);

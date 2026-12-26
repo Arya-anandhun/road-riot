@@ -19,7 +19,7 @@ export function init(): void {
     arrowMat, pointArrow, showCheckpoint, progOf, updateRivals, racePosition, ord, headlight, glowLight, updateEnv,
     isTouch, ES, updateEngineSound, blip, bqTick, banner, addCash, toastTick, setPrompt, drawMinimap, wobble, camPos,
     camLook, setPov, povCam, camClear, finishRace, updatePlayerCar, updatePed, updateBlaster, updateNet, updateHeat,
-    ISLANDS, applyHeatHaze, planes, boom, updatePlane, hideCockpits, planeCam, setWaypoint, drawWorldMap, rocket,
+    ISLANDS, applyHeatHaze, planes, boom, updatePlane, hideCockpits, idlePlanes, planeCam, setWaypoint, drawWorldMap, rocket,
     updateRocketSmoke, updateRocket, rocketCam, spaceCam, prewarmPlanets, updateSpaceFun, currentSpaceScene,
     updateSpace, spaceCamUpdate, updateSurface, surfaceCamUpdate, skidMesh, updateFun, STEP, findMark, updateGhost,
     keyName, pollPad, updateMore, RX, SR_CORK, RRUI, afFovAdd, ahGate, AIG, aiFovAdd } = L;
@@ -220,13 +220,13 @@ export function init(): void {
       }
       if (!povNow) setPov(null); else glowLight.intensity = 0; // the underglow would light up the cabin
       const pmax = statsFor(game.player).max;
-      const vPov = game.camMode === 3 && (game.inPlane || game.inRocket) && !game.inSpace; if (!vPov && !game.inSpace) hideCockpits();
-      if (!game.inRocket && rocket.mesh && !rocket.mesh.visible) rocket.mesh.visible = true;
-      if (!game.inPlane) for (const p of planes){ const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
-      camera.near = vPov ? 0.05 : povNow ? 0.2 : 0.5;
+      const vPov = game.camMode === 3 && (game.inPlane || game.inRocket) && !game.inSpace; if (!vPov && !game.inSpace) hideCockpits(); idlePlanes(dt);
+      if (!game.inRocket && rocket.mesh && !rocket.mesh.visible) rocket.mesh.visible = rocket.sign.visible = true;
+      if (!game.inPlane) for (const p of planes){ p.mesh.visible = true; const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
+      camera.near = vPov ? (game.inPlane && game.inPlane.acKind ? 0.05 : 0.5) :   /* the cockpit has its own near range, so far away things don't flicker */ povNow ? 0.2 : 0.5;
       camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (game.nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : game.inRocket ? 58 : game.inPlane ? game.inPlane.fovFix || 64 + Math.min(1, speed / 140) * 14 + (game.nosOn ? 6 : 0) : game.onFoot ? 60 : 62 + (AIG ? aiFovAdd(speed, pmax, realDt) : Math.min(1, speed / pmax) * 16 + (game.nosOn ? 8 : 0)); camera.updateProjectionMatrix();   // group AI: eased, smoothed speed FOV
       if (!vPov) camera.fov = clamp(camera.fov + SET.fov + (game.inPlane && game.inPlane.fovFix ? 0 : afFovAdd()), 30, 120);   // the player's field-of-view setting (+ a wider view on an upright phone, group AF; a plane's fovFix (the window seat) is already widened)
-      post.u.uSpeed.value = game.inSpace ? (game.warpOn ? (game.camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (game.camMode === 3 ? 0.3 : 1)) : game.inRocket ? clamp(rocket.vy / 260, 0, 0.5) : game.inPlane ? clamp((speed - 60) / 120, 0, 0.7) : game.onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (game.nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
+      post.u.uSpeed.value = game.inSpace ? (game.warpOn ? (game.camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (game.camMode === 3 ? 0.3 : 1)) : game.inRocket ? clamp(rocket.vy / 260, 0, 0.5) * (vPov ? 0.25 : 1) : game.inPlane ? clamp((speed - 60) / 120, 0, 0.7) * (vPov ? 0.2 : 1) : game.onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (game.nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
       $('speed').textContent = game.inSurface ? Math.round(speed * 3.6) : game.inSpace || game.inRocket ? Math.round(speed) : game.onFoot ? Math.round(Math.hypot(game.ped.vx, game.ped.vz) * 3.6) : Math.round(speed * 3.6);
       $('speedFill').style.width = (game.inPlane ? game.inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
       const su = game.inSurface ? `KM/H · GRAVITY ${Math.round(game.surf.P.g * 100)}% OF EARTH` : game.inSpace ? 'KM/S' + (game.warpOn ? ' · WARP' : '') : game.inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : game.inPlane && game.inPlane.unit ? game.inPlane.unit : game.inPlane ? `KM/H · ALT ${Math.round(game.inPlane.y)} M · THROTTLE ${Math.round(game.inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }

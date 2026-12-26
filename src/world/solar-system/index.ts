@@ -22,7 +22,6 @@ declare module '../../core/legacy-api' {
     hyperdrive: any;
     cycleTarget: any;
     updateSpace: any;
-    capsuleScreens: any;
     spaceCamUpdate: any;
     readonly holes: any;
     readonly smoothK: any;
@@ -46,7 +45,7 @@ export function init(): void {
   provide({ get SF(){ return SF; }, buildSpaceFun, get _cQ(){ return _cQ; }, updateSpaceFun, enterSpace, leaveSpace,
     get deepBodies(){ return deepBodies; }, buildDeep, get currentSpaceScene(){ return currentSpaceScene; },
     get regionBodies(){ return regionBodies; }, makeBHVisual, enterGalaxy, hyperdrive, cycleTarget, updateSpace,
-    capsuleScreens, spaceCamUpdate, get holes(){ return holes; }, get smoothK(){ return smoothK; }, summonBlackHole,
+    spaceCamUpdate, get holes(){ return holes; }, get smoothK(){ return smoothK; }, summonBlackHole,
     restoreEaten, get earthEaten(){ return earthEaten; }, landOn, surfaceAction, updateSurface, surfaceCamUpdate, get rover(){ return rover; }, spaceRespawn: respawnNearEarth });
   /* ================= things to do in the Solar System =================
      ORBIT HUB: a space station next to Earth. Fly into it to pick up a cargo job, then deliver it to a planet or moon.
@@ -742,11 +741,6 @@ export function init(): void {
     return v;
   }
   const shipCamPos = new THREE.Vector3(), lastCamPos = new THREE.Vector3();
-  function capsuleScreens(rig, dt, speed, alt, fuel, g, status){
-    const R = rig.userData; R.scr[0].t -= dt; if (R.scr[0].t > 0) return; R.scr[0].t = 0.1;
-    drawGauge(R.scr[0], 'FLIGHT', [['SPEED', Math.round(speed) + ' m/s', speed / 900], ['HEIGHT', Math.round(alt) + ' m', alt / 900], ['G FORCE', g.toFixed(1) + ' g', g / 5]], HUDG);
-    drawGauge(R.scr[1], status, [['FUEL', Math.round(fuel * 100) + '%', fuel], ['ENGINE', fuel > 0 ? 'OK' : 'EMPTY', fuel > 0 ? 1 : 0], ['O2', '98%', 0.98]], '#5ef2ff');
-  }
   function spaceCamUpdate(dt){
     if (shipCamPos.lengthSq() === 0 || spaceCam.position.distanceToSquared(lastCamPos) > 1) shipCamPos.copy(spaceCam.position);   // the game moved the camera itself (respawn, hyperdrive)
     _u.set(0, 1, 0).applyQuaternion(game.ship.quaternion); _f.set(0, 0, -1).applyQuaternion(game.ship.quaternion);
@@ -759,12 +753,12 @@ export function init(): void {
     if (game.camMode === 3 && !spaceCine.on && spaceCine.k < 0.05){
       game.ship.visible = false; game.ship.updateMatrixWorld(); spaceCam.position.set(0, 0, -12).applyMatrix4(game.ship.matrixWorld); game.ship.getWorldQuaternion(spaceCam.quaternion);
       if (game.shake > 0){ spaceCam.rotateX(wobble(game.time * 31) * game.shake * 0.015); spaceCam.rotateY(wobble(game.time * 27 + 3) * game.shake * 0.015); }
-      const rig = game.sx && game.sx.cockpit() || cockpitFor('capsule', currentSpaceScene()); for (const k in cockpits) if (cockpits[k] !== rig) cockpits[k].visible = false; placeCockpit(rig, spaceCam);
+      const rig = game.sx && game.sx.cockpit() || cockpitFor('capsule', currentSpaceScene()); for (const k in cockpits) if (cockpits[k] !== rig) cockpits[k].visible = false; if (rig.userData.kind !== 'capsule') placeCockpit(rig, spaceCam);
       const G = spaceGrav, d = G ? G.d - G.B.r : 0, bound = G && shipVel.lengthSq() < 2 * G.GM / G.d;
-      if (game.sx && game.sx.cockpit()) game.sx.cockpitTick(dt, G, d); else capsuleScreens(rig, dt, shipVel.length(), d, 1, game.warpOn ? 3 : 1, G ? (bound ? 'ORBIT: ' + G.B.name : 'NEAR ' + G.B.name) : 'DEEP SPACE');
+      if (game.sx && game.sx.cockpit()) game.sx.cockpitTick(dt, G, d); else LG.cockpitTick.capsule(rig, spaceCam, dt, { speed: shipVel.length(), alt: d, fuel: 1, g: game.warpOn ? 3 : keys.gas ? 1.4 : 0, space: true, on: !!(keys.gas || game.warpOn), roll: 0, status: G ? (bound ? 'ORBIT: ' + G.B.name : 'NEAR ' + G.B.name) : 'DEEP SPACE' });
       lastCamPos.copy(spaceCam.position); spaceCam.near = 0.05; spaceCam.far = game.spaceRegion !== 'solar' ? 5e6 : 4e5; spaceCam.fov = 72; spaceCam.aspect = camera.aspect; spaceCam.updateProjectionMatrix(); updateLockReticle(); updateTunnel(dt); return;
     }
-    game.ship.visible = true; if (game.sx) game.sx.cockpit(true); for (const k in cockpits) if (k.endsWith('s')) cockpits[k].visible = false;
+    game.ship.visible = true; if (game.sx) game.sx.cockpit(true); for (const k in cockpits) cockpits[k].visible = false;
     // watching a black hole eat or fight: swing the camera round the action, then back to the rocket
     const SC = spaceCine; SC.k += ((SC.on ? 1 : 0) - SC.k) * Math.min(1, dt * 1.2);
     if (SC.k > 0.002){ SC.ang += dt * 0.1; const look = _t.clone(); _t.set(Math.cos(SC.ang) * SC.dist, SC.dist * SC.up, Math.sin(SC.ang) * SC.dist).add(SC.center); spaceCam.position.lerp(_t, SC.k * SC.k * (3 - 2 * SC.k));

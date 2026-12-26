@@ -253,8 +253,8 @@ export function init(): void {
         float asp = uTexel.y / uTexel.x; vec2 ab = uHeatB - uHeatA; ab.x *= asp; vec2 pa = uv - uHeatA; pa.x *= asp;
         float L2 = max(dot(ab, ab), 1e-7), hh = clamp(dot(pa, ab) / L2, 0.0, 1.0); vec2 dd = pa - ab * hh;
         float w = uHeatW * (0.8 + 2.2 * hh), m = exp(-dot(dd, dd) / (w * w)) * (1.0 - hh * hh) * uHeatK;
-        vec2 q = uv * vec2(asp, 1.0) / max(uHeatW, 0.004);
-        uv += vec2(sin(q.y * 2.7 + uTime * 23.0) + sin(q.x * 1.9 - uTime * 17.0) * 0.6, cos(q.x * 2.3 + uTime * 19.0) + cos(q.y * 3.1 - uTime * 29.0) * 0.5) * m * uHeatW * 0.07;
+        vec2 q = uv * vec2(asp, 1.0) / clamp(uHeatW * 0.5, 0.004, 0.012);   // small quick ripples, also when the camera is close
+        uv += vec2(sin(q.y * 2.7 + uTime * 23.0) + sin(q.x * 1.9 - uTime * 17.0) * 0.6, cos(q.x * 2.3 + uTime * 19.0) + cos(q.y * 3.1 - uTime * 29.0) * 0.5) * m * min(uHeatW, 0.03) * 0.035;
       }
       float dropM = 0.0, blade = 0.0;
       if (uDrop > 0.001){   // group P: raindrops on the screen

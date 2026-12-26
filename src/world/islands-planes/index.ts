@@ -1,6 +1,7 @@
 // @ts-nocheck — converted from src/legacy/210-world-airports-islands-planes.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, LAND_TESTS, MAP_DRAWERS, api, clamp, define, game, keys, rand, raw } from '@core';
 import { fighterKit } from './fighter';
+import { cockpitKit } from './cockpit';
 
 /** boots exactly where src/legacy/210-world-airports-islands-planes.js used to run (src/modules/index.ts) */
 export const slot = '210-world-airports-islands-planes';
@@ -69,7 +70,7 @@ export function init(): void {
     onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze, get heatHaze(){ return heatHaze; },
     get canopyMat(){ return canopyMat; }, get planes(){ return planes; }, respawnPlane, nearestAirport,
     get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, get HUDG(){ return HUDG; },
-    get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, drawJetHUD, drawGauge, drawRadar,
+    get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, drawJetHUD, drawGauge, drawRadar,
     planeCam, spawnIslandCars, clearAt, clearNear, get hdrCol(){ return hdrCol; }, get actPick(){ return actPick; },
     actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return WM; }, get wmC(){ return wmC; },
     get wmX(){ return wmX; }, get wmZ(){ return wmZ; }, drawWorldMap, toggleWorldMap });
@@ -551,20 +552,20 @@ export function init(): void {
       float t = clamp(vT, 0.0, 1.0), x = 1.0 - vF;                       // x: 0 down the middle of the flame, 1 at its edge
       float turb = n2(vec2(t * 9.0 - uTime * 26.0, vAng * 1.6)) * 0.6 + n2(vec2(t * 23.0 - uTime * 41.0, vAng * 3.2 + 7.0)) * 0.4;
       float body = max(pow(vF, mix(1.15, 2.2, uCore)), vAx * 0.35) * smoothstep(0.0, 0.035, t) * pow(1.0 - t, mix(1.1, 1.7, uCore)) * (0.65 + 0.55 * turb);
-      vec3 c = mix(vec3(1.0, 0.92, 0.75), vec3(1.0, 0.6, 0.2), smoothstep(0.0, 0.12, t));
+      vec3 c = mix(vec3(0.55, 0.6, 1.0), vec3(1.0, 0.6, 0.24), smoothstep(0.0, 0.14, t));   // blue where it leaves the engine
       c = mix(c, vec3(1.0, 0.33, 0.07), smoothstep(0.15, 0.5, t));
       c = mix(c, vec3(0.38, 0.42, 1.0), smoothstep(0.55, 0.95, t) * (1.0 - uCore * 0.6));
       c = mix(c, mix(vec3(0.75, 0.85, 1.0), vec3(0.3, 0.5, 1.0), t), uDry);   // engine on but no afterburner: a faint blue flame
       // shock diamonds: bright diamond-shaped knots in a row, getting smaller down the flame
       float ph = t * 6.0 - 0.15, tri = abs(fract(ph) - 0.5) * 2.0, w = 0.62 * (1.0 - tri) * (1.0 - t * 0.6);
-      float dia = smoothstep(w, w - 0.16, x) * smoothstep(0.04, 0.1, t) * (1.0 - smoothstep(0.35, 0.8, t)) * uCore * (1.0 - uDry);
-      vec3 o = c * body * (uCore > 0.5 ? 0.3 : 0.21) + vec3(1.0, 0.8, 0.5) * dia * 0.85;
+      float dia = (1.0 - smoothstep(w - 0.34, w, x)) * smoothstep(0.04, 0.1, t) * (1.0 - smoothstep(0.35, 0.8, t)) * uCore * (1.0 - uDry);
+      vec3 o = c * body * (uCore > 0.5 ? 0.42 : 0.3) * (1.0 - uCore * (1.0 - uDry) * 0.55 * smoothstep(0.35, 0.9, tri) * (1.0 - smoothstep(0.5, 0.85, t))) + mix(vec3(1.0, 0.8, 0.5), vec3(0.75, 0.6, 1.0), t) * dia * 0.62;
       gl_FragColor = vec4(max(o * uK * (0.55 + uHDR * 0.42), vec3(0.0)), 1.0); }` });
   // a soft round spot used for the end-on shock-diamond rings and the glow on the runway
   const abRingTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,240,210,.85)'); r.addColorStop(0.62, 'rgba(255,170,90,.32)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  function addAfterburner(g, petalMat, linerMat){
-    const N = -7.7, fl = new THREE.Group(); fl.position.set(0, 0, N); fl.visible = false; g.add(fl);
+  function addAfterburner(g, noz){
+    const N = -7.7, fl = new THREE.Group(); fl.position.set(0, 0, N - 0.1 - noz.PV); fl.visible = false; noz.vec.add(fl);   // it tilts with the nozzle
     const outer = new THREE.Mesh(abGeo, abMat(false)); outer.scale.set(0.62, 0.62, 1); fl.add(outer);
     const core = new THREE.Mesh(abGeo, abMat(true)); core.scale.set(0.4, 0.4, 0.62); fl.add(core);
     // end-on rings at each diamond: from behind they stack up into the bright knots you see looking into a real afterburner
@@ -579,9 +580,9 @@ export function init(): void {
     ground.rotation.order = 'YXZ'; ground.visible = false; scene.add(ground);
     // hot sparks and glowing bits that spit out of the nozzle
     const SN = 90, sp = new Float32Array(SN * 3), sv = new Float32Array(SN * 3), sl = new Float32Array(SN), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.16, map: glowTex, color: new THREE.Color(1, 0.7, 0.35).multiplyScalar(HDR), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.07, map: glowTex, color: new THREE.Color(1, 0.55, 0.2).multiplyScalar(HDR), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
     sparks.frustumCulled = false; sparks.visible = false; g.add(sparks);
-    g.userData.ab = { fl, outer, core, rings, glow, ground, sparks, sp, sv, sl, petalMat, linerMat, k: 0, dry: 0, heat: 0, flash: 0, was: false, len: 0 };
+    g.userData.ab = { fl, outer, core, rings, glow, ground, sparks, sp, sv, sl, k: 0, dry: 0, heat: 0, flash: 0, was: false, len: 0 };
   }
   const _abA = new THREE.Vector3(), _abB = new THREE.Vector3(), _abC = new THREE.Vector3();
   const heatHaze = { on: false, a: new THREE.Vector3(), b: new THREE.Vector3(), r: 1, k: 0 };
@@ -597,18 +598,15 @@ export function init(): void {
     A.heat += ((on ? 1 : thr * 0.32) - A.heat) * Math.min(1, dt * (on ? 1.4 : 0.45));   // metal heats fast and cools slowly
     A.flash = Math.max(0, A.flash - dt * 3.2);
     const vis = A.k > 0.01 || A.dry > 0.02; A.fl.visible = vis;
-    // the nozzle petals and the inside of the engine glow from dull red to orange-white
-    const h = A.heat;
-    A.petalMat.emissive.setRGB(1.0 * h * h, 0.32 * h * h * h, 0.06 * h * h * h).multiplyScalar(0.9 + HDR * 0.25);
-    A.linerMat.color.setRGB(0.09 + 1.1 * h, 0.05 + 0.6 * h * h, 0.04 + 0.25 * h * h * h).multiplyScalar(1 + (HDR - 1) * h * 0.6);
     if (vis){
-      const fk = A.k + A.flash * 0.35, flick = 0.92 + Math.random() * 0.16, len = Math.max(A.k * 10.5 * (1 + A.flash * 0.35), A.dry * 2.4) * flick; A.len = len;
-      A.outer.scale.set(0.62 * (1 + A.flash * 0.25), 0.62 * (1 + A.flash * 0.25), Math.max(0.01, len));
-      A.core.scale.set(0.4, 0.4, Math.max(0.01, len * 0.66));
+      const fk = A.k + A.flash * 0.35, flick = 0.92 + Math.random() * 0.16, len = Math.max(A.k * 16 * (1 + A.flash * 0.35), A.dry * 2.4) * flick; A.len = len;
+      const exit = 0.43 * (0.67 + 0.53 * ud.noz.U.uOpen.value), wide = exit * (1 + A.flash * 0.25);   // as wide as the plates are open
+      A.outer.scale.set(wide, wide, Math.max(0.01, len));
+      A.core.scale.set(exit * 0.72, exit * 0.72, Math.max(0.01, len * 0.85));
       A.outer.material.uniforms.uK.value = Math.max(fk, A.dry * 0.35); A.outer.material.uniforms.uDry.value = A.k > 0.3 ? 0 : A.dry;
       A.core.material.uniforms.uK.value = Math.max(fk, A.dry * 0.45); A.core.material.uniforms.uDry.value = A.k > 0.3 ? 0 : A.dry;
-      for (const r of A.rings){ const t = r.userData.t, s = 0.62 * (1 - t * 0.55) * (0.9 + Math.random() * 0.15); r.position.z = -t * len * 0.66; r.scale.set(s, s, 1); r.material.opacity = A.k * (1 - t * 0.8) * 0.45; r.visible = A.k > 0.05; }
-      A.glow.material.opacity = Math.min(1, A.k * 0.4 + A.dry * 0.2 + A.flash); A.glow.scale.setScalar(1.6 + A.k * 0.6 + A.flash * 9);
+      for (const r of A.rings){ const t = r.userData.t, s = 0.62 * (1 - t * 0.55) * (0.9 + Math.random() * 0.15); r.position.z = -t * len * 0.85; r.scale.set(s, s, 1); r.material.opacity = A.k * (1 - t * 0.8) * 0.16; r.visible = A.k > 0.05; }
+      A.glow.material.opacity = Math.min(1, A.k * 0.1 + A.dry * 0.06 + A.flash); A.glow.scale.setScalar(1.6 + A.k * 0.6 + A.flash * 9);
     }
     // runway glow: strongest on the ground, gone by about 30 m up
     const gk = (A.k * 0.85 + A.dry * 0.12 + A.flash * 0.6) * (pl ? clamp(1 - pl.y / 30, 0, 1) : 0);
@@ -618,7 +616,7 @@ export function init(): void {
     // sparks
     let alive = false; const SN = A.sl.length;
     for (let i = 0; i < SN; i++){
-      if (A.sl[i] <= 0){ if (A.k > 0.3 && Math.random() < dt * (14 + A.flash * 120)){ const a = Math.random() * 6.283, r = Math.random() * 0.35; A.sp.set([Math.cos(a) * r, Math.sin(a) * r, -7.8], i * 3);
+      if (A.sl[i] <= 0){ if (A.k > 0.3 && Math.random() < dt * (3 + A.flash * 60)){ const a = Math.random() * 6.283, r = Math.random() * 0.35; A.sp.set([Math.cos(a) * r, Math.sin(a) * r, -7.8], i * 3);
           A.sv.set([(Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, -(14 + Math.random() * 22)], i * 3); A.sl[i] = 0.25 + Math.random() * 0.45; }
         else { A.sp[i * 3 + 1] = -1e4; continue; } }
       A.sl[i] -= dt; alive = true; A.sv[i * 3 + 1] -= 6 * dt; for (let k = 0; k < 3; k++) A.sp[i * 3 + k] += A.sv[i * 3 + k] * dt;
@@ -644,7 +642,7 @@ export function init(): void {
   }
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2e2614, metalness: 0.85, roughness: 0.05, envMap: game.envMap, envMapIntensity: 1.7, transparent: true, opacity: 0.6, depthWrite: false });
   // the jet's shape, skin, cockpit and moving parts are in ./fighter.ts
-  const JET = fighterKit({ GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, canopyMat, V2 });
+  const JET = fighterKit({ GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, canopyMat, V2, nitroU });
   function makePlane(color, accent){
     const g = JET.make(color, accent);
     // a white cloud cone round the plane as it gets close to the speed of sound
@@ -663,14 +661,14 @@ export function init(): void {
     col = col || [0.97, 0.98, 1.0];
     const pos = new Float32Array(n * 2 * 3), al = new Float32Array(n * 2), idx = [];
     for (let i = 0; i < n - 1; i++){ const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(al, 1)); g.setIndex(idx);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(al, 1)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => i % 2 ? 1 : -1), 1)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uOp: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uOp; varying float vA; void main(){ gl_FragColor = vec4(${col.map(v => v.toFixed(3)).join(', ')}, vA * uOp); }` }));
+      vertexShader: 'attribute float aA, aS; varying float vA, vS; void main(){ vA = aA; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uOp; varying float vA, vS; void main(){ float e = 1.0 - vS * vS; gl_FragColor = vec4(${col.map(v => v.toFixed(3)).join(', ')}, vA * uOp * e * e); }` }));   // soft at the edges, like real cloud
     m.frustumCulled = false; scene.add(m);
     const pts = []; return { m, pts, n, width, push(p, side){ pts.unshift([p.clone(), side.clone()]); if (pts.length > n) pts.pop();
         for (let i = 0; i < n; i++){ const q = pts[Math.min(i, pts.length - 1)], w = width * (1 + i / n * 2.5) * 0.5, k = i < pts.length ? (1 - i / n) : 0;
-          pos.set([q[0].x - q[1].x * w, q[0].y - q[1].y * w, q[0].z - q[1].z * w, q[0].x + q[1].x * w, q[0].y + q[1].y * w, q[0].z + q[1].z * w], i * 6); al[i * 2] = al[i * 2 + 1] = k * k; }
+          pos.set([q[0].x - q[1].x * w, q[0].y - q[1].y * w, q[0].z - q[1].z * w, q[0].x + q[1].x * w, q[0].y + q[1].y * w, q[0].z + q[1].z * w], i * 6); al[i * 2] = al[i * 2 + 1] = k * k * Math.min(1, i / (n * 0.16)); }   // it forms a little way behind the plane
         g.attributes.position.needsUpdate = true; g.attributes.aA.needsUpdate = true; } };
   }
   const SOUND = 343;   // the speed of sound at sea level, in metres per second
@@ -687,8 +685,13 @@ export function init(): void {
   });
   function respawnPlane(pl, A){ Object.assign(pl, { x: A.rx, z: A.rz0 + 40, y: 0, h: 0, p: 0, r: 0, v: 0, thr: 0, crash: 0, air: 0 }); pl.mesh.visible = true; syncPlane(pl); }
   function nearestAirport(x, z){ let best = AIRPORTS[0], bd = 1e12; for (const A of AIRPORTS){ const d = (A.rx - x) ** 2 + ((A.rz0 + A.rz1) / 2 - z) ** 2; if (d < bd){ bd = d; best = A; } } return best; }
+  // an empty jet keeps moving for a few seconds: the fire goes out, the metal cools and the nozzle turns straight again
+  function idlePlanes(dt){ for (const pl of planes) if (pl !== game.inPlane && !((pl.idle || 0) > 12)){ pl.idle = (pl.idle || 0) + dt; pl.crash = 0; syncPlane(pl); if (pl.idle > 12) pl.mesh.userData.strobe.visible = false; } else if (pl === game.inPlane) pl.idle = 0; }
+  // photo mode from the pilot's seat: put the cockpit away and show the jet or rocket itself
+  function showOutside(){ hideCockpits(); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
   function syncPlane(pl){
     pl.mesh.position.set(pl.x, pl.y + 1.3, pl.z); pl.mesh.rotation.set(-pl.p, pl.h, -pl.r);
+    pl.mesh.visible = !(pl.crash > 0) && !(pl === game.inPlane && game.camMode === 3);   // from the pilot's seat you see the cockpit, not the outside of the jet
     const ud = pl.mesh.userData;
     ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, game.gdt * 1.5);
     ud.gear.children.forEach(leg => { leg.rotation.x = ud.gearT * (leg.userData.side ? 1.5 : -1.6); leg.rotation.z = -leg.userData.side * ud.gearT * 0.3; });
@@ -697,12 +700,12 @@ export function init(): void {
     JET.pose(pl, ud, game.gdt, game.time, st, pi); ud.pilot.visible = me && game.camMode !== 3; ud.seat.visible = !(me && game.camMode === 3);
     ud.strobe.visible = (game.time * 1.6 % 1) < 0.08; ud.beacon.visible = (game.time * 1.1 % 1) < 0.5;
     const land = onLand(pl.x, pl.z);
-    pl.shadow.visible = land && pl.y < 150 && pl.mesh.visible; pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
+    pl.shadow.visible = land && pl.y < 150 && !(pl.crash > 0); pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
   }
   const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(boom);
   game.boomT = 0;
   function crashPlane(pl, msg){
-    pl.out = false; pl.spaceVisit = false; pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false; hideAfterburner(pl.mesh.userData);
+    pl.out = false; pl.spaceVisit = false; pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false; hideAfterburner(pl.mesh.userData); game.nosOn = false;
     boom.position.set(pl.x, Math.max(1, pl.y + 1), pl.z); game.boomT = 1.2; game.shake = 1;
     banner(msg, 'Respawning at the nearest airport', 'var(--pink)'); blip(70, .6, 'sawtooth'); thunder(60);
     return 0;
@@ -717,7 +720,7 @@ export function init(): void {
   }
   function enterPlane(pl){
     if (pl.crash > 0) return;
-    game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; document.body.classList.add('flying');
+    game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; document.body.classList.add('flying'); warmCockpit('jet');
     banner('STORM HAWK X-9', 'W throttle up · hold ↑ to lift off · A/D turn · Shift afterburner', 'var(--cyan)'); blip(500, .15, 'triangle');
   }
   function exitPlane(...a){ return api.exitPlane.apply(this, a); }   // wrappable: wrap('exitPlane', next => …)
@@ -735,7 +738,9 @@ export function init(): void {
     const up = raw.KeyW || (keys.gas && !raw.ArrowUp), dn = raw.KeyS || (keys.brake && !raw.ArrowDown);
     const climb = raw.ArrowUp || keys.up, dive = raw.ArrowDown || keys.down, steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
     pl.thr = clamp(pl.thr + ((up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
-    const cap = nosCap(), boost = !!keys.nos && game.nos > 0;
+    const cap = nosCap(), boost = !!keys.nos && game.nos > 0 && !pl.abDry;
+    // out of afterburner fuel: wait until some has built up again (or Shift is let go), or it would flash on and off all the time
+    if (!keys.nos || game.nos > cap * 0.35) pl.abDry = false; else if (boost && game.nos - dt * 0.28 <= 0) pl.abDry = true;
     // the afterburner drinks from the nitro tank, but slowly enough for a good long burn
     if (boost) game.nos = Math.max(0, game.nos - dt * 0.28); else game.nos = Math.min(cap, game.nos + dt * 0.15);
     if (admin.infNitro) game.nos = cap; game.nosOn = boost;
@@ -795,7 +800,6 @@ export function init(): void {
     if (game.heat > 0 && pl.y > 40){ pl.flee = (pl.flee || 0) + dt; if (pl.flee > 25){ pl.flee = 0; setHeat(0); banner('LOST THEM', 'Flying away earns no bounty', 'var(--cyan)'); } else if (game.bannerT <= 0) banner('', `Stay in the air to lose the police · ${Math.ceil(25 - pl.flee)} s`); }
     else pl.flee = 0;
     const ud = pl.mesh.userData; ud.flame.visible = false; updateAfterburner(pl, ud, dt, boost && !pl.out);
-    { const hk = ud.ab ? ud.ab.heat : 0; if (pl.out || pl.thr < 0.05 && hk < 0.05) ud.burner.material.color.setHex(0x3a2a2a); else ud.burner.material.color.setRGB(1, 0.45 + hk * 0.45, 0.15 + hk * 0.55).multiplyScalar(0.7 + pl.thr * 0.5 + hk * (HDR - 0.4)); }
     if (ud.fans) for (const f of ud.fans) f.rotation.z += dt * (pl.out ? 1 : 6 + pl.thr * 40 + (boost ? 30 : 0));
     planeFx(pl, dt, boost);
     syncPlane(pl);
@@ -830,56 +834,20 @@ export function init(): void {
   const HUDG = '#39ff8a';
   function screenTex(w, h){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); return { cv, ctx: cv.getContext('2d'), tex, t: 0 }; }
   const cockpits = {};
-  function jetCockpit(){
-    const g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: 0x24262c, emissive: 0x0c0d10 }), metal = new THREE.MeshLambertMaterial({ color: 0x4a4e58, emissive: 0x111216 });
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-    const panel = add(new THREE.BoxGeometry(1.1, 0.34, 0.3), dark, 0, -0.42, -0.74); panel.rotation.x = -0.45;
-    add(new THREE.BoxGeometry(1.2, 0.05, 0.4), metal, 0, -0.215, -0.8).rotation.x = -0.1;
-    // three screens: engine, attitude and radar
-    const scr = [screenTex(256, 192), screenTex(256, 192), screenTex(256, 192)];
-    scr.forEach((S, i) => { const m = add(new THREE.PlaneGeometry(0.24, 0.18), new THREE.MeshBasicMaterial({ map: S.tex }), (i - 1) * 0.29, -0.3, -0.585); m.rotation.x = -0.45; });
-    // the head-up display: a tilted green glass in front of you
-    const hud = screenTex(512, 420); const hm = add(new THREE.PlaneGeometry(0.3, 0.246), new THREE.MeshBasicMaterial({ map: hud.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0, -0.1, -0.62); hm.rotation.x = -0.12;
-    add(new THREE.BoxGeometry(0.34, 0.012, 0.06), metal, 0, -0.235, -0.6);
-    // canopy frame: a hoop over your head, side rails, and the frame in front
-    const bow = add(new THREE.TorusGeometry(0.62, 0.025, 6, 30, Math.PI), metal, 0, -0.18, -0.95); bow.scale.set(1, 1.05, 1);
-    for (const sx of [-1, 1]){ add(new THREE.BoxGeometry(0.05, 0.05, 1.8), metal, sx * 0.6, -0.2, -0.2); add(new THREE.BoxGeometry(0.22, 0.12, 0.7), dark, sx * 0.48, -0.42, -0.15); }
-    // the stick between your knees and the throttle on the left
-    add(new THREE.CylinderGeometry(0.02, 0.025, 0.3, 8), dark, 0.0, -0.62, -0.4).rotation.x = 0.3;
-    add(new THREE.BoxGeometry(0.06, 0.1, 0.06), dark, 0.0, -0.48, -0.45);
-    add(new THREE.BoxGeometry(0.06, 0.09, 0.1), metal, -0.42, -0.36, -0.25);
-    for (let k = 0; k < 10; k++){ const b = add(new THREE.BoxGeometry(0.018, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: [0x39ff8a, 0xffb040, 0xff4040][k % 3] }), -0.45 + k * 0.1, -0.415, -0.53); b.rotation.x = -0.45; }
-    g.userData = { hud, scr }; return g;
-  }
-  function capsuleCockpit(){
-    // the wall round the window: dark painted metal panels with rivets, darker toward the edges and shadowed next to the window
-    const g = new THREE.Group(), wallTex = (() => { const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#4a4f59'; x.fillRect(0, 0, N, N);
-      x.strokeStyle = '#2c3038'; x.lineWidth = 3; for (let i = 0; i <= 8; i++){ const a = i / 8 * Math.PI * 2; x.beginPath(); x.moveTo(N / 2 + Math.cos(a) * N * 0.09, N / 2 + Math.sin(a) * N * 0.09); x.lineTo(N / 2 + Math.cos(a) * N * 0.7, N / 2 + Math.sin(a) * N * 0.7); x.stroke(); }
-      for (const rr of [0.16, 0.3]){ x.beginPath(); x.arc(N / 2, N / 2, N * rr, 0, Math.PI * 2); x.stroke(); }
-      x.fillStyle = '#6a707c'; for (let i = 0; i < 48; i++){ const a = i / 48 * Math.PI * 2; for (const rr of [0.175, 0.315]){ x.beginPath(); x.arc(N / 2 + Math.cos(a) * N * rr, N / 2 + Math.sin(a) * N * rr, 3, 0, Math.PI * 2); x.fill(); } }
-      let gr = x.createRadialGradient(N / 2, N / 2, N * 0.08, N / 2, N / 2, N * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.12, 'rgba(0,0,0,0.1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)');
-      x.fillStyle = gr; x.fillRect(0, 0, N, N); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-    const W = 3; const wg = new THREE.RingGeometry(0.5, W, 64, 1), wp = wg.attributes.position, wuv = wg.attributes.uv; for (let i = 0; i < wp.count; i++) wuv.setXY(i, 0.5 + wp.getX(i) / (W * 2), 0.5 + wp.getY(i) / (W * 2));
-    add(wg, new THREE.MeshBasicMaterial({ map: wallTex }), 0, 0, -0.62);
-    // a chunky window frame: dark outer collar, a bright chrome lip catching the light, and a black rubber seal against the glass
-    add(new THREE.TorusGeometry(0.515, 0.045, 16, 96), new THREE.MeshBasicMaterial({ color: 0x23262d }), 0, 0, -0.6);
-    const lip = add(new THREE.TorusGeometry(0.478, 0.012, 10, 96), new THREE.MeshBasicMaterial({ color: 0x9aa3b0 }), 0, 0, -0.585);
-    const hi = add(new THREE.TorusGeometry(0.535, 0.006, 6, 96, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0x7c8592 }), 0, 0, -0.565); hi.rotation.z = Math.PI * 0.15;
-    add(new THREE.RingGeometry(0.455, 0.47, 96), new THREE.MeshBasicMaterial({ color: 0x07080a }), 0, 0, -0.588);
-    for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; add(new THREE.CylinderGeometry(0.011, 0.013, 0.02, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: k % 3 ? 0x5a616c : 0x7a828e }), Math.cos(a) * 0.515, Math.sin(a) * 0.515, -0.548); }
-    const scr = [screenTex(256, 192), screenTex(256, 192)];
-    scr.forEach((S, i) => { const m = add(new THREE.PlaneGeometry(0.2, 0.15), new THREE.MeshBasicMaterial({ map: S.tex }), (i ? 1 : -1) * 0.4, -0.29, -0.55); m.rotation.y = (i ? -1 : 1) * 0.3; });
-    for (let k = 0; k < 12; k++) add(new THREE.CircleGeometry(0.008, 8), new THREE.MeshBasicMaterial({ color: [0x39ff8a, 0xffb040, 0x5ef2ff, 0xff4040][k % 4] }), -0.3 + (k % 6) * 0.12, -0.42 - Math.floor(k / 6) * 0.04, -0.6);
-    g.userData = { scr }; return g;
-  }
-  function cockpitFor(kind, sc){ const key = kind + (sc === scene ? 'm' : 's'); if (!cockpits[key]){ cockpits[key] = kind === 'jet' ? jetCockpit() : capsuleCockpit(); sc.add(cockpits[key]); } return cockpits[key]; }
+  // the models, screens, lights, warnings and head movement are in ./cockpit.ts
+  const COCK = cockpitKit({ HI: GFX_HIGH, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPORTS, planes, drawJetHUD });
+  // one of each kind, moved to whichever scene you are in (the rocket's goes along from Earth into space)
+  function cockpitFor(kind, sc){ const c = cockpits[kind] || (cockpits[kind] = kind === 'jet' ? COCK.jet() : COCK.capsule()); if (c.parent !== sc) sc.add(c); return c; }
   function hideCockpits(except){ for (const k in cockpits) if (cockpits[k] !== except) cockpits[k].visible = false; }
+  // build a cockpit and its shaders a moment after you climb in, so pressing C doesn't make the game wait
+  const warmed = {};
+  function warmCockpit(kind){ if (warmed[kind]) return; warmed[kind] = true; setTimeout(() => { try { const had = cockpits[kind], rig = cockpitFor(kind, scene); if (!had) rig.visible = false; renderer.compile(rig, camera, scene); } catch (e){ console.warn('cockpit', e); } }, 900); }
+  const cockpitTick = { jet: COCK.jetTick, capsule: COCK.capsuleTick };
   function placeCockpit(rig, cam){ rig.visible = true; rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   // the jet's head-up display: a pitch ladder that tilts with the wings, heading tape, speed, height, Mach and g
   function drawJetHUD(S, pl){
-    const c = S.ctx, W = S.cv.width, H = S.cv.height; c.clearRect(0, 0, W, H); c.strokeStyle = c.fillStyle = HUDG; c.lineWidth = 2.5; c.font = '600 22px "Chakra Petch", monospace'; c.textAlign = 'center';
-    c.save(); c.translate(W / 2, H / 2); c.rotate(pl.r); const ppd = 9;
+    const c = S.ctx, W = 512, H = 420, K = S.cv.width / W; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, W, H); c.strokeStyle = c.fillStyle = HUDG; c.lineWidth = 2; c.font = '600 22px "Chakra Petch", monospace'; c.textAlign = 'center';
+    c.save(); c.translate(W / 2, H / 2); c.rotate(pl.r); const ppd = 19.6;   // true to life: the ladder lines up with the real horizon outside
     for (let d = -40; d <= 40; d += 5){ if (!d) continue; const y = (pl.p * 57.3 - d) * ppd; if (Math.abs(y) > H * 0.42) continue; const w = d % 10 ? 40 : 70; c.setLineDash(d < 0 ? [8, 6] : []); c.beginPath(); c.moveTo(-w - 30, y); c.lineTo(-30, y); c.moveTo(30, y); c.lineTo(w + 30, y); c.stroke(); c.setLineDash([]); if (!(d % 10)) { c.fillText(String(Math.abs(d)), -w - 52, y + 7); c.fillText(String(Math.abs(d)), w + 52, y + 7); } }
     const hy = pl.p * 57.3 * ppd; if (Math.abs(hy) < H * 0.45){ c.beginPath(); c.moveTo(-W * 0.4, hy); c.lineTo(-40, hy); c.moveTo(40, hy); c.lineTo(W * 0.4, hy); c.stroke(); }
     c.restore();
@@ -888,8 +856,8 @@ export function init(): void {
     for (let d = Math.floor(hd / 10) * 10 - 30; d <= hd + 30; d += 10){ const x = W / 2 + (d - hd) * 5; c.beginPath(); c.moveTo(x, 40); c.lineTo(x, d % 30 ? 30 : 24); c.stroke(); if (!(d % 30)) c.fillText(String(((d % 360) + 360) % 360 / 10 | 0).padStart(2, '0'), x, 20); }
     c.textAlign = 'left'; c.strokeRect(14, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.v * 3.6)), 22, H / 2 + 7);
     c.textAlign = 'right'; c.strokeRect(W - 106, H / 2 - 20, 92, 36); c.fillText(String(Math.round(pl.y)), W - 22, H / 2 + 7);
-    c.textAlign = 'left'; c.fillText(`M ${(pl.v / SOUND).toFixed(2)}`, 18, H - 70); c.fillText(`G ${(pl.gLoad || 1).toFixed(1)}`, 18, H - 42); c.fillText(`THR ${Math.round(pl.thr * 100)}${game.nosOn ? ' AB' : ''}`, 18, H - 14);
-    c.textAlign = 'right'; c.fillText('KM/H · M', W - 18, H - 14);
+    c.textAlign = 'left'; c.fillText(`M ${(pl.v / SOUND).toFixed(2)}`, 18, H - 122); c.fillText(`G ${(pl.gLoad || 1).toFixed(1)}`, 18, H - 97); c.fillText(`THR ${Math.round(pl.thr * 100)}${game.nosOn ? ' AB' : ''}`, 18, H - 72);
+    c.textAlign = 'right'; c.fillText('KM/H · M', W - 18, H - 72);
     if (pl.stall && game.time % 0.6 < 0.35){ c.textAlign = 'center'; c.font = '700 40px "Chakra Petch", monospace'; c.fillStyle = '#ff5a4a'; c.fillText('STALL', W / 2, H * 0.75); }
     S.tex.needsUpdate = true;
   }
@@ -908,14 +876,20 @@ export function init(): void {
     c.fillStyle = HUDG; c.font = '700 18px "Chakra Petch", monospace'; c.fillText('RADAR', 12, 24); S.tex.needsUpdate = true;
   }
   function planeCam(...a){ return api.planeCam.apply(this, a); }   // wrappable: wrap('planeCam', next => …)
+  const chase = { pl: null, x: 0, y: 0, z: 0, pull: 0, cut: false }, _camTgt = new THREE.Vector3();
   function planeCamBase(dt){
-    if (game.camMode === 3) return LG.jetPovCam(dt);
+    if (game.camMode === 3){ chase.cut = true; return LG.jetPovCam(dt); }
     hideCockpits(); if (game.inPlane.mesh.userData.canopy) game.inPlane.mesh.userData.canopy.visible = true;
-    const pl = game.inPlane, fx = Math.sin(pl.h), fz = Math.cos(pl.h), back = 24 + pl.v * 0.05;
-    const tgt = new THREE.Vector3(pl.x - fx * back, pl.y + 1.3 + 7 - Math.sin(pl.p) * back * 0.5, pl.z - fz * back);
-    tgt.y = Math.max(tgt.y, 1.5);
-    const k = 1 - Math.exp(-4 * dt), cp = Math.cos(pl.p);
-    camPos.lerp(tgt, k); camLook.lerp(_camAim.set(pl.x + fx * 24 * cp, pl.y + 2.5 + Math.sin(pl.p) * 24, pl.z + fz * 24 * cp), Math.min(1, k * 2));
+    const pl = game.inPlane, cp = Math.cos(pl.p), sp = Math.sin(pl.p), fx = Math.sin(pl.h) * cp, fz = Math.cos(pl.h) * cp, C = chase;
+    // ride along with the jet: move the camera by exactly as much as the jet moved, then ease only the swing round it.
+    // (easing the whole position left the camera further behind the faster you flew, more than 100 m at top speed)
+    if (C.pl === pl){ const dx = pl.x - C.x, dy = pl.y - C.y, dz = pl.z - C.z; if (dx * dx + dy * dy + dz * dz < 1e4){ _camAim.set(dx, dy, dz); camPos.add(_camAim); camLook.add(_camAim); } else C.cut = true; } else C.pull = 0;
+    // the views: normal, close (right behind the engine), far. Speed and the afterburner pull it back a little
+    const view = [[19, 5.4], [13.5, 3.4], [34, 10]][game.camMode] || [19, 5.4]; C.pull += (Math.min(1, pl.v / 340) * 3 + (game.nosOn ? 2.5 : 0) - C.pull) * Math.min(1, dt * 2.2);
+    const back = view[0] + C.pull, up = view[1];
+    const tgt = _camTgt.set(pl.x - fx * back, Math.max(1.5, pl.y + 1.3 + up - sp * back * 0.8), pl.z - fz * back);
+    const k = C.cut ? 1 : 1 - Math.exp(-5 * dt); Object.assign(C, { pl, x: pl.x, y: pl.y, z: pl.z, cut: false });
+    camPos.lerp(tgt, k); camLook.lerp(_camAim.set(pl.x + fx * 24, pl.y + 2.3 + sp * 24, pl.z + fz * 24), Math.min(1, k * 1.8));
     camera.position.copy(camPos);
     if (game.shake > 0){ camera.position.x += wobble(game.time * 23) * game.shake * 2; camera.position.y += wobble(game.time * 19 + 7) * game.shake * 2; game.shake = Math.max(0, game.shake - dt * 2); }
     camera.lookAt(camLook); camera.rotateZ(-pl.r * 0.3);

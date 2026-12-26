@@ -382,12 +382,17 @@ export function init(): void {
   let lookDrag = false;
   $('game').addEventListener('contextmenu', e => e.preventDefault());
   $('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2 && game.state === 'play'){ lookDrag = true; } });
-  addEventListener('pointermove', e => { if (lookDrag) game.lookYaw = clamp(game.lookYaw - (e.movementX || 0) * 0.006 * SENS(), -Math.PI * 0.95, Math.PI * 0.95); });
+  // on a phone: drag a finger over the view to look around the jet's or the rocket's cockpit
+  let lookTouch = null; const inCockpit = () => game.state === 'play' && game.camMode === 3 && (game.inPlane && !game.inPlane.acKind || game.inRocket || game.inSpace);
+  $('game').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !lookTouch && inCockpit()){ lookTouch = { id: e.pointerId, x: e.clientX, y: e.clientY }; lookDrag = true; } });
+  addEventListener('pointermove', e => { const T = lookTouch; if (!T || T.id !== e.pointerId) return; const dx = e.clientX - T.x, dy = e.clientY - T.y; T.x = e.clientX; T.y = e.clientY; game.lookYaw = clamp(game.lookYaw + dx * 0.006, -2.4, 2.4); game.lookPitch = clamp(game.lookPitch + dy * 0.005, -1.1, 0.9); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (lookTouch && lookTouch.id === e.pointerId){ lookTouch = null; lookDrag = false; } });
+  addEventListener('pointermove', e => { if (lookDrag && !lookTouch){ game.lookYaw = clamp(game.lookYaw - (e.movementX || 0) * 0.006 * SENS(), -Math.PI * 0.95, Math.PI * 0.95); game.lookPitch = clamp(game.lookPitch - (e.movementY || 0) * 0.005 * SENS(), -1.1, 0.9); } });   // up and down: only the cockpits use it
   addEventListener('pointerup', e => { if (e.button === 2) lookDrag = false; });
   addEventListener('gamepadconnected', e => { PAD.on = true; banner('CONTROLLER CONNECTED', 'RT drive · LT brake · A drift · B nitro · X get out', 'var(--cyan)'); if (!$('ctrlSec').hidden) renderKeys(); });
   addEventListener('gamepaddisconnected', () => { PAD.on = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(p => p && p.connected); game.padSteer = 0; if (!PAD.on) banner('', 'Controller disconnected'); });
   function pollPad(dt){
-    if (!lookDrag && !PAD.look) game.lookYaw *= Math.exp(-4 * dt);
+    if (!lookDrag && !PAD.look) game.lookYaw *= Math.exp(-4 * dt); if (!lookDrag && !PAD.lookY) game.lookPitch *= Math.exp(-4 * dt);
     if (!PAD.on || !navigator.getGamepads) return;
     const g = [...navigator.getGamepads()].find(p => p && p.connected); if (!g) return;
     const btn = i => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4);
@@ -395,7 +400,7 @@ export function init(): void {
     const sx = ax(0), hold = { gas: btn(7), brake: btn(6), hand: btn(0), nos: btn(1), left: sx < -0.5, right: sx > 0.5 };
     for (const k in hold) if (hold[k] !== PAD.last[k]){ keys[k] = hold[k]; PAD.last[k] = hold[k]; }
     game.padSteer = game.state === 'play' ? -sx : 0;
-    const lx = ax(2); PAD.look = Math.abs(lx) > 0; if (PAD.look) game.lookYaw = -lx * 1.6;
+    const lx = ax(2); PAD.look = Math.abs(lx) > 0; if (PAD.look) game.lookYaw = -lx * 1.6; const ly = ax(3); PAD.lookY = Math.abs(ly) > 0; if (PAD.lookY) game.lookPitch = -ly * 0.9;
     const press = i => { const p = btn(i), was = PAD.btn[i]; PAD.btn[i] = p; return p && !was; };
     if (press(9)){ if (game.state === 'play') openMenu(); else if (game.state === 'menu' && game.mode) resume(); }
     if (press(8) && (game.state === 'play' || game.state === 'map')) toggleWorldMap();

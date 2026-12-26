@@ -156,6 +156,7 @@ export interface GameState {
   raceNet: any;
   padSteer: number;
   lookYaw: number;
+  lookPitch: number;
   rebinding: any;
   raceCfg: any;
   ghost: any;
@@ -310,6 +311,7 @@ export const game: GameState = {
   raceNet: null,
   padSteer: 0,
   lookYaw: 0,
+  lookPitch: 0,
   rebinding: null,
   raceCfg: null,   // the game sets { track: store.get('roadRiot.track') || 'coast', diff: st…
   ghost: null,
