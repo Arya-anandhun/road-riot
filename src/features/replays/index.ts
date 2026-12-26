@@ -489,6 +489,7 @@ export function init(): void {
   }
   function rpStart(clip, from){
     if (RP.on || !clip) return;
+    if (game.povOn) LG.setPov(null);   // from the driver's seat: put the inside away and show the whole car (it comes back when you drive on)
     const cam = { p: camera.position.clone(), q: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, near: camera.near, far: camera.far };
     RP.saved = { state: game.state, timeScale: game.timeScale, cam, lights: [headlight.intensity, headlight.position.clone(), headlight.target.position.clone(), glowLight.intensity, glowLight.position.clone()] };
     RP.from = from; RP.clip = clip; RP.on = true; RP.hide = []; RP.actors = []; RP.T = 0; RP.paused = false; RP.slow = false; RP.shot = null; RP.endT = 0; RP.cam = 0; RP.yawS = null; RP.pend = null; RP.nextMark = 0; RP.sh = 0; RP.lastT = null;

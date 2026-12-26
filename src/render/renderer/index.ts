@@ -201,7 +201,7 @@ export function init(): void {
       gl_FragColor = vec4(c, 1.0); }`);
     const cu = { uSharp: { value: 0.35 }, uTexel: { value: new THREE.Vector2(1, 1) }, tScene: { value: null }, uBloom: { value: 0.8 }, uSpeed: { value: 0 }, uTime: { value: 0 }, uVig: { value: 0.35 }, uSat: { value: 1.1 }, uExpo: { value: 1.04 }, uLift: { value: new THREE.Vector3(0.035, 0.0, 0.055) }, uHeatA: { value: new THREE.Vector2() }, uHeatB: { value: new THREE.Vector2() }, uHeatW: { value: 0.02 }, uHeatK: { value: 0 } };
     cu.uRoadHaze = { value: 0 }; cu.uHazeY = { value: 0.5 };   // midday heat haze over the roads
-    cu.uDrop = { value: 0 }; cu.uDropT = { value: 0 }; cu.uDropV = { value: 0 }; cu.uWipe = { value: 0 }; cu.uWipeP = { value: 0 }; cu.uLines = { value: 0 };   // group P: raindrops on the screen, wipers, speed lines
+    cu.uDrop = { value: 0 }; cu.uDropT = { value: 0 }; cu.uDropV = { value: 0 }; cu.uWipe = { value: 0 }; cu.uWipeP = { value: 0 }; cu.uLines = { value: 0 }; cu.uCabin = { value: 0 }; cu.uGlass = { value: new THREE.Matrix3() }; cu.uGlassB = { value: new THREE.Vector4(1, 1, 0, 0) };   // group P: raindrops on the screen, wipers, speed lines
     for (let i = 0; i < 5; i++) cu['tB' + i] = { value: null };
     const compMat = pass(cu, `
     #define LV ${LV}
@@ -209,7 +209,7 @@ export function init(): void {
     uniform sampler2D tScene, tB0, tB1, tB2, tB3, tB4; uniform float uBloom, uSpeed, uTime, uVig, uSat, uExpo, uSharp; uniform vec2 uTexel; uniform vec3 uLift; varying vec2 vUv;
     uniform vec2 uHeatA, uHeatB; uniform float uHeatW, uHeatK;
     uniform float uRoadHaze, uHazeY;
-    uniform float uDrop, uDropT, uDropV, uWipe, uWipeP, uLines;
+    uniform float uDrop, uDropT, uDropV, uWipe, uWipeP, uLines, uCabin; uniform mat3 uGlass; uniform vec4 uGlassB;   // uCabin: 1 jet or rocket cockpit, 2 car (uGlass turns a screen spot into a spot on the windscreen, in metres)
     float pH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     // group P: one layer of raindrops on the lens. Each drop bends the picture behind it; at speed they slide outwards and stretch
     vec3 dropLayer(vec2 uv, float asp, float sc, float sd){
@@ -231,6 +231,13 @@ export function init(): void {
       float kb = ph < 0.3 ? ph / 0.3 : ph < 0.6 ? 1.0 - (ph - 0.3) / 0.3 : 0.0, ab = 0.3 + kb * 2.54;
       blade = (1.0 - smoothstep(0.006, 0.011, abs(sin(atan(p.y, p.x) - ab)) * L)) * step(0.45, L) * step(0.0, cos(atan(p.y, p.x) - ab));
       return smoothstep(0.0, 0.8, since * uWipe);
+    }
+    // a car's two wipers, on the glass itself: how dry-wiped this spot still is
+    float wipeG(vec2 q){
+      float w = 1.0, ph = uWipeP;
+      for (int i = 0; i < 2; i++){ vec2 p = q - vec2(i == 0 ? uGlassB.z : uGlassB.w, 0.025); float r = length(p), k = (atan(p.y, p.x) - 0.05) / 1.75; if (r < 0.09 || r > 0.59 || k < 0.0 || k > 1.0) continue;
+        float pu = 0.3 * k, pd = 0.6 - 0.3 * k, since = ph >= pd ? ph - pd : ph >= pu ? ph - pu : ph + 1.0 - pd; w = min(w, smoothstep(0.0, 0.8, since * uWipe)); }
+      return w;
     }
     float speedLines(vec2 uv, float asp){
       vec2 d = (uv - 0.5) * vec2(asp, 1.0); float r = length(d), s = atan(d.y, d.x) * 22.0, id = floor(s), rn = pH(vec2(id, 1.7));
@@ -256,15 +263,17 @@ export function init(): void {
         vec2 q = uv * vec2(asp, 1.0) / clamp(uHeatW * 0.5, 0.004, 0.012);   // small quick ripples, also when the camera is close
         uv += vec2(sin(q.y * 2.7 + uTime * 23.0) + sin(q.x * 1.9 - uTime * 17.0) * 0.6, cos(q.x * 2.3 + uTime * 19.0) + cos(q.y * 3.1 - uTime * 29.0) * 0.5) * m * min(uHeatW, 0.03) * 0.035;
       }
-      float dropM = 0.0, blade = 0.0;
+      float dropM = 0.0, blade = 0.0, cabM = uCabin > 0.5 ? smoothstep(0.4, 0.95, texture2D(tScene, uv).a) : 1.0;   // 0 on everything inside the cabin
       if (uDrop > 0.001){   // group P: raindrops on the screen
         float asp = uTexel.y / uTexel.x, wk = uWipe > 0.0 ? wipeK(vUv, asp, blade) : 1.0;
-        vec3 dr = dropLayer(vUv, asp, 7.0, 0.0);
+        vec2 du = vUv; float da = asp;
+        if (uCabin > 1.5){ wk = 1.0; blade = 0.0; vec3 gg = uGlass * vec3(vUv * 2.0 - 1.0, 1.0); if (gg.z > 0.0){ vec2 q = gg.xy / gg.z; if (abs(q.x) < uGlassB.x && q.y > -0.05 && q.y < uGlassB.y){ du = q * 1.5 + 0.5; da = 1.0; if (uWipe > 0.0) wk = wipeG(q); } } }
+        vec3 dr = dropLayer(du, da, 7.0, 0.0);
         #if ${GFX_HIGH ? 1 : 0}
-        dr += dropLayer(vUv, asp, 13.0, 4.3) * 0.8;
+        dr += dropLayer(du, da, 13.0, 4.3) * 0.8;
         #endif
-        if (uWipe > 0.0) wk *= smoothstep(0.3, 0.4, vUv.y);   // cockpit: only on the windscreen, not the dashboard
-        uv -= dr.xy * 0.9 * wk; dropM = min(1.0, dr.z) * wk; blade *= smoothstep(0.3, 0.36, vUv.y);
+        if (uWipe > 0.0 && uCabin < 0.5) wk *= smoothstep(0.3, 0.4, vUv.y);   // cockpit: only on the windscreen, not the dashboard
+        wk *= cabM; vec2 u2 = uv - dr.xy * 0.9 * wk; if (uCabin < 0.5 || texture2D(tScene, u2).a > 0.5) uv = u2; dropM = min(1.0, dr.z) * wk; blade *= smoothstep(0.3, 0.36, vUv.y);
       }
       vec2 d = uv - 0.5; float r = length(d);
       float sb = uSpeed * smoothstep(0.12, 0.75, r), ca = 0.00025 + sb * 0.003;
@@ -289,7 +298,7 @@ export function init(): void {
       col = mix(vec3(l), col, uSat);
       col += uLift * (1.0 - smoothstep(0.0, 0.45, l));
       col = clamp(col, 0.0, 1.0); col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
-      if (uLines > 0.001) col = mix(col, vec3(1.0), speedLines(vUv, uTexel.y / uTexel.x) * uLines * 0.3);   // group P: speed lines
+      if (uLines > 0.001) col = mix(col, vec3(1.0), speedLines(vUv, uTexel.y / uTexel.x) * uLines * 0.3 * cabM);   // group P: speed lines
       col = col * (1.0 + dropM * 0.08) * (1.0 - blade * 0.85);
       col *= 1.0 - uVig * smoothstep(0.38, 0.9, r);
       col += (fract(sin(dot(uv + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
