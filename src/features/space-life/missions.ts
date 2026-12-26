@@ -1,0 +1,75 @@
+// @ts-nocheck — space missions: cargo, rescue, mining, pirate patrol and races, all from the board at the Orbit Hub
+import { L as LG, clamp, fmtR, game, keys, raw } from '@core';
+import { SX, sv } from './shared';
+import { KINDS } from './ships';
+/** loaded by index.ts, so it boots in the same place */
+export const slot = '706-space-life';
+
+/* One mission at a time. SX.job = { k, text, … }; a cargo run also fills SF.cargo, which the older delivery code pays out.
+   SX.board() opens the mission board; every choice puts you back in your ship outside the Hub with the target locked. */
+const CARGO = [['MERCURY', 'solar panels'], ['VENUS', 'heat shields'], ['MOON', 'moon-base snacks'], ['MARS', 'rover spare tyres'], ['JUPITER', 'storm sensors'], ['EUROPA', 'ice drills'], ['SATURN', 'ring cameras'], ['TITAN', 'a submarine'], ['URANUS', 'a telescope'], ['NEPTUNE', 'wind meters']];
+const WHO = ['Priya, a comet scientist', 'Captain Arul and the cat', 'Meena, a satellite engineer', 'two lost space tourists', 'Dr. Bala and a box of moon rocks'];
+const fmtS = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`, nice = s => s.charAt(0) + s.slice(1).toLowerCase();
+export function initMissions(){
+  const { banner, blip, addCash, addXP, persist, setPrompt, SF, spaceBodies, shipVel, glowTex, HDR, SPACE_BODIES } = LG, V = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Object3D(), pick = a => a[Math.floor(Math.random() * a.length)];
+  const win = (title, sub, cash) => { addCash(cash); addXP && addXP(120); sv().done = (sv().done || 0) + 1; persist(); banner(title, `+${fmtR(cash)} · ${sub}`, 'var(--gold)'); game.bannerT = 6; blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); };
+  const drop = b => { const i = spaceBodies.indexOf(b); if (i >= 0) spaceBodies.splice(i, 1); if (game.spaceTarget === b) game.spaceTarget = null; };
+  SX.jobReset = () => { if (SX.job && SX.job.body){ drop(SX.job.body); pod.visible = false; } SX.job = null; SF.cargo = null; if (SX.race) endRace(false, true); };
+
+  /* ---------- the lost pod for rescues ---------- */
+  let pod = null, blink = null; const pull = new THREE.Mesh(new THREE.CylinderGeometry(3, 16, 1, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6ae0ff).multiplyScalar(0.5), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); pull.visible = false; pull.frustumCulled = false;
+  function makePod(){ if (pod) return; const m = SX.kit.mats(0xff7a2a); pod = new THREE.Group(); const a = (g, k, y) => { const n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const q = new THREE.Mesh(g, m[k]); q.position.y = y; pod.add(q); }; a(new THREE.CylinderGeometry(3.4, 6, 7, 28), 'paint', 0); a(new THREE.SphereGeometry(3.42, 28, 12, 0, 6.3, 0, 1.57), 'hull', 3.5); a(new THREE.CylinderGeometry(6.1, 5.4, 1.2, 28), 'dark', -4); a(new THREE.TorusGeometry(3.5, 0.25, 8, 30).rotateX(1.57), 'dark', 3.4); for (let i = 0; i < 4; i++){ const g = new THREE.CircleGeometry(0.9, 20); g.translate(0, 0, 4.9); g.rotateY(i * 1.57); a(g, 'glow', 0.4); } blink = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xff3a2a).multiplyScalar(HDR), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); blink.position.y = 9; pod.add(blink); pod.visible = false; game.spaceScene.add(pod, pull); }
+
+  /* ---------- the board ---------- */
+  const go = (target, f) => { SX.undock(target); f && f(); };
+  SX.board = () => {
+    const own = SX.ship || sv().cur, S = own ? SX.spec(sv().cur) : { pay: 1 }, J = SX.job || SF.cargo; if (J){ SX.panel({ title: 'MISSIONS', sub: 'You already have one: ' + SX.jobText(), buttons: [['Carry on', () => SX.undock(SX.jobTarget()), true], ['Give it up', () => { SX.jobReset(); SX.board(); }]] }); return; }
+    const opts = Array.from({ length: 2 }, () => { const p = pick(CARGO), dest = spaceBodies.find(b => b.name === p[0]), pay = Math.round((40000 + SF.station.pos.distanceTo(dest.pos) * 12) * S.pay / 1000) * 1000; return [`Cargo to ${nice(p[0])}`, () => go(dest, () => { SF.cargo = { dest, reward: pay }; SX.job = { k: 'cargo', what: p[1], dest, d0: SF.station.pos.distanceTo(dest.pos), raid: !!SX.ship && Math.random() < 0.4 }; banner('CARGO LOADED!', `Take ${p[1]} to ${nice(dest.name)} for ${fmtR(pay)}`, 'var(--cyan)'); }), false, `${p[1]} · ${fmtR(pay)}`]; });
+    const host = pick(SPACE_BODIES.filter(b => ['VENUS', 'MARS', 'JUPITER', 'SATURN'].includes(b.name))), rp = Math.round((120000 + SF.station.pos.distanceTo(host.pos) * 9) / 1000) * 1000;
+    opts.push([`Rescue near ${nice(host.name)}`, () => rescue(host, rp), true, `someone is stuck in a broken pod · ${fmtR(rp)}`]);
+    const need = own ? Math.min(SX.spec(sv().cur).hold, 8) : 8, mp = 60000 + need * 9000; opts.push(['Mining order', () => own ? go(spaceBodies.find(b => b.name === 'KOLAR FIELD'), () => { SX.job = { k: 'mine', need, n: 0, pay: mp }; banner('MINING ORDER', `Collect ${need} pieces of any ore at Kolar Field. You keep the ore too!`, 'var(--cyan)'); }) : SX.shop('You need your own ship for mining'), false, `collect ${need} ore · ${fmtR(mp)} and you keep the ore`]);
+    opts.push(['Pirate patrol', () => own ? go(null, () => { SX.job = { k: 'patrol', st: 0, n: 0, body: { name: 'PIRATE HIDEOUT', r: 0, noCrash: true, fact: 'The pirates were last seen here.', pos: SF.station.pos.clone().multiplyScalar(1.45).add(V.set(0, 500, 0)) } }; spaceBodies.push(SX.job.body); game.spaceTarget = SX.job.body; banner('PIRATE PATROL', 'Three pirates are bothering cargo ships. Chase them off!', 'var(--pink)'); }) : SX.shop('You need your own ship with a shield for this'), false, `chase off three pirates · ${fmtR(200000)}`]);
+    for (const c in RACES) opts.push([RACES[c].name, () => startRace(c), false, `race against three pilots · first place ${fmtR(RACES[c].win)}${sv().best[c] ? ' · best ' + fmtS(sv().best[c]) : ''}`]);
+    SX.panel({ title: 'MISSIONS', sub: own ? `You will fly your ${KINDS[sv().cur].name}.` : 'You will fly the big rocket. Buy your own ship at the shipyard for lasers and shields!', buttons: opts });
+  };
+  function rescue(host, pay){ makePod(); V.set(Math.random() - 0.5, 0.15, Math.random() - 0.5).normalize().multiplyScalar(host.r * 1.5 + 1300); const pos = host.pos.clone().add(V), body = { name: 'SOS BEACON', r: 0, noCrash: true, pos, fact: 'Someone needs help! Fly close and slow down.' }; spaceBodies.push(body); pod.position.copy(pos); pod.visible = true; go(body, () => { SX.job = { k: 'rescue', st: 0, t: 0, who: pick(WHO), pay, body, raid: !!SX.ship && Math.random() < 0.5 }; banner('SOS!', `Find ${SX.job.who}, near ${nice(host.name)}. Fly close and slow down`, 'var(--pink)'); game.bannerT = 5; }); }
+  SX.jobTarget = () => { const J = SX.job; return SF.cargo ? SF.cargo.dest : !J ? null : J.k === 'mine' ? spaceBodies.find(b => b.name === 'KOLAR FIELD') : J.k === 'rescue' && J.st ? SF.station : J.body || null; };
+  SX.jobText = () => { const J = SX.job, R = SX.race; if (R) return `${RACES[R.c].name} · ${R.go > 0 ? 'get ready' : `place ${R.place} of 4 · gate ${Math.min(R.next + 1, R.G.length)} / ${R.G.length}`}`; if (SF.cargo) return `Deliver ${J && J.what || 'cargo'} to ${nice(SF.cargo.dest.name)}`; if (!J) return ''; return J.k === 'rescue' ? (J.st ? `Bring ${J.who} to the Orbit Hub` : 'Find the SOS beacon') : J.k === 'mine' ? `Collect ore: ${J.n} / ${J.need}` : J.k === 'patrol' ? `Pirates chased off: ${J.n} / 3` : ''; };
+  SX.onOre = () => { const J = SX.job; if (J && J.k === 'mine' && ++J.n >= J.need){ SX.job = null; win('ORDER COMPLETE!', 'sell the ore at the Orbit Hub market too', J.pay); game.spaceTarget = SF.station; } };
+  SX.onPirate = () => { const J = SX.job; if (J && J.k === 'patrol' && ++J.n >= 3){ SX.job = null; win('SPACE IS SAFE AGAIN!', 'the cargo pilots say thank you', 200000); } };
+  SX.docked.push(() => { const J = SX.job; if (J && J.k === 'rescue' && J.st){ SX.job = null; win('RESCUED!', `${J.who} made it home safely`, J.pay); } });
+  SX.ticks.push(dt => {
+    const J = SX.job, P = game.ship.position; pull.visible = false; if (SX.race) return raceStep(dt); if (!J || game.spaceRegion !== 'solar') return;
+    if (J.k === 'cargo'){ if (!SF.cargo){ SX.job = null; return; } if (J.raid && SX.ship && P.distanceTo(J.dest.pos) < J.d0 * 0.55 && !SX.pirates.length){ J.raid = false; shipVel.multiplyScalar(0.15); SX.spawnPirates(2, 'They want your cargo! Shoot them, or warp away'); } }
+    if (J.k === 'patrol' && !J.st && P.distanceTo(J.body.pos) < 900){ J.st = 1; drop(J.body); SX.spawnPirates(3); } else if (J.k === 'patrol' && J.st && !SX.pirates.length && J.n < 3){ J.t = (J.t || 0) + dt; if (J.t > 6){ J.t = 0; SX.spawnPirates(3 - J.n); } }
+    if (J.k === 'rescue' && !J.st){ pod.rotation.x += dt * 0.3; pod.rotation.z += dt * 0.2; blink.scale.setScalar(game.time * 1.6 % 1 < 0.4 ? 26 : 5); const d = P.distanceTo(J.body.pos);
+      if (d < 230){ if (shipVel.length() > 260){ shipVel.multiplyScalar(Math.exp(-dt * 1.4)); } J.t += dt; pull.visible = true; pull.position.copy(P); pull.lookAt(J.body.pos); pull.scale.set(1, 1, d); pod.position.lerp(P, dt * Math.min(1, J.t * 0.3)); pod.scale.setScalar(clamp(1.2 - J.t * 0.28, 0.1, 1)); setPrompt('Pulling the pod in…'); if (J.t > 3.6){ J.st = 1; pod.visible = false; pod.scale.setScalar(1); drop(J.body); J.body = null; game.spaceTarget = SF.station; banner('GOT THEM!', `${J.who} is on board. Take them to the Orbit Hub`, 'var(--cyan)'); blip(1100, .2, 'triangle'); if (J.raid) SX.spawnPirates(2, 'They heard the SOS too! Shoot them, or warp home'); } } else J.t = 0; }
+  });
+
+  /* ---------- races ---------- */
+  const RACES = {
+    loop: { name: 'Grand Earth Loop', win: 200000, sp: 700, pts: () => Array.from({ length: 24 }, (_, i) => { const a = i / 12 * Math.PI * 2, r = 2300 + i * 32; return new THREE.Vector3(Math.cos(a) * r, Math.sin(a * 2) * 380, Math.sin(a) * r).add(SPACE_BODIES[3].pos); }) },
+    belt: { name: 'Asteroid Belt Dash', win: 250000, sp: 715, pts: () => Array.from({ length: 24 }, (_, i) => { const a = 1.45 + i * 0.1, r = 12200 + Math.sin(i * 1.5) * 380; return new THREE.Vector3(Math.cos(a) * r, Math.sin(i * 1.1) * 220, Math.sin(a) * r); }) } };
+  const gateG = new THREE.TorusGeometry(120, 7, 8, 48), rivals = [];
+  function startRace(c){
+    const pts = RACES[c].pts(), G = pts.map((p, i) => { const m = new THREE.Mesh(gateG, new THREE.MeshBasicMaterial({ color: 0x5ef2ff })); m.position.copy(p); m.lookAt(pts[Math.min(i + 1, pts.length - 1)] === p ? V.copy(p).multiplyScalar(2).sub(pts[i - 1]) : pts[i + 1]); game.spaceScene.add(m); return { name: `GATE ${i + 1}`, pos: p, r: 0, m }; });
+    const start = pts[0].clone().add(W.subVectors(pts[0], pts[1]).normalize().multiplyScalar(900)), curve = new THREE.CatmullRomCurve3([start, ...pts, pts[pts.length - 1].clone().addScaledVector(W.subVectors(pts[pts.length - 1], pts[pts.length - 2]).normalize(), 3000)], false, 'centripetal'), len = curve.getLength(); curve.getPoint(0); curve.arcLengthDivisions = 600; curve.updateArcLengths();
+    if (!rivals.length) ['fighter', 'explorer', 'fighter'].forEach((k, i) => { const g = new THREE.Group(), m = SX.kit.makeShip(k, [0x8a4ad0, 0x2fae6a, 0xe8a020][i]); g.add(m); game.spaceScene.add(g); rivals.push({ g, m }); });
+    SX.undock(G[0]); game.ship.position.copy(start); O.position.copy(start); O.lookAt(pts[0]); O.rotateY(Math.PI); game.ship.quaternion.copy(O.quaternion); shipVel.set(0, 0, 0); LG.spaceCam.position.copy(start).addScaledVector(W.subVectors(start, pts[0]).normalize(), 60); game.shipK.race = true;
+    SX.race = { c, G, curve, len: curve.getLength(), next: 0, t: 0, go: 3.5, place: 1, R: rivals.map((r, i) => ({ ...r, s: 0, v: 0, off: new THREE.Vector3((i - 1) * 60 + (i === 1 ? 0 : 0), i === 1 ? 34 : -14, 0), k: [1, 0.93, 0.87][i], w: i * 2 })) }; rivals.forEach(r => { r.g.visible = true; }); banner(RACES[c].name.toUpperCase(), 'Fly through every gold gate. The computer aims, you push!', 'var(--gold)');
+  }
+  function endRace(done, quiet){ const R = SX.race; if (!R) return; for (const g of R.G){ game.spaceScene.remove(g.m); g.m.material.dispose(); } rivals.forEach(r => { r.g.visible = false; }); SX.race = null; game.shipK.race = false; game.spaceTarget = SF.station; if (quiet) return;
+    if (!done){ banner('RACE OVER', 'Try again from the mission board', 'var(--pink)'); return; } const b = sv().best[R.c], rec = !b || R.t < b; if (rec) sv().best[R.c] = R.t; const p = Math.round(RACES[R.c].win * [1, 0.5, 0.3, 0.1][R.place - 1]); win(R.place === 1 ? 'YOU WON THE RACE!' : `PLACE ${R.place} OF 4`, `${fmtS(R.t)}${rec ? ' · new record!' : ''}`, p); }
+  SX.raceEnd = endRace;
+  function raceStep(dt){
+    const R = SX.race, P = game.ship.position, T = R.G[R.next]; if (R.go > 0){ const n = Math.ceil(R.go - 0.5); R.go -= dt; shipVel.set(0, 0, 0); if (Math.ceil(R.go - 0.5) !== n && n <= 3 && n > 0){ banner(n === 1 ? 'GO!' : String(n - 1), '', 'var(--gold)'); blip(n === 1 ? 880 : 440, .2, 'square'); } } else R.t += dt;
+    const you = 900 * (R.next === 0 ? 1 : 0) + R.next / R.G.length * (R.len - 3900) + 900 - Math.min(1500, P.distanceTo(T.pos)); R.place = 1;
+    for (const q of R.R){ if (R.go <= 0){ q.v += (RACES[R.c].sp * game.shipK.v * q.k * (1 + clamp((you - q.s) / 5000, -0.13, 0.13)) - q.v) * Math.min(1, dt * 0.7); q.s += q.v * dt; } const u = clamp(q.s / R.len, 0, 0.9999); if (q.s > you) R.place++; R.curve.getPointAt(u, V); R.curve.getPointAt(Math.min(1, u + 0.004), W); O.position.copy(V); O.lookAt(W); q.g.quaternion.slerp(O.quaternion, R.go > 0 ? 1 : Math.min(1, dt * 5)); q.g.position.copy(V).add(W.copy(q.off).applyQuaternion(O.quaternion)); q.g.position.y += Math.sin(game.time * 1.3 + q.w) * 8; q.m.rotation.z = Math.sin(game.time * 0.8 + q.w) * 0.2; SX.kit.setJets(q.m, R.go > 0 ? 0.2 : 1.2); }
+    R.G.forEach((g, i) => { const on = i === R.next; g.m.visible = i >= R.next; g.m.material.color.setHex(on ? 0xffd166 : 0x5ef2ff).multiplyScalar(HDR * (on ? 1.1 : 0.4)); g.m.rotateZ(dt * (on ? 1.2 : 0.2)); }); if (game.spaceTarget !== T) game.spaceTarget = T;
+    // the race computer: it turns you to the next gate unless you steer yourself, and side jets stop you sliding past it
+    if (R.go <= 0 && !keys.left && !keys.right && !keys.up && !keys.down && !raw.ArrowUp && !raw.ArrowDown){ O.position.copy(P); O.lookAt(T.pos); O.rotateY(Math.PI); game.ship.quaternion.slerp(O.quaternion, Math.min(1, dt * 6)); }
+    { const v = shipVel.length(); if (v > 1) shipVel.lerp(V.set(0, 0, -1).applyQuaternion(game.ship.quaternion).multiplyScalar(v), Math.min(1, dt * 5)); }
+    const d = P.distanceTo(T.pos); if (d < 170){ blip(1000 + R.next * 40, .1, 'triangle'); if (++R.next >= R.G.length){ endRace(true); return; } game.spaceTarget = R.G[R.next]; } else if (d > 8000){ endRace(false); return; }
+    setPrompt(`${fmtS(R.t)} · place ${R.place} of 4`);
+  }
+}

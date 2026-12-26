@@ -217,9 +217,9 @@ export function init(): void {
   // where each button sits by default: [side, from that side to its middle, from the bottom to its middle, size] in px
   const AF_DEF = {
     land: { left: ['l', 64, 72, 82], right: ['l', 164, 72, 82], wheel: ['l', 118, 100, 170], horn: ['l', 56, 178, 52], zap: ['l', 150, 182, 52], down: ['l', 262, 64, 60], up: ['l', 262, 146, 60],
-      gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], lock: ['r', 262, 120, 58], hyper: ['r', 168, 158, 58] },
+      gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
     port: { left: ['l', 56, 80, 84], right: ['l', 152, 80, 84], wheel: ['l', 104, 112, 174], horn: ['l', 50, 200, 54], zap: ['l', 140, 204, 54], down: ['l', 50, 286, 58], up: ['l', 140, 286, 58],
-      gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], lock: ['r', 62, 300, 60], hyper: ['r', 158, 166, 60] } };
+      gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
   const AF_LBL = { gas: 'GAS', brake: 'BRAKE', hand: 'DRIFT', nos: 'NOS', use: 'F', zap: 'ZAP', horn: 'HORN', lock: 'LOCK', hyper: 'HYPER' };
   const afOri = () => innerHeight > innerWidth ? 'port' : 'land';
   const afId = el => el.dataset.af || el.dataset.k || el.dataset.a || el.id || '?';
@@ -303,10 +303,10 @@ export function init(): void {
     // smart buttons: only the ones that make sense right now, with the right words on them
     if ((AFT.ctxT -= realDt) > 0) return; AFT.ctxT = 0.15;
     const q = id => document.querySelector(`#touch [data-k="${id}"], #touch [data-a="${id}"], #touch [data-af="${id}"]`), sm = AFC.ctx && !B.classList.contains('afEditing');
-    const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane, P = game.inPlane, sea = !P ? '' : P.acKind === 'boat' ? P.kind : P.acKind === 'dive' || P.acKind === 'deck' ? P.acKind : '';   // boats and diving (src/features/sea) use these buttons too
-    const vis = { use: !sm || foot || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || !car || game.nos > 0.25, hand: !sm || !fly || sea === 'jet' || sea === 'fish' || sea === 'dive', horn: !sm || car, zap: !sea };
+    const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane, P = game.inPlane, sea = !P ? '' : P.acKind === 'boat' ? P.kind : P.acKind === 'dive' || P.acKind === 'deck' ? P.acKind : '', walk = game.inSurface && game.surf && game.surf.walk || '', own = game.inSpace && !game.inSurface;   // boats and diving (src/features/sea) use these buttons too
+    const vis = { use: !sm || foot || own || game.inSurface || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || own || game.inSurface || !car || game.nos > 0.25, hand: !sm || !fly || sea === 'jet' || sea === 'fish' || sea === 'dive', horn: !sm || car, zap: !sea && !walk && !own };
     for (const id in vis){ const el = q(id); if (el) el.classList.toggle('afHide', !vis[id]); }
-    const lbl = { gas: foot || sea === 'deck' ? 'GO' : sea === 'dive' ? 'SWIM' : 'GAS', brake: foot || sea === 'deck' || sea === 'dive' ? 'BACK' : 'BRAKE', hand: sea === 'dive' ? 'UP' : sea === 'fish' ? 'NET' : foot || sea === 'jet' ? 'JUMP' : 'DRIFT', nos: sea === 'dive' ? 'DOWN' : foot || sea === 'deck' ? 'RUN' : fly ? 'BOOST' : 'NOS' };
+    const lbl = { gas: foot || walk || sea === 'deck' ? 'GO' : sea === 'dive' ? 'SWIM' : 'GAS', brake: foot || walk || sea === 'deck' || sea === 'dive' ? 'BACK' : 'BRAKE', hand: own ? 'FIRE' : sea === 'dive' || walk === 'float' ? 'UP' : sea === 'fish' ? 'NET' : foot || walk || game.inSurface || sea === 'jet' ? 'JUMP' : 'DRIFT', nos: own ? 'WARP' : sea === 'dive' || walk === 'float' ? 'DOWN' : foot || walk || sea === 'deck' ? 'RUN' : fly ? 'BOOST' : 'NOS' };
     for (const id in lbl){ const el = q(id); if (el && el.textContent !== lbl[id]) el.textContent = lbl[id]; }
     B.classList.toggle('afAuto', !!AFC.auto && !!car);
   });

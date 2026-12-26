@@ -33,6 +33,8 @@ declare module '../../core/legacy-api' {
     surfaceAction: any;
     updateSurface: any;
     surfaceCamUpdate: any;
+    readonly rover: any;
+    spaceRespawn: any;
   }
 }
 
@@ -45,7 +47,7 @@ export function init(): void {
     get deepBodies(){ return deepBodies; }, buildDeep, get currentSpaceScene(){ return currentSpaceScene; },
     get regionBodies(){ return regionBodies; }, makeBHVisual, enterGalaxy, hyperdrive, cycleTarget, updateSpace,
     capsuleScreens, spaceCamUpdate, get holes(){ return holes; }, get smoothK(){ return smoothK; }, summonBlackHole,
-    restoreEaten, get earthEaten(){ return earthEaten; }, landOn, surfaceAction, updateSurface, surfaceCamUpdate });
+    restoreEaten, get earthEaten(){ return earthEaten; }, landOn, surfaceAction, updateSurface, surfaceCamUpdate, get rover(){ return rover; }, spaceRespawn: respawnNearEarth });
   /* ================= things to do in the Solar System =================
      ORBIT HUB: a space station next to Earth. Fly into it to pick up a cargo job, then deliver it to a planet or moon.
      STAR CRYSTALS: glowing crystals hidden in the asteroid belt between Mars and Jupiter. Fly through one to grab it.
@@ -73,7 +75,7 @@ export function init(): void {
       const side = new THREE.Vector3(-E.pos.z, 0, E.pos.x).normalize();
       g.position.copy(E.pos).addScaledVector(side, E.r + 900).add(new THREE.Vector3(0, 180, 0)); g.rotation.z = 0.3; sc.add(g);
       const lab = spaceLabel('ORBIT HUB', '#9ad8ff'); lab.position.copy(g.position).add(new THREE.Vector3(0, 150, 0)); sc.add(lab);
-      SF.station = { name: 'ORBIT HUB', r: 60, pos: g.position.clone(), vis: g, ring, lights, label: lab, noCrash: true, station: true, fact: 'A space station where astronauts live and work. Fly into it to pick up a cargo job!' };
+      SF.station = { name: 'ORBIT HUB', r: 60, pos: g.position.clone(), vis: g, ring, lights, label: lab, noCrash: true, station: true, fact: 'A space station where astronauts live and work. Fly close and press F to dock: ships, missions and a walk inside!' };
       spaceBodies.push(SF.station);
     }
     // ---- star crystals in the asteroid belt ----
@@ -135,22 +137,17 @@ export function init(): void {
   }
   function cargoDone(){
     const C = SF.cargo; SF.cargo = null; SS().jobs++; addCash(C.reward); persist();
-    banner('CARGO DELIVERED!', `+${fmtR(C.reward)} · ${SS().jobs} jobs done · fly back to the Orbit Hub for another`, 'var(--gold)'); game.bannerT = 6;
+    banner('CARGO DELIVERED!', `+${fmtR(C.reward)} · ${SS().jobs} jobs done · the Orbit Hub has more missions`, 'var(--gold)'); game.bannerT = 6;
     blip(880, .25, 'triangle'); setTimeout(() => blip(1320, .3, 'triangle'), 140); game.spaceTarget = SF.station;
   }
   const CARGO = [['MERCURY', 'solar panels'], ['VENUS', 'heat shields'], ['MOON', 'moon-base snacks'], ['MARS', 'rover spare tyres'], ['JUPITER', 'storm sensors'], ['EUROPA', 'ice drills'], ['SATURN', 'ring cameras'], ['TITAN', 'a submarine'], ['URANUS', 'a telescope'], ['NEPTUNE', 'wind meters']];
   function updateSpaceFun(dt){
+    if (game.sx) game.sx.tick(dt);   // your own ship, missions, pirates… (src/features/space-life)
+    if (!game.inSpace || game.inSurface) return;
     if (!SF.built || game.spaceRegion !== 'solar' || game.hyperT > 0) return;
     const P = game.ship.position, t = game.time;
     // station: spin the ring, blink the lights, and hand out jobs
     const St = SF.station; St.ring.rotation.y += dt * 0.15; St.lights.forEach((l, k) => l.visible = (t * 1.5 + k * 0.25) % 1 < 0.5);
-    if (P.distanceTo(St.pos) < 160){
-      if (!SF.cargo){
-        const pick = CARGO[Math.floor(Math.random() * CARGO.length)], dest = spaceBodies.find(b => b.name === pick[0]);
-        if (dest){ const d = St.pos.distanceTo(dest.pos); SF.cargo = { dest, reward: Math.round((40000 + d * 12) / 1000) * 1000 }; game.spaceTarget = dest;
-          banner('CARGO JOB!', `Take ${pick[1]} to ${dest.name.charAt(0) + dest.name.slice(1).toLowerCase()} for ${fmtR(SF.cargo.reward)} · autopilot is aiming, hold W (Shift goes faster)`, 'var(--cyan)'); game.bannerT = 7; blip(660, .15, 'triangle'); }
-      } else if (SF.hintT <= 0){ banner('', `Your cargo is for ${SF.cargo.dest.name} · it's locked as your target`, 'var(--cyan)'); SF.hintT = 4; }
-    }
     SF.hintT -= dt;
     if (SF.cargo){ const D = SF.cargo.dest; if (P.distanceTo(D.pos) - D.r < D.r * 1.2 + 250) cargoDone(); }
     // crystals: spin, and collect when you fly close
@@ -209,14 +206,16 @@ export function init(): void {
   }
   function enterSpace(){
     if (!game.spaceScene) buildSpace();
+    if (game.sx) game.sx.entered();
     game.inSpace = true; $('tr').hidden = true;
     placeShipByEarth(); game.lastFact = '';
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 120);
     banner('SPACE!', 'W thrust · ↑↓ pitch · A/D turn · Shift warp · G pick a target · H hyperdrive', 'var(--cyan)'); blip(880, .3, 'triangle');
-    setTimeout(() => { if (game.inSpace && !game.inSurface && game.spaceRegion === 'solar'){ banner('THINGS TO DO', 'Fly into the ORBIT HUB for cargo jobs · grab star crystals in the asteroid belt · catch a comet · race Saturn’s rings · land on Europa and Titan. Press G to pick one!', 'var(--gold)'); game.bannerT = 8; } }, 5000);
+    setTimeout(() => { if (game.inSpace && !game.inSurface && game.spaceRegion === 'solar'){ banner('THINGS TO DO', 'Fly to the ORBIT HUB and press F to dock: buy your own ship, take missions, walk inside · grab star crystals in the asteroid belt · catch a comet · race Saturn’s rings · land on Europa and Titan. Press G to pick one!', 'var(--gold)'); game.bannerT = 8; } }, 5000);
     $('modeLabel').textContent = 'Space · Solar System';
   }
   function leaveSpace(){
+    if (game.sx) game.sx.left();
     restoreEaten();
     game.inSpace = false; $('tr').hidden = false;
     rocket.phase = 'descent'; rocket.y = 700; rocket.vy = -60; rocket.x = rocket.padX + 40; rocket.z = rocket.padZ; rocket.mesh.rotation.z = 0;
@@ -230,6 +229,7 @@ export function init(): void {
   }
   const _f = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3();
   game.warpOn = false;
+  game.shipK = { v: 1, acc: 1, warp: 1, turn: 1, assist: 0, cam: 1, race: false };   // how the ship you fly handles (1 = the rocket)
   // ---- deep space: leave the Milky Way and visit other galaxies, nebulas and (imaginary) alien worlds ----
   game.spaceRegion = 'solar'; game.deepScene = null; let deepBodies = []; game.spaceTarget = null; game.hyperT = 0;
   const GALAXIES = [
@@ -685,14 +685,17 @@ export function init(): void {
   function updateSpace(dt){
     updateEater(dt);
     const yaw = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), pitch = (raw.ArrowUp ? 1 : 0) - (raw.ArrowDown ? 1 : 0) + (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
-    game.ship.rotateY(yaw * 1.1 * dt); game.ship.rotateX(pitch * 0.9 * dt);
+    const SK = game.shipK; game.ship.rotateY(yaw * 1.1 * SK.turn * dt); game.ship.rotateX(pitch * 0.9 * SK.turn * dt);
     // autopilot: turn smoothly toward the chosen target unless you are steering yourself
     if (game.spaceTarget && !yaw && !pitch && game.hyperT <= 0 && regionOf(game.spaceTarget) === game.spaceRegion){ _aim.position.copy(game.ship.position); _aim.lookAt(game.spaceTarget.pos); _aim.rotateY(Math.PI); game.ship.quaternion.slerp(_aim.quaternion, Math.min(1, dt * 2)); }
     _f.set(0, 0, -1).applyQuaternion(game.ship.quaternion);
     const deep = game.spaceRegion !== 'solar';
     game.warpOn = !!keys.nos || game.hyperT > 0; const thrust = raw.KeyW || (keys.gas && !raw.ArrowUp) || game.hyperT > 0, brake = raw.KeyS || (keys.brake && !raw.ArrowDown);
-    const maxV = game.hyperT > 0 ? 90000 : deep ? (game.warpOn ? 70000 : 4000) : (game.warpOn ? 6000 : 700), acc = game.hyperT > 0 ? 80000 : deep ? (game.warpOn ? 45000 : 1500) : (game.warpOn ? 4000 : 260);
+    let maxV = game.hyperT > 0 ? 90000 : deep ? (game.warpOn ? 70000 : 4000) : (game.warpOn ? 6000 : 700), acc = game.hyperT > 0 ? 80000 : deep ? (game.warpOn ? 45000 : 1500) : (game.warpOn ? 4000 : 260);
+    if (game.hyperT <= 0){ const race = SK.race && !deep; maxV = race ? (game.warpOn ? 1000 : 700) * SK.v : maxV * (game.warpOn ? SK.warp : SK.v); acc = race ? 700 * SK.acc : acc * SK.acc; }
     if (thrust) shipVel.addScaledVector(_f, acc * dt);
+    // your own ships have flight assist: the computer uses little side jets so the ship goes where its nose points
+    if (SK.assist && thrust && game.hyperT <= 0){ const v = shipVel.length(); _t.copy(_f).multiplyScalar(v); shipVel.lerp(_t, Math.min(1, SK.assist * dt)); }
     if (brake) shipVel.multiplyScalar(Math.exp(-2.5 * dt));
     if (shipVel.length() > maxV) shipVel.multiplyScalar(Math.exp(-(game.warpOn ? 1 : 3) * dt) * (maxV / shipVel.length()) + (1 - Math.exp(-(game.warpOn ? 1 : 3) * dt)));
     // space has no air, so nothing slows you down unless you brake (S). The planet or moon you're closest to pulls on you
@@ -744,8 +747,8 @@ export function init(): void {
   function spaceCamUpdate(dt){
     if (shipCamPos.lengthSq() === 0 || spaceCam.position.distanceToSquared(lastCamPos) > 1) shipCamPos.copy(spaceCam.position);   // the game moved the camera itself (respawn, hyperdrive)
     _u.set(0, 1, 0).applyQuaternion(game.ship.quaternion); _f.set(0, 0, -1).applyQuaternion(game.ship.quaternion);
-    const back = game.warpOn ? 75 : 55;
-    _t.copy(game.ship.position).addScaledVector(_f, -back).addScaledVector(_u, 16);
+    const back = (game.warpOn ? 75 : 55) * game.shipK.cam;
+    _t.copy(game.ship.position).addScaledVector(_f, -back).addScaledVector(_u, 16 * game.shipK.cam);
     shipCamPos.lerp(_t, 1 - Math.exp(-5 * dt)); spaceCam.position.copy(shipCamPos);
     if (game.shake > 0){ spaceCam.position.x += wobble(game.time * 23) * game.shake * 3; spaceCam.position.y += wobble(game.time * 19 + 7) * game.shake * 3; game.shake = Math.max(0, game.shake - dt * 1.5); }
     spaceCam.up.copy(_u); spaceCam.lookAt(_t.copy(game.ship.position).addScaledVector(_f, 60));
@@ -753,12 +756,12 @@ export function init(): void {
     if (game.camMode === 3 && !spaceCine.on && spaceCine.k < 0.05){
       game.ship.visible = false; game.ship.updateMatrixWorld(); spaceCam.position.set(0, 0, -12).applyMatrix4(game.ship.matrixWorld); game.ship.getWorldQuaternion(spaceCam.quaternion);
       if (game.shake > 0){ spaceCam.rotateX(wobble(game.time * 31) * game.shake * 0.015); spaceCam.rotateY(wobble(game.time * 27 + 3) * game.shake * 0.015); }
-      const rig = cockpitFor('capsule', currentSpaceScene()); for (const k in cockpits) if (cockpits[k] !== rig) cockpits[k].visible = false; placeCockpit(rig, spaceCam);
+      const rig = game.sx && game.sx.cockpit() || cockpitFor('capsule', currentSpaceScene()); for (const k in cockpits) if (cockpits[k] !== rig) cockpits[k].visible = false; placeCockpit(rig, spaceCam);
       const G = spaceGrav, d = G ? G.d - G.B.r : 0, bound = G && shipVel.lengthSq() < 2 * G.GM / G.d;
-      capsuleScreens(rig, dt, shipVel.length(), d, 1, game.warpOn ? 3 : 1, G ? (bound ? 'ORBIT: ' + G.B.name : 'NEAR ' + G.B.name) : 'DEEP SPACE');
+      if (game.sx && game.sx.cockpit()) game.sx.cockpitTick(dt, G, d); else capsuleScreens(rig, dt, shipVel.length(), d, 1, game.warpOn ? 3 : 1, G ? (bound ? 'ORBIT: ' + G.B.name : 'NEAR ' + G.B.name) : 'DEEP SPACE');
       lastCamPos.copy(spaceCam.position); spaceCam.near = 0.05; spaceCam.far = game.spaceRegion !== 'solar' ? 5e6 : 4e5; spaceCam.fov = 72; spaceCam.aspect = camera.aspect; spaceCam.updateProjectionMatrix(); updateLockReticle(); updateTunnel(dt); return;
     }
-    game.ship.visible = true; for (const k in cockpits) if (k.endsWith('s')) cockpits[k].visible = false;
+    game.ship.visible = true; if (game.sx) game.sx.cockpit(true); for (const k in cockpits) if (k.endsWith('s')) cockpits[k].visible = false;
     // watching a black hole eat or fight: swing the camera round the action, then back to the rocket
     const SC = spaceCine; SC.k += ((SC.on ? 1 : 0) - SC.k) * Math.min(1, dt * 1.2);
     if (SC.k > 0.002){ SC.ang += dt * 0.1; const look = _t.clone(); _t.set(Math.cos(SC.ang) * SC.dist, SC.dist * SC.up, Math.sin(SC.ang) * SC.dist).add(SC.center); spaceCam.position.lerp(_t, SC.k * SC.k * (3 - 2 * SC.k));
@@ -1216,7 +1219,7 @@ export function init(): void {
   const rover = { x: 0, z: 0, y: 0, vy: 0, h: 0, vx: 0, vz: 0, steerVis: 0, air: false, pgh: 0, pitch: 0, roll: 0, spin: 0 };
   function landOn(body){
     game.surf = buildSurface(body.land); landedFrom = { body, region: game.spaceRegion };
-    game.inSurface = true; game.surf.takeoff = 0; game.surf.rocket.position.y = game.surf.heightAt(0, 0) + 0.3; game.surf.rocket.userData.flame.visible = false;
+    game.inSurface = true; if (game.sx) game.sx.landed(game.surf); game.surf.takeoff = 0; game.surf.rocket.position.y = game.surf.heightAt(0, 0) + 0.3; game.surf.rocket.userData.flame.visible = false;
     Object.assign(rover, { x: 16, z: 6, vx: 0, vz: 0, vy: 0, h: 0, steerVis: 0, air: false, pitch: 0, roll: 0 }); rover.y = rover.pgh = game.surf.heightAt(rover.x, rover.z);
     spaceCam.position.set(rover.x, rover.y + 6, rover.z - 12); game.spaceTarget = null;
     $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 160);
@@ -1224,9 +1227,10 @@ export function init(): void {
     $('modeLabel').textContent = game.surf.P.name + ' · Rover';
   }
   function surfaceAction(){
+    if (game.surf.action && game.surf.action()) return;
     if (game.surf.takeoff > 0) return;
     if (Math.hypot(rover.x, rover.z) < 18){ game.surf.takeoff = 0.01; banner('LIFT OFF', 'Back to space!', 'var(--peach)'); blip(120, .6, 'sawtooth'); }
-    else banner('', 'Drive back to your rocket to take off');
+    else banner('', 'Drive back to your ship to take off');
   }
   function exitSurface(){
     game.inSurface = false; const B = landedFrom.body, out = new THREE.Vector3().subVectors(game.ship.position, B.pos).normalize();
@@ -1237,6 +1241,7 @@ export function init(): void {
     banner('BACK IN SPACE', 'G to choose where to go next · H hyperdrive', 'var(--cyan)');
   }
   function updateSurface(dt){
+    if (game.surf.step) return game.surf.step(dt);   // places you walk in (the station, caves)
     const S = game.surf, P = S.P, R = rover, rv = S.roverMesh, ud = rv.userData;
     if (S.takeoff > 0){ S.takeoff += dt; S.rocket.position.y += S.takeoff * 30 * dt; S.rocket.userData.flame.visible = true; game.shake = Math.max(game.shake, 0.3); if (S.takeoff > 2.6){ exitSurface(); } return 0; }
     const boost = !!keys.nos, steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), gas = keys.gas, brake = keys.brake;
@@ -1276,11 +1281,13 @@ export function init(): void {
     if (S.lavaTex) S.lavaTex.offset.set(game.time * 0.01, game.time * 0.006);
     S.sun.position.set(R.x + 300, R.y + 500, R.z + 200); S.sun.target.position.set(R.x, R.y, R.z);
     const nearC = S.crystals.filter(c => !c.got).sort((a, b) => Math.hypot(a.x - R.x, a.z - R.z) - Math.hypot(b.x - R.x, b.z - R.z))[0];
-    setPrompt(Math.hypot(R.x, R.z) < 18 ? 'F · Take off in the rocket' : nearC ? `Crystals ${S.got}/${S.crystals.length} · nearest ${Math.round(Math.hypot(nearC.x - R.x, nearC.z - R.z))} m · Space jump · Shift boost` : `All crystals found! · Drive back to the rocket`);
+    setPrompt(Math.hypot(R.x, R.z) < 18 ? 'F · Take off' : nearC ? `Crystals ${S.got}/${S.crystals.length} · nearest ${Math.round(Math.hypot(nearC.x - R.x, nearC.z - R.z))} m · Space jump · Shift boost` : `All crystals found! · Drive back to your ship`);
+    if (S.extra) S.extra(dt, R);
     return Math.abs(vF);
   }
   function puffDust(S, k){ const p = S.dust[S.dustI++ % S.dust.length]; p.s.position.set(rover.x - Math.sin(rover.h) * 2 + (Math.random() - 0.5) * 2, rover.y + 0.4, rover.z - Math.cos(rover.h) * 2 + (Math.random() - 0.5) * 2); p.life = 2.5; p.s.visible = true; p.s.scale.setScalar(1.5 * k); }
   function surfaceCamUpdate(dt){
+    if (game.surf.cam) return game.surf.cam(dt);
     const R = rover, sh = Math.sin(R.h), ch = Math.cos(R.h);
     _t.set(R.x - sh * 11, R.y + 5, R.z - ch * 11); const gh = game.surf.heightAt(_t.x, _t.z); if (_t.y < gh + 2) _t.y = gh + 2;
     if (game.surf.takeoff > 0) _t.set(game.surf.rocket.position.x - 40, game.surf.rocket.position.y * 0.7 + 10, 40);
