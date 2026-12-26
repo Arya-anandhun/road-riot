@@ -45,13 +45,13 @@ body.touch #aaRpTip{display:none!important}
 #aaRpBtn.agHot{color:#111!important;background:var(--gold)!important;box-shadow:0 0 14px var(--gold);animation:agHot 1s ease-in-out infinite alternate}
 @keyframes agHot{to{box-shadow:0 0 4px var(--gold)}}
 /* a message that has to squeeze in fades what is under it for a moment */
+body.agBnr #tut{opacity:0!important;pointer-events:none;transition:opacity .15s}   /* the tip steps aside while a message shows */
 body.agCrowd #tc,body.agCrowd #tut{opacity:.3;transition:opacity .2s}
 /* short screens: toasts and tips on one line */
 @media (max-height:520px){
   #dispatch,#slNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(360px,46vw)}
   html body #tut{display:flex;align-items:center;gap:8px;padding:5px 10px;max-width:min(420px,60vw)}
   html body #tut small{font-size:9px;white-space:nowrap}html body #tut b{font-size:12px}
-  body.agBnr #tut{opacity:0;transition:opacity .15s}   /* small screens: the tip steps aside while a message shows */
 }
 /* the key bar: every item on one line, extras drop out on small screens */
 #bl .agK{white-space:nowrap}

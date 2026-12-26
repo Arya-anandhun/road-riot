@@ -429,8 +429,8 @@ export function init(): void {
   function updateTutorial(dt, speed){
     if (!TUT.on) return;
     if (game.state === 'map') TUT.map = true;
-    // not in other modes, nor as a passenger on a flight (the flight neither shows nor ticks off tips)
-    if (game.state !== 'play' || game.mode !== 'free' || document.body.classList.contains('acPax')){ $('tut').hidden = true; TUT.lr = false; return; }
+    // not in other modes, nor in a rocket or in space (these are driving tips), nor as a passenger on a flight (the flight neither shows nor ticks off tips)
+    if (game.state !== 'play' || game.mode !== 'free' || game.inSpace || game.inSurface || game.inRocket || document.body.classList.contains('acPax')){ $('tut').hidden = true; TUT.lr = false; return; }
     $('tut').hidden = false; TUT.t += dt;
     // remember everything the player does, whichever tip is showing
     const lr = !!(keys.left || keys.right || Math.abs(game.padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;

@@ -642,7 +642,10 @@ export function init(): void {
     // places in the part of space you are in come first, then the far-away ones you can only hyperjump to
     const here = regionBodies(), there = game.spaceRegion === 'solar' ? deepBodies : game.spaceRegion === 'deep' ? [HOME_TARGET] : deepBodies.concat([HOME_TARGET]);
     const list = here.concat(there.filter(b => !here.includes(b)));
-    const i = game.spaceTarget ? list.indexOf(game.spaceTarget) : -1; game.spaceTarget = list[(i + (back ? -1 : 1) + list.length) % list.length];
+    // the Orbit Hub is the first pick (missions, ships and shops are there), unless you are already next to it
+    const hub = list.findIndex(b => b.name === 'ORBIT HUB'); if (hub > 0) list.unshift(list.splice(hub, 1)[0]);
+    const atHub = hub >= 0 && list[0].pos.distanceTo(game.ship.position) < 520;   // 520 = where the dock prompt shows
+    const i = game.spaceTarget ? list.indexOf(game.spaceTarget) : atHub ? 0 : back ? 0 : -1; game.spaceTarget = list[(i + (back ? -1 : 1) + list.length) % list.length];
     const far = regionOf(game.spaceTarget) !== game.spaceRegion;
     banner('TARGET LOCKED: ' + game.spaceTarget.name, far ? (game.spaceTarget.galaxy ? 'Press H to hyperjump INSIDE this galaxy · G next · Shift+G back' : 'Too far to fly · press H to hyperjump there · G next · Shift+G back') : 'Press H to hyperjump, or hold W to fly there (autopilot aims) · G next', 'var(--cyan)'); game.bannerT = 4;
     blip(990, .08, 'triangle'); setTimeout(() => blip(1480, .1, 'triangle'), 80);
