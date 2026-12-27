@@ -92,6 +92,7 @@ import * as installApp from '../features/install-app';
 import * as fpsMonitor from '../features/fps-monitor';
 import * as vehicleFeel from '../features/vehicle-feel';
 import * as jetWeapons from '../features/jet-weapons';
+import * as jetChallenges from '../features/jet-challenges';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
@@ -176,6 +177,7 @@ export const MODULES: RRModule[] = [
   fpsMonitor,     // 736  the FPS monitor (Settings switch, a stats box under the minimap)
   vehicleFeel,    // 738  starter motor, tyre chirp on landing, gear whirr, shaking near a stall
   jetWeapons,     // 739-a the fighter jet's gun, missiles, lock-on, and the practice range over the sea
+  jetChallenges,  // 739  the jet's ring races, landings, low run and the hangar panel (G)
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

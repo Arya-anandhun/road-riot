@@ -227,6 +227,23 @@ export default [
     return ['jet weapons', tk, 'score', sc, 'combo', combo, 'paid', paid];
   },
   async () => {
+    // the jet's challenges: the hangar panel (G), a ring race flown with the real keys, quitting, a crash, the menu, and a scored landing
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(40); const $ = id => document.getElementById(id), need = (ok, what) => { if (!ok) throw new Error('jet challenges: ' + what + ' ' + __ev("JSON.stringify([game.state, !!jetChallenges.now, game.inPlane && [game.inPlane.x, game.inPlane.y, game.inPlane.v, game.inPlane.crash]])")); }, key = c => { document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); __pump(3); };
+    const old = __ev("JSON.stringify(game.save.jetCh || null)"), cash0 = __ev('game.cash'); __ev("delete game.save.jetCh; setHeat(0)"); need(!$('jcHint').hidden && $('prompt').textContent.includes('Get out'), 'both hints on the ground');
+    key('KeyG'); need(__ev("jetPanel.isOpen() && game.state === 'result'") && document.querySelectorAll('#jcBody .jcC').length === 6, 'G opens the hangar'); await new Promise(r => setTimeout(r, 200)); key('Escape'); need(__ev("!jetPanel.isOpen() && game.state === 'play'"), 'Esc closes it');
+    key('KeyG'); document.querySelector('[data-go=race1]').click(); __pump(230); need(__ev("jetChallenges.now && jetChallenges.now.count <= 0 && game.inPlane.y > 60"), 'the race starts in the air');
+    // an autopilot: point at the next ring, using only the keys a player has (each steering key at most twice a second: two quick taps could mean a trick)
+    __ev(`{ const W = a => Math.atan2(Math.sin(a), Math.cos(a)), pl = game.inPlane, at = { left: -99, right: -99 }, turn = (k, on, n) => { if (on && !keys[k]){ if (n - at[k] < 32) return; at[k] = n; } keys[k] = on; }; for (let n = 0; n < 7200 && jetChallenges.now; n++){ const C = jetChallenges.now, R = C.rings[Math.min(C.i, C.rings.length - 1)], dx = R[0] - pl.x, dz = R[2] - pl.z, roll = Math.max(-1.1, Math.min(1.1, W(Math.atan2(dx, dz) - pl.h) * 2.6)), dp = Math.atan2(R[1] - pl.y, Math.max(120, Math.hypot(dx, dz)));
+      turn('left', roll > pl.r + 0.07, n); turn('right', roll < pl.r - 0.07, n); raw.ArrowUp = pl.p < dp - 0.02; raw.ArrowDown = pl.p > dp + 0.02; raw.KeyW = pl.v < 122; raw.KeyS = pl.v > 128; updatePlane(1 / 60); } for (const k of ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS']) raw[k] = false; keys.left = keys.right = false; }`);
+    const r1 = JSON.parse(__ev("JSON.stringify(game.save.jetCh.race1)")), paid = __ev('game.cash') - cash0; need(__ev('jetChallenges.cardOpen()') && r1.m >= 1 && r1.b > 40 && r1.b < 90 && paid >= 3000, 'the race must be finished, saved and paid ' + JSON.stringify([r1, paid]));
+    $('jrAgain').click(); __pump(230); need(__ev("!!jetChallenges.now"), 'try again'); key('KeyX'); need(__ev("!jetChallenges.now && !!game.inPlane && game.state === 'play'") && $('jcBox').hidden, 'X quits and leaves you flying');
+    // the low run: touching the sea puts you back at the checkpoint, it does not end the run
+    __ev("jetChallenges.start('low1')"); __pump(230); __ev("Object.assign(game.inPlane, { y: 1, p: -0.6 })"); __pump(150); need(__ev("jetChallenges.now && game.inPlane.y > 15 && !(game.inPlane.crash > 0)"), 'back to the checkpoint after a splash');
+    __rr().openMenu(); __pump(4); need(__ev("!jetChallenges.now"), 'the menu ends it'); __rr().resume(); __pump(4); need(__ev("jetChallenges.cardOpen()"), 'and it is offered again'); $('jrGo').click(); __pump(2);
+    __ev("jetChallenges.start('land1')"); __pump(230); __ev("Object.assign(game.inPlane, { y: 0.4, z: -300, p: -0.02, v: 70, thr: 0 })"); __rr().keys.brake = true; __pump(420); __rr().keys.brake = false; const l1 = __ev("game.save.jetCh.land1 && game.save.jetCh.land1.b"); need(__ev("jetChallenges.cardOpen()") && l1 > 70 && l1 <= 100, 'a landing gets marks ' + l1); $('jrHangar').click(); __pump(3); need(__ev("jetPanel.isOpen()"), 'back to the hangar'); __ev("jetPanel.close()"); __pump(2);
+    __ev(`{ const o = ${old}; if (o) game.save.jetCh = o; else delete game.save.jetCh; addCash(${cash0} - game.cash); }`); return ['jet challenges', r1.b, r1.m, paid, 'landing', l1];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];
