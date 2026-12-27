@@ -95,7 +95,7 @@ export function linerGear(X){
     for (const z of [-1.7, -1.25, -0.35, 0.1]) parts[B.mBay].push(...sheet(s, KX + 0.05, LX - 0.05, z - 0.03, z + 0.03, 0.014, 0, 0x4d5348)); for (const z of [11.3, 11.8, 12.3]) parts[B.nBay].push(...sheet(s, NW - 0.05, 0, z - 0.025, z + 0.025, 0.014, 0, 0x4d5348));   // frames inside
   });
   // fine dark lines round every door, on all planes (so shut doors still show)
-  const LINES = [1, -1].flatMap(s => { const q = 0.011, C = 0x5f656f, h = (x0, x1, z) => sheet(s, x0, x1, z - q, z + q, 0.008, 0, C), v = (x, z0, z1) => sheet(s, x - q, x + q, z0, z1, 0.008, 0, C); return [...h(0, NW, N0), ...h(0, NW, N1), ...h(0, NW, N2), ...v(NW, N0, N2), ...h(KX, WX, Z0), ...h(KX, WX, Z1), ...v(KX, Z0, Z1), ...v(LX, LZ0, LZ1), ...v(WX, Z0, LZ0), ...v(WX, LZ1, Z1), ...h(LX, LX1, LZ0), ...h(LX, LX1, LZ1), ...v(LX1, LZ0, LZ1)]; });
+  const LINES = [1, -1].flatMap(s => { const q = 0.011, C = 0x5f656f, h = (x0, x1, z) => sheet(s, x0, x1, z - q, z + q, 0.013, 0, C), v = (x, z0, z1) => sheet(s, x - q, x + q, z0, z1, 0.013, 0, C); return [...h(0, NW, N0), ...h(0, NW, N1), ...h(0, NW, N2), ...v(NW, N0, N2), ...h(KX, WX, Z0), ...h(KX, WX, Z1), ...v(KX, Z0, Z1), ...v(LX, LZ0, LZ1), ...v(WX, Z0, LZ0), ...v(WX, LZ1, Z1), ...h(LX, LX1, LZ0), ...h(LX, LX1, LZ1), ...v(LX1, LZ0, LZ1)]; });
 
   /* ===== where every part is. G: the state of one plane ===== */
   const _m = M4(), _a = M4(), _l = M4(), _s = M4(), _r = M4(), mul = (o, a, b) => o.multiplyMatrices(a, b);
@@ -106,7 +106,8 @@ export function linerGear(X){
   function pose(G, A){
     const t = G.t; _m.identity().toArray(A, 0);
     // nose: doors, leg, spring, wheels, links
-    const nf = smooth(t, 0.12, 0.54), nd = smooth(t, 0, 0.1) * (1 - smooth(t, 0.58, 0.72)), na = 1 - smooth(t, 0.56, 0.7), md = smooth(t, 0.03, 0.19) * (1 - smooth(t, 0.86, 1));
+    // each leg stops just short, so you see the wheels lying in their bay, and goes in the last bit behind the closing doors
+    const nf = smooth(t, 0.12, 0.54) * 0.86 + smooth(t, 0.57, 0.68) * 0.14, nd = smooth(t, 0, 0.1) * (1 - smooth(t, 0.58, 0.72)), na = 1 - smooth(t, 0.56, 0.7), md = smooth(t, 0.03, 0.19) * (1 - smooth(t, 0.86, 1));
     doorAt(A, B.nDL, HNF[0], nd * 1.62); doorAt(A, B.nDR, HNF[1], -nd * 1.62); doorAt(A, B.nAL, HNA[0], na * 1.62); doorAt(A, B.nAR, HNA[1], -na * 1.62);
     _m.makeTranslation(0, nd > 0.001 ? 0 : 0.3, 0).toArray(A, B.nBay * 16); _m.makeTranslation(0, md > 0.001 ? 0 : 0.3, 0).toArray(A, B.mBay * 16);
     const th = nf * NFOLD, ne = G.en * (1 - nf); _l.makeRotationX(-th).setPosition(0, NY, NZ); _l.toArray(A, B.nLeg * 16);
@@ -114,7 +115,7 @@ export function linerGear(X){
     mul(_a, _a, _r.makeRotationX(G.nSpin).setPosition(0, -NL, 0)).toArray(A, B.nWheel * 16); torque(A, B.nT1, B.nT2, 0.93, 1.5 + ne, 0.1);
     knee(NZ + 1.05, NY + 0.05, NZ + Math.sin(th) * 0.85, NY - Math.cos(th) * 0.85, NBR, -1); _m.makeRotationX(-k1).setPosition(0, NY + 0.05, NZ + 1.05); _m.toArray(A, B.nB1 * 16); _m.makeRotationX(-k2).setPosition(0, NY - Math.cos(th) * 0.85, NZ + Math.sin(th) * 0.85); _m.toArray(A, B.nB2 * 16);
     for (let i = 0; i < 2; i++){
-      const s = i ? -1 : 1, b = B.main[i], f = i ? smooth(t, 0.17, 0.72) : smooth(t, 0.25, 0.84), a = f * MFOLD, e = G.em * (1 - smooth(f, 0, 0.5)) + 0.2 * smooth(f, 0.6, 1), o = s * MX;   // the leg slides out again at the end, so the wheels lie well inside the body
+      const s = i ? -1 : 1, b = B.main[i], f = (i ? smooth(t, 0.17, 0.72) : smooth(t, 0.25, 0.84)) * 0.78 + smooth(t, 0.875, 0.965) * 0.22, a = f * MFOLD, e = G.em * (1 - smooth(f, 0, 0.5)) + 0.2 * smooth(f, 0.6, 1), o = s * MX;   // the leg slides out again at the end, so the wheels lie well inside the body
       doorAt(A, b + MP.door, HM[i], -s * md * 1.52);
       _l.makeRotationZ(-s * a).setPosition(o, MY, MZ); _l.toArray(A, (b + MP.leg) * 16); mul(_a, _l, _m.makeTranslation(0, -e, 0)).toArray(A, (b + MP.slide) * 16);
       mul(_s, _a, _r.makeRotationX(G.tilt * (1 - smooth(f, 0.02, 0.35))).setPosition(0, -ML, 0)).toArray(A, (b + MP.bogie) * 16);

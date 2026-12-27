@@ -703,10 +703,10 @@ export function init(): void {
     const P = AC.pax, M = P.mesh; M.updateMatrixWorld();
     if (P.view === 'window'){ PXW.cam(P, dt); return; }
     const fx = Math.sin(P.h), fz = Math.cos(P.h);
-    // while the wheels move, the camera comes closer, down and to the side, so you can watch them
-    const gk = P.gk = (P.gk || 0) + ((M.userData.gear.moving ? 1 : 0) - (P.gk || 0)) * Math.min(1, dt * 1.1), back = 62 - 50 * gk - P.v / (2.5 + 5 * gk) * gk, side = 19 * gk, ahead = 20 - 18 * gk + P.v / 5 * gk;   // (the speed part: a fast plane would run out of the picture)
+    // while the wheels move and when they touch the runway, the camera comes closer, down and to the side, so you can watch them
+    const watch = M.userData.gear.moving || (P.ph === 'air' ? P.u > P.R.L * 0.5 && P.y < 48 : P.ph === 'land' && P.t < 3.6), gk = P.gk = (P.gk || 0) + ((watch ? 1 : 0) - (P.gk || 0)) * Math.min(1, dt * 1.1), back = 62 - 50 * gk - P.v / (2.5 + 5 * gk) * gk, side = 19 * gk, ahead = 20 - 18 * gk + P.v / 5 * gk;   // (the speed part: a fast plane would run out of the picture)
     _acT.set(P.x - fx * back + fz * side, P.y + 15 - 17 * gk, P.z - fz * back - fx * side); if (_acT.y < 2) _acT.y = 2;
-    P.cp.lerp(_acT, 1 - Math.exp(-(2.5 + 5 * gk) * dt)); P.cl.lerp(_acV.set(P.x + fx * ahead, P.y + 4 - 2 * gk, P.z + fz * ahead), 1 - Math.exp(-5 * dt));
+    P.cp.lerp(_acT, 1 - Math.exp(-(2.5 + 5 * gk) * dt)); P.cl.lerp(_acV.set(P.x + fx * ahead, P.y + 4 + 0.6 * gk, P.z + fz * ahead), 1 - Math.exp(-5 * dt));
     camera.position.copy(P.cp); camera.lookAt(P.cl); camera.rotateZ(-P.r * 0.25); camPos.copy(P.cp);
   }
   function acPaxSkip(){ const P = AC.pax; if (!P || P.fadeT > 0) return; P.fadeT = 0.7; acFade(1, 0.5); }
