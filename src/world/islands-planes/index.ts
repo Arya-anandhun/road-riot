@@ -531,10 +531,10 @@ export function init(): void {
   })();
   const navRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2040).multiplyScalar(HDR) }), navGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x30ff70).multiplyScalar(HDR) });
   const strobeMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), intakeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, metalness: 0.8, roughness: 0.3, envMap: game.envMap });
-  /* the Storm Hawk X-9: an original single-seat stealth fighter. A faceted, chined body (flat panels to scatter radar),
-     small canard wings at the front, cropped-delta wings, two tails tilted outward, side intakes, a gold-tinted bubble
-     canopy, one big engine with a serrated nozzle and afterburner, and missiles on the wing pylons */
-  /* ---- the jet afterburner: a real-looking flame out of the Storm Hawk's one big engine ----
+  /* the Storm Hawk X-9: an original single-seat stealth fighter. A body with sharp side edges, slanted side intakes, wide
+     wings with clipped tips, all-moving tail planes, two tails tilted outward, a dark one-piece canopy and two engines
+     side by side with petal nozzles and afterburners. Its shape and its paint jobs are in ./fighter.ts */
+  /* ---- the jet afterburner: a real-looking flame out of each of the Storm Hawk's two engines ----
      The nozzle petals glow orange-hot, then a long flame comes out: white-hot at the nozzle, yellow-orange in the middle,
      fading to blue at the tip, with a row of bright "shock diamonds" inside (the glowing knots real jet exhausts make when
      the gas comes out faster than sound). From behind you see the diamonds as bright rings stacked down the flame */
@@ -566,25 +566,29 @@ export function init(): void {
   // a soft round spot used for the end-on shock-diamond rings and the glow on the runway
   const abRingTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,240,210,.85)'); r.addColorStop(0.62, 'rgba(255,170,90,.32)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const abRingGeo = new THREE.PlaneGeometry(1, 1);
   function addAfterburner(g, noz){
-    const N = -7.7, fl = new THREE.Group(); fl.position.set(0, 0, N - 0.1 - noz.PV); fl.visible = false; noz.vec.add(fl);   // it tilts with the nozzle
-    const outer = new THREE.Mesh(abGeo, abMat(false)); outer.scale.set(0.62, 0.62, 1); fl.add(outer);
-    const core = new THREE.Mesh(abGeo, abMat(true)); core.scale.set(0.4, 0.4, 0.62); fl.add(core);
-    // end-on rings at each diamond: from behind they stack up into the bright knots you see looking into a real afterburner
-    const rings = [];
-    for (let i = 0; i < 5; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: abRingTex, color: new THREE.Color(1, 0.8, 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      m.userData.t = (i + 0.65) / 6; fl.add(m); rings.push(m); }
-    // a warm glow right at the nozzle (small: the flame itself does the work now)
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.62, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.z = -0.15; fl.add(glow);
-    for (const o of fl.children) o.castShadow = o.receiveShadow = false;
+    // one flame behind each engine; both use the same materials
+    const N = -7.7, fls = [], outers = [], cores = [], rings = [], glows = [], oM = abMat(false), cM = abMat(true), gM = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.62, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rM = []; for (let i = 0; i < 5; i++) rM.push(new THREE.MeshBasicMaterial({ map: abRingTex, color: new THREE.Color(1, 0.8, 0.5).lerp(new THREE.Color(1, 0.5, 0.72), i / 5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    for (const vec of noz.vecs){
+      const fl = new THREE.Group(); fl.position.set(0, 0, N - 0.1 - noz.PV); fl.visible = false; vec.add(fl); fls.push(fl);   // it tilts with the nozzle
+      const outer = new THREE.Mesh(abGeo, oM); outer.scale.set(0.62, 0.62, 1); fl.add(outer); outers.push(outer);
+      const core = new THREE.Mesh(abGeo, cM); core.scale.set(0.4, 0.4, 0.62); fl.add(core); cores.push(core);
+      // end-on rings at each diamond: from behind they stack up into the bright knots you see looking into a real afterburner
+      for (let i = 0; i < 5; i++){ const m = new THREE.Mesh(abRingGeo, rM[i]); m.userData.t = (i + 0.65) / 6; fl.add(m); rings.push(m); }
+      // a warm glow right at the nozzle (small: the flame itself does the work now)
+      const glow = new THREE.Sprite(gM); glow.position.z = -0.15; fl.add(glow); glows.push(glow);
+      for (const o of fl.children) o.castShadow = o.receiveShadow = false;
+    }
     // orange light thrown on the runway behind the jet
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(9, 30), new THREE.MeshBasicMaterial({ map: abRingTex, color: 0xff7a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(11, 30), new THREE.MeshBasicMaterial({ map: abRingTex, color: 0xff7a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     ground.rotation.order = 'YXZ'; ground.visible = false; scene.add(ground);
     // hot sparks and glowing bits that spit out of the nozzle
     const SN = 90, sp = new Float32Array(SN * 3), sv = new Float32Array(SN * 3), sl = new Float32Array(SN), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.07, map: glowTex, color: new THREE.Color(1, 0.55, 0.2).multiplyScalar(HDR), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
     sparks.frustumCulled = false; sparks.visible = false; g.add(sparks);
-    g.userData.ab = { fl, outer, core, rings, glow, ground, sparks, sp, sv, sl, k: 0, dry: 0, heat: 0, flash: 0, was: false, len: 0 };
+    g.userData.ab = { fls, outers, cores, rings, glows, xs: noz.vecs.map(v => v.position.x), ground, sparks, sp, sv, sl, k: 0, dry: 0, heat: 0, flash: 0, was: false, len: 0 };
   }
   const _abA = new THREE.Vector3(), _abB = new THREE.Vector3(), _abC = new THREE.Vector3();
   const heatHaze = { on: false, a: new THREE.Vector3(), b: new THREE.Vector3(), r: 1, k: 0 };
@@ -599,16 +603,16 @@ export function init(): void {
     A.dry += ((!on && thr > 0.55 ? (thr - 0.55) / 0.45 : 0) - A.dry) * Math.min(1, dt * 4);
     A.heat += ((on ? 1 : thr * 0.32) - A.heat) * Math.min(1, dt * (on ? 1.4 : 0.45));   // metal heats fast and cools slowly
     A.flash = Math.max(0, A.flash - dt * 3.2);
-    const vis = A.k > 0.01 || A.dry > 0.02; A.fl.visible = vis;
+    const vis = A.k > 0.01 || A.dry > 0.02; for (const f of A.fls) f.visible = vis;
     if (vis){
       const fk = A.k + A.flash * 0.35, flick = 0.92 + Math.random() * 0.16, len = Math.max(A.k * 16 * (1 + A.flash * 0.35), A.dry * 2.4) * flick; A.len = len;
       const exit = 0.43 * (0.67 + 0.53 * ud.noz.U.uOpen.value), wide = exit * (1 + A.flash * 0.25);   // as wide as the plates are open
-      A.outer.scale.set(wide, wide, Math.max(0.01, len));
-      A.core.scale.set(exit * 0.72, exit * 0.72, Math.max(0.01, len * 0.85));
-      A.outer.material.uniforms.uK.value = Math.max(fk, A.dry * 0.35); A.outer.material.uniforms.uDry.value = A.k > 0.3 ? 0 : A.dry;
-      A.core.material.uniforms.uK.value = Math.max(fk, A.dry * 0.45); A.core.material.uniforms.uDry.value = A.k > 0.3 ? 0 : A.dry;
+      const oU = A.outers[0].material.uniforms, cU = A.cores[0].material.uniforms; for (const o of A.outers) o.scale.set(wide, wide, Math.max(0.01, len));
+      for (const o of A.cores) o.scale.set(exit * 0.72, exit * 0.72, Math.max(0.01, len * 0.85));
+      oU.uK.value = Math.max(fk, A.dry * 0.35); oU.uDry.value = A.k > 0.3 ? 0 : A.dry;
+      cU.uK.value = Math.max(fk, A.dry * 0.45); cU.uDry.value = A.k > 0.3 ? 0 : A.dry;
       for (const r of A.rings){ const t = r.userData.t, s = 0.62 * (1 - t * 0.55) * (0.9 + Math.random() * 0.15); r.position.z = -t * len * 0.85; r.scale.set(s, s, 1); r.material.opacity = A.k * (1 - t * 0.8) * 0.16; r.visible = A.k > 0.05; }
-      A.glow.material.opacity = Math.min(1, A.k * 0.1 + A.dry * 0.06 + A.flash); A.glow.scale.setScalar(1.6 + A.k * 0.6 + A.flash * 9);
+      A.glows[0].material.opacity = Math.min(1, A.k * 0.1 + A.dry * 0.06 + A.flash * 0.7); for (const o of A.glows) o.scale.setScalar(1.4 + A.k * 0.6 + A.flash * 7);
     }
     // runway glow: strongest on the ground, gone by about 30 m up
     const gk = (A.k * 0.85 + A.dry * 0.12 + A.flash * 0.6) * (pl ? clamp(1 - pl.y / 30, 0, 1) : 0);
@@ -618,7 +622,7 @@ export function init(): void {
     // sparks
     let alive = false; const SN = A.sl.length;
     for (let i = 0; i < SN; i++){
-      if (A.sl[i] <= 0){ if (A.k > 0.3 && Math.random() < dt * (3 + A.flash * 60)){ const a = Math.random() * 6.283, r = Math.random() * 0.35; A.sp.set([Math.cos(a) * r, Math.sin(a) * r, -7.8], i * 3);
+      if (A.sl[i] <= 0){ if (A.k > 0.3 && Math.random() < dt * (3 + A.flash * 60)){ const a = Math.random() * 6.283, r = Math.random() * 0.35; A.sp.set([A.xs[i % A.xs.length] + Math.cos(a) * r, Math.sin(a) * r, -7.8], i * 3);
           A.sv.set([(Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, -(14 + Math.random() * 22)], i * 3); A.sl[i] = 0.25 + Math.random() * 0.45; }
         else { A.sp[i * 3 + 1] = -1e4; continue; } }
       A.sl[i] -= dt; alive = true; A.sv[i * 3 + 1] -= 6 * dt; for (let k = 0; k < 3; k++) A.sp[i * 3 + k] += A.sv[i * 3 + k] * dt;
@@ -626,9 +630,9 @@ export function init(): void {
     A.sparks.visible = alive; if (alive) A.sparks.geometry.attributes.position.needsUpdate = true;
     // heat ripple: the hot gas behind the engine bends the light, so the picture wobbles there (drawn in the post-processing)
     heatHaze.k = pl && !pl.out ? Math.max(A.k, thr * 0.35, A.dry * 0.5) : 0;
-    if (heatHaze.k > 0.01 && pl){ const M = pl.mesh; M.updateMatrixWorld(); heatHaze.a.set(0, 0, -7.9).applyMatrix4(M.matrixWorld); heatHaze.b.set(0, 0, -7.9 - 6 - A.len * 1.2).applyMatrix4(M.matrixWorld); heatHaze.r = 0.7 + A.k * 0.5; }
+    if (heatHaze.k > 0.01 && pl){ const M = pl.mesh; M.updateMatrixWorld(); heatHaze.a.set(0, 0, -7.9).applyMatrix4(M.matrixWorld); heatHaze.b.set(0, 0, -7.9 - 6 - A.len * 1.2).applyMatrix4(M.matrixWorld); heatHaze.r = 1.2 + A.k * 0.5; }   // wide enough for both engines
   }
-  function hideAfterburner(ud){ const A = ud && ud.ab; if (!A) return; A.k = A.dry = A.flash = 0; A.was = false; A.fl.visible = false; A.ground.visible = false; A.sparks.visible = false; A.sl.fill(0); heatHaze.k = 0; }
+  function hideAfterburner(ud){ const A = ud && ud.ab; if (!A) return; A.k = A.dry = A.flash = 0; A.was = false; for (const f of A.fls) f.visible = false; A.ground.visible = false; A.sparks.visible = false; A.sl.fill(0); heatHaze.k = 0; }
   // put the heat ripple on screen: find where the nozzle and the end of the hot gas are in the picture
   function applyHeatHaze(cam){
     const u = post.u; if (!(heatHaze.k > 0.01) || !game.inPlane){ u.uHeatK.value = 0; return; }
@@ -644,9 +648,9 @@ export function init(): void {
   }
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2e2614, metalness: 0.85, roughness: 0.05, envMap: game.envMap, envMapIntensity: 1.7, transparent: true, opacity: 0.6, depthWrite: false });
   // the jet's shape, skin, cockpit and moving parts are in ./fighter.ts
-  const JET = fighterKit({ GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, canopyMat, V2, nitroU });
-  function makePlane(color, accent){
-    const g = JET.make(color, accent);
+  const JET = fighterKit({ GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, V2, nitroU, glowTex });
+  function makePlane(paint, accent){   // paint: a paint job's id, or a colour number for a silver jet with that accent
+    const g = JET.make(paint, accent);
     // a white cloud cone round the plane as it gets close to the speed of sound
     const coneMat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uTime: nitroU.uTime }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec3 vP; varying float vF; void main(){ vP = position; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
@@ -676,7 +680,7 @@ export function init(): void {
   const SOUND = 343;   // the speed of sound at sea level, in metres per second
   const planeShadowMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.6 });
   if (GFX_HIGH) chennaiAirportDetail();
-  const PLANE_COLS = [[0xfff3f8, 0xff4fa3], [0xff7a1a, 0x1c1c22], [0x5ef2ff, 0xfff3f8], [0xffd166, 0x8a6cff], [0x26203a, 0xff4fa3], [0xf4f4f8, 0x2f6bff], [0x1c1c22, 0xffd166], [0xff4fa3, 0xfff3f8], [0x9dff6a, 0x26203a]];
+  const PLANE_COLS = [['silver'], ['stealth'], ['silver', 0x1f8fb0], ['arctic'], ['silver', 0xb0372e], ['desert'], ['stealth', 0xc9a227], ['silver', 0xc2417f], ['arctic', 0xe0782a]];   // the paint of each airport's jet; yours takes your own paint when you get in
   const planes = [];
   game.inPlane = null; game.waypoint = null;
   AIRPORTS.forEach((A, i) => {
@@ -840,7 +844,7 @@ export function init(): void {
     const T = pl.trails, M = pl.mesh; M.updateMatrixWorld(); _fxs.set(1, 0, 0).transformDirection(M.matrixWorld);
     const pt = (x, y, z) => _fxv.set(x, y, z).applyMatrix4(M.matrixWorld);
     const wt = ud.wingTip || 6.62, wz = ud.wingTipZ || -1.6, nz = ud.nozzleZ || -6.5;
-    T.wl.push(pt(wt, 0, wz), _fxs); T.wr.push(pt(-wt, 0, wz), _fxs); T.el.push(pt(0.25, 0, nz - 1), _fxs); T.er.push(pt(-0.25, 0, nz - 1), _fxs); T.sm.push(pt(0, 0, nz - 1.5), _fxs);
+    T.wl.push(pt(wt, ud.wingTipY || 0, wz), _fxs); T.wr.push(pt(-wt, ud.wingTipY || 0, wz), _fxs); T.el.push(pt(ud.engX || 0.25, 0, nz - 1), _fxs); T.er.push(pt(-(ud.engX || 0.25), 0, nz - 1), _fxs); T.sm.push(pt(0, 0, nz - 1.5), _fxs);
     const wingK = clamp((v - 110) / 120, 0, 1) * (pl.y > 2 ? 1 : 0), conK = clamp((pl.y - 180) / 150, 0, 1) * clamp(v / 80, 0, 1);
     for (const t of [T.wl, T.wr]) t.m.material.uniforms.uOp.value += (wingK * 0.8 - t.m.material.uniforms.uOp.value) * Math.min(1, dt * 4);
     for (const t of [T.el, T.er]) t.m.material.uniforms.uOp.value += (conK * 0.75 - t.m.material.uniforms.uOp.value) * Math.min(1, dt * 2);

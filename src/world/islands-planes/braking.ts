@@ -4,10 +4,11 @@ import { crease, planUV } from '../../vehicles/aircraft/shapes';
 
 /* ================= slowing down: the air brake and reverse thrust =================
    Air brake: a big panel on the jet's back, hinged at the front, pushed up into the wind by a strut.
-   Reverse thrust: two curved doors slide back from the rear body and close behind the engine, so the blast is turned
+   Reverse thrust: behind each engine two curved doors slide back from the rear body and close, so the blast is turned
    round and blows forwards. Both lie flat on the skin when shut, and are only drawn while they are open, so the parked
    jets cost nothing extra. The shapes are made once and shared by every jet. */
-export function brakeKit({ dark, black, alu }){
+// top(x, z): how high the jet's back is there (from ./fighter.ts), xs: where the two engines sit
+export function brakeKit({ dark, black, alu, top, xs }){
   const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
 
   // a bent plate: out(u, v) and inn(u, v) give its two faces for u, v in 0..1. Returns [outside + edges, inside]
@@ -27,9 +28,8 @@ export function brakeKit({ dark, black, alu }){
     return [planUV(crease(all, 40)), planUV(crease(geo(I), 40))];
   }
 
-  /* ---- the panel on the back: it follows the curve of the jet's spine (the same numbers as spine in ./fighter.ts) ---- */
-  const HZ = 1.7, EZ = -0.05, SP = [[2.2, 0.44, 0.44, 0.55], [1.0, 0.42, 0.37, 0.55], [-1.0, 0.36, 0.28, 0.52]];
-  const spineY = (x, z) => { const i = z > 1 ? 0 : 1, [z0, w0, t0, y0] = SP[i], [z1, w1, t1, y1] = SP[i + 1], k = (z0 - z) / (z0 - z1); return lerp(y0, y1, k) + lerp(t0, t1, k) * Math.sqrt(Math.max(0, 1 - (x / lerp(w0, w1, k)) ** 2)); };
+  /* ---- the panel on the back: it follows the curve of the jet's back ---- */
+  const HZ = 1.7, EZ = -0.05, spineY = top;
   const HY = spineY(0, HZ), on = (hw, off, inset = 0) => (u, v) => { const x = (u * 2 - 1) * hw, z = lerp(HZ - inset, EZ + inset, v); return [x, spineY(x, z) + off, z]; };
   const [panelOut, panelIn] = plate(8, 8, on(0.35, 0.022), on(0.35, -0.012)).map(g => g.translate(0, -HY, -HZ)), well = plate(8, 8, on(0.33, 0.01, 0.03), on(0.33, 0, 0.03))[0];
 
@@ -41,7 +41,7 @@ export function brakeKit({ dark, black, alu }){
   const shell = r => (u, v) => { const a = (u * 2 - 1) * ARC, back = -LEN / 2 + CUT * (1 - Math.cos(a)); return [Math.sin(a) * r, Math.cos(a) * r - R, lerp(LEN / 2, back, v)]; };
   const [doorOut, doorIn] = plate(12, 4, shell(R + 0.02), shell(R - 0.02));
   const rib = new THREE.TorusGeometry(R - 0.03, 0.014, 6, 14, ARC * 1.8).rotateZ(PI / 2 - ARC * 0.9).translate(0, -R, 0), rod = new THREE.BoxGeometry(1, 1, 1), tubeG = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const SHUT = { y: 0.62, z: -6.12 }, OPEN = { y: 0.62 * Math.sin(TILT), z: -8.72 };
+  const SHUT = { y: 0.64, z: -6.12 }, OPEN = { y: 0.62 * Math.sin(TILT), z: -8.72 };
   planUV(doorOut.translate(0, 0, SHUT.z)).translate(0, 0, -SHUT.z);   // the skin's lines run on across the shut door
 
   function make(g, skin, acc){
@@ -49,8 +49,8 @@ export function brakeKit({ dark, black, alu }){
     const air = new THREE.Group(), panel = new THREE.Group(); panel.position.set(0, HY, HZ); air.add(panel); mesh(panelOut, skin, panel); mesh(panelIn, acc, panel); mesh(well, black, air);
     for (const q of panelRibs) mesh(q, alu, panel);
     const ram = mesh(tubeG, alu, air), ramCase = mesh(tubeG, dark, air); air.visible = false; g.add(air);
-    const rev = new THREE.Group(), doors = [1, -1].map(s => { const f = new THREE.Group(), d = new THREE.Group(); f.rotation.z = s > 0 ? 0 : PI; f.add(d); rev.add(f); mesh(doorOut, skin, d); mesh(doorIn, dark, d); for (const z of [-0.25, 0.15, 0.5]) mesh(rib, alu, d).position.z = z;
-      return { d, arms: [-1, 1].map(x => ({ x, m: mesh(rod, alu, f) })) }; });
+    const rev = new THREE.Group(), doors = xs.flatMap(ex => [1, -1].map(s => { const f = new THREE.Group(), d = new THREE.Group(); f.position.x = ex; f.rotation.z = s > 0 ? 0 : PI; f.add(d); rev.add(f); mesh(doorOut, skin, d); mesh(doorIn, dark, d); for (const z of [-0.25, 0.15, 0.5]) mesh(rib, alu, d).position.z = z;
+      return { d, arms: [-1, 1].map(x => ({ x, m: mesh(rod, alu, f) })) }; }));
     rev.visible = false; g.add(rev); return { air, panel, ram, ramCase, rev, doors };
   }
   // stretch a bar between two points

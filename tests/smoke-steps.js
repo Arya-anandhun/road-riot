@@ -182,6 +182,18 @@ export default [
     const lin = __ev("AC.ai.length && AC.ai[0].m.userData.sleeve ? 1 : 0"); return ['jet brakes', +free.toFixed(1), +held.toFixed(1), +v1.toFixed(1), +back.toFixed(1), +fwd[0].toFixed(1), 'liner', lin];
   },
   async () => {
+    // the Storm Hawk's looks: two engines with flames, missiles and gun where the weapons need them, wheels on the ground, paint jobs
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, need = (ok, what) => { if (!ok) throw new Error('jet looks: ' + what); }, ud = q => __ev('game.inPlane.mesh.userData.' + q);
+    need(ud('missiles.length') === 4 && ud('missiles.every(m => m.isGroup && m.visible)'), '4 missiles'); need(ud('gun.z') > 0, 'gun'); need(ud('noz.vecs.length') === 2 && ud('ab.fls.length') === 2, 'two engines');
+    const low = __ev("(() => { const M = game.inPlane.mesh; M.updateMatrixWorld(true); return Math.min(...M.userData.wheels.map(w => new THREE.Box3().setFromObject(w).min.y)); })()"); need(Math.abs(low) < 0.06, 'wheels on the runway, ' + low);
+    const size = __ev("(() => { const M = game.inPlane.mesh, b = new THREE.Box3(); M.children.forEach(o => o.isMesh && o.visible && b.expandByObject(o)); return b.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(1)); })()"); need(size[0] > 10.5 && size[0] < 12.5 && size[2] > 15 && size[2] < 17.5, 'size ' + size);
+    __ev("Object.assign(game.inPlane, { x: 1500, y: 300, z: 0, h: 0, p: 0, r: 0, v: 170, thr: 0.5, crash: 0, out: false }); game.nos = 3"); K.nos = true; __pump(30); need(ud('ab.fls.every(f => f.visible)') && ud('ab.heat') > 0.2, 'both flames'); K.nos = false; __pump(90); need(!ud('ab.fls[0].visible') || ud('ab.k') < 0.1, 'flames out');
+    // paint: dear ones can't be had without money, buying takes the price once, and the jet you fly changes at once
+    const was = __ev("[JSON.stringify(game.save.jetPaint || null), game.cash, game.infMoney]"), P = s => __ev('RR_CORE.L.jetPaint.' + s); __ev("delete game.save.jetPaint; game.infMoney = false; game.cash = 0"); need(P('get()') === 'silver' && P('list.length') === 6 && P("owned('silver')") && !P("owned('gold')"), 'default paint'); need(P("set('gold')") === false && P('get()') === 'silver', 'no money, no gold');
+    __ev('game.cash = 100000'); need(P("set('gold')") === true && P("owned('gold')") && __ev('game.cash') === 100000 - P("list.find(p => p.id === 'gold').price"), 'buying'); const left = __ev('game.cash'); __pump(3); need(ud('paint') === 'gold', 'the jet wears it'); P("set('silver')"); P("set('gold')"); need(__ev('game.cash') === left, 'paid once'); P("set('silver')"); __pump(3); need(ud('paint') === 'silver', 'back to silver');
+    __ev(`game.save.jetPaint = ${was[0]}; if (!game.save.jetPaint) delete game.save.jetPaint; game.cash = ${was[1]}; game.infMoney = ${was[2]}`); return ['jet looks', size.join('x'), +low.toFixed(3), left];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];
