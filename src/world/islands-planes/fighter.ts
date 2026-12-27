@@ -115,16 +115,16 @@ export function fighterKit(X){
     // missiles under the wings on slim pylons. Each one is its own group, so the game can hide the ones you fired
     const missiles = [[2.75, 1], [2.75, -1], [3.85, 1], [3.85, -1]].map(([x, s]) => { const z = 0.05 - (x - 2.75) * 0.95, m = new THREE.Group(); m.position.set(s * x, -0.4, z); add(missileG, missileM, 0, 0, 0, m); g.add(m); add(box(0.055, 0.26, 0.95), skin, s * x, -0.21, z - 0.2, g, false); return m; });
     /* cockpit: a dark tub, side consoles, a hooded panel with green screens, a head-up glass, the ejection seat, the pilot */
-    const ck = new THREE.Group(); ck.position.y = -0.14; g.add(ck);
+    const ck = new THREE.Group(); ck.position.y = -0.2; g.add(ck);
     add(loft([{ z: 5.3, y: 0.5, w: 0.27, t: 0.02, b: 0.3, n: 3 }, { z: 4.4, y: 0.52, w: 0.42, t: 0.02, b: 0.6, n: 3 }, { z: 2.85, y: 0.52, w: 0.46, t: 0.02, b: 0.6, n: 3 }], 20), black, 0, 0.02, 0, ck, false);
     add(loft([{ z: 5.35, y: 0.52, w: 0.22, t: 0.06, b: 0.05, n: 2.4 }, { z: 4.95, y: 0.52, w: 0.32, t: 0.22, b: 0.05, n: 2.4 }, { z: 4.62, y: 0.52, w: 0.35, t: 0.29, b: 0.05, n: 2.4 }], 20), dark, 0, 0, 0, ck, false);
     for (const x of [-0.2, 0, 0.2]) add(new THREE.PlaneGeometry(0.16, 0.13), screenM, x, 0.66, 4.61, ck, false).rotation.y = PI;
-    const hg = add(new THREE.PlaneGeometry(0.26, 0.2), hudGlass, 0, 0.9, 4.66, ck, false); hg.rotation.x = 0.5; bakeGroup(ck, []);
+    const hg = add(new THREE.PlaneGeometry(0.26, 0.2), hudGlass, 0, 0.86, 4.62, ck, false); hg.rotation.x = 0.5; bakeGroup(ck, []);
     { const h = BODY.hump(2.76), sh = new THREE.CircleGeometry(1, 28, 0, PI).scale(h.w * 0.97, h.t * 0.97, 1); add(sh, black, 0, h.y, 2.78, g, false); }   // the wall behind the seat
-    const seat = new THREE.Group(); seat.position.y = -0.18; g.add(seat); const sadd = (q, m, x, y, z) => add(q, m, x, y, z, seat, false);
+    const seat = new THREE.Group(); seat.position.y = -0.34; g.add(seat); const sadd = (q, m, x, y, z) => add(q, m, x, y, z, seat, false);
     sadd(box(0.4, 0.62, 0.12), dark, 0, 0.72, 3.24).rotation.x = 0.16; sadd(box(0.34, 0.2, 0.14), strap, 0, 0.94, 3.17).rotation.x = 0.16; sadd(box(0.4, 0.12, 0.42), cloth, 0, 0.42, 3.5); for (const x of [-0.19, 0.19]) sadd(box(0.03, 0.75, 0.1), alu, x, 0.72, 3.16).rotation.x = 0.16;
     for (const x of [-0.07, 0.07]) sadd(new THREE.TorusGeometry(0.04, 0.012, 6, 14), yellow, x, 1.03, 3.2);
-    const pilot = new THREE.Group(); pilot.position.y = -0.18; pilot.visible = false; g.add(pilot); const padd = (q, m, x, y, z) => add(q, m, x, y, z, pilot, false);
+    const pilot = new THREE.Group(); pilot.position.y = -0.34; pilot.visible = false; g.add(pilot); const padd = (q, m, x, y, z) => add(q, m, x, y, z, pilot, false);
     padd(new THREE.SphereGeometry(0.135, 22, 16), helmet, 0, 0.98, 3.44).scale.set(0.95, 1.03, 1.08); const vz = padd(new THREE.SphereGeometry(0.138, 20, 10, -PI * 0.05, PI * 1.1, PI * 0.3, PI * 0.3), visor, 0, 0.98, 3.45); vz.scale.set(0.96, 1.03, 1.1);
     padd(cyl(0.045, 0.06, 0.09, 12).rotateX(PI / 2), strap, 0, 0.9, 3.58); padd(new THREE.CapsuleGeometry(0.15, 0.24, 6, 14), cloth, 0, 0.66, 3.4).scale.set(1.15, 1, 0.8);
     for (const x of [-1, 1]){ const a = padd(new THREE.CapsuleGeometry(0.05, 0.28, 4, 10), cloth, x * 0.2, 0.62, 3.6); a.rotation.x = 1.0; padd(new THREE.SphereGeometry(0.05, 10, 8), strap, x * 0.17, 0.54, 3.8); padd(box(0.03, 0.26, 0.17), strap, x * 0.09, 0.72, 3.45); }

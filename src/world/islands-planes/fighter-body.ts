@@ -22,7 +22,7 @@ const foreT = curve([[7.98, -0.09], [7.6, 0.0], [7, 0.12], [6, 0.31], [5, 0.46],
 const foreB = curve([[7.98, -0.11], [7.6, -0.2], [7, -0.29], [6, -0.43], [5, -0.54], [4, -0.62], [3, -0.68], [2, -0.7]]);
 // canopy and spine: half width and top height
 const humpW = curve([[5.95, 0.05], [5.6, 0.22], [5.1, 0.36], [4.5, 0.46], [3.9, 0.515], [3.2, 0.54], [2.7, 0.55], [1.5, 0.6], [0, 0.66], [-2, 0.62], [-5, 0.4]]);
-const humpT = curve([[5.95, 0.3], [5.6, 0.49], [5.1, 0.71], [4.5, 0.91], [3.9, 1.02], [3.3, 1.05], [2.7, 1.03], [1.7, 0.97], [0, 0.86], [-1.5, 0.74], [-3, 0.58], [-5, 0.3], [-6.7, 0.0]]), HB = 0.2;
+const humpT = curve([[5.95, 0.3], [5.6, 0.44], [5.1, 0.6], [4.5, 0.745], [3.9, 0.83], [3.3, 0.865], [2.7, 0.865], [1.7, 0.855], [0, 0.81], [-1.5, 0.73], [-3, 0.58], [-5, 0.3], [-6.7, 0.0]]), HB = 0.2;
 // rear half: half width, height of the flat back, depth of the belly, slope of the sides, and the engine humps
 export const aftW = curve([[3.2, 1.82], [2, 1.86], [0, 1.86], [-2, 1.82], [-4, 1.7], [-5.5, 1.5], [-6.75, 1.31]]);
 const aftT = curve([[3.2, 0.56], [2, 0.6], [0, 0.58], [-2, 0.5], [-4, 0.38], [-5.5, 0.24], [-6.75, 0.08]]), aftD = curve([[3.2, 0.74], [1, 0.78], [-1, 0.77], [-3, 0.68], [-5, 0.42], [-6.75, 0.08]]), aftS = curve([[3.2, 1.7], [0, 1.5], [-4, 0.9], [-6.75, 0.3]]);
@@ -64,8 +64,11 @@ export function bodyShapes(HI){
   const span = n => Array.from({ length: n * 2 + 1 }, (_, i) => i / n - 1), SF = span(HI ? 20 : 11), SA = span(HI ? 50 : 26), A = s => abs(s) * 1.82;
   // the front edge of the intakes leans forward towards the outside and back towards the bottom
   const zTop = s => 2.72 + max(0, A(s) - 0.93) * 0.7, zBot = s => 2.3 + max(0, A(s) - 0.7) * 0.93, end = () => TAILZ;
+  // sill(z): how far out the glass meets the body. Under the glass the skin sinks, so the seat and the pilot sit in a real well
+  const sill = z => { let x = 0; while (x < 0.7 && spine(x, z) > foreTop(x, z)) x += 0.005; return x; }, sills = new Map(), sillAt = z => { let v = sills.get(z); if (v === undefined) sills.set(z, v = sill(z)); return v; };
+  const deck = (x, z) => foreTop(x, z) - (z < 2.7 || z > 5.5 ? 0 : 0.32 * step(0.06, 0.16, sillAt(z) - abs(x)) * (1 - step(4.9, 5.4, z)));
   const skins = [
-    sheet(SF, HI ? 40 : 22, () => 7.98, () => 2.5, foreW, foreTop, true, upUV), sheet(SF, HI ? 40 : 22, () => 7.98, () => 1.6, foreW, foreBot, false, downUV),
+    sheet(SF, HI ? 40 : 22, () => 7.98, () => 2.5, foreW, deck, true, upUV), sheet(SF, HI ? 40 : 22, () => 7.98, () => 1.6, foreW, foreBot, false, downUV),
     sheet(SA, HI ? 76 : 40, zTop, end, aftW, top, true, upUV), sheet(SA, HI ? 60 : 34, zBot, end, aftW, bot, false, downUV)];
   // intake: the lip, and the dark tunnel behind it
   const lip = [], T = 0.05, quad = (out, a, b, c, d) => out.push(...a, ...b, ...c, ...b, ...d, ...c), dark = [];
@@ -81,9 +84,8 @@ export function bodyShapes(HI){
   // the wall between and beside the nozzles, with round holes for the engines
   const wall = [], hole = x => { const d = abs(abs(x) - ENGX) / 0.585; return d < 1 ? 0.585 * sqrt(1 - d * d) : 0; };
   for (let i = 0; i < SA.length - 1; i++){ const W = aftW(TAILZ), a = SA[i] * W, b = SA[i + 1] * W, z = TAILZ + 0.004, h = [hole(a), hole(b)]; quad(wall, [a, max(h[0], top(a, z)), z], [b, max(h[1], top(b, z)), z], [a, h[0], z], [b, h[1], z]); quad(wall, [a, -h[0], z], [b, -h[1], z], [a, min(-h[0], bot(a, z)), z], [b, min(-h[1], bot(b, z)), z]); }
-  // the canopy follows the same curve as the spine behind it. sill(z): how far out it meets the body
+  // the canopy follows the same curve as the spine behind it.
   const canopy = []; for (let i = 0; i <= 26; i++){ const z = 5.95 - i / 26 * 3.27; canopy.push({ z, y: HB, w: humpW(z), t: humpT(z) - HB, b: 0.02, n: 2 }); }
-  const sill = z => { let x = 0; while (x < 0.7 && spine(x, z) > foreTop(x, z)) x += 0.005; return x; };
   return { skins, lip: flat(lip, upUV), dark: flat(dark, upUV), wall: flat(wall, upUV), canopy, sill, hump: z => ({ w: humpW(z), t: humpT(z) - HB, y: HB }) };
 }
 // a picture or a light strip laid on a curved surface: middle (cx, cz), size along x and z, turned by `turn`; uv: its place in the picture
