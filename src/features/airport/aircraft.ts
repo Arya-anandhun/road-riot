@@ -31,17 +31,6 @@ export function aircraftKit(X){
     p.push(acG(new THREE.SphereGeometry(0.25, 18, 10), 0x2a2d34, 0, 0, 0.02, 0, 0, 0, 1, 1, 1.5), acG(new THREE.TorusGeometry(0.13, 0.018, 5, 20, 4.4), 0xf4f6f8, 0, 0, 0.32)); return p; })();
   const FAN = (() => { const m = acMesh(fanG, acVC); return m.geometry; })();
   const belly = loft(dense([{ z: 5.2, y: 1.95, w: 0.3, t: 0.1, b: 0.1, n: 2.6 }, { z: 3.6, y: 1.95, w: 1.5, t: 0.45, b: 0.62, n: 2.8 }, { z: 0.5, y: 1.95, w: 1.95, t: 0.55, b: 0.8, n: 3 }, { z: -3.6, y: 1.95, w: 1.75, t: 0.5, b: 0.72, n: 2.8 }, { z: -6.4, y: 2.05, w: 0.3, t: 0.1, b: 0.1, n: 2.6 }], 4), HI ? 28 : 18);
-  // a wheel: tyre with rounded shoulders and a bright hub, axle along x
-  const wheel = (r, w, x, y, z) => [acG(lathe([[r * 0.5, -w * 0.4], [r * 0.86, -w * 0.5], [r * 0.97, -w * 0.36], [r, -w * 0.12], [r, w * 0.12], [r * 0.97, w * 0.36], [r * 0.86, w * 0.5], [r * 0.5, w * 0.4]], 22), 0x1c1d21, x, y, z, 0, 0, PI / 2), acG(lathe([[0.001, -w * 0.3], [r * 0.2, -w * 0.42], [r * 0.24, -w * 0.25], [r * 0.52, -w * 0.38], [r * 0.52, w * 0.38], [r * 0.24, w * 0.25], [r * 0.2, w * 0.42], [0.001, w * 0.3]], 16), 0xc9cdd3, x, y, z, 0, 0, PI / 2)];
-  // three legs, each built round its own hinge: [hinge x, y, z, side, parts]
-  function linerGear(body){
-    const st = 0xd8dbe0, ch = 0xf2f4f6, dk = 0x3a3d44, LN = [];
-    const nose = [acG(cyl(0.13, 0.13, 1.0), st, 0, -0.45, 0), acG(cyl(0.085, 0.085, 0.8), ch, 0, -1.2, 0), acG(cyl(0.05, 0.05, 1.3), st, 0, -0.55, 0.42, 0.62, 0, 0), acG(box(0.12, 0.05, 0.4), dk, 0, -1.0, -0.16, 0.7), acG(box(0.12, 0.05, 0.4), dk, 0, -1.28, -0.16, -0.7), acG(cyl(0.06, 0.06, 0.6), st, 0, -1.68, 0, 0, 0, PI / 2), acG(cyl(0.11, 0.09, 0.12, 14), 0xfff4d8, 0, -0.72, 0.18, PI / 2)];
-    for (const s of [-1, 1]) nose.push(...wheel(0.42, 0.24, s * 0.25, -1.68, 0), acG(box(0.03, 0.5, 1.5), body, s * 0.42, -0.62, 0.1)); LN.push([0, 2.1, 10.5, 0, nose]);
-    for (const s of [-1, 1]){ const m = [acG(cyl(0.17, 0.17, 1.1), st, 0, -0.5, 0), acG(cyl(0.12, 0.12, 0.8), ch, 0, -1.25, 0), acG(cyl(0.07, 0.07, 1.5), st, -s * 0.5, -0.55, 0, 0, 0, -s * 0.75), acG(box(0.16, 0.06, 0.5), dk, 0, -1.05, -0.24, 0.75), acG(box(0.16, 0.06, 0.5), dk, 0, -1.42, -0.24, -0.75), acG(box(0.18, 0.16, 1.5), st, 0, -1.7, 0), acG(tube([[0.1 * s, -0.2, 0.18], [0.16 * s, -0.9, 0.2], [0.1 * s, -1.6, 0.3]], 0.022, 10, 5), 0x16171a), acG(box(0.05, 1.15, 0.95), body, s * 0.42, -0.62, 0)];
-      for (const z of [-0.62, 0.62]) for (const x of [-0.3, 0.3]) m.push(...wheel(0.58, 0.36, x, -1.72, z)); LN.push([s * 2.4, 2.3, -0.8, s, m]); }
-    return LN;
-  }
   // flap panels that slide out behind the wing for take-off and landing
   const flapG = [[1.5, 4.6], [5.9, 10.6]].map(([a, b]) => { const te = x => x < 5.6 ? -3.4 - (x - 1.2) / 4.4 * 0.2 : -3.6 - (x - 5.6) / 8 * 1.4, w = x => 1.05 - x * 0.05; return wing([a, b].map(x => ({ x, y: -0.12, z: te(x) + w(x), c: w(x), th: 0.12 }))).rotateZ(0.07); });
   function linerParts(LN){
@@ -120,5 +109,5 @@ export function aircraftKit(X){
     const blades = acMesh(bl, acVCs), tl = [acG(cyl(0.12, 0.12, 0.16, 14), mt, 0, 0, 0, 0, 0, PI / 2)]; for (let k = 0; k < 8; k++) tl.push(acG(box(0.03, 0.36, 0.1), 0x2a2d33, 0, Math.cos(k * PI / 4) * 0.29, Math.sin(k * PI / 4) * 0.29, k * PI / 4, 0.0, 0)); const tail = acMesh(tl, acVC);
     return { body, glass, pilot, decal, blades, tail, inner, scr };
   }
-  return { sleeves, linerParts, linerGear, fuseDetail, FAN, flapG, heli, put };
+  return { sleeves, linerParts, belly, wingL, fuseDetail, FAN, flapG, heli, put };
 }

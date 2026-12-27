@@ -553,6 +553,7 @@ export function paxWindow(X){
     const patch = 0.78 + 0.22 * Math.sin(game.time * 0.9 + Math.sin(game.time * 2.3) * 1.5);
     W.wk += (inC * patch - W.wk) * Math.min(1, dt * 2.5);
     if (W.wk > 0.2 && (W.bumpT -= dt) <= 0){ W.bumpT = 0.25 + Math.random() * 0.9; W.bump = Math.max(W.bump, 0.25 + Math.random() * 0.45); }
+    const G = P.mesh.userData.gear; if (G.thump){ W.bump = Math.max(W.bump, G.thump * 0.8); G.thump = 0; }   // a leg locks under your feet
     W.bump = Math.max(0, W.bump - dt * 2.2);
     // frost creeps in at the edges when it's cold up high, and melts on the way down
     W.frost += ((ph === 'air' && P.y > 240 ? 1 : 0) - W.frost) * Math.min(1, dt * (P.y > 240 ? 0.12 : 0.3));
@@ -565,9 +566,9 @@ export function paxWindow(X){
       if (moved) W.puffIM.instanceMatrix.needsUpdate = true;
     }
     // the cabin hum: louder on the take-off run, a deep rumble on the runway
-    if (W.snd && game.actx){ const t = game.actx.currentTime, ground = ph !== 'air', v = Math.min(1, P.v / 80), rv = P.mesh.userData.revT || 0;   // rv: the roar of reverse thrust
-      W.snd.out.gain.setTargetAtTime(game.muted || !W.on ? 0 : 0.05 + thr * 0.07 + (ground ? v * 0.08 : 0) + rv * 0.09, t, 0.3);
-      W.snd.lp.frequency.setTargetAtTime(160 + thr * 260 + (ground ? v * 200 : 0) + rv * 260, t, 0.3); W.snd.wh.frequency.setTargetAtTime(120 + thr * 140, t, 0.5); }
+    if (W.snd && game.actx){ const t = game.actx.currentTime, ground = ph !== 'air', v = Math.min(1, P.v / 80), rv = P.mesh.userData.revT || 0, wh = ground ? 0 : X.gearDrag(G) * clamp(P.v / 90, 0, 1);   // rv: the roar of reverse thrust, wh: wind round the wheels
+      W.snd.out.gain.setTargetAtTime(game.muted || !W.on ? 0 : 0.05 + thr * 0.07 + (ground ? v * 0.08 : 0) + rv * 0.09 + wh * 0.075, t, 0.3);
+      W.snd.lp.frequency.setTargetAtTime(160 + thr * 260 + (ground ? v * 200 : 0) + rv * 260 + wh * 240, t, 0.3); W.snd.wh.frequency.setTargetAtTime(120 + thr * 140, t, 0.5); }
   }
 
   // place the seat, armrest and overhead panel at the edges of the picture (wide screens see more of them)

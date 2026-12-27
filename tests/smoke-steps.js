@@ -254,6 +254,22 @@ export default [
     const far = LG.planes.filter(q => q.farOff && !q.mesh.parent).length; need(far > 0 && P.mesh.parent, 'far jets left out'); const q = LG.planes.find(o => o.farOff); Object.assign(P, { x: q.x + 200, z: q.z, y: 200, v: 120 }); __pump(8); need(q.mesh.parent, 'and back when near'); return ['jet parts', far];
   },
   async () => {
+    // the airliners' wheels: they fold after take-off, come down in good time, the main wheels touch first, the tyres stay on the runway, and passengers are told
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); const AC = __ev('AC'), P = AC.ai[0], G = P.m.userData.gear, K = AC.gearKit, need = (ok, what) => { if (!ok) throw new Error('airliner wheels: ' + what + ' ' + JSON.stringify([P.ph, P.y, P.p, G.t, G.b])); };
+    // the lowest point of the tyres above the ground: [nose, main]
+    const low = () => { const g = G.mesh.geometry, p = g.attributes.position.array, I = g.attributes.skinIndex.array, A = G.sk.boneMatrices, out = [9, 9], ax = K.B.main.flatMap(b => [b + K.MP.axF, b + K.MP.axR]); P.m.updateMatrixWorld(); const W = P.m.matrixWorld.elements; for (let i = 0; i < p.length / 3; i++){ const k = I[i * 4], q = k === K.B.nWheel ? 0 : ax.includes(k) ? 1 : -1; if (q < 0) continue; const o = k * 16, x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], at = r => A[o + r] * x + A[o + 4 + r] * y + A[o + 8 + r] * z + A[o + 12 + r]; out[q] = Math.min(out[q], W[1] * at(0) + W[5] * at(1) + W[9] * at(2) + W[13]); } return out; };
+    __ev('placePlayer(640, 2, 0)'); AC.ai[1].ph = 'away'; AC.ai[1].t = 1e6; AC.ai[1].m.visible = false; AC.rwy = P; P.m.visible = true; Object.assign(P, { ph: 'to', x: 690, y: 0, z: -360, h: 0, v: 55, p: 0, r: 0, t: 0 }); __pump(3); need(G.t === 0 && G.mesh.visible, 'down on the ground');
+    let n = 0; while (P.y < 14 && n++ < 200) __pump(3); __pump(30); need(G.t > 0.02 && G.t < 0.5, 'folding after lift-off'); n = 0; while (G.t < 1 && n++ < 80) __pump(10); need(G.t === 1 && !G.mesh.visible && P.y < 160, 'up and shut');
+    Object.assign(P, { ph: 'app', x: 690, y: 82, z: -300 - 82 / 0.0524, h: 0, v: 70, p: 0.045, r: 0 }); __pump(2); need(G.t === 1, 'still up'); n = 0; while (G.t > 0 && n++ < 100) __pump(10); const yDown = P.y; need(G.t === 0 && yDown > 25, 'down and locked well before the runway');
+    n = 0; while (P.y > 0 && n++ < 900) __pump(P.y > 3 ? 10 : 1); const t1 = low(); need(Math.abs(t1[1] - 0.042) < 0.03 && t1[0] > 0.3, 'main wheels first ' + t1); let sq = 0; for (let i = 0; i < 12; i++){ __pump(2); sq = Math.min(sq, G.b); const l = low()[1]; need(Math.abs(l - 0.042) < 0.03, 'main tyres on the runway ' + l); } need(sq < -0.05, 'the springs squash');
+    __pump(170); const t2 = low(); need(P.p === 0 && Math.abs(t2[0] - 0.042) < 0.03 && Math.abs(t2[1] - 0.042) < 0.03 && Math.abs(G.b) < 0.02 && G.w > 1, 'all wheels rolling, springs at rest ' + t2);
+    Object.assign(P, { ph: 'gate', t: 40, x: 655, y: 0, z: P.gate, h: -Math.PI / 2, p: 0, r: 0, v: 0 }); AC.rwy = null; AC.ai[1].t = 8;
+    // a passenger flight: jump along the route and read the notes
+    __ev('acPaxStart(AIRPORTS[0], AIRPORTS[1])'); __pump(5); const F = AC.pax, g = F.mesh.userData.gear, said = []; F.ph = 'air'; F.u = 60; F.v = 80; F.t = 0; n = 0; while (g.t < 0.2 && n++ < 100){ __pump(5); if (F.noteT > 0 && !said.includes(F.note)) said.push(F.note); } n = 0; while (g.t < 1 && n++ < 100) __pump(10);
+    F.u = F.R.L - 2300; n = 0; while (F.ph === 'air' && n++ < 200){ __pump(8); if (F.noteT > 0 && !said.includes(F.note)) said.push(F.note); } if (!said.includes('Wheels up') || !said.includes('Wheels down') || g.t !== 0) throw new Error('airliner wheels: passenger notes ' + said + ' ' + g.t); __ev('acPaxSkip()'); __pump(80);
+    return ['airliner wheels', Math.round(yDown), +sq.toFixed(2), said.filter(t => t.startsWith('Wheels')).join('/')];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

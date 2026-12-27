@@ -2,6 +2,7 @@
 import { paxWindow } from './pax-window';
 import { reverseBlast } from '../../world/islands-planes/braking';
 import { aircraftKit } from './aircraft';
+import { linerGear } from './gear';
 import { L as LG, provide, $, AREAS, MAP_DRAWERS, MARK_FINDERS, SET, ST, TP, clamp, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap, wrapA } from '@core';
 
 /** boots exactly where src/legacy/550-AC-airport-helicopters.js used to run (src/modules/index.ts) */
@@ -46,7 +47,9 @@ export function init(): void {
   const acCyl = (rt, rb, h, n, open) => new THREE.CylinderGeometry(rt, rb, h, n || 12, 1, !!open);
   const acVC = new THREE.MeshLambertMaterial({ vertexColors: true });
   const acVCs = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMap: game.envMap, envMapIntensity: 1.1 });
-  const acVCsD = acVCs.clone(); acVCsD.side = THREE.DoubleSide;
+  // light thrown back up from the ground: without it a plane's belly and wheels are almost black against the sky
+  const acDay = { value: 1 }, acBounce = m => { m.onBeforeCompile = s => { s.uniforms.acDay = acDay; s.fragmentShader = 'uniform float acDay;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float k = 0.5 - 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * k * k * acDay; }'); }; m.customProgramCacheKey = () => 'acBounce'; return m; };
+  acBounce(acVCs); const acVCsD = acBounce(acVCs.clone()); acVCsD.side = THREE.DoubleSide;
   const acLit = new THREE.MeshBasicMaterial({ vertexColors: true });
   const acMesh = (list, mat, shadow) => { const m = new THREE.Mesh(mergeColored(list), mat || acVC); if (shadow){ m.castShadow = true; m.receiveShadow = true; } return m; };
   function acCanvas(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
@@ -91,6 +94,8 @@ export function init(): void {
     return { fuse, lift };
   })();
   const acKit = aircraftKit({ GFX_HIGH, game, acG, acMesh, acVC, acVCs, mergeGeos, mergeColored });
+  // the wheels (./gear.ts): the doors are cut from the plane's own skin, so the kit gets the body, the belly and the wing
+  const acGear = linerGear({ GFX_HIGH, acG, acMesh, mat: acVCs, mergeColored, paintGeo, bounce: acBounce, camera, skins: [[AC_LINER.fuse, new THREE.Color(0xc9ccd2).multiply(new THREE.Color(0xdcdfe4)).getHex()], [acKit.belly, 0xc9ccd2], [acKit.put(acKit.wingL, 0, 2.3, -1.2), 0x949ba6]] }); AC.gearKit = acGear;
   function acFuseTex(L, glow){
     const K = GFX_HIGH && !glow ? 2 : 1;   // the painted skin is twice as sharp on High
     return acCanvas(512 * K, 1024 * K, (g) => {
@@ -122,26 +127,23 @@ export function init(): void {
   }
   const AC_LMAT = AC_LIVERIES.map(L => {
     const map = acFuseTex(L, false), em = acFuseTex(L, true);
-    return new THREE.MeshStandardMaterial({ map, color: 0xdcdfe4, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0, metalness: 0.25, roughness: 0.32, envMap: game.envMap, envMapIntensity: 1.1 });
+    return acBounce(new THREE.MeshStandardMaterial({ map, color: 0xdcdfe4, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0, metalness: 0.25, roughness: 0.32, envMap: game.envMap, envMapIntensity: 1.1 }));
   });
   // opts: { gear: true if the wheels can fold away, lights: true for blinking beacons and strobes }
   function acMakeLiner(li, opts){
     opts = opts || {}; const L = AC_LIVERIES[li % AC_LIVERIES.length], A = AC_LINER, grp = new THREE.Group(); grp.rotation.order = 'YXZ';
     const fuse = new THREE.Mesh(A.fuse, AC_LMAT[li % AC_LIVERIES.length]); fuse.castShadow = true; grp.add(fuse);
     fuse.receiveShadow = true;
-    const parts = acKit.linerParts(L), legs = acKit.linerGear(L.body), gm = new THREE.Group(), fans = [], flaps = [];
-    for (const [x, y, z, side, list] of legs){
-      if (!opts.gear){ parts.push(...list.map(q => acKit.put(q, x, y, z))); continue; }
-      const m = acMesh(list, acVCs, true); m.position.set(x, y, z); m.userData.side = side; gm.add(m);
-    }
+    const parts = acKit.linerParts(L), gm = opts.gear ? acGear.make() : null, fans = [], flaps = [];
+    parts.push(...acGear.lines); if (!gm) parts.push(...acGear.baked());   // parked planes: legs baked in
     const sleeve = opts.lights ? acMesh(acKit.sleeves(L.body), acVCs, true) : null; if (sleeve) grp.add(sleeve); else parts.push(...acKit.sleeves(L.body));   // it only slides on planes that fly
-    const body = acMesh(parts, acVCs, true); grp.add(body); grp.add(gm);
+    const body = acMesh(parts, acVCs, true); grp.add(body); if (gm) grp.add(gm);
     for (const s of [-1, 1]){ const f = new THREE.Mesh(acKit.FAN, acVC); f.position.set(s * 5.2, 1.55, 3.3); grp.add(f); fans.push(f); }
     if (opts.lights) for (const s of [-1, 1]){ const m = acMesh(acKit.flapG.map(q => acG(q, 0xc3c8d0, 0, 0, 0, 0, 0, 0, s < 0 ? -1 : 1)), acVCsD, true); m.position.set(0, 2.3, -1.2); grp.add(m); flaps.push(m); }
     // lights: red on the left wing tip, green on the right, white on the tail; a red beacon and white strobes that blink
     const nav = [acG(new THREE.SphereGeometry(0.16, 8, 6), 0xff2a2a, 13.62, 3.2, -5.0), acG(new THREE.SphereGeometry(0.16, 8, 6), 0x2aff6a, -13.62, 3.2, -5.0), acG(new THREE.SphereGeometry(0.16, 8, 6), 0xffffff, 0, 4.42, -15.72)];
     if (opts.lights) grp.add(acMesh(nav, acLit));
-    const ud = grp.userData; Object.assign(ud, { body, gear: gm, livery: L, li, fans, flaps, sleeve, revT: 0, gearT: 0, flapT: 0 });
+    const ud = grp.userData; Object.assign(ud, { body, gear: gm && gm.userData.G, livery: L, li, fans, flaps, sleeve, revT: 0, flapT: 0 });
     if (opts.lights){
       const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2030).multiplyScalar(HDR * 1.4) });
       const beacon = new THREE.Mesh(mergeColored([acG(new THREE.SphereGeometry(0.22, 8, 6), 0xffffff, 0, 5.2, 1), acG(new THREE.SphereGeometry(0.22, 8, 6), 0xffffff, 0, 1.12, 1)]), bm); grp.add(beacon);
@@ -155,20 +157,18 @@ export function init(): void {
   // a soft round dot, used for glows
   const acDotTex = acCanvas(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
   // blink beacons and strobes, show the landing light and turn on the window glow at night
-  function acLinerLights(m, landK, rev){
+  function acLinerLights(m, landK, rev, up){
     const ud = m.userData, y = m.position.y, dt = game.gdt || 0;
-    // moving parts: the fans turn, the wheels fold away after take-off, the flaps slide out low down
+    // moving parts: the fans turn, the wheels fold away after take-off (up: they should be up now), the flaps slide out low down
     for (const f of ud.fans) f.rotation.z -= dt * 22;
-    if (ud.gear.children.length){
-      ud.gearT = clamp(ud.gearT + (y > 26 ? dt : -dt) * 0.35, 0, 1); const k = ud.gearT * ud.gearT * (3 - 2 * ud.gearT); ud.gear.visible = ud.gearT < 0.99;
-      for (const l of ud.gear.children){ const s = l.userData.side; if (s) l.rotation.z = -s * k * 1.5; else l.rotation.x = -k * 1.5; }
-    }
+    if (ud.gear) acGear.step(m, up, dt);
     ud.flapT += clamp((y < 130 ? 1 : 0) - ud.flapT, -dt * 0.25, dt * 0.25);
     for (const f of ud.flaps){ f.position.set(0, 2.3 - ud.flapT * 0.16, -1.2 - ud.flapT * 0.7); }
     if (ud.sleeve){ ud.revT = clamp(ud.revT + (rev ? dt : -dt) * 1.1, 0, 1); ud.sleeve.position.z = -0.66 * ud.revT * ud.revT * (3 - 2 * ud.revT); }   // reverse thrust
     if (ud.beacon) ud.beacon.visible = (game.time * 1.1 + ud.li * 0.3) % 1 < 0.45;
     if (ud.strobe) ud.strobe.visible = (game.time * 1.3 + ud.li * 0.17) % 1 < 0.07;
-    if (ud.land) ud.land.material.opacity = (landK || 0) * (0.35 + 0.65 * acNight());
+    if (ud.land){ const dx = camera.position.x - m.position.x, dz = camera.position.z - m.position.z, f = clamp((dx * Math.sin(m.rotation.y) + dz * Math.cos(m.rotation.y)) / (Math.hypot(dx, dz) || 1) * 6 - 5, 0, 1);   // it shines straight ahead: no glow from the side
+      ud.land.material.opacity = (landK || 0) * f * (0.35 + 0.65 * acNight()); ud.land.visible = ud.land.material.opacity > 0.01; }
   }
 
   // reverse thrust: on from just after touchdown until the plane has slowed down. Dust or spray blows forwards from both engines
@@ -460,7 +460,7 @@ export function init(): void {
   function acAiPose(P){
     P.m.position.set(P.x, P.y, P.z); P.m.rotation.set(-P.p, P.h, -P.r);
     P.sh.visible = P.m.visible && P.y < 120; P.sh.position.set(P.x, 0.08, P.z); P.sh.rotation.z = P.h; P.sh.material.opacity = 0.5 * (1 - P.y / 120);
-    acLinerLights(P.m, P.land, P.ph === 'roll' && acRevOn(P));
+    acLinerLights(P.m, P.land, P.ph === 'roll' && acRevOn(P), P.ph === 'app' ? P.y > 72 : P.y > 11);
   }
   const acRwyFree = P => AC.rwy === null || AC.rwy === P;
   function acAiFollow(P, dt, top, endV){
@@ -478,9 +478,9 @@ export function init(): void {
       case 'away': P.t -= dt; if (P.t <= 0 && acRwyFree(P) && !AC.rr.swapped){ AC.rwy = P; Object.assign(P, { ph: 'app', x: 690, z: -3300, y: 172, h: 0, v: 76, p: 0.04, r: 0 }); P.m.visible = true; } break;
       case 'app': {   // a 3 degree glide down onto the runway, a little flare, touch down
         P.v += (68 - P.v) * dt * 0.3; P.z += P.v * dt; const TD = -300; P.y = Math.max(0, (TD - P.z) * 0.0524); P.thr = 0.35; P.land = 1;
-        P.p = P.y < 9 ? 0.09 : 0.045; P.x += (690 - P.x) * dt;
-        if (P.z >= TD){ P.y = 0; P.ph = 'roll'; P.t = 0; P.p = 0.06; } break; }
-      case 'roll': P.t += dt; P.p = Math.max(0, P.p - dt * 0.05); P.v = Math.max(9, P.v - 6.2 * dt); P.z += P.v * dt; P.thr = acRevOn(P) ? 0.85 : 0.2; P.land = P.t < 6 ? 1 : 0; acRevBlast(P, P.m, dt);
+        P.p += ((P.y < 9 ? 0.095 : 0.045) - P.p) * Math.min(1, dt * 1.3); P.x += (690 - P.x) * dt;
+        if (P.z >= TD){ P.y = 0; P.ph = 'roll'; P.t = 0; } break; }
+      case 'roll': P.t += dt; if (P.t > 0.7) P.p = Math.max(0, P.p - dt * 0.05); P.v = Math.max(9, P.v - 6.2 * dt); P.z += P.v * dt; P.thr = acRevOn(P) ? 0.85 : 0.2; P.land = P.t < 6 ? 1 : 0; acRevBlast(P, P.m, dt);
         if (P.v <= 9.01){ P.ph = 'vacate'; P.path = N([[690, P.z], [690, P.gate - 12], [664, P.gate], [AC_GATE_X, P.gate]], 14); P.s = 0; P.rev = false; } break;
       case 'vacate': P.thr = 0.18; if (P.x < 668 && AC.rwy === P) AC.rwy = null; if (acAiFollow(P, dt, 9, 0)){ P.ph = 'gate'; P.t = 28 + Math.random() * 22; P.v = 0; P.h = -Math.PI / 2; if (AC.rwy === P) AC.rwy = null; } break;
       case 'gate': P.thr = 0; P.t -= dt; if (P.t <= 0 && acRwyFree(P) && !AC.rr.swapped){ AC.rwy = P; P.ph = 'push'; P.path = N([[AC_GATE_X, P.gate], [664, P.gate + 2], [667, P.gate + 15]], 8); P.s = 0; P.rev = true; P.v = 0; } break;
@@ -581,7 +581,7 @@ export function init(): void {
     r.car.mesh.visible = false; const y = Math.min(60, lift * lift * 0.0009 + lift * 0.05);
     J.position.set(698, y, -400 + r.prog); J.rotation.set(-(r.v > 66 ? Math.min(0.17, (r.v - 66) * 0.02) : 0), 0, 0);
     r.label.position.set(698, y + 12, -400 + r.prog);
-    acLinerLights(J, 1); D.acThr = r.prog > 0 ? 1 : 0.3;
+    acLinerLights(J, 1, false, y > 9); D.acThr = r.prog > 0 ? 1 : 0.3;
     if (AC.jetSnd === undefined && game.actx) AC.jetSnd = acJetSound();
     if (AC.jetSnd){ const d = Math.hypot(J.position.x - camera.position.x, J.position.z - camera.position.z); AC.jetSnd.out.gain.setTargetAtTime(game.muted ? 0 : 0.6 * Math.pow(clamp(1 - d / 900, 0, 1), 1.6), game.actx.currentTime, 0.2); AC.jetSnd.bp.frequency.setTargetAtTime(1200, game.actx.currentTime, 0.5); AC.jetSnd.wh.frequency.setTargetAtTime(3300, game.actx.currentTime, 0.8); }
   });
@@ -635,7 +635,7 @@ export function init(): void {
   $('acTkBack').onclick = () => { $('acTicket').hidden = true; resume(); };
   $('acTkGo').onclick = () => { if ($('acTkGo').disabled || !acTk.desk || !acTk.to) return; $('acTicket').hidden = true; resume(); acPaxStart(acTk.desk.A, acTk.to, acTk.hire); };
   // the window seat: the cabin, the glass, the wing's moving parts, clouds and airport signs (./pax-window.ts)
-  const PXW = paxWindow({ AC, acCanvas, acG, acCyl, acMesh, acVCs, acVC, acDotTex, acNight, acNoise, renderer, scene, camera, GFX_HIGH, toBus, blip, AIRPORTS, note: t => acPaxNote(t) });
+  const PXW = paxWindow({ AC, acCanvas, acG, acCyl, acMesh, acVCs, acVC, acDotTex, acNight, acNoise, renderer, scene, camera, GFX_HIGH, toBus, blip, AIRPORTS, note: t => acPaxNote(t), gearDrag: acGear.drag });
   // the route: taxi onto the runway, take-off roll, a smooth curve through the sky (over the city when leaving Chennai), landing
   function acPaxRoute(F, T){
     const home = F === AIRPORTS[0], side = home ? 1 : -1, c = F.rz0 + 68;
@@ -668,7 +668,9 @@ export function init(): void {
     blip(660, .12, 'triangle'); setTimeout(() => blip(880, .18, 'triangle'), 140);   // the cabin chime
   }
   function acFade(k, secs){ const el = $('acFade'); el.style.transition = `opacity ${secs || 0}s`; el.style.opacity = k; }
-  function acPaxPose(P){ P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.set(-P.p, P.h, -P.r); acLinerLights(P.mesh, P.land, P.ph === 'land' && acRevOn(P)); }
+  function acPaxPose(P){ P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.set(-P.p, P.h, -P.r); const G = P.mesh.userData.gear, up = P.ph === 'air' && (P.u < P.R.L * 0.5 ? P.y > 12 : P.y > 125);
+    G.cabin = P.view === 'window'; acLinerLights(P.mesh, P.land, P.ph === 'land' && acRevOn(P), up);
+    if (up !== P.wUp){ if (P.wUp !== undefined) acPaxNote(up ? 'Wheels up' : 'Wheels down'); P.wUp = up; } }
   const _acT = new THREE.Vector3();
   function acPaxStep(dt){
     const P = AC.pax; if (!P) return 0;
@@ -679,11 +681,11 @@ export function init(): void {
     else if (P.ph === 'air'){
       const L = P.R.L, s = P.u, v = clamp(Math.min(70 + s * 0.07, 70 + (L - s) * 0.055), 66, 300); P.v += (v - P.v) * Math.min(1, dt * 1.5); P.u = Math.min(L, P.u + P.v * dt);
       const k = P.u / L, pt = P.R.curve.getPointAt(k, _acV), tg = P.R.curve.getTangentAt(k, _acT);
-      const h0 = P.h; P.x = pt.x; P.y = Math.max(0, pt.y); P.z = pt.z; P.h = Math.atan2(tg.x, tg.z); P.p += (Math.asin(clamp(tg.y, -1, 1)) + (P.y < 12 && k > 0.5 ? 0.07 : 0.02) - P.p) * Math.min(1, dt * 2);
+      const h0 = P.h; P.x = pt.x; P.y = Math.max(0, pt.y); P.z = pt.z; P.h = Math.atan2(tg.x, tg.z); P.p += (Math.asin(clamp(tg.y, -1, 1)) + (P.y < 12 && k > 0.5 ? 0.12 : 0.02) - P.p) * Math.min(1, dt * 2);
       const w = wrapA(P.h - h0) / Math.max(dt, 1e-3); P.r += (clamp(Math.atan(w * P.v / 9.81), -0.55, 0.55) - P.r) * Math.min(1, dt * 1.5);
       P.thr = k < 0.25 ? 0.9 : k > 0.75 ? 0.3 : 0.6; P.land = P.y < 300 ? 1 : 0;
       if (P.u >= L - 0.01){ P.ph = 'land'; P.t = 0; P.y = 0; P.h = P.R.dir > 0 ? 0 : Math.PI; P.r = 0; game.shake = Math.max(game.shake, 0.25); blip(120, .15, 'sawtooth'); }
-    } else if (P.ph === 'land'){ P.p = Math.max(0, P.p - dt * 0.08); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; { const on = acRevOn(P); P.thr = on ? 0.85 : 0.2; if (on && !P.revSaid){ P.revSaid = true; acPaxNote('Reverse thrust!'); } acRevBlast(P, P.mesh, dt); } P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
+    } else if (P.ph === 'land'){ if (P.t > 0.6) P.p = Math.max(0, P.p - dt * 0.05); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; { const on = acRevOn(P); P.thr = on ? 0.85 : 0.2; if (on && !P.revSaid){ P.revSaid = true; acPaxNote('Reverse thrust!'); } acRevBlast(P, P.mesh, dt); } P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
     if (P.fadeT > 0){ P.fadeT -= dt; if (P.fadeT <= 0){ acPaxArrive(); return 0; } }
     P.mesh.updateMatrixWorld(); acPaxPose(P); PXW.step(P, dt);
     // the flight bar
@@ -701,8 +703,10 @@ export function init(): void {
     const P = AC.pax, M = P.mesh; M.updateMatrixWorld();
     if (P.view === 'window'){ PXW.cam(P, dt); return; }
     const fx = Math.sin(P.h), fz = Math.cos(P.h);
-    _acT.set(P.x - fx * 62, P.y + 15, P.z - fz * 62); if (_acT.y < 2) _acT.y = 2;
-    P.cp.lerp(_acT, 1 - Math.exp(-2.5 * dt)); P.cl.lerp(_acV.set(P.x + fx * 20, P.y + 4, P.z + fz * 20), 1 - Math.exp(-5 * dt));
+    // while the wheels move, the camera comes closer, down and to the side, so you can watch them
+    const gk = P.gk = (P.gk || 0) + ((M.userData.gear.moving ? 1 : 0) - (P.gk || 0)) * Math.min(1, dt * 1.1), back = 62 - 50 * gk - P.v / (2.5 + 5 * gk) * gk, side = 19 * gk, ahead = 20 - 18 * gk + P.v / 5 * gk;   // (the speed part: a fast plane would run out of the picture)
+    _acT.set(P.x - fx * back + fz * side, P.y + 15 - 17 * gk, P.z - fz * back - fx * side); if (_acT.y < 2) _acT.y = 2;
+    P.cp.lerp(_acT, 1 - Math.exp(-(2.5 + 5 * gk) * dt)); P.cl.lerp(_acV.set(P.x + fx * ahead, P.y + 4 - 2 * gk, P.z + fz * ahead), 1 - Math.exp(-5 * dt));
     camera.position.copy(P.cp); camera.lookAt(P.cl); camera.rotateZ(-P.r * 0.25); camPos.copy(P.cp);
   }
   function acPaxSkip(){ const P = AC.pax; if (!P || P.fadeT > 0) return; P.fadeT = 0.7; acFade(1, 0.5); }
@@ -1035,7 +1039,7 @@ export function init(): void {
       const n = acNight(); for (const m of acGlassMats) m.emissiveIntensity = (m.userData.night || 0.75) * n + 0.08;
       for (const m of AC_SIGNS) m.emissiveIntensity = m.userData.signK * (0.4 + n * 1.4);
       for (const p of AC.pools){ p.material.opacity = 0.42 * n; p.visible = n > 0.02; } AC.hangarWarm.material.opacity = 0.28 * n; AC.hangarWarm.visible = n > 0.02;
-      for (const m of AC_LMAT) m.emissiveIntensity = 1.1 * n;
+      for (const m of AC_LMAT) m.emissiveIntensity = 1.1 * n; acDay.value = 0.2 * clamp(1 - (game.darkness || 0) * 1.1, 0, 1) * (1 - (game.rainI || 0) * 0.4);
     }
     if (AC.glow){ const U = AC.glow.material.uniforms; U.uK.value = 0.12 + acNight() * 1.0; U.uT.value = game.time; U.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
     const live = game.state === 'play' || game.state === 'menu' || game.state === 'result';
