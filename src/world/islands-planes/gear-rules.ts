@@ -20,7 +20,7 @@ export function gearRules({ clamp }){
   }
   // touching the runway: how hard, and is it on wheels or on the belly?
   function touch(pl, vy, ok){
-    const S = sus(pl); if (ok){ S.vy = -clamp(0.3 - vy * 0.24, 0.35, 2); S.vp = -0.1; S.smoke = 0.4; return; }
+    const S = sus(pl); if (ok){ S.vy = -clamp(0.3 - vy * 0.24, 0.35, 2); S.vp = -0.1; S.smoke = 0.65; return; }
     pl.belly = 1; pl.bellyT = 0; pl.landed = false; pl.p = min(pl.p, 0.08); game.shake = max(game.shake, 0.8); S.y = S.vy = 0; gameEvent('jetBelly', { v: pl.v });
   }
   /* once per step, before the jet moves. Also for the jets you have left, so the crew can finish */

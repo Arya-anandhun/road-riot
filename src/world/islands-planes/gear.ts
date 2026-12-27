@@ -144,5 +144,14 @@ export function gearKit({ BODY, HI, bot, lampMat }){
       const B = BR[i]; _d.set(L.x + sin(b) * sin(a) * B.at, L.y - cos(a) * B.at, L.z + cos(b) * sin(a) * B.at); const D = _d.distanceTo(B.a), o = sqrt(max(0, B.l * B.l - D * D / 4)); _m.copy(B.a).add(_d).multiplyScalar(0.5).addScaledVector(B.bend, o); aim(g.b1, B.a, _m); aim(g.b2, _d, _m);
     }
   }
-  return { make, pose, LEGS };
+  // a jet that never moves (on show at the airport): put its legs down once and weld them into a few pieces, shared by all such jets
+  let still = null;
+  function park(ud){
+    const G = ud.gearKit, H = 1.3 + RIDE; pose(G, 0, 1, 0, { on: true, h: H, R: 0, P: 0 }, 0); if (still) G.gear.clear();
+    else { G.gear.parent.updateMatrixWorld(true); const inv = G.gear.matrixWorld.clone().invert(), by = new Map(); G.gear.traverse(o => { if (o.isMesh){ const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld.clone().premultiply(inv)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); } }); G.gear.clear(); still = [];
+      for (const [m, list] of by){ const g = new THREE.BufferGeometry(); for (const k of m === mat ? ['position', 'normal', 'color'] : ['position', 'normal', 'uv']){ const n = list[0].attributes[k].itemSize, a = new Float32Array(list.reduce((s, q) => s + q.attributes[k].array.length, 0)); let i = 0; for (const q of list){ a.set(q.attributes[k].array, i); i += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, n)); } still.push([g, m === mat || m === lampMat ? m : null]); } }
+    const skin = G.shut.material; for (const [g, m] of still){ const o = new THREE.Mesh(g, m || skin); o.castShadow = m !== lampMat; o.receiveShadow = true; G.gear.add(o); }
+    return H;   // how high its middle stands
+  }
+  return { make, pose, park, LEGS };
 }

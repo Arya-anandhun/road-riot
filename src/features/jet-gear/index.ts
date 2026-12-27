@@ -23,7 +23,7 @@ export function init(): void {
   /* ---------- the key: N, D-pad left, or the WHEELS button on a phone ---------- */
   ACTIONS.push(['gear', 'Jet wheels up · down', 'KeyN']); ACT_DEF.gear = 'KeyN';
   // you already use N for something else? Then the wheels get the first free key
-  if (!game.userKeys.gear){ const used = ACTIONS.map(a => a[0] === 'gear' ? '' : game.userKeys[a[0]] || a[2]); if (used.includes('KeyN')) game.userKeys.gear = ['KeyB', 'KeyI', 'KeyO', 'KeyZ'].find(c => !used.includes(c)) || 'KeyN'; }
+  if (!game.userKeys.gear){ const used = ACTIONS.map(a => a[0] === 'gear' ? '' : game.userKeys[a[0]] || a[2]); if (used.includes('KeyN')) game.userKeys.gear = ['KeyI', 'Digit9', 'Digit0', 'Digit8'].find(c => !used.includes(c)) || 'KeyN'; }
   buildTR();
   const word = () => touch() ? 'WHEELS' : PAD.on ? 'D-pad left' : LG.keyName('gear');
   function press(){
@@ -42,13 +42,14 @@ export function init(): void {
   const dots = document.createElement('span'); dots.id = 'jgDots'; dots.innerHTML = '<em style="font-style:normal">WHEELS</em><i></i><i></i><i></i>'; if ($('jwAmmo')) $('jwAmmo').append(dots); const dot = [...dots.querySelectorAll('i')];
   function hint(pl){
     if (pl.belly === 1) return 'Sliding on the belly'; if (pl.belly) return 'The ground crew is putting it back on its wheels';
-    const k = word(), C = chal(); if (C) return ''; if (pl.gearDown && pl.air > 1 && pl.air < 11 && pl.y > 5 && !pl.trick && Math.sin(pl.p) * pl.v > -1) return touch() ? 'Tap WHEELS · Wheels up' : `${k} · Wheels up`;
+    const k = word(), C = chal(); if (C) return ''; if (pl.gearDown && !pl.gearTold && pl.air > 1 && pl.air < 11 && pl.y > 5 && !pl.trick && Math.sin(pl.p) * pl.v > -1) return touch() ? 'Tap WHEELS · Wheels up' : `${k} · Wheels up`;
     return '';
   }
   let warn = false, low = 0, beepT = 0;
   function setWarn(on, pl){ if (on === warn) return; warn = on; if (pl) pl.gearWarn = on; beepT = 0; if (on) warnEl.lastChild.textContent = touch() ? 'TAP' : word(); warnEl.hidden = !on; document.body.classList.toggle('jgBad', on); }
   // coming in to land: low, slow and sinking, over or close to land. Races, the canyon run and target practice never warn
   function watch(pl, dt){
+    if (pl.y <= 0.05) pl.gearTold = false;   // the hint shows once each flight, until you have used the key
     const vy = Math.sin(pl.p) * pl.v - Math.max(0, 62 - pl.v) * 0.5, C = chal(), quiet = pl.gearDown || pl.y <= 0.05 || pl.belly || pl.trick || pl.crash > 0 || C && (C.c.kind !== 'land' || C.count > 0 || C.done > 0) || LG.jetRange && LG.jetRange.stage === 'on';
     if (warn){ if (quiet || pl.y > 150 || pl.v > 118 || vy > 2.5) setWarn(false, pl); }
     else { const t = 6 * pl.v, bad = !quiet && pl.y < (C ? 70 : 125) && pl.v < 104 && vy < -0.8 && (onLand(pl.x, pl.z) || onLand(pl.x + Math.sin(pl.h) * t, pl.z + Math.cos(pl.h) * t)); low = bad ? low + dt : 0; if (low > 0.3){ low = 0; setWarn(true, pl); } }
@@ -59,20 +60,20 @@ export function init(): void {
   let owed = 0, owedS = 0, wasT = -1, sus = null; const R = () => Math.random() - 0.5, WET = () => Math.max(game.roadWet || 0, game.rainI || 0) > 0.3, HOT = [[0.55, 2.2], [-0.55, 2.2], [0.9, -0.6], [-0.9, -0.6], [0.7, -3.6], [-0.7, -3.6]];
   function fx(pl, dt){
     const PX = LG.PX, SPK = LG.SPK, S = pl.sus, v = Math.abs(pl.v), s = Math.sin(pl.h), c = Math.cos(pl.h); if (!PX || pl.y > 0.05 || v < 4){ owed = owedS = 0; return; }
-    const lit = 1 - (game.darkness || 0) * 0.5, wet = WET();
+    const lit = 1 + (game.darkness || 0) * 0.6, wet = WET();
     if (pl.belly === 1){
       // white-hot bits fly back from where it touches, and a long streak of smoke stays behind
-      owedS = Math.min(9, owedS + dt * (LG.GFX_HIGH ? 190 : 80) * clamp(v / 55, 0.15, 1)); owed = Math.min(7, owed + dt * (LG.GFX_HIGH ? 95 : 45) * clamp(v / 45, 0.2, 1));
+      owedS = Math.min(9, owedS + dt * (LG.GFX_HIGH ? 190 : 80) * clamp(v / 55, 0.15, 1)); owed = Math.min(7, owed + dt * (LG.GFX_HIGH ? 140 : 60) * clamp(v / 45, 0.2, 1));
       for (; owedS >= 1; owedS--){ const p = HOT[Math.floor(Math.random() * 6)], x = p[0] + R() * 0.7, z = p[1] + R() * 1.6; if (SPK) SPK.emit(pl.x + c * x + s * z, 0.08, pl.z - s * x + c * z, wet ? 1 : 2, s * v * 0.55, c * v * 0.55); }
-      for (; owed >= 1; owed--){ const x = R() * 2.4, z = -2 - Math.random() * 4, g = wet ? 0.86 : 0.5 + Math.random() * 0.14; PX.emit(pl.x + c * x + s * z, 0.25, pl.z - s * x + c * z, s * v * 0.25 + R() * 2, 0.7 + Math.random() * 1.4, c * v * 0.25 + R() * 2, wet ? 0.9 : 1.7, 0.7, 4.6, g * lit, g * lit, g * lit * 1.03, wet ? 0.3 : 0.42, wet ? -2 : 0.9, 1.1); }
+      for (; owed >= 1; owed--){ const x = R() * 2.4, z = -2 - Math.random() * 4, g = wet ? 0.88 : 0.7 + Math.random() * 0.16; PX.emit(pl.x + c * x + s * z, 0.25, pl.z - s * x + c * z, s * v * 0.4 + R() * 2, 0.7 + Math.random() * 1.4, c * v * 0.4 + R() * 2, wet ? 0.9 : 2, 0.8, 5.4, g * lit, g * lit, g * lit * 1.03, wet ? 0.3 : 0.5, wet ? -2 : 0.9, 1.1); }
       return;
     }
     if (pl.belly) return;
     // tyres: a burst of smoke as they start to spin (spray on a wet runway), and spray all the way when it is wet
-    const burst = S && S.smoke > 0 ? S.smoke / 0.4 : 0, rate = burst * (LG.GFX_HIGH ? 150 : 60) + (wet && v > 18 ? clamp(v / 60, 0, 1) * (LG.GFX_HIGH ? 60 : 24) : 0); if (rate < 1){ owed = 0; return; }
+    const burst = S && S.smoke > 0 ? Math.min(1, S.smoke / 0.4) : 0, rate = burst * (LG.GFX_HIGH ? 210 : 80) + (wet && v > 18 ? clamp(v / 60, 0, 1) * (LG.GFX_HIGH ? 60 : 24) : 0); if (rate < 1){ owed = 0; return; }
     owed = Math.min(10, owed + dt * rate); for (; owed >= 1; owed--){ const k = Math.random(), x = k < 0.2 && !burst ? 0 : k < 0.6 ? 1.41 : -1.41, z = (x ? -1.45 : 4.1) + R() * 0.3, px = pl.x + c * x + s * z + R() * 0.2, pz = pl.z - s * x + c * z + R() * 0.2;
       if (wet) PX.emit(px, 0.15, pz, s * v * 0.35 + R() * 4, 1.5 + Math.random() * 3, c * v * 0.35 + R() * 4, 0.6 + Math.random() * 0.3, 0.3, 2.4, 0.88 * lit, 0.93 * lit, 0.98 * lit, 0.34, -7, 1.2);
-      else PX.emit(px, 0.2, pz, s * v * 0.16 + R() * 1.6, 0.5 + Math.random() * 1.2, c * v * 0.16 + R() * 1.6, 1 + Math.random() * 0.7, 0.35, 3.3, 0.84 * lit, 0.84 * lit, 0.87 * lit, 0.5, 0.5, 1.3); }
+      else PX.emit(px, 0.3, pz, s * v * 0.38 + R() * 1.8, 0.6 + Math.random() * 1.3, c * v * 0.38 + R() * 1.8, 1.4 + Math.random() * 0.9, 0.6, 5.2, 0.86 * lit, 0.86 * lit, 0.89 * lit, 0.42, 0.6, 1.1); }   // it is dragged along behind the jet, grows and thins out softly
   }
   /* the ground crew's three yellow jacks: made the first time they are needed */
   let jacks = null; const AT = [[0, 3.3, -0.66], [1.05, -2.5, -0.64], [-1.05, -2.5, -0.64]];

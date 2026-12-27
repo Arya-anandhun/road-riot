@@ -47,7 +47,7 @@ export function init(): void {
     if (game.mission){ banner('', 'Finish your mission first'); return false; } if (game.heat > 0){ banner('', 'Lose the police first'); return false; }
     if (C) end(); if (X.jetRange && X.jetRange.active) X.jetRange.stop(); stopped = null;
     const from = LG.nearestAirport ? LG.nearestAirport(pl.x, pl.z) : AIRPORTS[0], way = game.waypoint; respawnPlane(pl, from); setWaypoint(null); setPrompt(''); LG.bannerClear(); game.nos = LG.nosCap(); game.lookYaw = game.lookPitch = 0;
-    C = { c, pl, way, i: 0, t: 0, count: 3.2, missed: 0, got: 0, pts: 0, mult: 1, low: 0, done: 0, say: 0, far: 0, best: 0, s: null };
+    C = { c, pl, way, i: 0, t: 0, count: 3.2, missed: 0, got: 0, pts: 0, mult: 1, low: 0, done: 0, say: 0, far: 0, best: 0, s: null }; tell('');
     if (c.kind === 'land'){
       const A = C.A = AIRPORTS[c.port], ap = C.ap = approach(c, A); C.set = RG.show(ap.rings, 24, true, ap.rings.map(() => [0, 0, 1])); C.dirs = C.set.dirs; C.rings = ap.rings;
       line(ap.start, [0, -GLIDE, 1], c.v, true); pl.thr = 0.12; pl.fromA = A; C.st = 'air'; C.bounces = 0;   // fromA: landing here is not a trip, so no trip bonus on top

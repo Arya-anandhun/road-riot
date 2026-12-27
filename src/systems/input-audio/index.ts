@@ -67,7 +67,7 @@ export function init(): void {
     if (code === 'KeyG' && game.inSpace && !game.inSurface) LG.cycleTarget(e.shiftKey);
     if (code === 'KeyY'){ game.WX.manual = true; game.rainTarget = game.rainTarget ? 0 : 1; game.weatherT = 120; LG.banner(game.rainTarget ? 'RAIN' : 'CLEAR SKIES', game.rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
   });
-  addEventListener('keyup', e => { const code = LG.keyCode(e.code); raw[code] = false; if (K[code]) keys[K[code]] = false; });
+  addEventListener('keyup', e => { const code = LG.keyCode(e.code); raw[code] = false; if (K[code] && !(code === 'KeyN' && (raw.ShiftLeft || raw.ShiftRight))) keys[K[code]] = false; });   // N moves the jet's wheels: letting go of it must not switch off the afterburner
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; if (game.state === 'play') LG.openMenu(); });   // clicking another window pauses the game
   const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (isTouch) document.body.classList.add('touch');

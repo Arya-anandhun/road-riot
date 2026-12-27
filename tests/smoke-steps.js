@@ -277,6 +277,7 @@ export default [
     key('KeyN'); __pump(3); need(P.gearDown && ud.gearT === 0, 'they must not fold on the ground');
     put({ x: A.rx, z: 0, y: 300, h: 0, v: 120, thr: 0.5, air: 0 }); __pump(200); need(ud.gearT === 0, 'they stay down until you press the key');
     key('KeyN'); __pump(60); const half = ud.gearT; key('KeyN'); __pump(20); need(half > 0.2 && half < 0.6 && ud.gearT < half && ud.gearT > 0, 'half way they must turn round ' + half + ' ' + ud.gearT); key('KeyN'); __pump(260); need(ud.gearT === 1 && !G.gear.visible && G.shut.visible, 'up, and nothing of them left to see');
+    { const ev = (t, c) => document.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })); ev('keydown', 'ShiftLeft'); key('KeyN'); key('KeyN'); need(K.nos && !P.gearDown, 'the wheel key must not switch off the afterburner'); ev('keyup', 'ShiftLeft'); need(!K.nos, 'letting go of Shift does'); }
     put({ y: 40, v: 160, p: -0.03, thr: 0.7 }); __pump(40); need(!warn(), 'no warning when flying low and fast');
     put({ z: A.rz0 + 300, y: 60, v: 82, p: -0.06, thr: 0.2 }); __pump(40); need(warn(), 'a warning when you come in without wheels');
     put({ z: A.rz0 + 150, y: 4, v: 75, p: -0.05, thr: 0, landed: false }); K.brake = true; let n = 0; while (!P.belly && n++ < 200) __pump(1); __pump(30); const low = P.mesh.position.y; need(P.belly === 1 && !P.landed && !P.crash && low < 1.05, 'a belly landing: ' + [P.belly, P.crash, low]); K.brake = false; K.gas = K.nitro = true;

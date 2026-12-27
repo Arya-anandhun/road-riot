@@ -192,7 +192,7 @@ export function init(): void {
     for (const z of [262, 338]){ const br = new THREE.Mesh(new THREE.BoxGeometry(14, 2.8, 2.8), new THREE.MeshLambertMaterial({ color: 0xc8ccd4 })); br.position.set(640, 4.4, z); br.castShadow = true; scene.add(br);
       const cab = new THREE.Mesh(new THREE.BoxGeometry(3, 3.2, 3.6), new THREE.MeshLambertMaterial({ color: 0x9aa0aa })); cab.position.set(648, 4.4, z); scene.add(cab);
       for (const x of [638, 646]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 8), chromeMat); leg.position.set(x, 1.5, z); scene.add(leg); } }
-    for (const z of [290, 360]){ const pf = makePlane(0xffffff, 0x2f6bff); pf.position.set(657, 1.3, z); pf.rotation.y = -Math.PI / 2; islandBoxes.push({ x0: 650, x1: 664, z0: z - 6, z1: z + 6, h: 3 }); }
+    for (const z of [290, 360]){ const pf = makePlane(0xffffff, 0x2f6bff); pf.position.set(657, 1.3, z); JET.park(pf); pf.rotation.y = -Math.PI / 2; islandBoxes.push({ x0: 650, x1: 664, z0: z - 6, z1: z + 6, h: 3 }); }
     const al = []; for (const [z0, d] of [[-460, -1], [460, 1]]) for (let k = 1; k <= 10; k++){ const z = z0 + d * k * 12; for (let x = -6; x <= 6; x += 2) al.push([690 + x, 0.4, z, k <= 2 ? 0xff3030 : 0xffffff]); }
     const alm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff }), al.length), col = new THREE.Color();
     al.forEach(([x, y, z, c], i) => { M4.makeTranslation(x, y, z); alm.setMatrixAt(i, M4); alm.setColorAt(i, col.setHex(c).multiplyScalar(HDR * 0.8)); }); scene.add(alm);

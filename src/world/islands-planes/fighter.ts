@@ -160,5 +160,5 @@ export function fighterKit(X){
     NOZ.pose(ud.noz, dt, me ? A.k : 0, A.heat, me ? Math.max(pl.thr, (pl.revP || 0) * 0.6) : 0, me, rev > 0.01 ? 0 : steer, rev > 0.01 ? 0 : pitch);
     BRK.pose(ud.brakes, brk, rev, brk * Math.min(1, Math.max(0, pl.v) / 200) * Math.sin(time * 71) * 0.012);
   }
-  return { make, pose, wear };
+  return { make, pose, wear, park: g => { g.position.y = GEAR.park(g.userData); } };
 }
