@@ -105,6 +105,7 @@ export interface GameState {
   time: number;
   loopRun: any;
   povOn: any;
+  povRigOn: any;   // the inside of the car you are sitting in
   povYaw: number;
   // 190-garage-character-admin-intro-slots.js
   showPerson: any;
@@ -261,6 +262,7 @@ export const game: GameState = {
   time: 0,
   loopRun: null,
   povOn: null,
+  povRigOn: null,
   povYaw: 0,
   // 190-garage-character-admin-intro-slots.js
   showPerson: null,

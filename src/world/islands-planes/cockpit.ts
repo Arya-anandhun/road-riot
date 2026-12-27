@@ -15,16 +15,24 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
   const flat = c => { const t = new THREE.DataTexture(new Uint8Array([c, c, c, 255]), 1, 1); t.needsUpdate = true; return t; }, WHITE = flat(255), BLACK = flat(0);
 
   /* ---- light and materials ---- */
-  const light = () => ({ uSunD: { value: new V3(0, 1, 0) }, uSunC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: 1 }, uJet: { value: 0 }, uInv: { value: new THREE.Matrix4() } });
+  const light = () => ({ uSunD: { value: new V3(0, 1, 0) }, uSunC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: 1 }, uJet: { value: 0 }, uBoxA: { value: new THREE.Vector4() }, uBoxB: { value: new THREE.Vector4() }, uInv: { value: new THREE.Matrix4() } });
   const cabinMat = (LT, map, glow, cut) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LT, map: { value: map || WHITE }, eMap: { value: glow || BLACK }, uCut: { value: cut ? 0.5 : -1 } },
     vertexShader: `attribute vec4 aC; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
       void main(){ vC = aC; vU = uv; vN = mat3(modelMatrix) * normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${NEAR} }`,
-    fragmentShader: `uniform mat4 uInv; uniform vec3 uSunD, uSunC, uAmb, uFlood; uniform float uGlow, uJet, uCut; uniform sampler2D map, eMap; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
+    fragmentShader: `uniform mat4 uInv; uniform vec3 uSunD, uSunC, uAmb, uFlood; uniform float uGlow, uJet, uCut; uniform vec4 uBoxA, uBoxB; uniform sampler2D map, eMap; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
       void main(){
         vec4 t = texture2D(map, vU); if (t.a < uCut) discard;
         vec3 E = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, E) < 0.0) N = -N;
         vec3 base = t.rgb * vC.rgb; float sh = 1.0;
-        if (uJet > 0.5){
+        if (uJet > 1.5){
+          // in a car: follow the light back to the sun. It gets in through the windscreen and side windows, not through the roof, doors or posts
+          vec3 p = (uInv * vec4(vP, 1.0)).xyz, s = normalize(mat3(uInv) * uSunD); float sx = abs(s.x) < 0.02 ? 0.02 : s.x, sz = abs(s.z) < 0.02 ? 0.02 : s.z;
+          float tx = ((sx > 0.0 ? uBoxA.y : -uBoxA.x) - p.x) / sx, ty = s.y > 0.02 ? (uBoxA.z - p.y) / s.y : 1000.0, tz = ((sz < 0.0 ? -uBoxB.x : uBoxB.y) - p.z) / sz, t0 = min(tx, min(ty, tz));
+          if (t0 > 0.0){ vec3 q = p + s * t0;
+            if (t0 == ty) sh = 1.0 - smoothstep(-0.52, -0.45, q.z);
+            else if (t0 == tx) sh = smoothstep(uBoxA.w - 0.02, uBoxA.w + 0.02, q.y) * smoothstep(0.03, 0.06, abs(q.z - uBoxB.z));
+            else sh = smoothstep(-0.23, -0.19, q.y); }
+        } else if (uJet > 0.5){
           // sun shadows worked out from the cockpit's shape: side walls, dashboard hood and the two canopy hoops
           vec3 p = (uInv * vec4(vP, 1.0)).xyz, s = normalize(mat3(uInv) * uSunD); float sx = abs(s.x) < 0.02 ? 0.02 : s.x;
           float side = p.y + s.y * (sign(sx) * 0.66 - p.x) / sx; sh *= smoothstep(-0.24, -0.17, side);
@@ -33,7 +41,8 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
         }
         float nl = max(dot(N, uSunD), 0.0) * sh, fr = pow(clamp(1.0 - dot(N, E), 0.0, 1.0), 4.0), sp = pow(max(dot(N, normalize(uSunD + E)), 0.0), 8.0 + vC.a * 90.0) * sh;
         vec3 c = base * (uAmb * (0.62 + 0.38 * N.y) + uSunC * nl + uFlood) + (uSunC * sp * 0.9 + uAmb * fr * 0.35) * vC.a;
-        c += texture2D(eMap, vU).rgb * uGlow; gl_FragColor = vec4(c, 1.0); }` });
+        c += texture2D(eMap, vU).rgb * uGlow; gl_FragColor = vec4(c, 0.0);   // alpha 0 marks the inside: raindrops, speed lines and AO skip it
+        }` });
   // glass: brighter where you look along it, tiny round scratches that light up near the sun, smudges
   const scratch = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < (HI ? 900 : 400); i++){ const x = rnd() * w, y = rnd() * h, a = rnd() * 7, LT = 5 + rnd() * 34; g.strokeStyle = `rgba(255,255,255,${0.08 + rnd() * 0.4})`; g.lineWidth = 0.5 + rnd() * 0.7; for (const ox of [-w, 0]) { g.beginPath(); g.arc(x + ox, y, 40 + rnd() * 200, a, a + LT / 100); g.stroke(); } }
     for (let i = 0; i < 26; i++){ const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 60, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,255,255,.07)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } }, true);
@@ -43,7 +52,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
       void main(){ vec3 D = normalize(vP - cameraPosition); float fr = pow(max(1.0 - abs(dot(normalize(vN), D)), 0.0), 3.0), sc = texture2D(map, vU * uRep).r, s = max(dot(D, uSunD), 0.0);
         float glow = pow(s, 28.0) * 0.55 + pow(s, 5.0) * 0.06; vec3 c = uTint * (uAmb * (0.25 + fr) + uFlood * 0.6) + uSunC * glow * (0.12 + sc * 2.4); float a = 0.02 + fr * 0.26 + sc * 0.03 + min(glow * (0.12 + sc * 2.0), 0.6); gl_FragColor = vec4(c / max(a, 0.05) * 0.16 + c * 0.35, clamp(a, 0.0, 0.75)); }` });
   // things that shine by themselves: screens and lamps
-  const glowMat = (map, o = {}) => { const m = new THREE.MeshBasicMaterial({ map, fog: false, ...o }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n{ ${NEAR} }`); }; m.customProgramCacheKey = () => 'cockpitGlow'; return m; };
+  const glowMat = (map, o = {}) => { const m = new THREE.MeshBasicMaterial({ map, fog: false, ...o }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n{ ${NEAR} }`); if (!o.transparent) s.fragmentShader = s.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 0.0; }'); }; m.customProgramCacheKey = () => 'cockpitGlow' + (o.transparent ? 'T' : ''); return m; };
 
   /* ---- melting small parts together ---- */
   function bag(){
@@ -113,7 +122,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     const f = [[0.05, -0.006, 0.045], [0.066, -0.022, 0.085], [0.09, -0.06, 0.17], [0.135, -0.125, 0.36]];
     const arm = new THREE.CatmullRomCurve3(f.map(p => new V3(p[0] * side, p[1], p[2])));
     const T = new THREE.TubeGeometry(arm, 26, 1, HI ? 18 : 12), p = T.attributes.position, c = new V3(), v = new V3(); for (let i = 0; i < p.count; i++){ const u = Math.floor(i / ((HI ? 18 : 12) + 1)) / 26; arm.getPointAt(u, c); v.fromBufferAttribute(p, i).sub(c); const r = 0.027 + u * 0.028 + (u > 0.17 ? 0.0055 : 0) + Math.sin(u * 46 + v.x * 3) * 0.0016 * (u > 0.2 ? 1 : 0.3); p.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r); } T.computeVertexNormals();
-    B.add(T, C.sleeve, 0.05, M); const w = arm.getPointAt(0.17), t = arm.getTangentAt(0.17), ring = new THREE.Matrix4().compose(w, new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), t), new V3(1, 1, 1)); B.add(new THREE.TorusGeometry(0.033, C.ring ? 0.008 : 0.0042, 8, 26), C.ring || C.seam, C.ring ? 0.7 : 0.1, M.clone().multiply(ring));
+    B.add(T, C.sleeve, 0.05, M); const w = arm.getPointAt(0.17), t = arm.getTangentAt(0.17), ring = new THREE.Matrix4().compose(w, new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), t), new V3(1, 1, 1)); B.add(new THREE.TorusGeometry(0.033, C.ring ? 0.008 : 0.0042, 8, 26), C.ring || C.cuff || C.seam, C.ring ? 0.7 : 0.1, M.clone().multiply(ring));
   }
   const lamp = (g, M, w, h, text, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).applyMatrix4(M), glowMat(canvasTex(192, Math.round(192 * h / w), (c, a, b) => { c.fillStyle = '#fff'; c.fillRect(0, 0, a, b); c.fillStyle = '#0a0a0a'; c.font = `700 ${Math.round(b * 0.5)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, a / 2, b * 0.54); }))); m.frustumCulled = false; m.userData.c = new THREE.Color(col); m.userData.k = -1; g.add(m); return m; };
   const setLamp = (m, on) => { const k = on ? HDR * 0.85 : 0.1; if (m.userData.k !== k){ m.userData.k = k; m.material.color.copy(m.userData.c).multiplyScalar(k); } };
@@ -260,7 +269,20 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
   const headOf = R => R.head || (R.head = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, v: 0, acc: 0, buf: 0 });
   const ease = (h, k, to, r, dt) => { h[k] += (to - h[k]) * (1 - Math.exp(-r * dt)); };
   // put the cockpit where the camera is, then move the pilot's head inside it
+  /* The inside is drawn in the front 0.2% of the depth range (NEAR above). Bodywork or a wall lying exactly on the camera's
+     near limit lands in that same part and shows through as thin lines, so while you sit inside, everything else starts just
+     behind it (a bit more than 0.2%, because smoothed edges reach slightly further). Set by two empty meshes (first and last drawn), so shadows and other pictures keep the full range. */
+  function keepFront(rig){
+    const range = near => r => r.getContext().depthRange(near, 1), all = range(0), rest = range(0.01);
+    rig.traverse(m => { if (m.isMesh){ m.onBeforeRender = all; m.onAfterRender = rest; } });
+    for (const last of [false, true]){
+      const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: last }));
+      m.frustumCulled = false; m.renderOrder = last ? 1e9 : -1e9; m[last ? 'onAfterRender' : 'onBeforeRender'] = last ? all : rest; rig.add(m);
+    }
+    rig.userData.front = true;
+  }
   function sit(rig, cam, h, dt, buf){
+    if (!rig.userData.front) keepFront(rig);
     const w = LG.wobble, t = game.time, sh = game.camShakeK === 0 ? 0 : 1, b = buf * sh, look = clamp(game.lookYaw || 0, -2.4, 2.4), side = Math.min(1, Math.abs(look) / 1.4);
     rig.visible = true; rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); rig.updateMatrixWorld(true); rig.userData.LT.uInv.value.copy(rig.matrixWorld).invert();
     _o.set(h.x + Math.sin(-look) * 0.06 + w(t * 41) * b, h.y + w(t * 47 + 5) * b * 1.3, h.z + w(t * 37 + 9) * b * 0.5).applyQuaternion(cam.quaternion); cam.position.add(_o);
@@ -309,5 +331,6 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     const b = LG.blip; beep(R, 'fuel', W.fuel && o.fuel > 0, 1.6, dt, () => { b(520, 0.09, 'square'); setTimeout(() => b(420, 0.12, 'square'), 140); }); beep(R, 'g', W.g, 1.1, dt, () => b(900, 0.08, 'square'));
     R.next = (R.next || 0) - dt; if (R.next > 0) return; R.next = 1 / 24; const i = R.turn = ((R.turn || 0) + 1) % 3; o.t = t; [pathScreen, flightScreen, tankScreen][i](R.scr[i], o);
   }
-  return { jet, capsule, jetTick, capsuleTick };
+  const parts = { V3, M4, bag, box, cyl, ball, tube, soft, cabinMat, glassMat, glowMat, hand, light, panel, panelMesh, headOf, ease, sit, night, FONT, WHITE, shared: new Set([scratch, WHITE, BLACK]) };   // for the insides of cars (src/vehicles/cabin.ts)
+  return { jet, capsule, jetTick, capsuleTick, parts };
 }

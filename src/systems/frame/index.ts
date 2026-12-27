@@ -31,7 +31,7 @@ export function init(): void {
     if (!GAUGE.cv){ GAUGE.cv = $('gauge'); if (!GAUGE.cv) return; GAUGE.g = GAUGE.cv.getContext('2d'); }
     const cv = GAUGE.cv, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 230, H = cv.clientHeight || 200;
     if (cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const g = GAUGE.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const out = GAUGE.g; let g = out; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     // revs and gear from the car's speed (or the plane's throttle)
     let rpm = 0, gear = 'N';
     if (game.inPlane){ rpm = 1 + game.inPlane.thr * 8.6; gear = game.inPlane.gear || '✈'; }
@@ -46,13 +46,17 @@ export function init(): void {
     }
     GAUGE.rpm += (Math.min(10.2, rpm) - GAUGE.rpm) * 0.25;
     const cx = W * 0.47, cy = H * 0.5, R = Math.min(W * 0.42, H * 0.46), a0 = Math.PI * 0.72, a1 = Math.PI * 2.04, ang = v => a0 + (a1 - a0) * clamp(v / 10, 0, 1);
-    // the arc in dashes, red from 8 up
+    // the arc in dashes, red from 8 up. The arc, marks and numbers never change: painted once, then copied (again until the letters have loaded)
+    const key = W + ',' + H + ',' + dpr; if (GAUGE.key !== key){
+    const sc = document.createElement('canvas'); sc.width = cv.width; sc.height = cv.height; g = sc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); GAUGE.still = sc; GAUGE.key = document.fonts.status === 'loaded' ? key : '';
     g.lineCap = 'butt';
     for (let i = 0; i < 10; i++){ for (let k = 0; k < 2; k++){ const s = ang(i + k * 0.5) + 0.02, e = ang(i + k * 0.5 + 0.5) - 0.02; g.beginPath(); g.arc(cx, cy, R, s, e); g.strokeStyle = i >= 8 ? '#e5484d' : 'rgba(205,205,215,.75)'; g.lineWidth = i >= 8 ? 4 : 3; g.stroke(); } }
     g.font = 'italic 600 ' + Math.round(R * 0.15) + 'px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 0; i <= 10; i++){ const a = ang(i), c = Math.cos(a), s = Math.sin(a);
       g.beginPath(); g.moveTo(cx + c * (R - 1), cy + s * (R - 1)); g.lineTo(cx + c * (R - 9), cy + s * (R - 9)); g.strokeStyle = i >= 8 ? '#e5484d' : 'rgba(225,225,235,.85)'; g.lineWidth = 2; g.stroke();
       g.fillStyle = i >= 8 ? '#e5484d' : 'rgba(200,200,210,.85)'; g.fillText(String(i), cx + c * (R - 21), cy + s * (R - 21)); }
+    g = out; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(GAUGE.still, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
     // the needle
     const na = ang(GAUGE.rpm), r0 = R * 0.3;
     g.beginPath(); g.moveTo(cx + Math.cos(na) * r0, cy + Math.sin(na) * r0); g.lineTo(cx + Math.cos(na) * (R - 6), cy + Math.sin(na) * (R - 6)); g.strokeStyle = '#f4f4f8'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke();
@@ -223,7 +227,7 @@ export function init(): void {
       const vPov = game.camMode === 3 && (game.inPlane || game.inRocket) && !game.inSpace; if (!vPov && !game.inSpace) hideCockpits(); idlePlanes(dt);
       if (!game.inRocket && rocket.mesh && !rocket.mesh.visible) rocket.mesh.visible = rocket.sign.visible = true;
       if (!game.inPlane) for (const p of planes){ p.mesh.visible = true; const c = p.mesh.userData.canopy; if (c && !c.visible) c.visible = true; }
-      camera.near = vPov ? (game.inPlane && game.inPlane.acKind ? 0.05 : 0.5) :   /* the cockpit has its own near range, so far away things don't flicker */ povNow ? 0.2 : 0.5;
+      camera.near = vPov ? (game.inPlane && game.inPlane.acKind ? 0.05 : 0.5) :   /* the cockpit has its own near range, so far away things don't flicker */ povNow ? (game.player.mesh.userData.dims ? 0.5 : 0.2) : 0.5;
       camera.fov = vPov ? 72 : povNow ? clamp(2 * Math.atan(Math.tan((96 + Math.min(1, speed / pmax) * 10 + (game.nosOn ? 6 : 0)) * Math.PI / 360) / camera.aspect) * 180 / Math.PI, 50, 88) : game.inRocket ? 58 : game.inPlane ? game.inPlane.fovFix || 64 + Math.min(1, speed / 140) * 14 + (game.nosOn ? 6 : 0) : game.onFoot ? 60 : 62 + (AIG ? aiFovAdd(speed, pmax, realDt) : Math.min(1, speed / pmax) * 16 + (game.nosOn ? 8 : 0)); camera.updateProjectionMatrix();   // group AI: eased, smoothed speed FOV
       if (!vPov) camera.fov = clamp(camera.fov + SET.fov + (game.inPlane && game.inPlane.fovFix ? 0 : afFovAdd()), 30, 120);   // the player's field-of-view setting (+ a wider view on an upright phone, group AF; a plane's fovFix (the window seat) is already widened)
       post.u.uSpeed.value = game.inSpace ? (game.warpOn ? (game.camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (game.camMode === 3 ? 0.3 : 1)) : game.inRocket ? clamp(rocket.vy / 260, 0, 0.5) * (vPov ? 0.25 : 1) : game.inPlane ? clamp((speed - 60) / 120, 0, 0.7) * (vPov ? 0.2 : 1) : game.onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (game.nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);

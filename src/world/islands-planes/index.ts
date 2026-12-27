@@ -1,6 +1,7 @@
 // @ts-nocheck — converted from src/legacy/210-world-airports-islands-planes.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, LAND_TESTS, MAP_DRAWERS, api, clamp, define, game, keys, rand, raw } from '@core';
 import { fighterKit } from './fighter';
+import { cabinKit } from '../../vehicles/cabin';
 import { cockpitKit } from './cockpit';
 
 /** boots exactly where src/legacy/210-world-airports-islands-planes.js used to run (src/modules/index.ts) */
@@ -70,7 +71,7 @@ export function init(): void {
     onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze, get heatHaze(){ return heatHaze; },
     get canopyMat(){ return canopyMat; }, get planes(){ return planes; }, respawnPlane, nearestAirport,
     get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, get HUDG(){ return HUDG; },
-    get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, drawJetHUD, drawGauge, drawRadar,
+    get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, get CABIN(){ return CABIN; }, drawJetHUD, drawGauge, drawRadar,
     planeCam, spawnIslandCars, clearAt, clearNear, get hdrCol(){ return hdrCol; }, get actPick(){ return actPick; },
     actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return WM; }, get wmC(){ return wmC; },
     get wmX(){ return wmX; }, get wmZ(){ return wmZ; }, drawWorldMap, toggleWorldMap });
@@ -688,7 +689,7 @@ export function init(): void {
   // an empty jet keeps moving for a few seconds: the fire goes out, the metal cools and the nozzle turns straight again
   function idlePlanes(dt){ for (const pl of planes) if (pl !== game.inPlane && !((pl.idle || 0) > 12)){ pl.idle = (pl.idle || 0) + dt; pl.crash = 0; syncPlane(pl); if (pl.idle > 12) pl.mesh.userData.strobe.visible = false; } else if (pl === game.inPlane) pl.idle = 0; }
   // photo mode from the pilot's seat: put the cockpit away and show the jet or rocket itself
-  function showOutside(){ hideCockpits(); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
+  function showOutside(){ hideCockpits(); if (game.povOn) LG.setPov(null); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
   function syncPlane(pl){
     pl.mesh.position.set(pl.x, pl.y + 1.3, pl.z); pl.mesh.rotation.set(-pl.p, pl.h, -pl.r);
     pl.mesh.visible = !(pl.crash > 0) && !(pl === game.inPlane && game.camMode === 3);   // from the pilot's seat you see the cockpit, not the outside of the jet
@@ -842,6 +843,8 @@ export function init(): void {
   // build a cockpit and its shaders a moment after you climb in, so pressing C doesn't make the game wait
   const warmed = {};
   function warmCockpit(kind){ if (warmed[kind]) return; warmed[kind] = true; setTimeout(() => { try { const had = cockpits[kind], rig = cockpitFor(kind, scene); if (!had) rig.visible = false; renderer.compile(rig, camera, scene); } catch (e){ console.warn('cockpit', e); } }, 900); }
+  // the inside of your car, made with the same tools
+  const CABIN = cabinKit({ T: COCK.parts, HI: GFX_HIGH, LG, game, keys, clamp });
   const cockpitTick = { jet: COCK.jetTick, capsule: COCK.capsuleTick };
   function placeCockpit(rig, cam){ rig.visible = true; rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   // the jet's head-up display: a pitch ladder that tilts with the wings, heading tape, speed, height, Mach and g

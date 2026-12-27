@@ -111,7 +111,7 @@ export function init(): void {
       vec2 uv = vUv;`);
       rep('ca = 0.00025 + sb * 0.003', 'ca = 0.00025 + sb * 0.003 + uCA * r * r');
       rep('col = max(col + (col - nb * 0.25) * uSharp * (1.0 - sb), vec3(0.0));', `col = max(col + (col - nb * 0.25) * uSharp * (1.0 - sb), vec3(0.0));
-      if (uAOK > 0.001){ float ao = texture2D(tAO, uv).r, lum0 = dot(col, vec3(0.3333)); col *= mix(1.0, ao, uAOK * (1.0 - smoothstep(0.9, 2.2, lum0))); }
+      if (uAOK > 0.001){ float ao = texture2D(tAO, uv).r, lum0 = dot(col, vec3(0.3333)); col *= mix(1.0, ao, cabM * uAOK * (1.0 - smoothstep(0.9, 2.2, lum0))); }
       if (uRayCol.x + uRayCol.y + uRayCol.z > 0.001) col += texture2D(tRay, uv).rgb * uRayCol;
       if (uGlare > 0.001) col += aoFlare(uv, uTexel.y / uTexel.x);`);
       rep('col = (col + bl * uBloom) * uExpo;', 'col = (col + bl * uBloom) * uExpo; vec3 aoPre = col;');

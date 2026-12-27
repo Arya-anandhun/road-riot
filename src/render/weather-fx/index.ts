@@ -320,7 +320,7 @@ export function init(): void {
     const pov = game.camMode === 3 && !game.onFoot && !game.inPlane && !game.inRocket;
     const lensT = game.inSpace || game.inSurface ? 0 : game.rainI * (pov ? 1 : game.inPlane ? 0.8 : 0.6);
     PW.lens += (lensT - PW.lens) * Math.min(1, realDt * (lensT > PW.lens ? 0.6 : 0.08));
-    PW.wipeOn = pov && (game.rainI > 0.1 || PW.lens > 0.15) ? 1 : 0;
+    PW.wipeOn = pov && !(game.player && LG.carType(game.player.spec) === 'bike') && (game.rainI > 0.1 || PW.lens > 0.15) ? 1 : 0;
     if (PW.wipeOn || PW.wipeP > 0){ PW.wipeP += realDt / (game.rainI > 0.6 ? 1.1 : 1.7); if (PW.wipeP >= 1) PW.wipeP = PW.wipeOn ? PW.wipeP - 1 : 0; }
   });
 
@@ -369,13 +369,16 @@ export function init(): void {
 
   // ---------- the picture: raindrops, wipers, speed lines (hidden in photo mode and menus) ----------
   {
-    const _render = post.render;
+    const _render = post.render, _gm = new THREE.Matrix4();
     post.render = function(sc, cam, thr){
       const U = post.u, live = sc === scene && game.state === 'play' && !PHO.on;
       U.uDropT.value = game.time % 1000;
       U.uDrop.value = live ? clamp(PW.lens * 1.25, 0, 1) : 0;
       U.uDropV.value = clamp(PW.speed / 45, 0, 1) * (game.onFoot ? 0 : 1);
       U.uWipe.value = live && PW.wipeOn && game.povOn ? (game.rainI > 0.6 ? 1.1 : 1.7) : 0; U.uWipeP.value = PW.wipeP;
+      // sitting inside something? then drops and speed lines stay out of the cabin, and in a car they sit on the windscreen
+      const cab = live && game.povRigOn && game.povRigOn.visible && game.povOn ? game.povRigOn : null, ck = LG.cockpits; U.uCabin.value = cab ? 2 : ck && (ck.jet && ck.jet.visible || ck.capsule && ck.capsule.visible) ? 1 : 0;
+      if (cab){ const D = cab.userData; cam.updateMatrixWorld(); _gm.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix).multiply(cab.matrixWorld).multiply(D.GM); const e = _gm.elements; U.uGlass.value.set(e[0], e[4], e[12], e[1], e[5], e[13], e[3], e[7], e[15]).invert(); U.uGlassB.value.set(D.hw, D.GH, D.px[0], D.px[1]); }
       const vehicle = !game.onFoot && !game.inSpace, base = game.inPlane ? clamp((PW.speed - 70) / 90, 0, 1) : clamp((PW.speed - 30) / 35, 0, 1);
       U.uLines.value = live && vehicle && FXS.speed ? Math.min(1, base * 0.7 + (game.nosOn ? 0.55 : 0)) * (game.povOn ? 0.5 : 1) * (pHigh() ? 1 : 0.7) : 0;
       if (!FXS.speed && sc === scene) U.uSpeed.value = 0;
