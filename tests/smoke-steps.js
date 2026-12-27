@@ -194,6 +194,20 @@ export default [
     __ev(`game.save.jetPaint = ${was[0]}; if (!game.save.jetPaint) delete game.save.jetPaint; game.cash = ${was[1]}; game.infMoney = ${was[2]}`); return ['jet looks', size.join('x'), +low.toFixed(3), left];
   },
   async () => {
+    // how the jet flies: a full loop by holding climb, letting go at the top, a barrel roll by double tap, landings, the camera
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, P = __ev('game.inPlane'), cam = __rr().camera, need = (ok, what) => { if (!ok) throw new Error('jet flying: ' + what + ' ' + JSON.stringify([P.v, P.y, P.h, P.p, P.r, P.trick, P.crash])); };
+    const put = o => { for (const k in K) K[k] = false; Object.assign(P, { x: 1500, y: 200, z: 0, h: 0.3, p: 0, r: 0, rv: 0, v: 170, thr: 0.8, crash: 0, out: false, stick: 0, loops: 0, rolls: 0 }, o); __pump(2); };
+    // four frames at a time: nothing may turn into NaN, and the camera must never jump, sink or touch the jet
+    let last = null, spin = 0; const watch = (n, stop) => { let i = 0; last = null; while (i < n && !(stop && stop())){ __pump(4); i += 4; const q = cam.quaternion.clone(); need([P.x, P.y, P.z, P.h, P.p, P.r, P.v, q.x, q.w, cam.position.y].every(Number.isFinite), 'not a number'); if (last) spin = Math.max(spin, 2 * Math.acos(Math.min(1, Math.abs(q.dot(last))))); last = q; const d = Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.3, cam.position.z - P.z); need(P.crash > 0 || d > 12 && d < 34 && cam.position.y > 1.4, 'camera distance ' + d); } return i; };
+    put({}); K.up = true; const n = watch(900, () => P.loops > 0); need(P.loops === 1 && !(P.crash > 0) && P.y > 60 && P.v > 80 && Math.abs(P.h - 0.3) < 0.01, 'a full loop, same heading'); K.up = false; watch(60); need(Math.abs(P.r) < 0.05 && Math.abs(P.p) < 0.5 && !P.trick, 'level after the loop');
+    put({}); K.up = true; watch(900, () => P.trick === 'loop' && Math.cos(P.r) < 0 && P.p < 0.4); K.up = false; watch(170); need(Math.abs(P.r) < 0.05 && Math.abs(P.p) < 0.5 && Math.cos(P.h - 0.3) < -0.9 && P.loops === 0, 'let go at the top: upright, going back the way it came');
+    put({ v: 80, y: 40, thr: 0.5 }); K.up = true; let mode = ''; watch(260, () => { mode = mode || P.trick; return false; }); need(!mode && P.p < 1.3, 'no loop when slow and low');
+    put({ y: 100 }); K.left = true; __pump(5); K.left = false; __pump(6); K.left = true; __pump(5); K.left = false; let over = 1; const m = watch(120, () => { over = Math.min(over, Math.cos(P.r)); return P.rolls > 0; }); watch(40); need(P.rolls === 1 && over < -0.95 && Math.abs(P.r) < 0.1 && Math.abs(P.y - 100) < 6, 'a barrel roll');
+    put({ y: 100 }); K.right = true; __pump(60); need(P.r < -0.8 && P.rolls === 0, 'holding D only turns'); K.right = false; __pump(120); need(Math.abs(P.r) < 0.03, 'wings level again'); need(spin < 0.3, 'the camera spun ' + spin);
+    const A = P.home; put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 6, v: 72, p: -0.06, thr: 0.2, air: 9 }); watch(200, () => P.y <= 0.05); __pump(4); need(P.y === 0 && !(P.crash > 0), 'a normal landing'); put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 0.2, v: 72, p: -0.06, r: Math.PI, air: 9 }); __pump(5); need(P.crash > 0, 'upside down is no landing'); __pump(150); need(P.y === 0 && P.r === 0, 'a new jet at the airport');
+    return ['jet flying', 'loop s', +(n / 60).toFixed(1), 'roll s', +(m / 60).toFixed(1), 'camera', +(spin * 15).toFixed(1) + ' rad/s'];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

@@ -143,7 +143,7 @@ export function init(): void {
     const f = focus(), range = game.inPlane ? clamp(700 + game.inPlane.y * 5 + game.inPlane.v * 6, 700, 3200) : 380, R = 170, s = (2 * R) / range;
     mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, 340, 340);
     mm.save(); mm.beginPath(); mm.arc(R, R, R, 0, Math.PI * 2); mm.clip();
-    mm.translate(R, R); mm.rotate(f.h - Math.PI); mm.scale(s, s); mm.translate(-f.x, -f.z);
+    mm.translate(R, R); mm.rotate((f.mapH === undefined ? f.h : f.mapH) - Math.PI); mm.scale(s, s); mm.translate(-f.x, -f.z);
     mm.fillStyle = '#2f78a6'; mm.fillRect(f.x - range * 1.5, f.z - range * 1.5, range * 3, range * 3);
     mm.fillStyle = '#5c6e4c'; mm.fillRect(-6000, -3000, 6575, 6000);
     for (const d of MAP_DRAWERS) if (d.mini) d.mini(mm, s, f);

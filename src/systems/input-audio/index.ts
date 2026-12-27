@@ -370,7 +370,7 @@ export function init(): void {
       if (abk > 0.5 && Math.random() < dt * 9) engineBurst(0.04 + Math.random() * 0.07, 160 + Math.random() * 380, 'lowpass', 0.06 * air);
       const wf = 1100 + sp * 2900; set(JS.w1.frequency, wf, 0.1); set(JS.w2.frequency, wf * 0.5, 0.1); set(JS.w3.frequency, wf * 1.53, 0.1);
       wG = (0.004 + sp * 0.016) * (game.camMode === 3 ? 1.5 : 1) * air;
-      const wk = clamp((pl.v - 50) / 280, 0, 1); wind = wk * wk * 0.05 * air * (game.camMode === 3 ? 0.5 : 1); windF = 400 + Math.min(2600, pl.v * 5);
+      const wk = clamp((pl.v - 50) / 280, 0, 1); wind = wk * wk * 0.05 * air * (game.camMode === 3 ? 0.5 : 1); windF = 400 + Math.min(2600, pl.v * 5); if (pl.low > 0.01){ wind += pl.low * 0.05 * (game.camMode === 3 ? 0.7 : 1); windF *= 1 - pl.low * 0.3; }   // low and fast: the air rushes between the jet and the ground
       if (bk > 0.01){ const q = clamp(pl.v / 220, 0, 1); wind += bk * q * 0.075 * air * (game.camMode === 3 ? 0.7 : 1); windF *= 1 - bk * 0.35; }   // the air brake: a deep rush of wind
     } else if (kind === 'rocket'){
       // a rocket: a huge low roar with a crackle that you feel in your chest

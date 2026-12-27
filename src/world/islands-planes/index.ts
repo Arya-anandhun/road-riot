@@ -4,6 +4,7 @@ import { fighterKit } from './fighter';
 import { cabinKit } from '../../vehicles/cabin';
 import { cockpitKit } from './cockpit';
 import { reverseBlast } from './braking';
+import { flyKit } from './flying';
 
 /** boots exactly where src/legacy/210-world-airports-islands-planes.js used to run (src/modules/index.ts) */
 export const slot = '210-world-airports-islands-planes';
@@ -703,11 +704,11 @@ export function init(): void {
     ud.gearT += ((pl.y > 8 ? 1 : 0) - ud.gearT) * Math.min(1, game.gdt * 1.5);
     ud.gear.children.forEach(leg => { leg.rotation.x = ud.gearT * (leg.userData.side ? 1.5 : -1.6); leg.rotation.z = -leg.userData.side * ud.gearT * 0.3; });
     ud.gear.visible = ud.gearT < 0.97;
-    const me = game.inPlane === pl, st = me ? (keys.left ? 1 : 0) - (keys.right ? 1 : 0) : 0, pi = me ? (raw.ArrowUp || keys.up ? 1 : 0) - (raw.ArrowDown || keys.down ? 1 : 0) : 0;
+    const me = game.inPlane === pl, st = me ? (keys.left ? 1 : 0) - (keys.right ? 1 : 0) : 0, pi = me ? clamp(pl.stick || 0, -1, 1) : 0;
     JET.pose(pl, ud, game.gdt, game.time, st, pi); ud.pilot.visible = me && game.camMode !== 3; ud.seat.visible = !(me && game.camMode === 3);
     ud.strobe.visible = (game.time * 1.6 % 1) < 0.08; ud.beacon.visible = (game.time * 1.1 % 1) < 0.5;
     const land = onLand(pl.x, pl.z);
-    pl.shadow.visible = land && pl.y < 150 && !(pl.crash > 0); pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
+    pl.shadow.visible = land && pl.y < 150 && !(pl.crash > 0); pl.shadow.position.set(pl.x, 0.07, pl.z); pl.shadow.rotation.z = pl.h; pl.shadow.scale.set(0.2 + 0.8 * Math.abs(Math.cos(pl.r)), 0.25 + 0.75 * Math.abs(Math.cos(pl.p)), 1); pl.shadow.material.opacity = 0.55 * (1 - pl.y / 150);
   }
   const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(boom);
   game.boomT = 0;
@@ -740,11 +741,13 @@ export function init(): void {
     game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; document.body.classList.remove('flying'); game.nosOn = false; pl.mesh.userData.flame.visible = pl.mesh.userData.pilot.visible = false; pl.mesh.userData.seat.visible = true; hideAfterburner(pl.mesh.userData);
   }
   function updatePlane(...a){ return api.updatePlane.apply(this, a); }   // wrappable: wrap('updatePlane', next => …)
+  // turning, loops, barrel rolls, the chase camera and the feeling of speed are in ./flying.ts
+  const FLY = flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandBoxes, grid });
   function updatePlaneBase(dt){
     const pl = game.inPlane;
     if (pl.crash > 0){ pl.crash -= dt; if (pl.crash <= 0) respawnPlane(pl, nearestAirport(pl.x, pl.z)); setPrompt(''); return 0; }
     const up = raw.KeyW || (keys.gas && !raw.ArrowUp), dn = raw.KeyS || (keys.brake && !raw.ArrowDown);
-    const climb = raw.ArrowUp || keys.up, dive = raw.ArrowDown || keys.down, steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    const { steer, pitch: stick } = FLY.input(pl);
     pl.thr = clamp(pl.thr + ((up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
     const cap = nosCap(), boost = !!keys.nos && game.nos > 0 && !pl.abDry;
     // out of afterburner fuel: wait until some has built up again (or Shift is let go), or it would flash on and off all the time
@@ -765,7 +768,7 @@ export function init(): void {
     }
     // ---- flight physics, real but friendly: engine thrust (less in thin air), air drag that jumps up near the speed of
     // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
-    const ground = pl.y <= 0.05, stick = (climb ? 1 : 0) - (dive ? 1 : 0), pitchIn = pl.stick = ground ? stick : (pl.stick || 0) + (stick - (pl.stick || 0)) * Math.min(1, dt * 7), mach = pl.v / SOUND, VS = 62;
+    const ground = pl.y <= 0.05, pitchIn = pl.stick = ground ? stick : (pl.stick || 0) + (stick - (pl.stick || 0)) * Math.min(1, dt * 7), mach = pl.v / SOUND, VS = 62;
     // the air brake (hold Space): a big panel in the wind, so it bites harder the faster you go. Works without the engine too
     const airB = !!keys.hand; if (airB !== !!pl.brkOn){ pl.brkOn = airB; if (airB || pl.brk > 0.3) airBrakeSound(airB, pl.v); }
     pl.brk = clamp((pl.brk || 0) + (airB ? 2.6 : -2.2) * dt, 0, 1);
@@ -777,7 +780,7 @@ export function init(): void {
     const wave = 1 + 0.6 * LG.smoothK(0.82, 1.0, mach) * (1 - 0.45 * LG.smoothK(1.1, 1.5, mach));
     const panel = pl.brk * Math.min(24, 2.1e-4 * pl.v * pl.v + 1.6 * clamp(pl.v / 60, 0, 1)) * (0.3 + 0.7 * air);
     const drag = panel + 9.2e-5 * pl.v * pl.v * wave * (0.3 + 0.7 * air) + (ground ? 0.25 + (keys.hand || (dn && pl.thr === 0) ? 9 : 0) : 0);
-    const induced = ground ? 0 : 1.6 * Math.max(0, (pl.gLoad || 1) - 1) ** 2 * clamp(90 / Math.max(pl.v, 40), 0.3, 2.2);
+    const induced = ground ? 0 : (pl.trick === 'loop' ? 0.12 : 0.55) * Math.max(0, (pl.gLoad || 1) - 1) ** 2 * clamp(90 / Math.max(pl.v, 40), 0.3, 2.2);
     if (ground && (pl.v < 0 || (pl.v === 0 && revOn))) backUp(pl, dt, thrust, up, revOn);
     else { pl.v = Math.max(0, pl.v + (thrust - drag - induced - (ground ? pl.revP * 7 : 9.81 * Math.sin(pl.p))) * dt); if (pl.v === 0 && revOn) pl.revHold = 0.6; }
     // the wings only lift with enough speed: below about 220 km/h you stall, the nose drops and you sink.
@@ -785,16 +788,10 @@ export function init(): void {
     const nMax = Math.min(9, (pl.v / VS) ** 2); pl.stall = !ground && pl.v < VS;
     if (ground){
       pl.h += steer * 1.0 * dt * clamp(pl.v / 6, -1, 1) * (pl.v > 30 ? 0.35 : 1);
-      pl.r += (0 - pl.r) * Math.min(1, dt * 5); pl.gLoad = 1;
+      FLY.ground(pl); pl.r += (0 - pl.r) * Math.min(1, dt * 5); pl.gLoad = 1;
       if (pl.v > VS - 4 && pitchIn > 0) pl.p = Math.min(0.35, pl.p + 0.6 * dt); else pl.p = Math.max(0, pl.p - 0.8 * dt);
     } else {
-      const qMax = Math.min(1.1, nMax * 9.81 / Math.max(pl.v, 20)); pl.p = clamp(pl.p + pitchIn * qMax * dt, -1.3, 1.3);
-      // the jet has weight: it takes a moment to start rolling and a moment to stop, and rolls slower when it flies slowly
-      const roll = clamp(pl.v / 110, 0.55, 1.15); pl.rv = (pl.rv || 0) + ((steer * 1.15 - pl.r) * 18 * roll - (pl.rv || 0) * 7.6) * Math.min(dt, 0.04); pl.r += pl.rv * Math.min(dt, 0.04);
-      let turn = 9.81 * Math.tan(pl.r) / Math.max(pl.v, 45) * 1.8; const tMax = nMax * 9.81 / Math.max(pl.v, 20); turn = clamp(turn, -tMax, tMax); pl.h += turn * dt;
-      pl.gLoad = Math.min(9.5, Math.hypot(1, pl.v * turn / 9.81) + (pitchIn > 0 ? pitchIn * pl.v * qMax / 9.81 : pitchIn * 0.6));
-      if (pl.stall) pl.p -= (1 - (pl.v / VS) ** 2) * 1.2 * dt;
-      if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, dt * 0.5);   // no engine: the nose falls and you plunge
+      FLY.fly(pl, dt, nMax, pitchIn);
       // stall warning: a beeping horn
       if (pl.stall && pl.y > 5){ pl.warnT = (pl.warnT || 0) - dt; if (pl.warnT <= 0){ pl.warnT = 0.35; blip(880, .12, 'square'); } }
     }
@@ -820,12 +817,12 @@ export function init(): void {
     else pl.flee = 0;
     const ud = pl.mesh.userData; ud.flame.visible = false; updateAfterburner(pl, ud, dt, boost && !pl.out);
     if (ud.fans) for (const f of ud.fans) f.rotation.z += dt * (pl.out ? 1 : 6 + pl.thr * 40 + (boost ? 30 : 0));
-    planeFx(pl, dt, boost);
+    planeFx(pl, dt, boost); FLY.rush(pl, dt); FLY.mapTurn(pl, dt);
     if (pl.revP > 0.15) reverseBlast(pl, [[-0.7, -8.2], [0.7, -8.2]], pl.v, pl.revP, dt);
     // shaking: the wind on the panel, and the engine roaring against its shut doors
     const jolt = Math.max(ground ? 0 : pl.brk * clamp(pl.v / 260, 0, 1) * 0.12, pl.revP * (0.03 + 0.1 * clamp(pl.v / 50, 0, 1))); if (jolt > 0.01) game.shake = Math.max(game.shake, jolt);
     syncPlane(pl);
-    setPrompt(pl.v > 240 && !pl.out ? `MACH ${(pl.v / SOUND).toFixed(2)}${pl.v >= SOUND ? ' · SUPERSONIC' : ' · Shift for afterburner'}` : ground && pl.landed && pl.v > 12 && !pl.revOn ? `${LG.keyName('brake')} · Reverse thrust${isTouch ? '' : `    ${LG.keyName('hand')} · Air brake`}` : ground && pl.v < 6 && !pl.revOn ? 'F · Get out' : pl.out ? `Engine off · no oxygen · falling (restarts below 380 m)` : pl.y > 450 ? `Thin air · oxygen ${Math.round(air * 100)}% · space at 900 m` : '');
+    setPrompt(FLY.hint(pl) || (pl.v > 240 && !pl.out ? `MACH ${(pl.v / SOUND).toFixed(2)}${pl.v >= SOUND ? ' · SUPERSONIC' : ' · Shift for afterburner'}` : ground && pl.landed && pl.v > 12 && !pl.revOn ? `${LG.keyName('brake')} · Reverse thrust${isTouch ? '' : `    ${LG.keyName('hand')} · Air brake`}` : ground && pl.v < 6 && !pl.revOn ? 'F · Get out' : pl.out ? `Engine off · no oxygen · falling (restarts below 380 m)` : pl.y > 450 ? `Thin air · oxygen ${Math.round(air * 100)}% · space at 900 m` : ''));
     return Math.abs(pl.v);
   }
   // rolling backwards in reverse, at about walking to running pace. It waits a moment after stopping, so you can let go of S in
@@ -880,7 +877,7 @@ export function init(): void {
   function drawJetHUD(S, pl){
     const c = S.ctx, W = 512, H = 420, K = S.cv.width / W; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, W, H); c.strokeStyle = c.fillStyle = HUDG; c.lineWidth = 2; c.font = '600 22px "Chakra Petch", monospace'; c.textAlign = 'center';
     c.save(); c.translate(W / 2, H / 2); c.rotate(pl.r); const ppd = 19.6;   // true to life: the ladder lines up with the real horizon outside
-    for (let d = -40; d <= 40; d += 5){ if (!d) continue; const y = (pl.p * 57.3 - d) * ppd; if (Math.abs(y) > H * 0.42) continue; const w = d % 10 ? 40 : 70; c.setLineDash(d < 0 ? [8, 6] : []); c.beginPath(); c.moveTo(-w - 30, y); c.lineTo(-30, y); c.moveTo(30, y); c.lineTo(w + 30, y); c.stroke(); c.setLineDash([]); if (!(d % 10)) { c.fillText(String(Math.abs(d)), -w - 52, y + 7); c.fillText(String(Math.abs(d)), w + 52, y + 7); } }
+    for (let d = Math.max(-90, Math.ceil((pl.p * 57.3 - 10) / 5) * 5); d <= Math.min(90, pl.p * 57.3 + 10); d += 5){ if (!d) continue; const y = (pl.p * 57.3 - d) * ppd; if (Math.abs(y) > H * 0.42) continue; const w = d % 10 ? 40 : 70; c.setLineDash(d < 0 ? [8, 6] : []); c.beginPath(); c.moveTo(-w - 30, y); c.lineTo(-30, y); c.moveTo(30, y); c.lineTo(w + 30, y); c.stroke(); c.setLineDash([]); if (!(d % 10)) { c.fillText(String(Math.abs(d)), -w - 52, y + 7); c.fillText(String(Math.abs(d)), w + 52, y + 7); } }
     const hy = pl.p * 57.3 * ppd; if (Math.abs(hy) < H * 0.45){ c.beginPath(); c.moveTo(-W * 0.4, hy); c.lineTo(-40, hy); c.moveTo(40, hy); c.lineTo(W * 0.4, hy); c.stroke(); }
     c.restore();
     c.beginPath(); c.moveTo(W / 2 - 30, H / 2); c.lineTo(W / 2 - 10, H / 2); c.lineTo(W / 2, H / 2 + 10); c.lineTo(W / 2 + 10, H / 2); c.lineTo(W / 2 + 30, H / 2); c.stroke();
@@ -908,23 +905,10 @@ export function init(): void {
     c.fillStyle = HUDG; c.font = '700 18px "Chakra Petch", monospace'; c.fillText('RADAR', 12, 24); S.tex.needsUpdate = true;
   }
   function planeCam(...a){ return api.planeCam.apply(this, a); }   // wrappable: wrap('planeCam', next => …)
-  const chase = { pl: null, x: 0, y: 0, z: 0, pull: 0, cut: false }, _camTgt = new THREE.Vector3();
   function planeCamBase(dt){
-    if (game.camMode === 3){ chase.cut = true; return LG.jetPovCam(dt); }
+    if (game.camMode === 3){ FLY.cut(); return LG.jetPovCam(dt); }
     hideCockpits(); if (game.inPlane.mesh.userData.canopy) game.inPlane.mesh.userData.canopy.visible = true;
-    const pl = game.inPlane, cp = Math.cos(pl.p), sp = Math.sin(pl.p), fx = Math.sin(pl.h) * cp, fz = Math.cos(pl.h) * cp, C = chase;
-    // ride along with the jet: move the camera by exactly as much as the jet moved, then ease only the swing round it.
-    // (easing the whole position left the camera further behind the faster you flew, more than 100 m at top speed)
-    if (C.pl === pl){ const dx = pl.x - C.x, dy = pl.y - C.y, dz = pl.z - C.z; if (dx * dx + dy * dy + dz * dz < 1e4){ _camAim.set(dx, dy, dz); camPos.add(_camAim); camLook.add(_camAim); } else C.cut = true; } else C.pull = 0;
-    // the views: normal, close (right behind the engine), far. Speed and the afterburner pull it back a little
-    const view = [[19, 5.4], [13.5, 3.4], [34, 10]][game.camMode] || [19, 5.4]; C.pull += (Math.min(1, pl.v / 340) * 3 + (game.nosOn ? 2.5 : 0) - C.pull) * Math.min(1, dt * 2.2);
-    const back = view[0] + C.pull, up = view[1];
-    const tgt = _camTgt.set(pl.x - fx * back, Math.max(1.5, pl.y + 1.3 + up - sp * back * 0.8), pl.z - fz * back);
-    const k = C.cut ? 1 : 1 - Math.exp(-5 * dt); Object.assign(C, { pl, x: pl.x, y: pl.y, z: pl.z, cut: false });
-    camPos.lerp(tgt, k); camLook.lerp(_camAim.set(pl.x + fx * 24, pl.y + 2.3 + sp * 24, pl.z + fz * 24), Math.min(1, k * 1.8));
-    camera.position.copy(camPos);
-    if (game.shake > 0){ camera.position.x += wobble(game.time * 23) * game.shake * 2; camera.position.y += wobble(game.time * 19 + 7) * game.shake * 2; game.shake = Math.max(0, game.shake - dt * 2); }
-    camera.lookAt(camLook); camera.rotateZ(-pl.r * 0.3);
+    FLY.cam(dt, game.camMode);
   }
   function spawnIslandCars(){
     const spec = CARS.find(c => c.id === 'rally');
