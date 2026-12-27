@@ -62,7 +62,7 @@ export function skinTex(HI, { WG, TP, FN, HG, sill }){
     body(null, [6.9, 6.1, 5.3, 4.4, 3.5, 2.66, 1.95, 1.2, 0.45, -0.35, -1.2, -2.05, -2.9, -3.75, -4.55, -5.3, -6.0, -6.8], [0.36, 0.72, 1.12, 1.46], 1.9);
     body(BELLY, [6.9, 5.9, 4.9, 3.4, 2.4, -3.4, -4.2, -5.1, -5.9, -6.8], [0.68, 1.1, 1.5], 1.9);
     // belly: the big weapon-bay doors and the wheel doors, with saw-tooth ends
-    { const B = P => P.map(([x, z]) => [BELLY - x, z]), bay = [...zig([0.02, 1.7], [0.72, 1.7], 2, -0.22), ...zig([0.72, -2.9], [0.02, -2.9], 2, -0.22)]; tone(B(bay), 0.3); line(B(bay), 2, 0.8); rivets(B(bay)); line(B([[0.36, 1.6], [0.36, -2.8]]), 1.2); const wd = [...zig([0.86, -0.6], [1.36, -0.6], 1, -0.14), ...zig([1.36, -2.2], [0.86, -2.2], 1, -0.14), [0.86, -0.6]]; tone(B(wd), -0.25); line(B(wd), 1.8, 0.75); }
+    { const B = P => P.map(([x, z]) => [BELLY - x, z]), bay = [...zig([0.02, 1.7], [0.72, 1.7], 2, -0.22), ...zig([0.72, -2.9], [0.02, -2.9], 2, -0.22)]; tone(B(bay), 0.3); line(B(bay), 2, 0.8); rivets(B(bay)); line(B([[0.36, 1.6], [0.36, -2.8]]), 1.2); for (const [wd, cut] of [[[[0.8, -0.12], [1.46, -0.24], [1.46, -1.34], [0.8, -1.46], [0.8, -0.12]], [0.8, 1.46, -1.03]], [[[0, 5.42], [0.21, 5.26], [0.21, 4.08], [0, 4.08], [0, 5.42]], [0, 0.21, 4.56]]]){ tone(B(wd), -0.25); line(B(wd), 1.8, 0.75); line(B([[cut[0], cut[2]], [cut[1], cut[2]]]), 1.4, 0.7); } }   // the same outlines as in ./gear.ts
 
     /* ---- wings, tail planes, fins: panels between ribs and spars. A point is (how far out, how far back 0..1) ---- */
     const at = (secs, x, f, dx = 0) => { const s = secAt(secs, x); return [x + dx, s.z - s.c * f]; };

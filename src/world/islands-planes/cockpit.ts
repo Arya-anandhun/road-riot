@@ -1,5 +1,6 @@
 // @ts-nocheck — same style as ./index.ts
 import { canvasTex } from '../../vehicles/aircraft/shapes';
+import { legUp, LOCK } from './gear';
 
 /* ================= the cockpits: Storm Hawk jet and space rocket =================
    Everything is in metres with the pilot's eye at 0,0,0 looking along -z. Small parts are melted together into a few big
@@ -133,13 +134,17 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     const g = new THREE.Group(), LT = light(), B = bag(); LT.uJet.value = 1; const plain = cabinMat(LT), DK = 0x34383e, GY = 0x5a6068;
     // dashboard
     const PM = M4(0, -0.345, -0.745, -0.3), pw = 1.2, main = panel(B, PM, pw, 0.36, [
-      { x: -0.505, y: 0.075, w: 0.15, h: 0.13, t: 'FUEL / ELEC', k: 'toggles', n: 3, r: 2 }, { x: 0.505, y: 0.075, w: 0.15, h: 0.13, t: 'ENGINE START', k: 'guards', n: 3, r: 2, names: ['ENG', 'IGN', 'PUMP'] },
+      { x: -0.505, y: 0.075, w: 0.15, h: 0.13, t: 'WHEELS', k: 'x' }, { x: 0.505, y: 0.075, w: 0.15, h: 0.13, t: 'ENGINE START', k: 'guards', n: 3, r: 2, names: ['ENG', 'IGN', 'PUMP'] },
       { x: -0.505, y: -0.06, w: 0.15, h: 0.11, t: 'AIR', k: 'knobs', n: 3, r: 2 }, { x: 0.505, y: -0.06, w: 0.15, h: 0.11, t: 'RADAR', k: 'knobs', n: 3, r: 2 },
       { x: 0, y: -0.125, w: 0.24, h: 0.085, k: 'dials', n: 3, names: ['KM/H', 'HEIGHT', 'G'] }, { x: -0.29, y: -0.15, w: 0.22, h: 0.04, k: 'toggles', n: 7 }, { x: 0.29, y: -0.15, w: 0.22, h: 0.04, k: 'toggles', n: 7 } ]);
     g.add(panelMesh(LT, main, 0.95));
     const at = (x, y, z = 0) => PM.clone().multiply(M4(x, y, z)), px = HI ? 512 : 320, scr = [screen(B, g, at(-0.292, 0.018, 0.012), 0.21, 0.19, px), screen(B, g, at(0, 0.03, 0.012), 0.2, 0.18, px), screen(B, g, at(0.292, 0.018, 0.012), 0.21, 0.19, px)];
     // little needles on the three round dials
     const needles = [-0.08, 0, 0.08].map(x => { const n = bag().add(box(0.0022, 0.03, 0.001).translate(0, 0.011, 0), 0xffe9a0, 0).add(cyl(0.004, 0.004, 0.003, 12).rotateX(PI / 2), 0x15171a, 0.5).mesh(plain), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(at(x, -0.125, 0.005)); h.add(n); g.add(h); return n; });
+    // the wheels: a lever with a wheel for a knob (up = wheels up), three lights set out like the wheels, and a red lamp in the knob
+    const gearL = new THREE.Group(), GL3 = [[0, 0.028], [-0.021, -0.012], [0.021, -0.012]].map(([x, y]) => { const M = at(-0.542 + x, 0.056 + y, 0.004); B.add(cyl(0.0155, 0.0165, 0.008, 20).rotateX(PI / 2), 0x0c0d0f, 0.4, M); const m = new THREE.Mesh(new THREE.CircleGeometry(0.0125, 20).applyMatrix4(M.clone().multiply(M4(0, 0, 0.0046))), glowMat(null)); m.frustumCulled = false; m.userData.s = -1; g.add(m); return m; });
+    B.add(soft(0.036, 0.1, 0.012, 0.005), 0x1b1d21, 0.3, at(-0.466, 0.05, 0.002)); B.add(box(0.01, 0.082, 0.003), 0x050607, 0, at(-0.466, 0.05, 0.0085)); for (const y of [-0.05, 0.05]) B.add(box(0.03, 0.004, 0.003), 0xe8c030, 0, at(-0.466, 0.05 + y * 0.86, 0.0088));
+    { const b = bag(); b.add(cyl(0.0042, 0.0055, 0.05, 10).rotateX(PI / 2), 0xb9bec6, 0.9, M4(0, 0, 0.025)); b.add(cyl(0.0185, 0.0185, 0.012, 24).rotateZ(PI / 2), 0x565b64, 0.3, M4(0, 0, 0.055)); b.add(new THREE.TorusGeometry(0.0165, 0.0052, 8, 24).rotateY(PI / 2), 0x6b717b, 0.35, M4(0, 0, 0.055)); b.add(cyl(0.0095, 0.0095, 0.0165, 16).rotateZ(PI / 2), 0xe6e9ec, 0.5, M4(0, 0, 0.055)); const m = b.mesh(plain); gearL.add(m); const r = new THREE.Mesh(cyl(0.006, 0.006, 0.0175, 12).rotateZ(PI / 2).translate(0, 0, 0.055), glowMat(null)); r.frustumCulled = false; r.userData.s = -1; gearL.add(r); gearL.userData.r = r; const h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(at(-0.466, 0.05, 0.008)); h.add(gearL); g.add(h); }
     // the hood over the dashboard: soft black, curved, with a stitched rim
     { const nx = 28, nz = 8, geo = new THREE.PlaneGeometry(1, 1, nx, nz), p = geo.attributes.position, top = (x, k) => -0.138 - 0.085 * Math.pow(Math.abs(x) / 0.6, 2.4) - k * k * 0.05 + Math.sin(k * PI) * 0.012; for (let i = 0; i < p.count; i++){ const x = p.getX(i) * 1.24, k = p.getY(i) + 0.5; p.setXYZ(i, x * (1 - k * 0.22), top(x, k), -0.655 - k * 0.62); } geo.computeVertexNormals(); B.add(geo, 0x15171a, 0.06);
       const rim = [], st = []; for (let i = 0; i <= 24; i++){ const x = (i / 24 - 0.5) * 1.24; rim.push([x, top(x, 0) - 0.007, -0.655]); } B.add(tube(rim, 0.0115, 60, 10), 0x1a1c20, 0.12); for (let i = 1; i < 60; i++){ const x = (i / 60 - 0.5) * 1.2; B.add(box(0.009, 0.0012, 0.0012), 0x6b6f76, 0, M4(x, top(x, 0.04) + 0.0045, -0.678)); } }
@@ -168,7 +173,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     for (const s of [-1, 1]){
       const wall = panel(B, M4(s * 0.632, -0.375, -0.33, 0, -s * PI / 2), 1.2, 0.29, [{ x: s * -0.34, y: 0.03, w: 0.3, h: 0.11, t: 'CIRCUIT BREAKERS', k: 'knobs', n: 8, r: 2 }, { x: s * 0.0, y: 0.04, w: 0.22, h: 0.09, t: 'LIGHTS', k: 'toggles', n: 5, r: 2 }, { x: s * 0.3, y: 0.04, w: 0.24, h: 0.09, t: 'COOLING', k: 'buttons', n: 5, r: 2 }, { x: 0, y: -0.075, w: 1.1, h: 0.05, k: 'x', bg: 'rgba(0,0,0,.25)' }], { col: '#2c2f34' }); g.add(panelMesh(LT, wall, 0.8));
       const DM = M4(s * 0.525, -0.345, -0.24, -PI / 2, s * -0.1, 0), desk = panel(B, DM, 0.2, 0.9, [
-        { x: 0, y: 0.41, w: 0.18, h: 0.05, t: s < 0 ? 'LANDING GEAR' : 'WEAPONS SAFE', k: s < 0 ? 'toggles' : 'guards', n: 4 }, { x: s * 0.06, y: 0.24, w: 0.06, h: 0.26, k: 'buttons', n: 2, r: 8 }, { x: 0, y: 0.06, w: 0.18, h: 0.075, t: 'RADIO', k: 'knobs', n: 5, r: 2 },
+        { x: 0, y: 0.41, w: 0.18, h: 0.05, t: s < 0 ? 'FUEL / ELEC' : 'WEAPONS SAFE', k: s < 0 ? 'toggles' : 'guards', n: 4 }, { x: s * 0.06, y: 0.24, w: 0.06, h: 0.26, k: 'buttons', n: 2, r: 8 }, { x: 0, y: 0.06, w: 0.18, h: 0.075, t: 'RADIO', k: 'knobs', n: 5, r: 2 },
         { x: 0, y: -0.035, w: 0.18, h: 0.085, t: 'FUEL PUMPS', k: 'toggles', n: 5, r: 2 }, { x: 0, y: -0.13, w: 0.18, h: 0.07, t: 'NAVIGATION', k: 'buttons', n: 6, r: 2 }, { x: 0, y: -0.225, w: 0.18, h: 0.085, t: 'OXYGEN', k: 'knobs', n: 4, r: 2 }, { x: 0, y: -0.33, w: 0.18, h: 0.09, t: 'TEST', k: 'guards', n: 4, r: 2 }, { x: 0, y: -0.415, w: 0.18, h: 0.025, k: 'hazard' }]); g.add(panelMesh(LT, desk, 0.95));
       B.add(box(0.01, 0.3, 0.9), DK, 0.1, M4(s * 0.424, -0.49, -0.24), 0.6);
       cable(B, [[s * 0.62, -0.27, -0.7], [s * 0.615, -0.3, -0.5], [s * 0.618, -0.285, -0.25], [s * 0.61, -0.33, 0.05], [s * 0.62, -0.3, 0.3]], 0.0062, 0x15171a); cable(B, [[s * 0.62, -0.285, -0.75], [s * 0.612, -0.32, -0.45], [s * 0.615, -0.3, -0.15], [s * 0.61, -0.34, 0.2]], 0.0045, 0x6a3a1c);
@@ -185,7 +190,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     { const b = bag(); b.add(cyl(0.017, 0.02, 0.13, 14), 0x17191c, 0.3, M4(0, 0, 0)); b.add(soft(0.044, 0.036, 0.046, 0.01), 0x1d2024, 0.35, M4(0, 0.072, -0.004)); b.add(ball(0.0085, 10, 8), 0xa02018, 0.5, M4(-0.012, 0.092, 0)); b.add(cyl(0.007, 0.009, 0.01, 10), 0x7e848c, 0.6, M4(0.01, 0.093, -0.006)); b.add(soft(0.009, 0.026, 0.012, 0.003), 0x8a1c14, 0.4, M4(0, 0.03, -0.024)); b.add(cyl(0.012, 0.034, 0.05, 16), 0x101214, 0.08, M4(0, -0.085, 0)); hand(b, M4(0, 0.012, 0), 1, GL); const m = b.mesh(plain); m.position.y = 0.09; stick.add(m); stick.position.set(0.475, -0.345, -0.5); g.add(stick); }
     { const b = bag(); b.add(cyl(0.019, 0.019, 0.12, 14), 0x1d2024, 0.35, M4(0, 0, 0, 0, 0, PI / 2 - 0.2)); for (let i = 0; i < 4; i++) b.add(cyl(0.005, 0.005, 0.008, 8), [0x9aa0a8, 0xa02018, 0x9aa0a8, 0xd0a020][i], 0.6, M4(-0.036 + i * 0.022, 0.017 - i * 0.004, -0.012, -0.6)); b.add(soft(0.018, 0.09, 0.03, 0.005), 0x2a2d32, 0.4, M4(0.04, -0.055, 0.0)); hand(b, M4(0, 0.002, 0.002, 0.15, 0, -PI / 2 + 0.45), -1, GL); thr.add(b.mesh(plain)); thr.position.set(-0.485, -0.255, -0.46); g.add(thr); }
     { const b = bag(); b.add(box(0.012, 0.002, 0.2), 0x050607, 0, M4(-0.445, -0.342, -0.47)); g.add(b.mesh(plain)); }
-    g.userData = { kind: 'jet', LT, hud, scr, lamps, needles, stick, thr, plain }; return g;
+    g.userData = { kind: 'jet', LT, hud, scr, lamps, needles, gearL, gearLights: GL3, stick, thr, plain }; return g;
   }
 
   /* ================= the space rocket's capsule ================= */
@@ -290,6 +295,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
   }
   const beep = (R, k, on, gap, dt, f) => { const T = R.beeps || (R.beeps = {}); if (!on){ T[k] = 0; return; } T[k] = (T[k] || 0) - dt; if (T[k] <= 0){ T[k] = gap; f(); } };
   const blink = r => game.time * r % 1 < 0.6;
+  const gearLamp = (m, s) => { if (m.userData.s !== s){ m.userData.s = s; const k = s ? HDR * 0.9 : 1; s === 1 ? m.material.color.setRGB(0.1 * k, 0.8 * k, 0.2 * k) : s === 2 ? m.material.color.setRGB(1.0 * k, 0.1 * k, 0.06 * k) : m.material.color.setRGB(0.03, 0.05, 0.04); } };
   function jetTick(rig, cam, pl, dt){
     const R = rig.userData, h = headOf(R), LT = R.LT, N = night(), dead = pl.crash > 0, ab = game.nosOn && !pl.out && !dead, g = pl.gLoad || 1, mach = pl.v / SOUND, vy = Math.sin(pl.p) * pl.v;
     if (Math.abs(pl.v - h.v) > 40) h.v = pl.v; const acc = dt > 0 ? clamp((pl.v - h.v) / dt, -25, 25) : 0; h.v = pl.v; ease(h, 'acc', acc, 4, dt);
@@ -303,6 +309,9 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     // your hands follow what you do
     const st = pl.stick || 0, si = (keys.left ? 1 : 0) - (keys.right ? 1 : 0); R.sx = (R.sx || 0) + (si - (R.sx || 0)) * Math.min(1, dt * 9); R.stick.rotation.set(st * 0.24, 0, R.sx * 0.26); R.thr.position.z = -0.4 + (pl.rev || 0) * 0.04 - (pl.thr || 0) * 0.12 - (ab ? 0.025 : 0);
     [pl.v * 3.6 / 1500, pl.y / 1000, g / 10].forEach((f, i) => { const n = R.needles[i], to = PI * 0.75 - clamp(f, 0, 1) * PI * 1.5; n.rotation.z += (to - n.rotation.z) * Math.min(1, dt * 8); });
+    // the wheel lever follows your choice; a light is green when its leg is locked down, red while it moves (all blink red when you forgot them), dark when it is up
+    { const T = pl.mesh.userData.gearT || 0, to = pl.gearDown ? 0.5 : -0.5; R.gk = R.gk === undefined ? to : R.gk + (to - R.gk) * Math.min(1, dt * 10); R.gearL.rotation.x = R.gk;
+      R.gearLights.forEach((m, i) => { const u = legUp(T, i), s = u === 0 && !pl.belly ? 1 : pl.gearWarn || pl.belly ? (blink(3) ? 2 : 0) : u < 1 ? 2 : 0; gearLamp(m, s); }); gearLamp(R.gearL.userData.r, pl.gearWarn || pl.belly ? (blink(3) ? 2 : 0) : T > LOCK && T < 1 ? 2 : 0); }
     // warnings: lights and sounds
     const air = clamp(1 - (pl.y - 450) / 450, 0, 1), fuel = game.nos / LG.nosCap(), W = { pull: !ground && pl.trick !== 'loop' && vy < -12 && pl.y < -vy * 4.5, stall: !!pl.stall && pl.y > 5, g: g > 7.5, fuel: fuel < 0.18 || !!pl.abDry, air: !!pl.out || air < 0.45, ab, brk: pl.brk > 0.05, rev: pl.rev > 0.05 }; if (dead) for (const k in W) W[k] = false;
     for (const k in R.lamps) setLamp(R.lamps[k], W[k] && (k === 'ab' || k === 'brk' || (k === 'rev' && pl.rev > 0.95) || blink(k === 'pull' || k === 'stall' ? 4 : 1.6)));

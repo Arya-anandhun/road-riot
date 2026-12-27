@@ -23,7 +23,7 @@ export function init(): void {
     puddleAt, IST, hash3, env, LT, lightPos, lightGeo, lightning, noiseBuffer, toBus, adminLog, smokeTex, rearWheel,
     emitSmoke, emitSparks, placeSkid, PHO } = LG;
   define({ tyrePuff: tyrePuffBase });   // wrappable: wrap('tyrePuff', next => …)
-  provide({ get FXS(){ return FXS; }, get PW(){ return PW; }, get pHigh(){ return pHigh; }, get PX(){ return PX; },
+  provide({ get FXS(){ return FXS; }, get PW(){ return PW; }, get pHigh(){ return pHigh; }, get PX(){ return PX; }, get SPK(){ return SPK; },
     get wetAmt(){ return wetAmt; }, get pov3(){ return pov3; }, tyrePuff, pSplashSnd });
   // ---
   /*@@JS_P@@*/

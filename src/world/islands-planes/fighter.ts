@@ -1,6 +1,7 @@
 // @ts-nocheck — same style as ./index.ts
 import { nozzleKit } from './nozzle';
 import { brakeKit } from './braking';
+import { gearKit } from './gear';
 import { bodyShapes, onSkin, top, bot, ENGX } from './fighter-body';
 import { DECAL, FINX, decalTex, paintOf, paintShop, skinTex } from './fighter-paint';
 import { L as LG, provide } from '@core';
@@ -9,10 +10,10 @@ import { loft, wing, secAt, secSpan, hinged, mirrorX, planUV } from '../../vehic
 /* ================= the Storm Hawk X-9: an original twin-engine stealth fighter =================
    A body with sharp side edges (./fighter-body.ts), slanted side intakes, wide wings with clipped tips and moving flaps and
    ailerons, all-moving tail planes, two leaning tail fins with rudders, a dark one-piece canopy with an ejection seat and a
-   pilot (while you fly it), two petal nozzles (./nozzle.ts), and landing gear with doors that fold away. The skin and the
-   paint jobs are in ./fighter-paint.ts. The shapes are made once and shared by every jet in the world. */
+   pilot (while you fly it), two petal nozzles (./nozzle.ts), and wheels that fold away behind doors (./gear.ts). The skin
+   and the paint jobs are in ./fighter-paint.ts. The shapes are made once and shared by every jet in the world. */
 export function fighterKit(X){
-  const { GFX_HIGH, game, HDR, chromeMat, tireMat, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, V2, nitroU, glowTex } = X;
+  const { GFX_HIGH, game, HDR, navRed, navGreen, strobeMat, lampMat, bakeGroup, addAfterburner, V2, nitroU, glowTex } = X;
   const HI = !!GFX_HIGH, V3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, XS = [ENGX, -ENGX], BODY = bodyShapes(HI);
 
   /* ---- shapes: wings, tail planes and fins are rows of { how far out, height, front edge, length, thickness } ---- */
@@ -31,8 +32,6 @@ export function fighterKit(X){
   const sting = loft([[-5.6, 0.18, 0.16], [-6.6, 0.17, 0.13], [-7.2, 0.12, 0.06], [-7.45, 0.03, 0.012]].map(([z, w, t]) => ({ z, y: 0, w, t, b: t, n: 1.6 })), 16);
   const bubble = loft(BODY.canopy, HI ? 52 : 32);
   const hoop = (z, r, k = 1) => { const h = BODY.hump(z), g = new THREE.TorusGeometry(1, r, 8, 34, PI); g.scale(h.w * k, h.t * k, 1); g.translate(0, h.y, z); return g; };
-  const tyre = (() => { const p = [[0.15, -0.1], [0.24, -0.115], [0.285, -0.09], [0.3, -0.045], [0.3, 0.045], [0.285, 0.09], [0.24, 0.115], [0.15, 0.1]].map(([r, y]) => V2(r, y)); return new THREE.LatheGeometry(p, 26).rotateZ(PI / 2); })();
-  const hub = (() => { const p = [[0.0, -0.075], [0.06, -0.09], [0.07, -0.06], [0.14, -0.05], [0.155, -0.1], [0.155, 0.1], [0.14, 0.05], [0.07, 0.06], [0.06, 0.09], [0, 0.075]].map(([r, y]) => V2(r, y)); return new THREE.LatheGeometry(p, 20).rotateZ(PI / 2); })();
   const cyl = (r0, r1, l, n = 12) => new THREE.CylinderGeometry(r0, r1, l, n), box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 
 
@@ -40,6 +39,7 @@ export function fighterKit(X){
   const std = (color, metalness, roughness, o) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness, roughness, envMap: game.envMap }, o));
   const dark = std(0x1d1f24, 0.55, 0.42), black = std(0x0b0c0e, 0.1, 0.85), alu = std(0xc4c8ce, 0.85, 0.32), wellW = std(0xe6e8ea, 0.1, 0.6), cloth = std(0x3c4632, 0, 0.95), strap = std(0x20242a, 0, 0.9), helmet = std(0xd9dce0, 0.1, 0.35), visor = std(0x14100a, 0.9, 0.08), yellow = std(0xf2c230, 0, 0.6), warm = std(0x3a2f2a, 0.8, 0.4);
   const NOZ = nozzleKit({ HI, HDR, std, nitroU });
+  const GEAR = gearKit({ BODY, HI, bot, lampMat });   // cuts the wheel wells out of the belly, so it must come before the first jet
   const BRK = brakeKit({ dark, black, alu, top, xs: XS });   // the air brake and the reverse-thrust doors
   const inside = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.85, side: THREE.DoubleSide });
   const screenM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.75, 0.42) }), hudGlass = new THREE.MeshStandardMaterial({ color: 0x7affc0, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false });
@@ -116,7 +116,7 @@ export function fighterKit(X){
     const missiles = [[2.75, 1], [2.75, -1], [3.85, 1], [3.85, -1]].map(([x, s]) => { const z = 0.05 - (x - 2.75) * 0.95, m = new THREE.Group(); m.position.set(s * x, -0.4, z); add(missileG, missileM, 0, 0, 0, m); g.add(m); add(box(0.055, 0.26, 0.95), skin, s * x, -0.21, z - 0.2, g, false); return m; });
     /* cockpit: a dark tub, side consoles, a hooded panel with green screens, a head-up glass, the ejection seat, the pilot */
     const ck = new THREE.Group(); ck.position.y = -0.2; g.add(ck);
-    add(loft([{ z: 5.3, y: 0.5, w: 0.27, t: 0.02, b: 0.3, n: 3 }, { z: 4.4, y: 0.52, w: 0.42, t: 0.02, b: 0.6, n: 3 }, { z: 2.85, y: 0.52, w: 0.46, t: 0.02, b: 0.6, n: 3 }], 20), black, 0, 0.02, 0, ck, false);
+    add(loft([{ z: 5.3, y: 0.5, w: 0.27, t: 0.02, b: 0.2, n: 3 }, { z: 4.4, y: 0.52, w: 0.42, t: 0.02, b: 0.2, n: 3 }, { z: 4, y: 0.52, w: 0.43, t: 0.02, b: 0.2, n: 3 }, { z: 2.85, y: 0.52, w: 0.46, t: 0.02, b: 0.6, n: 3 }], 20), black, 0, 0.02, 0, ck, false);
     add(loft([{ z: 5.35, y: 0.52, w: 0.22, t: 0.06, b: 0.05, n: 2.4 }, { z: 4.95, y: 0.52, w: 0.32, t: 0.22, b: 0.05, n: 2.4 }, { z: 4.62, y: 0.52, w: 0.35, t: 0.29, b: 0.05, n: 2.4 }], 20), dark, 0, 0, 0, ck, false);
     for (const x of [-0.2, 0, 0.2]) add(new THREE.PlaneGeometry(0.16, 0.13), screenM, x, 0.66, 4.61, ck, false).rotation.y = PI;
     const hg = add(new THREE.PlaneGeometry(0.26, 0.2), hudGlass, 0, 0.86, 4.62, ck, false); hg.rotation.x = 0.5; bakeGroup(ck, []);
@@ -138,25 +138,10 @@ export function fighterKit(X){
     const strobe = add(join([1, -1].map(s => new THREE.SphereGeometry(0.055, 8, 6).translate(s * TIP.x, TIP.y, TIP.z))), strobeMat, 0, 0, 0, g, false), beacon = add(new THREE.SphereGeometry(0.07, 10, 6), navRed, 0, bot(0, -0.9) - 0.01, -0.9, g, false);
     for (const s of [1, -1]){ const f = new THREE.Sprite(flashM); f.position.set(s * TIP.x, TIP.y, TIP.z); f.scale.setScalar(1.3); strobe.add(f); }
     const strip = add(strips, stripM, 0, 0, 0, g, false); strip.onBeforeRender = () => glowUp(mats); const halo = new THREE.Points(haloG, haloM); g.add(halo);
-    /* landing gear: oil struts, scissor links, brakes, fat tyres; wells and doors */
-    const gear = new THREE.Group(), wheels = [], doors = []; g.add(gear);
-    for (const [x, z] of [[0, 4.6], [1.3, -1.2], [-1.3, -1.2]]){
-      const leg = new THREE.Group(), sx = Math.sign(x); leg.position.set(x, -0.45, z); gear.add(leg); leg.userData.side = sx; const L = (q, m, a, b, c) => add(q, m, a, b, c, leg);
-      L(cyl(0.065, 0.075, 0.4, 14), wellW, 0, -0.14, 0); L(cyl(0.04, 0.04, 0.32, 12), chromeMat, 0, -0.4, 0);
-      for (const [y, r] of [[-0.3, 0.55], [-0.43, -0.55]]){ const q = L(box(0.05, 0.19, 0.022), wellW, 0, y, 0.105); q.rotation.x = r; }   // scissor link
-      const br = L(cyl(0.025, 0.025, 0.62, 8), alu, 0, -0.12, x ? 0.24 : -0.24); br.rotation.x = x ? 0.95 : -0.95;
-      const ax = new THREE.Group(); ax.position.set(0, -0.55, 0); leg.add(ax); wheels.push(ax);
-      const pairs = x ? [[sx * 0.15, 1]] : [[-0.1, 0.62], [0.1, 0.62]];
-      for (const [a, w] of pairs){ const t = add(tyre, tireMat, a, 0, 0, ax), h = add(hub, wellW, a, 0, 0, ax); t.scale.x = h.scale.x = w; for (let i = 0; i < 6; i++) add(cyl(0.012, 0.012, 0.02, 6).rotateZ(PI / 2), dark, a + (sx || Math.sign(a)) * 0.052 * w, Math.cos(i * PI / 3) * 0.1, Math.sin(i * PI / 3) * 0.1, ax, false); }
-      if (!x) for (const q of [-1, 1]) L(new THREE.SphereGeometry(0.07, 12, 8), lampMat, q * 0.12, -0.3, 0.09);   // landing lights, folded away with the leg
-      bakeGroup(ax, []); L(cyl(0.03, 0.03, x ? 0.22 : 0.26, 10).rotateZ(PI / 2), alu, x ? sx * 0.06 : 0, -0.55, 0); bakeGroup(leg, []);
-      // the dark well and its doors
-      const zd = z - (x ? 0.1 : 0.3), yb = bot(Math.abs(x), zd), hd = x ? 0.36 : 0.22;
-      add(box(x ? 0.42 : 0.32, 0.02, 1.2), black, x * 0.9, yb - (x ? 0.005 : -0.012), zd, g, false);
-      for (const s of x ? [sx] : [-1, 1]){ const d = new THREE.Group(); d.position.set(x ? x * 0.9 + sx * 0.22 : s * 0.17, yb + 0.02, zd); g.add(d); add(box(0.02, hd, 1.2), skin, 0, -hd / 2, 0, d); add(box(0.012, hd - 0.02, 1.16), wellW, -s * 0.012, -hd / 2, 0, d, false); d.userData.s = s; doors.push(d); }
-    }
-    g.userData = { mats, noz, flame, gear, flaps, ailerons, tails, rudders, doors, wheels, strobe, beacon, strip, halo, seat, pilot, missiles, gun: { x: 1.24, y: 0.46, z: 2.2 }, canopy: can, gearT: 0, fans: [], wingTip: 5.55, wingTipY: WY - 0.03, wingTipZ: -2.5, nozzleZ: -7.7, engX: ENGX };
-    bakeGroup(g, [strobe, beacon, can, strip]); shareShapes(g); wear(g.userData, paintOf(paint, accent));
+    // the wheels, their wells and doors are in ./gear.ts
+    const kit = GEAR.make(g, skin), gear = kit.gear, wheels = kit.legs.map(l => l.wheel), doors = kit.doors;
+    g.userData = { mats, noz, flame, gear, gearKit: kit, flaps, ailerons, tails, rudders, doors, wheels, strobe, beacon, strip, halo, seat, pilot, missiles, gun: { x: 1.24, y: 0.46, z: 2.2 }, canopy: can, gearT: 0, fans: [], wingTip: 5.55, wingTipY: WY - 0.03, wingTipZ: -2.5, nozzleZ: -7.7, engX: ENGX };
+    bakeGroup(g, [strobe, beacon, can, strip, kit.shut]); shareShapes(g); wear(g.userData, paintOf(paint, accent));
     addAfterburner(g, noz); g.userData.brakes = BRK.make(g, skin, acc);
     return g;
   }
@@ -168,8 +153,7 @@ export function fighterKit(X){
     for (const a of ud.ailerons) to(a, -(slow ? 0.18 : 0) + steer * a.userData.s * 0.32 + Math.max(brake ? 0.5 : 0, brk * 0.3));
     for (const t of ud.tails) to(t, pitch * 0.24);
     for (const r of ud.rudders) to(r, Math.max(brake ? 0.5 : 0, brk * 0.42) - steer * r.userData.s * 0.3);
-    const open = 1 - Math.min(1, Math.max(0, (ud.gearT - 0.72) / 0.25)); for (const d of ud.doors) d.rotation.z = d.userData.s * (open * 0.12 - (1 - open) * 1.5);
-    if (pl.y <= 0.05) for (const w of ud.wheels) w.rotation.x += pl.v / 0.3 * dt;
+    GEAR.pose(ud.gearKit, ud.gearT, dt, pl.sus ? pl.sus.steer : 0, pl.sus, pl.bellyK || 0);
     if (game.inPlane === pl){ const id = SHOP.get(); if (ud.paint !== id) wear(ud, paintOf(id)); }   // your jet wears the paint you chose
     const A = ud.ab, me = game.inPlane === pl && !pl.out; if (!me && A.heat > 0) A.heat = Math.max(0, A.heat - dt * 0.12);   // left alone, it cools down
     // in reverse the nozzle stays straight behind the shut doors while the engine works hard

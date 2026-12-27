@@ -336,7 +336,7 @@ export function init(): void {
     // the key bar: short labels, each kept on one line; the extras drop out on small screens; the admin key only once the console is unlocked (group AG)
     const el = $('blKeys'); if (!el) return; el.textContent = '';
     const k = a => keyLabel(game.userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join(''), pl = game.inPlane, jet = !!pl && !pl.acKind && L.planes.includes(pl);
-    const parts = jet ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('nos'), 'afterburner'], [k('hand'), 'air brake'], [k('zap'), 'gun'], ['K', 'missile'], [k('heliDown'), 'hangar'], [k('use'), 'get out'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
+    const parts = jet ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('nos'), 'afterburner'], [k('hand'), 'air brake'], [k('gear'), 'wheels'], [k('zap'), 'gun'], ['K', 'missile'], [k('heliDown'), 'hangar'], [k('use'), 'get out'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
       [k('map'), 'map', 1], ['Q', 'radio', 1], ['T', 'time', 1], ['Y', 'rain', 1], ['M', 'sound', 1], ['Esc', 'menu']];
     if (typeof game.adminOk !== 'undefined' && game.adminOk) parts.push(['`', 'admin', 1]);
     parts.forEach(([key, what, extra], i) => { const s = document.createElement('span'); s.className = 'agK' + (extra ? ' agX' : ''); const b = document.createElement('kbd'); b.textContent = key; s.append(b, ' ' + what); el.append(...(i ? [' · '] : []), s); });
@@ -345,8 +345,8 @@ export function init(): void {
   const PAD = { on: false, last: {}, btn: [], look: false };
   hintKeys();
   function keyName(a){
-    if (document.body.classList.contains('touch')) return { gas: 'GAS', brake: 'BRAKE', left: '◀', right: '▶', hand: 'DRIFT', nos: 'NOS', use: 'F', cam: 'CAM', map: 'MAP', reset: 'RESET', zap: 'ZAP', quit: 'X' }[a] || a;
-    if (PAD.on) return { gas: 'RT', brake: 'LT', left: 'the left stick', right: 'the left stick', hand: 'A', nos: 'B', use: 'X', cam: 'Y', map: 'Back', reset: 'LB', zap: 'RB', quit: 'X' }[a] || a;
+    if (document.body.classList.contains('touch')) return { gas: 'GAS', brake: 'BRAKE', left: '◀', right: '▶', hand: 'DRIFT', nos: 'NOS', use: 'F', cam: 'CAM', map: 'MAP', reset: 'RESET', zap: 'ZAP', quit: 'X', gear: 'WHEELS' }[a] || a;
+    if (PAD.on) return { gas: 'RT', brake: 'LT', left: 'the left stick', right: 'the left stick', hand: 'A', nos: 'B', use: 'X', cam: 'Y', map: 'Back', reset: 'LB', zap: 'RB', quit: 'X', gear: 'D-pad left' }[a] || a;
     return keyLabel(game.userKeys[a] || ACT_DEF[a]);
   }
   function renderKeys(){
@@ -358,7 +358,7 @@ export function init(): void {
       r.append(n, b); el.append(r);
     }
     $('sensIn').value = SENS(); $('sensVal').textContent = SENS().toFixed(1) + '×';
-    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster or jet gun · D-pad up jet missile, down quits a jet challenge · Back map · Start menu · right stick look around'
+    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster or jet gun · D-pad up jet missile, left jet wheels, down quits a jet challenge · Back map · Start menu · right stick look around'
       : '🎮 Plug in a game controller and press any button on it to use it.';
   }
   addEventListener('keydown', e => {

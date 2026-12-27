@@ -50,7 +50,7 @@ export function init(): void {
     if (code === 'Backquote'){ e.preventDefault(); LG.toggleAdmin(); return; }
     raw[code] = true;
     if (code === 'KeyV' && !e.repeat && (game.state === 'play' || game.state === 'map')){ LG.toggleWorldMap(); return; }
-    if (K[code]){ keys[K[code]] = true; if (game.state === 'play') e.preventDefault(); }
+    if (K[code] && !(code === 'KeyN' && game.inPlane && !game.inPlane.acKind)){ keys[K[code]] = true; if (game.state === 'play') e.preventDefault(); }
     if (e.repeat) return;
     if (code === 'Escape'){ if (game.state === 'map') LG.toggleWorldMap(false); else if (game.state === 'play') LG.openMenu(); else if (game.state === 'garage') LG.closeGarage(); else if (game.state === 'character') LG.closeChar(); else if (game.state === 'menu' && game.mode) LG.resume(); }
     if (game.state !== 'play') return;

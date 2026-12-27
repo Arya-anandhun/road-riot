@@ -58,7 +58,7 @@ export function init(): void {
     fade(); document.body.classList.add('jcOn'); $('jcBox').hidden = false; put('jcName', c.name); put('jcQuit', document.body.classList.contains('touch') ? '✕ Quit' : LG.PAD.on ? 'D-pad down · Quit' : 'X · Quit'); hud(); return true;
   }
   // the jet flies itself along a straight line while the numbers count down, so you always start pointing the right way
-  function line(at, d, v){ const L = Math.hypot(...d); C.at = at; C.d = d.map(q => q / L); C.v = v; C.from = C.count; const pl = C.pl; put3(pl, at[0], at[1], at[2], Math.atan2(d[0], d[2]), Math.asin(C.d[1]), v); pl.mesh.userData.gearT = pl.y > 8 ? 1 : 0; }
+  function line(at, d, v){ const L = Math.hypot(...d); C.at = at; C.d = d.map(q => q / L); C.v = v; C.from = C.count; const pl = C.pl; put3(pl, at[0], at[1], at[2], Math.atan2(d[0], d[2]), Math.asin(C.d[1]), v); LG.wheelRules.reset(pl, true); }   // in the air with the wheels up
   const hold = v => 9.2e-5 * v * v / 7.2 + 0.01;   // the throttle that keeps this speed, so you can do a whole course without touching W
   function end(){ if (!C) return; const w = C.way; RG.hide(); RG.point(null); $('jcBox').hidden = $('jcCount').hidden = true; document.body.classList.remove('jcOn'); C = null; if (w) setWaypoint(w); }
   function quit(){ if (!C) return; const c = C.c; end(); banner('', `${c.name} stopped`); }
@@ -135,15 +135,15 @@ export function init(): void {
   function landing(pl, o, dt){
     const A = C.A, c = C.c, down = pl.y <= 0.05, on = Math.abs(pl.x - A.rx) < 22 && pl.z > A.rz0 && pl.z < A.rz1;
     while (C.i < 3 && pl.z > C.rings[C.i][2]){ RG.burst(C.i, Math.hypot(pl.x - C.rings[C.i][0], pl.y - C.rings[C.i][1]) < 24); C.i++; RG.mark(C.i); }
-    if (C.st === 'air' && down && o.y > 0){ C.st = 'roll'; C.td = { sink: Math.max(0, -Math.sin(o.p) * o.v + Math.max(0, 62 - o.v) * 0.5), off: pl.x - A.rx, along: pl.z - A.rz0, len: A.rz1 - A.rz0, on, x: pl.x, z: pl.z }; RG.hide(); }
+    if (C.st === 'air' && down && o.y > 0){ C.st = 'roll'; C.td = { sink: Math.max(0, -Math.sin(o.p) * o.v + Math.max(0, 62 - o.v) * 0.5), off: pl.x - A.rx, along: pl.z - A.rz0, len: A.rz1 - A.rz0, on, x: pl.x, z: pl.z }; RG.hide(); C.belly = !!pl.belly; }
     else if (C.st === 'roll'){
       if (pl.thr < 0.5 && !game.nosOn) pl.p = Math.min(pl.p, down ? 0 : -0.03);   // once it is down it stays down, even with ↑ still held
       if (!down && pl.y > 1.2 && !C.hop){ C.hop = true; C.bounces++; } if (down) C.hop = false;
       if (pl.y > 12){ C.st = 'air'; C.i = 3; C.bounces = 0; C.hop = false; say('Going round: turn back and try again', false, 4); return; }   // took off again: a fresh landing
-      if (down && Math.abs(pl.v) < 2.5){ const T = C.td, roll = Math.hypot(pl.x - T.x, pl.z - T.z), S = landScore({ ...T, roll, bounces: C.bounces }); C.done = 0.5; pl.v = 0; pl.thr = 0;
-        const rows = [['Soft touchdown', `${T.sink.toFixed(1)} m/s down`, `${S.soft} / 30`], ['Centre line', T.on ? `${Math.abs(T.off).toFixed(1)} m off` : 'not on the runway', `${S.line} / 25`], ['Right spot', T.on ? `${Math.round(T.along)} m along` : 'not on the runway', `${S.spot} / 25`], ['Stopping', `${Math.round(roll)} m`, `${S.stop} / 20`]]; if (S.less) rows.push(['Bounces', String(C.bounces), `−${S.less}`]);
+      if (down && Math.abs(pl.v) < 2.5){ const T = C.td, roll = Math.hypot(pl.x - T.x, pl.z - T.z), S = landScore({ ...T, roll, bounces: C.bounces, belly: C.belly }); C.done = 0.5; pl.v = 0; pl.thr = 0;
+        const rows = [['Soft touchdown', `${T.sink.toFixed(1)} m/s down`, `${S.soft} / 30`], ['Centre line', T.on ? `${Math.abs(T.off).toFixed(1)} m off` : 'not on the runway', `${S.line} / 25`], ['Right spot', T.on ? `${Math.round(T.along)} m along` : 'not on the runway', `${S.spot} / 25`], ['Stopping', `${Math.round(roll)} m`, `${S.stop} / 20`]]; if (S.less) rows.push(['Bounces', String(C.bounces), `−${S.less}`]); if (C.belly) rows.push(['Wheels', 'still up: belly landing', 'half']);
         C.after = () => finish(S.total, rows); return; }
-      if (C.say <= 0) tell(down ? 'Down! Hold ' + LG.keyName('brake') + ' to stop' : 'Easy: let it settle'); return;
+      if (C.say <= 0) tell(C.belly ? 'On the belly: the wheels were up' : down ? 'Down! Hold ' + LG.keyName('brake') + ' to stop' : 'Easy: let it settle'); return;
     }
     // landing help: close to the ground with the engine low, small nose movements only, so a nervous tap of ↑ or ↓ can't throw the landing away.
     // Push the throttle past half (or use the afterburner) and you have full control again to go round
@@ -151,6 +151,7 @@ export function init(): void {
     // the little coach: one hint at a time, the most useful first
     if (C.say > 0) return; const go = C.ap.aim - pl.z, want = Math.max(0, go * GLIDE), dy = pl.y - want, k = v => Math.round(v * 3.6 / 10) * 10, left = wrapA(pl.h);
     if (pl.z > A.rz1 + 150){ tell('Past the runway: turn round, or quit', true); return; }
+    if (!pl.gearDown){ tell(`Wheels down: ${LG.keyName('gear') === 'WHEELS' ? 'tap WHEELS' : 'press ' + LG.keyName('gear')}`, true); return; }
     tell(pl.v < 66 && pl.y > 6 ? `Too slow: ${LG.keyName('gas')} for power` : go < -120 && pl.y > 1 ? 'Put it down: nose gently down' : go < 420 && pl.y < 16 ? `Almost there: engine off, ${AB()} on` : pl.v > 100 && go < 1500 ? `${k(pl.v)} km/h: slow down with ${AB()}` : dy > 22 + go * 0.012 ? 'Too high: nose down a bit' : dy < -14 - go * 0.008 ? 'Too low: nose up a bit' : Math.abs(pl.x - A.rx) > 18 && go > 0 ? (pl.x > A.rx ? 'The runway is to your right' : 'The runway is to your left') : pl.v > 92 ? 'On the way down: slow to about 270 km/h' : 'Looking good', dy < -14 - go * 0.008 || pl.v < 66);
   }
 

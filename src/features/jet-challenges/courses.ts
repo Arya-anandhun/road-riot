@@ -18,7 +18,7 @@ export const COURSES = [
     text: 'Skim the sea, cross a bridge, then a full loop round the volcano as you climb, and a long dive back to the waves.',
     rings: [[1560, 48, 250], [1216, 42, 860], [930, 34, 1500], [720, 40, 2230], [650, 80, 3040], [899, 110, 3641], [1500, 140, 3890], [2101, 170, 3641], [2350, 200, 3040], [2101, 230, 2439], [1500, 258, 2190], [899, 282, 2439], [650, 300, 3040], [899, 290, 3641], [1720, 215, 3950], [2500, 120, 4010], [3300, 45, 3980], [4000, 34, 3900]] },
   { id: 'land1', kind: 'land', name: 'Come In to Land', where: 'Chennai Intl', level: 'Easy', port: 0, dist: 3000, v: 112, medal: [45, 65, 85], pay: 1,
-    text: 'You start 3 km from a long runway. Follow the rings down, touch down softly and stop.' },
+    text: 'You start 3 km from a long runway. Follow the rings down, put the wheels down, touch down softly and stop.' },
   { id: 'land2', kind: 'land', name: 'Short Runway', where: 'Frost Isle', level: 'Medium', port: 3, dist: 2600, v: 118, medal: [45, 65, 85], pay: 1.5,
     text: 'An island in the sea and a shorter runway. Get your speed right early.' },
   { id: 'low1', kind: 'low', name: 'Canyon Run', where: 'Canyon Mesa to Coral Atoll', level: 'Medium', R: 40, v: 125, medal: [3500, 7500, 12000], pay: 1.5,
@@ -47,12 +47,14 @@ export function medalFor(C, val){ let m = 0; C.medal.forEach((t, i) => { if (C.k
 export const better = (C, a, b) => b == null || (C.kind === 'race' ? a < b : a > b);
 
 /** marks for a landing, 0-100: how soft, how straight, where on the runway, and how short it stopped */
-export function landScore({ sink, off, along, len, roll, on, bounces }){
+// belly: the wheels were not down. Nothing for a soft touch or a short stop, and half for the rest
+export function landScore({ sink, off, along, len, roll, on, bounces, belly = false }){
   const cl = v => Math.max(0, Math.min(1, v));
   const soft = Math.round(30 * cl(1 - (sink - 1.2) / 8)), line = on ? Math.round(25 * cl(1 - (Math.abs(off) - 1.5) / 17)) : 0;
   // best place to touch down: 60 to 260 m after the start of the runway
   const spot = on ? Math.round(25 * (along < 60 ? cl(0.4 + along / 100) : along <= 260 ? 1 : cl(1 - (along - 260) / (len * 0.55)))) : 0;
   const stop = Math.round(20 * cl(1 - (roll - 300) / 500)), less = Math.min(10, bounces * 5);
+  if (belly){ const l = Math.round(line / 2), p = Math.round(spot / 2); return { soft: 0, line: l, spot: p, stop: 0, less, total: Math.max(0, l + p - less) }; }
   return { soft, line, spot, stop, less, total: Math.max(0, soft + line + spot + stop - less) };
 }
 

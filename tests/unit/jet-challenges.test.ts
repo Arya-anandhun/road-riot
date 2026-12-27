@@ -13,6 +13,7 @@ describe('jet challenges', () => {
     const good = { sink: 1, off: 0, along: 260, len: 1100, on: true, roll: 200, bounces: 0 };
     expect(landScore(good).total).toBeGreaterThan(90); expect(landScore(good).total).toBeLessThanOrEqual(100);
     const bad = landScore({ ...good, sink: 14, off: 200, on: false, roll: 1500, bounces: 9 }).total; expect(bad).toBeGreaterThanOrEqual(0); expect(bad).toBeLessThan(20);
+    const belly = landScore({ ...good, belly: true }); expect([belly.soft, belly.stop]).toEqual([0, 0]); expect(belly.total).toBeGreaterThan(10); expect(belly.total).toBeLessThan(35);   // wheels up: low, but not nothing
   });
   it('keeps the best of two devices, and copes with old saves that have none', () => {
     expect(mergeBest(undefined, undefined)).toBe(null);

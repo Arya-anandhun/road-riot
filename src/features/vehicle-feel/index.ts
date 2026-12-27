@@ -46,9 +46,9 @@ export function init(): void {
     const air = pl.y > 0.05;
     if (wasAir && !air && pl.air !== undefined && v0 > 25) {
       const sink = Math.min(1, Math.max(0.25, Math.abs(Math.sin(p0) * v0) / 14 + (y0 > 0.4 ? 0.2 : 0)));
-      game.shake = Math.max(game.shake, 0.12 + sink * 0.35);
+      game.shake = Math.max(game.shake, 0.12 + sink * 0.35); if (pl.belly) { wasAir = air; return r; }   // a belly landing has its own noise and sparks (src/features/jet-gear)
       const s = Math.sin(pl.h), c = Math.cos(pl.h);
-      for (let i = 0; i < 8; i++) { const side = i % 2 ? 1.6 : -1.6; F.PX.emit(pl.x + c * side - s * 1.5, 0.3, pl.z - s * side - c * 1.5, s * v0 * 0.15 + Math.random() - 0.5, 1 + Math.random(), c * v0 * 0.15 + Math.random() - 0.5, 1.1, 0.6, 3.2, 0.82, 0.82, 0.86, 0.4, 0.4, 1.2); }
+      if (pl.acKind) for (let i = 0; i < 8; i++) { const side = i % 2 ? 1.6 : -1.6; F.PX.emit(pl.x + c * side - s * 1.5, 0.3, pl.z - s * side - c * 1.5, s * v0 * 0.15 + Math.random() - 0.5, 1 + Math.random(), c * v0 * 0.15 + Math.random() - 0.5, 1.1, 0.6, 3.2, 0.82, 0.82, 0.86, 0.4, 0.4, 1.2); }
       if (ready()) {
         const t = game.actx.currentTime + 0.01, out = bus(0.9);
         for (const d of [0, 0.07]) { const f = F.sfxNoise('bandpass', 1900, 3, t + d, 0.22, 0.2 * sink + 0.05, out, 0.004); f.frequency.setTargetAtTime(1100, t + d, 0.08); }
@@ -67,8 +67,8 @@ export function init(): void {
     const foot = !!game.onFoot;
     if (lastFoot && !foot && !game.inPlane && !game.inRocket && coolT <= 0 && ready() && game.player && game.player.spec && game.player.spec.size) { coolT = 3; startEngine(game.player.spec); }
     lastFoot = foot;
-    // the wheels of a jet folding away or coming down: an electric whirr, then a clunk when they lock
-    const g = game.inPlane && (game.inPlane as any).mesh?.userData?.gearT;
+    // the wheels of an airliner folding away or coming down: an electric whirr, then a clunk when they lock (the fighter jet's are in src/features/jet-gear)
+    const g = game.inPlane && (game.inPlane as any).acKind && (game.inPlane as any).mesh?.userData?.gearT;
     if (typeof g === 'number') {
       if (gearK >= 0 && Math.abs(g - gearK) > 0.001 && whirrT <= 0 && ready()) { whirrT = 0.45; const t = game.actx.currentTime + 0.01, out = bus(0.5); F.sfxOsc('sawtooth', 210, t, 0.5, 0.035, out, 0.06, 235); F.sfxNoise('bandpass', 520, 2, t, 0.5, 0.05, out, 0.06); }
       if (gearK > 0 && gearK < 1 && (g === 0 || g === 1) && ready()) { const t = game.actx.currentTime + 0.01, out = bus(0.8); F.sfxOsc('sine', 95, t, 0.16, 0.25, out, 0.003, 50); F.sfxNoise('lowpass', 900, 0.8, t, 0.07, 0.14, out); }

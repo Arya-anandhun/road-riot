@@ -240,7 +240,7 @@ export default [
     // the low run: touching the sea puts you back at the checkpoint, it does not end the run
     __ev("jetChallenges.start('low1')"); __pump(230); __ev("Object.assign(game.inPlane, { y: 1, p: -0.6 })"); __pump(150); need(__ev("jetChallenges.now && game.inPlane.y > 15 && !(game.inPlane.crash > 0)"), 'back to the checkpoint after a splash');
     __rr().openMenu(); __pump(4); need(__ev("!jetChallenges.now"), 'the menu ends it'); __rr().resume(); __pump(4); need(__ev("jetChallenges.cardOpen()"), 'and it is offered again'); $('jrGo').click(); __pump(2);
-    __ev("jetChallenges.start('land1')"); __pump(230); __ev("Object.assign(game.inPlane, { y: 0.4, z: -300, p: -0.02, v: 70, thr: 0 })"); __rr().keys.brake = true; __pump(420); __rr().keys.brake = false; const l1 = __ev("game.save.jetCh.land1 && game.save.jetCh.land1.b"); need(__ev("jetChallenges.cardOpen()") && l1 > 70 && l1 <= 100, 'a landing gets marks ' + l1); $('jrHangar').click(); __pump(3); need(__ev("jetPanel.isOpen()"), 'back to the hangar'); __ev("jetPanel.close()"); __pump(2);
+    __ev("jetChallenges.start('land1')"); __pump(230); need(!__ev('game.inPlane.gearDown'), 'a landing starts with the wheels up'); key('KeyN'); __ev("game.inPlane.y = 200"); __pump(200); __ev("Object.assign(game.inPlane, { y: 0.4, z: -300, p: -0.02, v: 70, thr: 0 })"); __rr().keys.brake = true; __pump(420); __rr().keys.brake = false; const l1 = __ev("game.save.jetCh.land1 && game.save.jetCh.land1.b"); need(__ev("jetChallenges.cardOpen()") && l1 > 70 && l1 <= 100, 'a landing gets marks ' + l1); $('jrHangar').click(); __pump(3); need(__ev("jetPanel.isOpen()"), 'back to the hangar'); __ev("jetPanel.close()"); __pump(2);
     __ev(`{ const o = ${old}; if (o) game.save.jetCh = o; else delete game.save.jetCh; addCash(${cash0} - game.cash); }`); return ['jet challenges', r1.b, r1.m, paid, 'landing', l1];
   },
   async () => {
@@ -268,6 +268,23 @@ export default [
     __ev('acPaxStart(AIRPORTS[0], AIRPORTS[1])'); __pump(5); const F = AC.pax, g = F.mesh.userData.gear, said = []; F.ph = 'air'; F.u = 60; F.v = 80; F.t = 0; n = 0; while (g.t < 0.2 && n++ < 100){ __pump(5); if (F.noteT > 0 && !said.includes(F.note)) said.push(F.note); } n = 0; while (g.t < 1 && n++ < 100) __pump(10);
     F.u = F.R.L - 2300; n = 0; while (F.ph === 'air' && n++ < 200){ __pump(8); if (F.noteT > 0 && !said.includes(F.note)) said.push(F.note); } if (!said.includes('Wheels up') || !said.includes('Wheels down') || g.t !== 0) throw new Error('airliner wheels: passenger notes ' + said + ' ' + g.t); __ev('acPaxSkip()'); __pump(80);
     return ['airliner wheels', Math.round(yDown), +sq.toFixed(2), said.filter(t => t.startsWith('Wheels')).join('/')];
+  },
+  async () => {
+    // the jet's wheels: only the key (N) moves them, they turn round half way, a landing without them slides on the belly and
+    // the ground crew puts the jet back on its wheels
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(40); const K = __rr().keys, need = (ok, what) => { if (!ok) throw new Error('jet wheels: ' + what); }, key = c => { document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); };
+    const P = __ev('game.inPlane'), A = P.home, ud = P.mesh.userData, G = ud.gearKit, put = o => Object.assign(P, { r: 0, p: 0, crash: 0, stall: false, cam: null, trick: null }, o), warn = () => !document.getElementById('jgWarn').hidden;
+    key('KeyN'); __pump(3); need(P.gearDown && ud.gearT === 0, 'they must not fold on the ground');
+    put({ x: A.rx, z: 0, y: 300, h: 0, v: 120, thr: 0.5, air: 0 }); __pump(200); need(ud.gearT === 0, 'they stay down until you press the key');
+    key('KeyN'); __pump(60); const half = ud.gearT; key('KeyN'); __pump(20); need(half > 0.2 && half < 0.6 && ud.gearT < half && ud.gearT > 0, 'half way they must turn round ' + half + ' ' + ud.gearT); key('KeyN'); __pump(260); need(ud.gearT === 1 && !G.gear.visible && G.shut.visible, 'up, and nothing of them left to see');
+    put({ y: 40, v: 160, p: -0.03, thr: 0.7 }); __pump(40); need(!warn(), 'no warning when flying low and fast');
+    put({ z: A.rz0 + 300, y: 60, v: 82, p: -0.06, thr: 0.2 }); __pump(40); need(warn(), 'a warning when you come in without wheels');
+    put({ z: A.rz0 + 150, y: 4, v: 75, p: -0.05, thr: 0, landed: false }); K.brake = true; let n = 0; while (!P.belly && n++ < 200) __pump(1); __pump(30); const low = P.mesh.position.y; need(P.belly === 1 && !P.landed && !P.crash && low < 1.05, 'a belly landing: ' + [P.belly, P.crash, low]); K.brake = false; K.gas = K.nitro = true;
+    n = 0; while (P.belly === 1 && n++ < 60) __pump(10); need(P.belly === 2 && P.v === 0 && P.y === 0, 'it slides to a stop, even at full power'); K.gas = K.nitro = false; n = 0; while (P.belly && n++ < 60) __pump(10); __pump(90);
+    need(!P.belly && P.gearDown && ud.gearT === 0 && Math.abs(P.mesh.position.y - 1.4) < 0.06, 'the crew puts it back on its wheels ' + P.mesh.position.y);
+    P.mesh.updateMatrixWorld(true); for (const w of ud.wheels){ const y = new (__ev('THREE.Box3'))().setFromObject(w, true).min.y; need(Math.abs(y) < 0.04, 'the tyres stand on the ground ' + y); }
+    put({ z: A.rz0 + 150, y: 3, v: 75, p: -0.05, thr: 0, air: 6 }); n = 0; while (P.y > 0 && n++ < 200) __pump(1); let dip = 9; for (let i = 0; i < 20; i++){ __pump(1); dip = Math.min(dip, P.mesh.position.y); } need(!P.belly && P.landed && dip < 1.38, 'on its wheels it lands as before, and the springs give ' + dip);
+    __rr().openMenu(); __rr().resume(); __pump(2); return ['jet wheels', 'half', +half.toFixed(2), 'belly', +low.toFixed(2), 'dip', +dip.toFixed(2)];
   },
   async () => {
     return ['errors', window.__errs.slice(0, 10)];
