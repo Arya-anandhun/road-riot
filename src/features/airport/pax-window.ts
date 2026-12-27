@@ -509,7 +509,7 @@ export function paxWindow(X){
     // the engine pylon was a plain block sticking up in front of the wing: slope its top down to the engine (this plane only)
     const ud = P.mesh.userData; if (!ud.pylonK){ ud.pylonK = true; const pos = ud.body.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++){ const x = Math.abs(pos.getX(i)), y = pos.getY(i), z = pos.getZ(i);
-        if (x > 5.0 && x < 5.4 && y > 2.5 && y < 2.7 && z > -0.5 && z < 2.3) pos.setY(i, lerp(2.6, 2.28, clamp((z + 0.4) / 2.6, 0, 1))); }
+        if (x > 5.0 && x < 5.4 && y > 2.5 && y < 2.7 && z > -0.5 && z < 2.3 && Math.abs(z - 1.3) > 0.05) pos.setY(i, lerp(2.6, 2.28, clamp((z + 0.4) / 2.6, 0, 1))); }
       pos.needsUpdate = true; ud.body.geometry.computeBoundingSphere(); }
     // the seat fabric takes the airline's colour
     const L = P.mesh.userData.livery; if (L){ _c.setHex(L.dark).lerp(new THREE.Color(L.main), 0.35);
@@ -565,9 +565,9 @@ export function paxWindow(X){
       if (moved) W.puffIM.instanceMatrix.needsUpdate = true;
     }
     // the cabin hum: louder on the take-off run, a deep rumble on the runway
-    if (W.snd && game.actx){ const t = game.actx.currentTime, ground = ph !== 'air', v = Math.min(1, P.v / 80);
-      W.snd.out.gain.setTargetAtTime(game.muted || !W.on ? 0 : 0.05 + thr * 0.07 + (ground ? v * 0.08 : 0), t, 0.3);
-      W.snd.lp.frequency.setTargetAtTime(160 + thr * 260 + (ground ? v * 200 : 0), t, 0.3); W.snd.wh.frequency.setTargetAtTime(120 + thr * 140, t, 0.5); }
+    if (W.snd && game.actx){ const t = game.actx.currentTime, ground = ph !== 'air', v = Math.min(1, P.v / 80), rv = P.mesh.userData.revT || 0;   // rv: the roar of reverse thrust
+      W.snd.out.gain.setTargetAtTime(game.muted || !W.on ? 0 : 0.05 + thr * 0.07 + (ground ? v * 0.08 : 0) + rv * 0.09, t, 0.3);
+      W.snd.lp.frequency.setTargetAtTime(160 + thr * 260 + (ground ? v * 200 : 0) + rv * 260, t, 0.3); W.snd.wh.frequency.setTargetAtTime(120 + thr * 140, t, 0.5); }
   }
 
   // place the seat, armrest and overhead panel at the edges of the picture (wide screens see more of them)
@@ -623,7 +623,7 @@ export function paxWindow(X){
     layout();
     // rumble on the runway (more with speed), bumps in clouds and at touchdown: the world shakes, the cabin a bit less
     const ground = P.ph === 'taxi' || P.ph === 'roll' || P.ph === 'land', v = P.v || 0, t = game.time;
-    const rum = (ground ? 0.004 + Math.min(1, v / 70) * 0.016 : 0.0012) + W.bump * 0.05 + (game.shake || 0) * 0.04;
+    const rum = (ground ? 0.004 + Math.min(1, v / 70) * 0.016 + (P.mesh.userData.revT || 0) * 0.008 : 0.0012) + W.bump * 0.05 + (game.shake || 0) * 0.04;
     game.shake = Math.max(0, (game.shake || 0) - dt * 2);
     if (LG.FXS && LG.FXS.shake === false){ /* the player turned shaking off */ } else {
       const ox = (Math.sin(t * 37.1) + Math.sin(t * 23.7 + 1.3)) * 0.5 * rum, oy = (Math.sin(t * 41.3 + 0.7) + Math.sin(t * 29.9 + 2.1)) * 0.5 * rum;

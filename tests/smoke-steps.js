@@ -170,6 +170,18 @@ export default [
     __rr().openMenu(); document.getElementById('mFree').click(); __pump(30); const R = __rr(); const go = k => { __ev('ALX.cancel()'); __pump(2); R.placePlayer(4.5, -300, 0); __pump(2); for (let i = 0; i < 20; i++){ R.keys.gas = true; __pump(1); } R.keys.gas = false; return __ev(`ALX.force('${k}')`); }; const made = []; for (const k of ['robbery', 'crash', 'racer', 'lorry', 'kid', 'wedding', 'taxi', 'flood', 'cows', 'vip', 'dare', 'food']){ if (go(k)){ __pump(40); __ev('ALX.accept()'); __pump(30); made.push(k + (__ev('mission && mission.type') === 'alEv' ? '+' : '-')); } else made.push(k + '?'); } __ev('ALX.cancel()'); __pump(3); __ev('ALX.rivalText()'); const txt = __ev("phData().msgs.slice(-1)[0].from"); go('robbery'); __ev('ALX.cancel()'); __ev("ALX.tryRival('jump')"); __pump(40); __ev('ALX.accept()'); __pump(30); const rv = [__ev('mission && mission.title'), __ev('ramps.length')]; __ev('ALX.cancel()'); __pump(3); __ev("ALX.force('dare')"); __rr().openMenu(); document.getElementById('mRace').click(); document.getElementById('rpGo').click(); __pump(30); const hid = !__ev('ALX.ev'); __ev("startMode('free')"); __pump(3); __ev('ALX.logOpen()'); const log = !document.getElementById('alLog').hidden; document.getElementById('alLogClose').click(); return ['AL street surprises + Velu', made.join(' '), txt, rv, hid, log];
   },
   async () => {
+    // the jet's air brake (Space) and reverse thrust (keep holding S on the ground), and the airliners' reversers
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, st = () => JSON.parse(__ev("JSON.stringify((p => [p.v, p.brk, p.rev, p.revP, p.y])(game.inPlane))")), need = (ok, what) => { if (!ok) throw new Error('jet brakes: ' + what + ' ' + JSON.stringify(st())); };
+    const cruise = "Object.assign(game.inPlane, { x: 1500, y: 300, z: 0, h: 0, p: 0, r: 0, v: 200, thr: 0, crash: 0, out: false })";
+    __ev(cruise); __pump(60); const free = st()[0]; __ev(cruise); K.hand = true; __pump(60); const [held, brk] = st(); need(brk === 1 && held < free - 4, 'the air brake must slow the jet, free ' + free);
+    need(__ev("game.inPlane.mesh.userData.brakes.air.visible"), 'the panel must show'); K.brake = true; __pump(40); need(st()[2] === 0, 'no reverse thrust in the air'); K.hand = K.brake = false; __pump(60); need(st()[1] === 0 && !__ev("game.inPlane.mesh.userData.brakes.air.visible"), 'the panel must close');
+    __ev("Object.assign(game.inPlane, { x: game.inPlane.home.rx, y: 0, z: game.inPlane.home.rz0 + 200, h: 0, p: 0, r: 0, v: 60, thr: 0, air: 0, crash: 0 })"); K.brake = true; __pump(90); const [v1, , rev, pow] = st(); need(rev === 1 && pow > 0.5 && v1 < 50 && v1 >= 0, 'reverse thrust on the runway');
+    __pump(600); const back = st()[0]; need(back < -3 && back >= -5, 'it must roll backwards slowly'); K.brake = false; K.gas = true; __pump(150); const fwd = st(); need(fwd[0] > 0 && fwd[2] === 0, 'throttle up must close the doors'); K.gas = false;
+    // a very soft landing counts, shows the reverse-thrust hint, and the hint goes away for the next take-off
+    __ev("Object.assign(game.inPlane, { y: 0.12, v: 56, p: 0, thr: 0, air: 1, landed: false })"); __pump(12); need(__ev("game.inPlane.y === 0 && game.inPlane.landed && document.getElementById('prompt').textContent.includes('Reverse thrust')"), 'soft landing hint'); K.gas = true; __pump(4); K.gas = false; need(!__ev("game.inPlane.landed"), 'hint off for take-off');
+    const lin = __ev("AC.ai.length && AC.ai[0].m.userData.sleeve ? 1 : 0"); return ['jet brakes', +free.toFixed(1), +held.toFixed(1), +v1.toFixed(1), +back.toFixed(1), +fwd[0].toFixed(1), 'liner', lin];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

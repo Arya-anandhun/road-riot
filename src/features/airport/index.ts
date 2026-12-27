@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/550-AC-airport-helicopters.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { paxWindow } from './pax-window';
+import { reverseBlast } from '../../world/islands-planes/braking';
 import { aircraftKit } from './aircraft';
 import { L as LG, provide, $, AREAS, MAP_DRAWERS, MARK_FINDERS, SET, ST, TP, clamp, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap, wrapA } from '@core';
 
@@ -133,13 +134,14 @@ export function init(): void {
       if (!opts.gear){ parts.push(...list.map(q => acKit.put(q, x, y, z))); continue; }
       const m = acMesh(list, acVCs, true); m.position.set(x, y, z); m.userData.side = side; gm.add(m);
     }
+    const sleeve = opts.lights ? acMesh(acKit.sleeves(L.body), acVCs, true) : null; if (sleeve) grp.add(sleeve); else parts.push(...acKit.sleeves(L.body));   // it only slides on planes that fly
     const body = acMesh(parts, acVCs, true); grp.add(body); grp.add(gm);
     for (const s of [-1, 1]){ const f = new THREE.Mesh(acKit.FAN, acVC); f.position.set(s * 5.2, 1.55, 3.3); grp.add(f); fans.push(f); }
     if (opts.lights) for (const s of [-1, 1]){ const m = acMesh(acKit.flapG.map(q => acG(q, 0xc3c8d0, 0, 0, 0, 0, 0, 0, s < 0 ? -1 : 1)), acVCsD, true); m.position.set(0, 2.3, -1.2); grp.add(m); flaps.push(m); }
     // lights: red on the left wing tip, green on the right, white on the tail; a red beacon and white strobes that blink
     const nav = [acG(new THREE.SphereGeometry(0.16, 8, 6), 0xff2a2a, 13.62, 3.2, -5.0), acG(new THREE.SphereGeometry(0.16, 8, 6), 0x2aff6a, -13.62, 3.2, -5.0), acG(new THREE.SphereGeometry(0.16, 8, 6), 0xffffff, 0, 4.42, -15.72)];
     if (opts.lights) grp.add(acMesh(nav, acLit));
-    const ud = grp.userData; Object.assign(ud, { body, gear: gm, livery: L, li, fans, flaps, gearT: 0, flapT: 0 });
+    const ud = grp.userData; Object.assign(ud, { body, gear: gm, livery: L, li, fans, flaps, sleeve, revT: 0, gearT: 0, flapT: 0 });
     if (opts.lights){
       const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2030).multiplyScalar(HDR * 1.4) });
       const beacon = new THREE.Mesh(mergeColored([acG(new THREE.SphereGeometry(0.22, 8, 6), 0xffffff, 0, 5.2, 1), acG(new THREE.SphereGeometry(0.22, 8, 6), 0xffffff, 0, 1.12, 1)]), bm); grp.add(beacon);
@@ -153,7 +155,7 @@ export function init(): void {
   // a soft round dot, used for glows
   const acDotTex = acCanvas(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
   // blink beacons and strobes, show the landing light and turn on the window glow at night
-  function acLinerLights(m, landK){
+  function acLinerLights(m, landK, rev){
     const ud = m.userData, y = m.position.y, dt = game.gdt || 0;
     // moving parts: the fans turn, the wheels fold away after take-off, the flaps slide out low down
     for (const f of ud.fans) f.rotation.z -= dt * 22;
@@ -163,10 +165,15 @@ export function init(): void {
     }
     ud.flapT += clamp((y < 130 ? 1 : 0) - ud.flapT, -dt * 0.25, dt * 0.25);
     for (const f of ud.flaps){ f.position.set(0, 2.3 - ud.flapT * 0.16, -1.2 - ud.flapT * 0.7); }
+    if (ud.sleeve){ ud.revT = clamp(ud.revT + (rev ? dt : -dt) * 1.1, 0, 1); ud.sleeve.position.z = -0.66 * ud.revT * ud.revT * (3 - 2 * ud.revT); }   // reverse thrust
     if (ud.beacon) ud.beacon.visible = (game.time * 1.1 + ud.li * 0.3) % 1 < 0.45;
     if (ud.strobe) ud.strobe.visible = (game.time * 1.3 + ud.li * 0.17) % 1 < 0.07;
     if (ud.land) ud.land.material.opacity = (landK || 0) * (0.35 + 0.65 * acNight());
   }
+
+  // reverse thrust: on from just after touchdown until the plane has slowed down. Dust or spray blows forwards from both engines
+  const acRevOn = P => P.t > 0.7 && P.v > 22;
+  function acRevBlast(P, m, dt){ const k = m.userData.revT; if (k > 0.5 && (P.x - camera.position.x) ** 2 + (P.z - camera.position.z) ** 2 < 4e5) reverseBlast(P, [[-4.8, 1.5], [4.8, 1.5]], P.v, k, dt); }
 
   /* ---------- helicopters: the Kuruvi K-2 (sparrow), an original little four-blade chopper ---------- */
   const AC_HELI_COLS = { civil: { a: 0xff7a1a, b: 0xfff3e8, c: 0x1c2a3a }, rescue: { a: 0xd4d7dc, b: 0xd8282c, c: 0x0f8f8a } };
@@ -453,7 +460,7 @@ export function init(): void {
   function acAiPose(P){
     P.m.position.set(P.x, P.y, P.z); P.m.rotation.set(-P.p, P.h, -P.r);
     P.sh.visible = P.m.visible && P.y < 120; P.sh.position.set(P.x, 0.08, P.z); P.sh.rotation.z = P.h; P.sh.material.opacity = 0.5 * (1 - P.y / 120);
-    acLinerLights(P.m, P.land);
+    acLinerLights(P.m, P.land, P.ph === 'roll' && acRevOn(P));
   }
   const acRwyFree = P => AC.rwy === null || AC.rwy === P;
   function acAiFollow(P, dt, top, endV){
@@ -473,7 +480,7 @@ export function init(): void {
         P.v += (68 - P.v) * dt * 0.3; P.z += P.v * dt; const TD = -300; P.y = Math.max(0, (TD - P.z) * 0.0524); P.thr = 0.35; P.land = 1;
         P.p = P.y < 9 ? 0.09 : 0.045; P.x += (690 - P.x) * dt;
         if (P.z >= TD){ P.y = 0; P.ph = 'roll'; P.t = 0; P.p = 0.06; } break; }
-      case 'roll': P.t += dt; P.p = Math.max(0, P.p - dt * 0.05); P.v = Math.max(9, P.v - 6.2 * dt); P.z += P.v * dt; P.thr = P.t < 5 ? 0.85 : 0.2; P.land = P.t < 6 ? 1 : 0;
+      case 'roll': P.t += dt; P.p = Math.max(0, P.p - dt * 0.05); P.v = Math.max(9, P.v - 6.2 * dt); P.z += P.v * dt; P.thr = acRevOn(P) ? 0.85 : 0.2; P.land = P.t < 6 ? 1 : 0; acRevBlast(P, P.m, dt);
         if (P.v <= 9.01){ P.ph = 'vacate'; P.path = N([[690, P.z], [690, P.gate - 12], [664, P.gate], [AC_GATE_X, P.gate]], 14); P.s = 0; P.rev = false; } break;
       case 'vacate': P.thr = 0.18; if (P.x < 668 && AC.rwy === P) AC.rwy = null; if (acAiFollow(P, dt, 9, 0)){ P.ph = 'gate'; P.t = 28 + Math.random() * 22; P.v = 0; P.h = -Math.PI / 2; if (AC.rwy === P) AC.rwy = null; } break;
       case 'gate': P.thr = 0; P.t -= dt; if (P.t <= 0 && acRwyFree(P) && !AC.rr.swapped){ AC.rwy = P; P.ph = 'push'; P.path = N([[AC_GATE_X, P.gate], [664, P.gate + 2], [667, P.gate + 15]], 8); P.s = 0; P.rev = true; P.v = 0; } break;
@@ -661,7 +668,7 @@ export function init(): void {
     blip(660, .12, 'triangle'); setTimeout(() => blip(880, .18, 'triangle'), 140);   // the cabin chime
   }
   function acFade(k, secs){ const el = $('acFade'); el.style.transition = `opacity ${secs || 0}s`; el.style.opacity = k; }
-  function acPaxPose(P){ P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.set(-P.p, P.h, -P.r); acLinerLights(P.mesh, P.land); }
+  function acPaxPose(P){ P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.set(-P.p, P.h, -P.r); acLinerLights(P.mesh, P.land, P.ph === 'land' && acRevOn(P)); }
   const _acT = new THREE.Vector3();
   function acPaxStep(dt){
     const P = AC.pax; if (!P) return 0;
@@ -676,7 +683,7 @@ export function init(): void {
       const w = wrapA(P.h - h0) / Math.max(dt, 1e-3); P.r += (clamp(Math.atan(w * P.v / 9.81), -0.55, 0.55) - P.r) * Math.min(1, dt * 1.5);
       P.thr = k < 0.25 ? 0.9 : k > 0.75 ? 0.3 : 0.6; P.land = P.y < 300 ? 1 : 0;
       if (P.u >= L - 0.01){ P.ph = 'land'; P.t = 0; P.y = 0; P.h = P.R.dir > 0 ? 0 : Math.PI; P.r = 0; game.shake = Math.max(game.shake, 0.25); blip(120, .15, 'sawtooth'); }
-    } else if (P.ph === 'land'){ P.p = Math.max(0, P.p - dt * 0.08); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; P.thr = P.t < 4 ? 0.8 : 0.2; P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
+    } else if (P.ph === 'land'){ P.p = Math.max(0, P.p - dt * 0.08); P.r = 0; P.v = Math.max(7, P.v - 5.5 * dt); P.z += P.R.dir * P.v * dt; { const on = acRevOn(P); P.thr = on ? 0.85 : 0.2; if (on && !P.revSaid){ P.revSaid = true; acPaxNote('Reverse thrust!'); } acRevBlast(P, P.mesh, dt); } P.land = 1; if (P.v <= 7.01 && !P.fadeT){ P.fadeT = 1.4; acFade(1, 0.6); } }
     if (P.fadeT > 0){ P.fadeT -= dt; if (P.fadeT <= 0){ acPaxArrive(); return 0; } }
     P.mesh.updateMatrixWorld(); acPaxPose(P); PXW.step(P, dt);
     // the flight bar

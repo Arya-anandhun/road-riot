@@ -20,7 +20,10 @@ export function aircraftKit(X){
   const stabG = wing([{ x: 0.2, y: 0, z: 0, c: 3.1, th: 0.3 }, { x: 5.0, y: 0, z: -2.2, c: 1.15, th: 0.11 }, { x: 5.2, y: 0, z: -2.42, c: 0.85, th: 0.04 }]);
   const finG = wing([{ x: 0, y: 0, z: -8.2, c: 7.0, th: 0.32 }, { x: 0.9, y: 0, z: -10.0, c: 5.2, th: 0.33 }, { x: 6.2, y: 0, z: -13.9, c: 2.4, th: 0.2 }, { x: 6.45, y: 0, z: -14.3, c: 1.9, th: 0.06 }]).rotateZ(PI / 2);
   // engines: a smooth pod with a polished rounded lip, a fan inside, the cold-air ring and the hot nozzle with its cone
-  const pod = lathe([[0.84, 3.3], [0.84, 3.75], [0.87, 3.92], [0.93, 3.97], [0.99, 3.9], [1.05, 3.6], [1.09, 2.9], [1.08, 1.8], [1.0, 0.6], [0.88, -0.35], [0.85, -0.36], [0.83, 0.3]]).rotateX(PI / 2);
+  const pod = lathe([[0.84, 3.3], [0.84, 3.75], [0.87, 3.92], [0.93, 3.97], [0.99, 3.9], [1.05, 3.6], [1.09, 2.9], [1.08, 1.8], [1.055, 1.3], [0.9, 1.28], [0.88, 1.6]]).rotateX(PI / 2);
+  // the back of the pod is a sleeve: after landing it slides back and opens a ring of vents that turn the blast forwards
+  const sleeveG = lathe([[0.95, 1.2], [1.0, 1.3], [1.055, 1.3], [1.0, 0.6], [0.88, -0.35], [0.85, -0.36], [0.83, 0.3], [0.95, 1.2]]).rotateX(PI / 2), ventG = cyl(0.9, 0.9, 0.85, HI ? 40 : 22, true).rotateX(PI / 2), slatG = new THREE.TorusGeometry(0.915, 0.018, 5, HI ? 40 : 22);
+  const sleeves = body => [-1, 1].map(s => acG(sleeveG, new THREE.Color(body).multiplyScalar(0.84).getHex(), s * 5.2, 1.55, 0));
   const lipG = lathe([[0.835, 3.62], [0.845, 3.78], [0.875, 3.93], [0.93, 3.985], [0.995, 3.915], [1.045, 3.66]]).rotateX(PI / 2);
   const coreG = lathe([[0.7, 0.4], [0.68, -0.4], [0.52, -1.05], [0.49, -1.05], [0.47, -0.6]]).rotateX(PI / 2), plugG = new THREE.ConeGeometry(0.33, 1.1, 20).rotateX(-PI / 2);
   const pylonG = loft(dense([{ z: 3.0, y: 1.2, w: 0.05, t: 0.06, b: 0.05, n: 2 }, { z: 2.2, y: 1.2, w: 0.13, t: 0.3, b: 0.1, n: 2 }, { z: 0.6, y: 1.05, w: 0.16, t: 0.52, b: 0.3, n: 2 }, { z: -1.2, y: 0.9, w: 0.13, t: 0.45, b: 0.3, n: 2 }, { z: -2.6, y: 0.95, w: 0.03, t: 0.2, b: 0.08, n: 2 }], 3), 12);
@@ -45,7 +48,7 @@ export function aircraftKit(X){
     const p = [], W = new THREE.Color(LN.body).multiplyScalar(0.84).getHex(), M = LN.main;
     for (const s of [-1, 1]){
       p.push(put(s > 0 ? wingL : wingR, 0, 2.3, -1.2), acG(s > 0 ? wingletG : mirrorX(wingletG), M, s * 13.5, 3.2, -4.8, 0, 0, s * (PI / 2 - 0.22)), acG(s > 0 ? stabG : mirrorX(stabG), 0xe2e5ea, 0, 4.25, -12.3, 0, 0, s * 0.12));
-      const e = s * 5.2; p.push(acG(pod, W, e, 1.55, 0), acG(lipG, 0xe8ecf2, e, 1.55, 0), acG(cyl(1.095, 1.095, 0.16, 36, true), M, e, 1.55, 2.5, PI / 2), acG(new THREE.CircleGeometry(0.84, 28), 0x0d0e11, e, 1.55, 3.18), acG(coreG, 0x6e6a68, e, 1.55, 0), acG(plugG, 0x54504e, e, 1.55, -1.1), acG(new THREE.RingGeometry(0.6, 0.86, 28).rotateY(PI), 0x17181b, e, 1.55, -0.1), acG(pylonG, 0xc3c8d0, e, 1.55, 0.2));
+      const e = s * 5.2; p.push(acG(pod, W, e, 1.55, 0), acG(ventG, 0x15161a, e, 1.55, 0.88), ...[0.62, 0.74, 0.86, 0.98, 1.1, 1.22].map(z => acG(slatG, 0x8b9098, e, 1.55, z)), acG(lipG, 0xe8ecf2, e, 1.55, 0), acG(cyl(1.095, 1.095, 0.16, 36, true), M, e, 1.55, 2.5, PI / 2), acG(new THREE.CircleGeometry(0.84, 28), 0x0d0e11, e, 1.55, 3.18), acG(coreG, 0x6e6a68, e, 1.55, 0), acG(plugG, 0x54504e, e, 1.55, -1.1), acG(new THREE.RingGeometry(0.6, 0.86, 28).rotateY(PI), 0x17181b, e, 1.55, -0.1), acG(pylonG, 0xc3c8d0, e, 1.55, 0.2));
       p.push(acG(box(0.05, 0.35, 0.9), W, e - s * 0.85, 2.3, 2.3, 0, 0, s * 0.7));   // the little fin on the engine
       for (const x of [3.4, 7.4, 10.0]) p.push(acG(new THREE.SphereGeometry(1, 12, 8), 0xaab0b9, s * x, 2.3 + x * 0.07 - 0.24, -1.2 - 3.35 - Math.max(0, x - 5.6) * 0.17, 0, 0, 0, 0.13, 0.15, 0.95));
       for (const [r, c, o] of [[1.25, LN.acc, 0], [0.88, LN.main === 0x0f8f8a ? 0x1fc8b8 : 0xffffff, 0.008], [0.5, LN.dark, 0.016]]) p.push(acG(new THREE.CircleGeometry(r, 32), c, s * (0.165 + o), 8.0, -14.0, 0, s * PI / 2, 0, 1, 1.25, 1));
@@ -117,5 +120,5 @@ export function aircraftKit(X){
     const blades = acMesh(bl, acVCs), tl = [acG(cyl(0.12, 0.12, 0.16, 14), mt, 0, 0, 0, 0, 0, PI / 2)]; for (let k = 0; k < 8; k++) tl.push(acG(box(0.03, 0.36, 0.1), 0x2a2d33, 0, Math.cos(k * PI / 4) * 0.29, Math.sin(k * PI / 4) * 0.29, k * PI / 4, 0.0, 0)); const tail = acMesh(tl, acVC);
     return { body, glass, pilot, decal, blades, tail, inner, scr };
   }
-  return { linerParts, linerGear, fuseDetail, FAN, flapG, heli, put };
+  return { sleeves, linerParts, linerGear, fuseDetail, FAN, flapG, heli, put };
 }

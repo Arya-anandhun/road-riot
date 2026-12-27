@@ -1,5 +1,6 @@
 // @ts-nocheck — same style as ./index.ts
 import { nozzleKit } from './nozzle';
+import { brakeKit } from './braking';
 import { loft, wing, secAt, secSpan, hinged, mirrorX, planUV, crease, canvasTex } from '../../vehicles/aircraft/shapes';
 
 /* ================= the Storm Hawk X-9: an original single-engine stealth fighter =================
@@ -70,6 +71,7 @@ export function fighterKit(X){
   const std = (color, metalness, roughness, o) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness, roughness, envMap: game.envMap }, o));
   const dark = std(0x1d1f24, 0.55, 0.42), black = std(0x0b0c0e, 0.1, 0.85), alu = std(0xb9bec6, 0.85, 0.32), wellW = std(0xe6e8ea, 0.1, 0.6), cloth = std(0x3c4632, 0, 0.95), strap = std(0x20242a, 0, 0.9), helmet = std(0xd9dce0, 0.1, 0.35), visor = std(0x14100a, 0.9, 0.08), yellow = std(0xf2c230, 0, 0.6), misMat = std(0xdfe2e6, 0.15, 0.4), warm = std(0x3a2f2a, 0.8, 0.4);
   const NOZ = nozzleKit({ HI, HDR, std, nitroU });
+  const BRK = brakeKit({ dark, black, alu });   // the air brake and the reverse-thrust doors
   const inside = new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: 0.9, side: THREE.BackSide });
   const screenM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.75, 0.42) }), hudGlass = new THREE.MeshStandardMaterial({ color: 0x7affc0, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false });
 
@@ -80,7 +82,7 @@ export function fighterKit(X){
     add(body, skin); add(spine, skin);
     // the air-data probe on the nose, blade antennas, a refuelling door, and little sensor windows
     add(cyl(0.008, 0.016, 0.7, 6).rotateX(PI / 2), alu, 0, -0.06, 8.22, g, false);
-    add(box(0.025, 0.16, 0.3), dark, 0, 0.9, -0.2, g, false); add(box(0.025, 0.14, 0.26), dark, 0, -0.76, 1.6, g, false);
+    add(box(0.025, 0.16, 0.3), dark, 0, 0.84, -1.0, g, false); add(box(0.025, 0.14, 0.26), dark, 0, -0.76, 1.6, g, false);
     for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.09, 12, 8), visor, s * 0.36, 0.2, 6.05, g, false).scale.set(0.5, 0.7, 1.4);
     const flaps = [], ailerons = [], tails = [], rudders = [];
     for (const s of [-1, 1]){
@@ -142,21 +144,23 @@ export function fighterKit(X){
     }
     g.userData = { noz, flame, gear, flaps, ailerons, tails, rudders, doors, wheels, blades, strobe, beacon, seat, pilot, canopy: can, gearT: 0, fans: [], wingTip: 5.32, wingTipZ: -2.7, nozzleZ: -7.7 };
     bakeGroup(g, [strobe, beacon, can]);
-    addAfterburner(g, noz);
+    addAfterburner(g, noz); g.userData.brakes = BRK.make(g, skin, acc);
     return g;
   }
   // moving parts: pl is the jet's flight state; steer and pitch are what the pilot is asking for (-1..1)
   function pose(pl, ud, dt, time, steer, pitch){
     const K = Math.min(1, dt * 7), to = (o, v) => { o.rotation.x += ((o.userData.x0 || 0) + v - o.rotation.x) * K; };
-    const slow = pl.y < 60 && pl.v < 70, fl = slow ? 0.5 : 0, brake = pl.y <= 0.05 && pl.v > 8 && pl.thr < 0.05;
+    const slow = pl.y < 60 && pl.v < 70, fl = slow ? 0.5 : 0, brake = pl.y <= 0.05 && pl.v > 8 && pl.thr < 0.05, brk = pl.brk || 0, rev = pl.rev || 0;
     for (const f of ud.flaps) to(f, -fl);
-    for (const a of ud.ailerons) to(a, -(slow ? 0.18 : 0) + steer * a.userData.s * 0.32 + (brake ? 0.5 : 0));
+    for (const a of ud.ailerons) to(a, -(slow ? 0.18 : 0) + steer * a.userData.s * 0.32 + Math.max(brake ? 0.5 : 0, brk * 0.3));
     for (const t of ud.tails) to(t, pitch * 0.24);
-    for (const r of ud.rudders) to(r, (brake ? 0.5 : 0) - steer * r.userData.s * 0.3);
+    for (const r of ud.rudders) to(r, Math.max(brake ? 0.5 : 0, brk * 0.42) - steer * r.userData.s * 0.3);
     const open = 1 - Math.min(1, Math.max(0, (ud.gearT - 0.72) / 0.25)); for (const d of ud.doors) d.rotation.z = d.userData.s * (open * 0.12 - (1 - open) * 1.5);
     if (pl.y <= 0.05) for (const w of ud.wheels) w.rotation.x += pl.v / 0.3 * dt;
     const A = ud.ab, me = game.inPlane === pl && !pl.out; if (!me && A.heat > 0) A.heat = Math.max(0, A.heat - dt * 0.12);   // left alone, it cools down
-    NOZ.pose(ud.noz, dt, me ? A.k : 0, A.heat, me ? pl.thr : 0, me, steer, pitch);
+    // in reverse the nozzle stays straight behind the shut doors while the engine works hard
+    NOZ.pose(ud.noz, dt, me ? A.k : 0, A.heat, me ? Math.max(pl.thr, (pl.revP || 0) * 0.6) : 0, me, rev > 0.01 ? 0 : steer, rev > 0.01 ? 0 : pitch);
+    BRK.pose(ud.brakes, brk, rev, brk * Math.min(1, Math.max(0, pl.v) / 200) * Math.sin(time * 71) * 0.012);
   }
   return { make, pose };
 }

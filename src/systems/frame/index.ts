@@ -34,7 +34,7 @@ export function init(): void {
     const out = GAUGE.g; let g = out; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     // revs and gear from the car's speed (or the plane's throttle)
     let rpm = 0, gear = 'N';
-    if (game.inPlane){ rpm = 1 + game.inPlane.thr * 8.6; gear = game.inPlane.gear || '✈'; }
+    if (game.inPlane){ rpm = 1 + Math.max(game.inPlane.thr, (game.inPlane.revP || 0) * 0.75) * 8.6; gear = game.inPlane.gear || (game.inPlane.rev > 0.05 ? 'R' : '✈'); }
     else if (game.onFoot || game.inSpace || game.inRocket){ rpm = Math.min(10, speed / 12); gear = game.onFoot ? '🚶' : '🚀'; }
     else if (game.player){
       const top = statsFor(game.player).max, f = clamp(Math.abs(speed) / top, 0, 1.2), vF = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h);
@@ -232,8 +232,8 @@ export function init(): void {
       if (!vPov) camera.fov = clamp(camera.fov + SET.fov + (game.inPlane && game.inPlane.fovFix ? 0 : afFovAdd()), 30, 120);   // the player's field-of-view setting (+ a wider view on an upright phone, group AF; a plane's fovFix (the window seat) is already widened)
       post.u.uSpeed.value = game.inSpace ? (game.warpOn ? (game.camMode === 3 ? 0.15 : 0.5) : clamp(speed / 900, 0, 0.35) * (game.camMode === 3 ? 0.3 : 1)) : game.inRocket ? clamp(rocket.vy / 260, 0, 0.5) * (vPov ? 0.25 : 1) : game.inPlane ? clamp((speed - 60) / 120, 0, 0.7) * (vPov ? 0.2 : 1) : game.onFoot ? 0 : (clamp((speed - 22) / 55, 0, 1) * 0.55 + (game.nosOn ? 0.45 : 0)) * (povNow ? 0.45 : 1);
       $('speed').textContent = game.inSurface ? Math.round(speed * 3.6) : game.inSpace || game.inRocket ? Math.round(speed) : game.onFoot ? Math.round(Math.hypot(game.ped.vx, game.ped.vz) * 3.6) : Math.round(speed * 3.6);
-      $('speedFill').style.width = (game.inPlane ? game.inPlane.thr * 100 : Math.min(100, speed / pmax * 100)) + '%';
-      const su = game.inSurface ? `KM/H · GRAVITY ${Math.round(game.surf.P.g * 100)}% OF EARTH` : game.inSpace ? 'KM/S' + (game.warpOn ? ' · WARP' : '') : game.inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : game.inPlane && game.inPlane.unit ? game.inPlane.unit : game.inPlane ? `KM/H · ALT ${Math.round(game.inPlane.y)} M · THROTTLE ${Math.round(game.inPlane.thr * 100)}%` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }
+      $('speedFill').style.width = (game.inPlane ? Math.max(game.inPlane.thr, game.inPlane.revP || 0) * 100 : Math.min(100, speed / pmax * 100)) + '%';
+      const su = game.inSurface ? `KM/H · GRAVITY ${Math.round(game.surf.P.g * 100)}% OF EARTH` : game.inSpace ? 'KM/S' + (game.warpOn ? ' · WARP' : '') : game.inRocket ? `M/S · ALT ${Math.round(rocket.y)} M` : game.inPlane && game.inPlane.unit ? game.inPlane.unit : game.inPlane ? `KM/H · ALT ${Math.round(game.inPlane.y)} M · ${game.inPlane.rev > 0.05 ? 'REVERSE' : `THROTTLE ${Math.round(game.inPlane.thr * 100)}%`}${game.inPlane.brk > 0.05 ? ' · AIR BRAKE' : ''}` : 'KM/H'; { const parts = su.split(' · '), rest = parts.slice(1).join(' · '); if ($('speedUnit').textContent !== rest) $('speedUnit').textContent = rest; if (draw) drawSpeedo(+$('speed').textContent || 0, parts[0]); }
       $('nosFill').style.width = (game.nos / nosCap() * 100) + '%';
       // group T: engine sound settings change smoothly anyway, so they are updated 30 times a second; the minimap too on Low
       tEngDt += dt; tEngR += realDt; if (tEngR >= 0.03){ updateEngineSound(tEngDt, speed); tEngDt = tEngR = 0; }

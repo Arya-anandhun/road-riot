@@ -7,7 +7,7 @@ body.afLay #touch button.on{transform:scale(.92);opacity:1;background:radial-gra
 body.afLay #touch [data-k=gas]{border-color:rgba(94,242,255,.95);background:radial-gradient(circle at 50% 30%,rgba(94,242,255,.35),rgba(10,60,80,.5) 72%)}
 body.afLay #touch [data-k=brake]{border-color:rgba(255,120,120,.9);background:radial-gradient(circle at 50% 30%,rgba(255,120,120,.28),rgba(70,12,20,.48) 72%)}
 body.afLay #touch [data-k=nos]{border-color:rgba(140,160,255,.95);background:radial-gradient(circle at 50% 30%,rgba(140,160,255,.32),rgba(20,24,80,.5) 72%)}
-body.afLay #touch [data-k=hand]{border-color:rgba(255,179,71,.95)}
+body.afLay #touch [data-k=hand]{border-color:rgba(255,179,71,.95);white-space:normal;word-spacing:100vw;line-height:1;text-align:center}
 body.afLay #touch [data-a=use]{border-color:rgba(255,209,102,.95);color:var(--gold,#ffd166);font-size:1.35em}
 body.afLay #touch [data-a=zap]{border-color:rgba(255,79,163,.9);background:radial-gradient(circle at 50% 30%,rgba(255,79,163,.3),rgba(60,10,40,.45) 72%)}
 body.afLay #touch [data-k=left],body.afLay #touch [data-k=right]{font-size:30px!important}

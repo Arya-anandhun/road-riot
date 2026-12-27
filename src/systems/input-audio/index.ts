@@ -25,6 +25,8 @@ declare module '../../core/legacy-api' {
     blip: any;
     afterburnerBang: any;
     afterburnerPop: any;
+    airBrakeSound: any;
+    reverseClunk: any;
   }
 }
 
@@ -35,7 +37,8 @@ export function init(): void {
   provide({ get isTouch(){ return isTouch; }, setMuted, audioBus, toBus, initAudio,
     get ENGINE_VOICE(){ return ENGINE_VOICE; }, get ENGINE_PROFILES(){ return ENGINE_PROFILES; },
     get ENGINE_OF(){ return ENGINE_OF; }, get engineProfile(){ return engineProfile; }, makeEngineCycle,
-    get ES(){ return ES; }, landThud, updateEngineSound, sfxOsc, sfxNoise, blip, afterburnerBang, afterburnerPop });
+    get ES(){ return ES; }, landThud, updateEngineSound, sfxOsc, sfxNoise, blip, afterburnerBang, afterburnerPop,
+    airBrakeSound, reverseClunk });
   /* ================= input ================= */
   // keys / raw (what is held) are in src/core/input.ts
   const K = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'hand', ShiftLeft: 'nos', ShiftRight: 'nos', KeyN: 'nos' };
@@ -65,7 +68,7 @@ export function init(): void {
     if (code === 'KeyY'){ game.WX.manual = true; game.rainTarget = game.rainTarget ? 0 : 1; game.weatherT = 120; LG.banner(game.rainTarget ? 'RAIN' : 'CLEAR SKIES', game.rainTarget ? 'Roads are slippery' : '', 'var(--sakura)'); }
   });
   addEventListener('keyup', e => { const code = LG.keyCode(e.code); raw[code] = false; if (K[code]) keys[K[code]] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.state === 'play') LG.openMenu(); });   // clicking another window pauses the game
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false; if (game.state === 'play') LG.openMenu(); });   // clicking another window pauses the game
   const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (isTouch) document.body.classList.add('touch');
   document.querySelectorAll('#touch button').forEach(b => {
@@ -357,16 +360,18 @@ export function init(): void {
       const wk = clamp((speed - 12) / 55, 0, 1.4); wind = wk * wk * 0.06 * (game.camMode === 3 ? 0.55 : 1); windF = 500 + speed * 9;
     } else if (kind === 'jet' && game.inPlane){
       // a jet: the turbine spools up slowly (whine rising), the exhaust roars, and the afterburner adds a deep crackling thunder
-      const pl = game.inPlane, thr = pl.out ? 0 : pl.thr, A = pl.mesh.userData.ab, abk = A ? A.k : 0, air = clamp(1 - (pl.y - 450) / 450, 0.15, 1);
+      const pl = game.inPlane, rp = pl.revP || 0, bk = pl.brk || 0, thr = pl.out ? 0 : Math.max(pl.thr, rp * 0.75), A = pl.mesh.userData.ab, abk = A ? A.k : 0, air = clamp(1 - (pl.y - 450) / 450, 0.15, 1);
       ES.spool = (ES.spool || 0) + ((pl.out ? 0 : 0.18 + thr * 0.82) - (ES.spool || 0)) * Math.min(1, dt * 0.9); const sp = ES.spool;
       master = 0.9;
       rum = (0.08 + thr * 0.22 + abk * 0.5) * air; rumF = 80 + thr * 70 + abk * 90;
       roar = (0.01 + thr * 0.045 + abk * 0.05) * air; roarF = 300 + thr * 800 + abk * 250 + Math.min(600, pl.v * 1.2);
+      if (rp > 0.01){ rum += rp * 0.16; roar += rp * 0.055; roarF *= 1 - rp * 0.3; }   // reverse thrust: rougher and louder, the blast hits the doors
       abv = abk * 0.22 * air; if (abk > 0.05) set(JS.abAM.gain, 0.35 + Math.random() * 1.3, 0.006);
       if (abk > 0.5 && Math.random() < dt * 9) engineBurst(0.04 + Math.random() * 0.07, 160 + Math.random() * 380, 'lowpass', 0.06 * air);
       const wf = 1100 + sp * 2900; set(JS.w1.frequency, wf, 0.1); set(JS.w2.frequency, wf * 0.5, 0.1); set(JS.w3.frequency, wf * 1.53, 0.1);
       wG = (0.004 + sp * 0.016) * (game.camMode === 3 ? 1.5 : 1) * air;
       const wk = clamp((pl.v - 50) / 280, 0, 1); wind = wk * wk * 0.05 * air * (game.camMode === 3 ? 0.5 : 1); windF = 400 + Math.min(2600, pl.v * 5);
+      if (bk > 0.01){ const q = clamp(pl.v / 220, 0, 1); wind += bk * q * 0.075 * air * (game.camMode === 3 ? 0.7 : 1); windF *= 1 - bk * 0.35; }   // the air brake: a deep rush of wind
     } else if (kind === 'rocket'){
       // a rocket: a huge low roar with a crackle that you feel in your chest
       const on = LG.rocket.phase !== 'pad'; nF = 140 + Math.min(260, Math.abs(LG.rocket.vy)); twG = 0;
@@ -410,6 +415,19 @@ export function init(): void {
     ES.trSrc.playbackRate.setTargetAtTime((0.9 + sp * 0.06) * dop, t, 0.08);
     ES.trG.gain.setTargetAtTime(clamp(6 / d, 0, 1) * 0.35 * (0.4 + Math.min(1, sp / 20)), t, 0.1);
     if (ES.trPan){ _trV.set(dx, 0, dz).applyQuaternion(LG._cQ.copy(camera.quaternion).invert()); ES.trPan.pan.setTargetAtTime(clamp(_trV.x / d, -0.85, 0.85), t, 0.1); }
+  }
+  // the air brake: the ram whirrs, then the panel thumps into the wind (or shuts with a clunk)
+  function airBrakeSound(open, v){
+    if (!game.actx || game.muted || game.state !== 'play') return;
+    const t = game.actx.currentTime + 0.003, out = game.actx.createGain(), k = clamp((v || 0) / 150, 0, 1); toBus(out, 0.12);
+    sfxOsc('sawtooth', open ? 150 : 190, t, 0.32, 0.03, out, 0.03, open ? 210 : 130); sfxOsc('sine', 85, t + 0.3, 0.16, 0.2, out, 0.003, 45);
+    if (open && k > 0.1){ const f = sfxNoise('lowpass', 300, 0.8, t, 0.7, 0.22 * k, out, 0.2); f.frequency.setTargetAtTime(1100, t, 0.15); }
+  }
+  // the reverse-thrust doors shut behind the engine: a slide and two heavy clunks
+  function reverseClunk(){
+    if (!game.actx || game.muted || game.state !== 'play') return;
+    const t = game.actx.currentTime + 0.003, out = game.actx.createGain(); toBus(out, 0.15);
+    sfxNoise('bandpass', 620, 2, t, 0.5, 0.06, out, 0.08); for (const d of [0.5, 0.58]){ sfxOsc('sine', 78, t + d, 0.2, 0.28, out, 0.003, 40); sfxNoise('lowpass', 1000, 0.8, t + d, 0.08, 0.12, out); }
   }
   function blip(freq, dur, type){
     if (!game.actx || game.muted) return;
