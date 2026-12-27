@@ -244,6 +244,16 @@ export default [
     __ev(`{ const o = ${old}; if (o) game.save.jetCh = o; else delete game.save.jetCh; addCash(${cash0} - game.cash); }`); return ['jet challenges', r1.b, r1.m, paid, 'landing', l1];
   },
   async () => {
+    // the jet's parts together: small corrections in a turn don't roll it, no lock-on in a race, R starts the race again, a waiting range run can be put off, far jets are left out, the key list fits the jet
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, P = __ev('game.inPlane'), LG = __ev('RR_CORE.L'), need = (ok, what) => { if (!ok) throw new Error('jet parts: ' + what); };
+    need(document.getElementById('blKeys').textContent.includes('missile'), 'jet key list');
+    LG.jetRange.start(); need(LG.jetRange.stage === 'go' && LG.jetPanel.open() && !LG.jetRange.active, 'hangar opens while a range run waits'); LG.jetPanel.close(); __pump(4);
+    need(LG.jetChallenges.start('race1'), 'race starts'); __pump(260); need(LG.jetChallenges.now && LG.jetChallenges.now.t > 0.3 && !LG.jetRange.active, 'race is on'); LG.resetCar(); need(LG.jetChallenges.now && LG.jetChallenges.now.t === 0 && P.y > 50, 'R starts it again'); LG.jetChallenges.stop();
+    for (const k in K) K[k] = false; Object.assign(P, { x: 1500, y: 200, z: 0, h: 0.3, p: 0, r: 0, rv: 0, v: 170, thr: 0.6, crash: 0, out: false }); const rolls = P.rolls || 0; K.left = true; __pump(90); K.left = false; __pump(6);
+    for (let i = 0; i < 2; i++){ K.left = true; __pump(6); K.left = false; __pump(6); } __pump(80); need((P.rolls || 0) === rolls && P.trick !== 'roll', 'taps in a turn are not a roll');
+    const far = LG.planes.filter(q => q.farOff && !q.mesh.parent).length; need(far > 0 && P.mesh.parent, 'far jets left out'); const q = LG.planes.find(o => o.farOff); Object.assign(P, { x: q.x + 200, z: q.z, y: 200, v: 120 }); __pump(8); need(q.mesh.parent, 'and back when near'); return ['jet parts', far];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

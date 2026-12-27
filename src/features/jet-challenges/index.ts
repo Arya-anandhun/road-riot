@@ -62,6 +62,8 @@ export function init(): void {
   const hold = v => 9.2e-5 * v * v / 7.2 + 0.01;   // the throttle that keeps this speed, so you can do a whole course without touching W
   function end(){ if (!C) return; const w = C.way; RG.hide(); RG.point(null); $('jcBox').hidden = $('jcCount').hidden = true; document.body.classList.remove('jcOn'); C = null; if (w) setWaypoint(w); }
   function quit(){ if (!C) return; const c = C.c; end(); banner('', `${c.name} stopped`); }
+  // R in a challenge starts it again (it used to put you on a runway with the clock still running)
+  wrap('resetCar', next => function(){ if (C && game.inPlane === C.pl){ if (C.done || C.pl.crash > 0) return; if (start(C.c.id)) return; quit(); } return next.apply(this, arguments); });
   const level = pl => { pl.p = Math.max(pl.p, 0.12); pl.r = pl.rv = 0; pl.v = Math.max(pl.v, 95); pl.thr = Math.max(pl.thr, 0.4); };   // flying on after a card: safely up and level
   function home(){ const pl = game.inPlane; if (!isJet(pl)) return; if (pl.y > 0.05 || Math.abs(pl.v) > 6 || pl.crash > 0){ fade(); respawnPlane(pl, LG.nearestAirport(pl.x, pl.z)); } P.open(); }
 
@@ -169,19 +171,21 @@ export function init(): void {
     if (q[C.i]){ mm.fillStyle = '#ffd166'; mm.beginPath(); mm.arc(q[C.i][0], q[C.i][2], 9 * k, 0, 7); mm.fill(); } } });
 
   /* ---------- the hangar: G, a tap on the button, or up on the D-pad ---------- */
-  const slow = () => { const pl = game.inPlane; return game.state === 'play' && game.mode === 'free' && !C && isJet(pl) && pl.y <= 0.05 && Math.abs(pl.v) < 12 && !(pl.crash > 0) && !(X.jetRange && X.jetRange.active); };
+  const slow = () => { const pl = game.inPlane; return game.state === 'play' && game.mode === 'free' && !C && isJet(pl) && pl.y <= 0.05 && Math.abs(pl.v) < 12 && !(pl.crash > 0) && !(X.jetRange && X.jetRange.stage === 'on'); };
   const words = () => document.body.classList.contains('touch') ? 'HANGAR' : LG.PAD.on ? 'D-pad up · Hangar' : `${LG.keyName('heliDown')} · Hangar`;   // the same key as "helicopter down", so your own key choice works here too
   let hintOn = false; const hint = on => { if (on !== hintOn){ hintOn = on; if (on) put('jcHint', words()); $('jcHint').hidden = !on; } };
   const P = initPanel({ saved, nextPay, start, home, hint, canOpen: slow });
-  function hangarKey(){ if (C) return; if (P.open()) return blip(700, .08, 'triangle'); if (isJet(game.inPlane) && game.state === 'play' && !(X.jetRange && X.jetRange.active)) banner('', 'Land and slow down to open the hangar'); }
+  function hangarKey(){ if (C) return; if (P.open()) return blip(700, .08, 'triangle'); if (isJet(game.inPlane) && game.state === 'play' && !(X.jetRange && X.jetRange.stage === 'on')) banner('', 'Land and slow down to open the hangar'); }
   addEventListener('keydown', e => { if (e.repeat || game.state !== 'play' || game.rebinding || !game.inPlane || !isJet(game.inPlane) || e.target && e.target.tagName === 'INPUT') return; const k = LG.keyCode(e.code); if (k === 'KeyG') hangarKey(); else if (k === 'KeyX' && C) quit(); });
   $('jcHint').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }); $('jcHint').addEventListener('click', () => { P.open(); $('jcHint').blur(); }); $('jcQuit').addEventListener('click', () => { quit(); $('jcQuit').blur(); });
+  let keysFor = false;
   onHook('frame', () => {
+    if (isJet(game.inPlane) !== keysFor){ keysFor = !keysFor; LG.hintKeys(); }   // the key list at the bottom: the jet's keys while you are in it
     if (C){
       if (game.inPlane !== C.pl || game.mode !== 'free') end();                                     // got out, or another mode
       else if (game.state === 'menu'){ stopped = { id: C.c.id, name: C.c.name, pl: C.pl }; end(); }   // the menu
     } else if (stopped && game.state === 'play'){ const s = stopped; stopped = null; if (game.inPlane === s.pl && s.pl.y > 0.05) P.card({ id: s.id, name: s.name, title: 'STOPPED', note: 'The menu stopped this one. Start it again from the beginning, or just fly on.', go: 'Keep flying', onGo: () => level(s.pl) }); }
-    hint(!!game.inPlane && slow()); P.poll(() => slow() && hangarKey(), quit);
+    hint(!!game.inPlane && slow()); P.poll(() => slow() && hangarKey(), () => { if (C) quit(); else if (X.jetRange && X.jetRange.active) X.jetRange.stop(); });
   });
   provide({ jetPanel: { open: () => P.open(), close: () => P.close(), isOpen: () => P.isOpen() }, jetChallenges: { COURSES, start, stop: quit, get now(){ return C; }, saved, cardOpen: () => P.cardOpen(), landScore, medalFor } });
 }

@@ -16,7 +16,7 @@ export const BOX = `<div id="jcBox" hidden><div id="jcName"></div><div id="jcBig
 export const CSS = `#jcPanel[hidden],#jcCard[hidden],#jcMark[hidden],#jcCount[hidden],#jcHint[hidden],#jcBox[hidden]{display:none}
 #jcPanel .card{width:min(900px,100%);gap:12px}
 .jcHead{display:flex;align-items:center;gap:14px}.jcHead h2{font-size:44px}.jcHead span{font-size:13px;color:var(--mute);flex:1}.jcHead .btn{flex:none}
-.jcTabs{display:flex;gap:8px;flex-wrap:wrap}.jcTabs .btn{padding:9px 16px 8px;font-size:12px}.jcTabs .btn.on{--sk:var(--uA);color:var(--uOnA)}
+.jcTabs{display:flex;gap:8px;flex-wrap:wrap}.jcTabs .btn{padding:9px 16px 8px;font-size:12px}.jcTabs .btn.on{--sk:var(--uA);color:var(--uOnA)}.jcTabs .btn.on:hover:not([disabled]){color:var(--uOnA)}
 #jcBody{max-height:min(62vh,600px);overflow-y:auto;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));padding:3px 6px 3px 3px;overscroll-behavior:contain}
 .jcC{display:grid;gap:6px;align-content:space-between;padding:12px 14px;background:rgba(255,255,255,.055);border-left:4px solid var(--k,#5ef2ff)}
 .jcC header{display:flex;gap:10px;align-items:center}.jcC header div{flex:1;min-width:0}.jcC header b{display:block;font-family:var(--display);font-size:25px;line-height:.95;font-weight:600}.jcC header small{font-size:11px;color:var(--mute);letter-spacing:.04em}
@@ -46,7 +46,7 @@ body.touch #jcBox{grid-template-columns:auto auto auto;justify-items:start;align
 body:not(.playing) :is(#jcHint,#jcMark,#jcCount){display:none}body.touch #jcHint{padding:12px 30px 11px;font-size:14px}body.jcOn #amGoal{display:none!important}
 #tut:not([hidden])~#jcHint{bottom:calc(250px + env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:520px){body.touch.afLay #jcHint{bottom:calc(192px + env(safe-area-inset-bottom,0px))}
-#jcPanel .card,#jcCard .card{gap:8px;padding:14px 18px!important}.jcHead h2{font-size:32px}#jcBody{max-height:calc(100vh - 132px)}#jcCard .jcMed{width:46px;height:46px;font-size:22px}.jrTop h3{font-size:32px}#jrRows{font-size:12.5px;gap:3px}#jrRows div{padding-bottom:2px}}
+#jcPanel .card,#jcCard .card{gap:8px;padding:14px 18px!important}.jcHead h2{font-size:32px}#jcBody{max-height:calc(100vh - 160px)}#jcCard .jcMed{width:46px;height:46px;font-size:22px}.jrTop h3{font-size:32px}#jrRows{font-size:12.5px;gap:3px}#jrRows div{padding-bottom:2px}}
 @media (orientation:portrait) and (max-width:640px){body.touch.afLay #jcHint{bottom:calc(552px + env(safe-area-inset-bottom,0px))}#jcPanel .card{padding:18px 14px!important}.jcHead h2{font-size:36px}.jcHead span{font-size:11px}#jcBody{max-height:62vh}.jcTabs .btn{padding:9px 11px 8px;font-size:11px;letter-spacing:.06em}.jrTop h3{font-size:36px}}
 @media (prefers-reduced-motion:reduce){#jcFade.go{animation-duration:.01s}}`;
 
@@ -73,12 +73,12 @@ export function initPanel(H){
       return `<div class="jcC" style="--k:${KCOL[C.kind]}"><header>${medal(s.m)}<div><b>${C.name}</b><small>${C.level} · ${C.where}</small></div></header><p>${C.text}</p>
       <div class="jcNeed">${C.medal.map((v, i) => `<span class="${s.m > i ? 'ok' : ''}"><i style="background:${MCOL[i]}"></i>${u(v)}</span>`).join('')}</div>
       <div class="jcRow"><span>${s.b == null ? 'Not flown yet' : `Best: <b>${shown(C, s.b)}</b>`}</span><span>${pay}</span></div><button class="btn primary" data-go="${C.id}">Start</button></div>`; }).join('');
-    else if (P.tab === 'range'){ const b = X.jetRange.best || 0; B.innerHTML = `<div class="jcC" style="--k:#ff4fa3"><header><i class="jcMed">+</i><div><b>Practice range</b><small>Targets over the sea</small></div></header><p>Shoot targets with the gun (hold J) and missiles (K). A missile locks on by itself when a target is in front of you.</p>
+    else if (P.tab === 'range'){ const b = X.jetRange.best || 0, T = document.body.classList.contains('touch'); B.innerHTML = `<div class="jcC" style="--k:#ff4fa3"><header><i class="jcMed">+</i><div><b>Practice range</b><small>Targets over the sea</small></div></header><p>Shoot targets with the gun (${T ? 'hold GUN' : LG.PAD.on ? 'hold RB' : 'hold ' + LG.keyName('zap')}) and missiles (${T ? 'tap MISSILE' : LG.PAD.on ? 'D-pad up' : 'K'}). A missile locks on by itself when a target is in front of you.</p>
       <div class="jcRow"><span>${b ? `Best: <b>${Math.round(b).toLocaleString('en-IN')}</b>` : 'Not tried yet'}</span></div><button class="btn primary" data-range="1">Start</button></div>`; }
     else { const cur = X.jetPaint.get(); B.innerHTML = X.jetPaint.list.map(q => { const own = X.jetPaint.owned(q.id) || !q.price, on = cur === q.id; return `<button class="jcP${on ? ' on' : ''}" data-paint="${q.id}" style="--k:${hex(q.accent)}" aria-pressed="${on}">${jetPic(hex(q.main), hex(q.accent))}<b>${q.name}</b><small>${on ? 'On your jet now' : own ? 'Yours · choose it' : fmtR(q.price)}</small></button>`; }).join(''); }
     tip(P.tab === 'paint' ? `You have ${game.infMoney ? '₹∞' : fmtR(game.cash)}` : '');
   }
-  function open(){ if (top() || !H.canOpen()) return false; pause(); H.hint(false); render(); $('jcPanel').hidden = false; $('jcBody').scrollTop = 0; focusOn('#jcBody button'); return true; }
+  function open(){ if (top() || !H.canOpen()) return false; if (X.jetRange && X.jetRange.stage === 'go') X.jetRange.stop(); pause(); H.hint(false); render(); $('jcPanel').hidden = false; $('jcBody').scrollTop = 0; focusOn('#jcBody button'); return true; }
   function shut(){ $('jcPanel').hidden = $('jcCard').hidden = true; }
   function close(){ if ($('jcPanel').hidden) return; shut(); back(); }
   function back(){ if (game.state === 'result') LG.resume(); }

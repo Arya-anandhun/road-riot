@@ -10,7 +10,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
   const PI = Math.PI, TAU = PI * 2, G = 9.81, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V3 = () => new THREE.Vector3();
   const BANK = 1.15, STEEP = 1.25, LOOP_V = 95, CEIL = 845;   // steepest bank, steepest normal climb, slowest speed for a loop, loops stay below this height
   const clear = F => Object.assign(F, { mode: '', a: 0, h0: 0, r0: 0, q: 0, R: 0, t: 0, T: 1, dir: 0, hold: 0, charge: 0, rel: 0, turn: 0, lock: false });
-  const stateOf = pl => pl.fly || (pl.fly = clear({ h: pl.h, p: pl.p, r: pl.r, si: 0, w: 0.22, tapIn: 0, tapT: -9, tapS: 0, tapOn: 0, want: 0 }));
+  const stateOf = pl => pl.fly || (pl.fly = clear({ h: pl.h, p: pl.p, r: pl.r, si: 0, w: 0.22, tapIn: 0, tapR: 0, tapT: -9, tapS: 0, tapOn: 0, want: 0 }));
   // the angle of the loop -> h, p, r
   function put(pl, F){ const over = Math.cos(F.a) < 0; pl.p = Math.asin(clamp(Math.sin(F.a), -1, 1)); pl.h = F.h0 + (over ? PI : 0); pl.r = wrap(F.r0 + (over ? PI : 0)); }
 
@@ -25,8 +25,8 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     // two quick taps to the same side ask for a barrel roll. A tap is short; holding A or D to turn never counts
     const F = stateOf(pl), now = game.time, s = Math.abs(I.steer) > 0.7 ? Math.sign(I.steer) : Math.abs(I.steer) < 0.25 ? 0 : F.tapIn;
     if (s !== F.tapIn){
-      if (F.tapIn && now - F.tapOn < 0.22){ F.tapS = F.tapIn; F.tapT = now; }
-      if (s){ if (s === F.tapS && now - F.tapT < 0.26){ F.want = s; F.tapS = 0; } F.tapOn = now; }
+      if (F.tapIn && now - F.tapOn < 0.22 && F.tapR < 0.3){ F.tapS = F.tapIn; F.tapT = now; }
+      if (s){ if (s === F.tapS && now - F.tapT < 0.26){ F.want = s; F.tapS = 0; } F.tapOn = now; F.tapR = Math.abs(pl.r); }   // small corrections in a turn are not a roll: the first tap must start nearly level
       F.tapIn = s;
     }
     return I;
@@ -68,7 +68,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     pl.p += dp * d;
     if (up){ const to = clamp(pl.p, -0.3, 0.12); pl.p += clamp((to - pl.p) * 2.5, -1.1, 1.1) * d; if (Math.abs(pl.r) < 0.5 && Math.abs(pl.p) < 0.55) F.mode = ''; }
     else if (Math.abs(stick) < 0.1 && !pl.stall && !pl.out){   // let go: a very steep climb or dive eases off, and nearly level becomes level
-      if (Math.abs(pl.p) > 0.5) pl.p -= Math.sign(pl.p) * Math.min(Math.abs(pl.p) - 0.5, 0.45 * d); else if (Math.abs(pl.p) < 0.05 && pl.y > 60) pl.p *= 1 - Math.min(1, d * 0.8); }
+      if (Math.abs(pl.p) > 0.5) pl.p -= Math.sign(pl.p) * Math.min(Math.abs(pl.p) - 0.5, 0.45 * d); else if (Math.abs(pl.p) < 0.02 && pl.y > 60) pl.p *= 1 - Math.min(1, d * 0.8); }
     if (pl.stall) pl.p -= (1 - (pl.v / 62) ** 2) * 1.2 * d;
     if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, d * 0.5);   // no engine: the nose falls and you plunge
     pl.p = clamp(pl.p, -1.3, 1.3 + (up ? 0.28 : 0));
@@ -113,7 +113,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     if (F.charge > 0) return `Keep holding ${up} · over the top!`;
     if (F.mode === 'loop' && F.a < 3) return `Keep holding ${up} for a full loop · let go to roll upright`;
     if (F.hold > 2.5 && pl.p > 1 && pl.v < LOOP_V && pl.v > 66) return `Too slow for a loop · ${LG.isTouch ? 'BOOST' : 'Shift'} first`;
-    const T = game.save.jetTricks || {}; if (pl.air > 5 && pl.v > 110 && pl.y > 40 && !F.mode){
+    const T = game.save.jetTricks || {}; if (!(LG.jetChallenges && LG.jetChallenges.now) && pl.air > 5 && pl.v > 110 && pl.y > 40 && !F.mode){
       if (!T.roll && pl.air < 14) return LG.isTouch ? 'Double tap ◀ or ▶ · Barrel roll' : `Double tap ${LG.keyName('left')} or ${LG.keyName('right')} · Barrel roll`;
       if (!T.loop && pl.air < 24 && pl.air > 15) return `Fly fast and keep holding ${up} · Loop`; }
     return '';

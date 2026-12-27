@@ -335,8 +335,8 @@ export function init(): void {
   function hintKeys(){
     // the key bar: short labels, each kept on one line; the extras drop out on small screens; the admin key only once the console is unlocked (group AG)
     const el = $('blKeys'); if (!el) return; el.textContent = '';
-    const k = a => keyLabel(game.userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join('');
-    const parts = [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
+    const k = a => keyLabel(game.userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join(''), pl = game.inPlane, jet = !!pl && !pl.acKind && L.planes.includes(pl);
+    const parts = jet ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('nos'), 'afterburner'], [k('hand'), 'air brake'], [k('zap'), 'gun'], ['K', 'missile'], [k('heliDown'), 'hangar'], [k('use'), 'get out'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
       [k('map'), 'map', 1], ['Q', 'radio', 1], ['T', 'time', 1], ['Y', 'rain', 1], ['M', 'sound', 1], ['Esc', 'menu']];
     if (typeof game.adminOk !== 'undefined' && game.adminOk) parts.push(['`', 'admin', 1]);
     parts.forEach(([key, what, extra], i) => { const s = document.createElement('span'); s.className = 'agK' + (extra ? ' agX' : ''); const b = document.createElement('kbd'); b.textContent = key; s.append(b, ' ' + what); el.append(...(i ? [' · '] : []), s); });

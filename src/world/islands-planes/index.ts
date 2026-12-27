@@ -694,7 +694,10 @@ export function init(): void {
   function brakesOff(pl){ pl.brk = pl.rev = pl.revP = pl.revHold = 0; pl.brkOn = pl.revOn = pl.landed = false; }
   function nearestAirport(x, z){ let best = AIRPORTS[0], bd = 1e12; for (const A of AIRPORTS){ const d = (A.rx - x) ** 2 + ((A.rz0 + A.rz1) / 2 - z) ** 2; if (d < bd){ bd = d; best = A; } } return best; }
   // an empty jet keeps moving for a few seconds: the fire goes out, the metal cools and the nozzle turns straight again
-  function idlePlanes(dt){ for (const pl of planes) if (pl !== game.inPlane && !((pl.idle || 0) > 12)){ pl.idle = (pl.idle || 0) + dt; pl.crash = 0; pl.brk = Math.max(0, (pl.brk || 0) - dt * 2); pl.rev = Math.max(0, (pl.rev || 0) - dt * 1.6); pl.revP = 0; syncPlane(pl); if (pl.idle > 12) pl.mesh.userData.strobe.visible = false; } else if (pl === game.inPlane) pl.idle = 0; }
+  function idlePlanes(dt){
+    // jets parked far away (a few pixels) are left out of the picture, to save work
+    for (const pl of planes) if (!pl.acKind){ const far = pl !== game.inPlane && Math.hypot(pl.x - camera.position.x, pl.y - camera.position.y, pl.z - camera.position.z) > (GFX_HIGH ? 2500 : 1500); if (!!pl.farOff !== far){ pl.farOff = far; if (far) scene.remove(pl.mesh); else scene.add(pl.mesh); } }
+    for (const pl of planes) if (pl !== game.inPlane && !((pl.idle || 0) > 12)){ pl.idle = (pl.idle || 0) + dt; pl.crash = 0; pl.brk = Math.max(0, (pl.brk || 0) - dt * 2); pl.rev = Math.max(0, (pl.rev || 0) - dt * 1.6); pl.revP = 0; syncPlane(pl); if (pl.idle > 12) pl.mesh.userData.strobe.visible = false; } else if (pl === game.inPlane) pl.idle = 0; }
   // photo mode from the pilot's seat: put the cockpit away and show the jet or rocket itself
   function showOutside(){ hideCockpits(); if (game.povOn) LG.setPov(null); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
   function syncPlane(pl){

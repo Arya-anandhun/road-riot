@@ -161,8 +161,9 @@ export function init(): void {
       if (Math.random() < 0.35 && LG.PX) LG.PX.emit(vA.x, vA.y, vA.z, jx * 0.9, jy * 0.9 + 1, jz * 0.9, 0.35, 0.3, 1.5, 0.7, 0.7, 0.7, 0.28, 1, 2);
     }
   }
+  const inChallenge = () => !!(LG.jetChallenges && LG.jetChallenges.now), STOP = () => PAD.on ? ' · D-pad down to stop' : ' · X to stop';   // no lock-on and no tips in the middle of a race
   function findLock(pl, dt){
-    noseOf(pl, vN); let best = null, bs = 1e9; S.leadOk = false; if (S.near && pl.y > 5) for (const t of W.tg.list){ if (!t.on) continue; const dx = t.x - pl.x, dy = t.y - pl.y - 1.3, dz = t.z - pl.z, d = Math.hypot(dx, dy, dz); if (d > LOCK_RANGE || d < 25) continue;
+    noseOf(pl, vN); let best = null, bs = 1e9; S.leadOk = false; if (S.near && pl.y > 5 && !inChallenge()) for (const t of W.tg.list){ if (!t.on) continue; const dx = t.x - pl.x, dy = t.y - pl.y - 1.3, dz = t.z - pl.z, d = Math.hypot(dx, dy, dz); if (d > LOCK_RANGE || d < 25) continue;
       const a = Math.acos(clamp((dx * vN.x + dy * vN.y + dz * vN.z) / d, -1, 1)), keep = t === S.tgt; if (a > (keep ? 0.42 : 0.27)) continue; const s = a * (keep ? 0.55 : 1) + d * 0.00005; if (s < bs){ bs = s; best = t; } }
     if (best !== S.tgt){ S.tgt = best; S.lock = 0; S.beepT = 0; }
     const was = S.locked; if (best) S.lock = Math.min(1, S.lock + dt / 1.05); S.locked = !!best && S.lock >= 1; if (S.locked && !was) S.toneT = 0.9;
@@ -174,7 +175,7 @@ export function init(): void {
     if (!S.on || S.pl !== pl){ if (S.on) getOut(); if (pl.crash > 0) return; getIn(pl); } if (pl.crash > 0){ if (RUN.st) endRun('crash'); getOut(); return; }
     findLock(pl, dt); shoot(pl, dt); const q = mis.find(m => m.t > 0); if (q && (q.t -= dt) <= 0){ q.t = 0; q.ready = true; showMissiles(pl); snd.ready(); const n = ORDER.map(k => mis[k]).find(m => !m.ready); if (n) n.t = RELOAD; }
     if (S.near) for (const t of W.tg.list) if (t.on && Math.hypot(t.x - pl.x, t.y - pl.y - 1.3, t.z - pl.z) < t.K.r + 5) hit(t, 'bump', t.x, t.y, t.z);
-    if (S.tipT > 0 && (S.tipT -= dt) <= 0){ S.tipped = true; banner('WEAPONS READY', isTouch ? 'Hold GUN · tap MISSILE · targets float over the sea to the east' : PAD.on ? 'Hold RB gun · D-pad up missile · targets float over the sea to the east' : `Hold ${LG.keyName('zap')} gun · K missile · targets float over the sea to the east`, 'var(--gold)'); }
+    if (S.tipT > 0 && !inChallenge() && (S.tipT -= dt) <= 0){ S.tipped = true; banner('WEAPONS READY', isTouch ? 'Hold GUN · tap MISSILE · targets float over the sea to the east' : PAD.on ? 'Hold RB gun · D-pad up missile · targets float over the sea to the east' : `Hold ${LG.keyName('zap')} gun · K missile · targets float over the sea to the east`, 'var(--gold)'); }
     stepRun(pl, dt);
   }
 
@@ -197,7 +198,7 @@ export function init(): void {
   const fmtN = n => Math.round(n).toLocaleString('en-IN');
   function stepRun(pl, dt){
     const inR = Math.hypot(pl.x - RC.x, pl.z - RC.z), ringD = Math.hypot(pl.y - RING.y, pl.z - RING.z), cross = S.lx !== undefined && (S.lx < RING.x) !== (pl.x < RING.x) && Math.abs(pl.x - S.lx) < 60 && ringD < RING.r; S.lx = pl.x; if (RUN.wait > 0) RUN.wait -= dt;
-    if (cross && RUN.st !== 'on' && RUN.wait <= 0 || RUN.st === 'go' && inR < RC.r + 150 && pl.y > 15) begin();
+    if (cross && RUN.st !== 'on' && RUN.wait <= 0 && !inChallenge() || RUN.st === 'go' && inR < RC.r + 150 && pl.y > 15) begin();
     if (RUN.st !== 'on') return; const t0 = Math.ceil(RUN.t); RUN.t -= dt; if (RUN.combo && (RUN.comboT -= dt) <= 0) RUN.combo = 0; const t1 = Math.ceil(RUN.t); if (t1 < t0 && t1 <= 5 && t1 > 0) LG.blip(700, .08, 'square'); if (RUN.t <= 0) endRun('time');
   }
 
@@ -221,7 +222,7 @@ export function init(): void {
     // ammo, heat, and the run's clock
     for (let i = 0; i < 4; i++){ const m = mis[i], e = uMis[i]; cls(e, 'ok', m.ready); if (!m.ready){ const f = m.t > 0 ? Math.round((1 - m.t / RELOAD) * 20) * 5 : 0; if (e._f !== f){ e._f = f; e.style.setProperty('--f', f + '%'); } } }
     const h = Math.round(S.heat * 50) / 50; if (uHeat._h !== h){ uHeat._h = h; uHeat.style.transform = `scaleX(${h})`; } cls(ammo, 'hot', S.hot && now % 0.4 < 0.28 || S.heat > 0.85); txt(uGun, S.hot ? 'HOT' : 'GUN');
-    const on = RUN.st === 'on'; vis(runBox, !!RUN.st); if (RUN.st){ txt(uRun[0], on ? `0:${String(Math.max(0, Math.ceil(RUN.t))).padStart(2, '0')}`.replace(/^0:(9\d|[67]\d|8\d)$/, (_, s) => `1:${String(s - 60).padStart(2, '0')}`) : '1:30'); cls(runBox, 'low', on && RUN.t < 10); txt(uRun[1], fmtN(RUN.score)); txt(uRun[2], RUN.combo > 1 ? '×' + RUN.combo : ''); uRun[3].style.transform = `scaleX(${RUN.combo ? clamp(RUN.comboT / 7, 0, 1).toFixed(2) : 0})`; txt(uRun[4], on ? `Best ${fmtN(jetRange.best)}${isTouch ? '' : ' · X to stop'}` : 'Fly to the range: the clock starts there'); }
+    const on = RUN.st === 'on'; vis(runBox, !!RUN.st); if (RUN.st){ txt(uRun[0], on ? `0:${String(Math.max(0, Math.ceil(RUN.t))).padStart(2, '0')}`.replace(/^0:(9\d|[67]\d|8\d)$/, (_, s) => `1:${String(s - 60).padStart(2, '0')}`) : '1:30'); cls(runBox, 'low', on && RUN.t < 10); txt(uRun[1], fmtN(RUN.score)); txt(uRun[2], RUN.combo > 1 ? '×' + RUN.combo : ''); uRun[3].style.transform = `scaleX(${RUN.combo ? clamp(RUN.comboT / 7, 0, 1).toFixed(2) : 0})`; txt(uRun[4], on ? `Best ${fmtN(jetRange.best)}${isTouch ? '' : STOP()}` : `Fly to the range: the clock starts there${isTouch ? '' : STOP()}`); }
   }
 
   /* ================= plugging it in ================= */

@@ -51,7 +51,7 @@ export function ringKit(){
     if (!p){ if (!el.hidden) el.hidden = true; return; }
     if (el.hidden) el.hidden = false; camera.updateMatrixWorld(); P.set(p[0], p[1] + 1.3, p[2]).applyMatrix4(camera.matrixWorldInverse); const behind = P.z > -1; if (behind) P.z = -Math.max(1, Math.abs(P.z)); P.applyMatrix4(camera.projectionMatrix);
     let x = P.x, y = P.y; const mx = 1 - 110 / W, my = 1 - 150 / H, out = behind || Math.abs(x) > mx || Math.abs(y) > my;
-    if (out){ if (behind && Math.abs(x) < 0.05) x = 0.05; const k = Math.max(Math.abs(x) / mx, Math.abs(y) / my, 1e-3); if (behind || k > 1){ x /= k; y /= k; } }
+    if (out){ if (behind && Math.abs(x) < 0.05) x = 0.05; const k = Math.max(Math.abs(x) / mx, Math.abs(y) / my, 1e-3); if (behind || k > 1){ x /= k; y /= k; } if (x > 1 - 520 / W) y = Math.max(y, -Math.max(0, 1 - 700 / H)); }   // not under the speed dial
     el.style.transform = `translate(${((x * 0.5 + 0.5) * W).toFixed(1)}px,${((0.5 - y * 0.5) * H).toFixed(1)}px)`;
     if (out !== off){ off = out; el.classList.toggle('out', out); }
     if (out) arr.style.transform = `rotate(${Math.atan2(x * W, y * H).toFixed(3)}rad)`;
