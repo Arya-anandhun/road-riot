@@ -208,6 +208,25 @@ export default [
     return ['jet flying', 'loop s', +(n / 60).toFixed(1), 'roll s', +(m / 60).toFixed(1), 'camera', +(spin * 15).toFixed(1) + ' rad/s'];
   },
   async () => {
+    // the jet's weapons: the gun (J), heat, missiles (K) that lock on and come back, the 90 second range run and its pay, and everything put away on pause, mode change and in the city
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(10); const J = n => JSON.parse(__ev('JSON.stringify(' + n + ')')), need = (ok, what) => { if (!ok) throw new Error('jet weapons: ' + what + ' ' + JSON.stringify(J('[jetWeapons.S.tgt && jetWeapons.S.tgt.kind, jetWeapons.S.lock, jetWeapons.S.heat, jetWeapons.RUN, game.inPlane && game.inPlane.y]'))); };
+    const key = (c, up) => document.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: c, bubbles: true })), put = o => __ev('Object.assign(game.inPlane, ' + JSON.stringify(Object.assign({ p: 0, r: 0, rv: 0, stick: 0, v: 150, thr: 0.3, crash: 0, out: false }, o)) + ')');
+    const aim = (kind, d) => __ev(`(() => { const t = jetWeapons.kit.tg.list.find(t => t.kind === '${kind}' && t.on && t.range), p = game.inPlane; Object.assign(p, { x: t.x, y: t.y - 1.3, z: t.z - ${d}, h: 0, p: 0, r: 0, rv: 0, stick: 0, v: 150, thr: 0.3, crash: 0, out: false }); return true; })()`), alive = k => __ev(`jetWeapons.kit.tg.list.filter(t => t.kind === '${k}' && t.on).length`);
+    // the gun pops a balloon; held too long it gets hot and locks up until it cools
+    aim('balloon', 420); __pump(3); const b0 = alive('balloon'); key('KeyJ'); __pump(70); need(alive('balloon') < b0, 'the gun must pop a balloon'); __pump(190); need(__ev('jetWeapons.S.hot') && !__ev('jetWeapons.S.firing'), 'the gun must overheat'); key('KeyJ', true); put({ x: 1300, y: 200, z: 1900, h: 0 }); __pump(200); need(!__ev('jetWeapons.S.hot'), 'it must cool down');
+    // a missile locks on by itself, leaves the wing, hits a drone, and a new one comes
+    put({ x: 1750, y: 90, z: -900, h: 0 }); __pump(2); aim('drone', 900); let n = 0; while (!__ev('jetWeapons.S.locked') && n++ < 40){ __pump(5); if (n % 8 === 0) aim('drone', 900); } need(__ev('jetWeapons.S.locked') && !document.getElementById('jwBox').hidden, 'lock on'); const tk = __ev('jetWeapons.S.tgt.K.name'); __ev('window.__jt = jetWeapons.S.tgt'); key('KeyK'); key('KeyK', true); __pump(2); need(J('jetWeapons.mis').filter(m => !m.ready).length === 1, 'one missile gone from the wing');
+    n = 0; while (__ev('window.__jt.on') && n++ < 80) __pump(5); need(!__ev('window.__jt.on'), 'the missile must hit what it locked'); put({ x: 1300, y: 200, z: 1900, h: 0 }); __pump(330); need(J('jetWeapons.mis').every(m => m.ready), 'reloaded');
+    // the range run: start it, fly in, score with a combo, let the clock run out, get paid once
+    const cash0 = __rr().cash, best0 = __ev('jetRange.best'); need(__ev('jetRange.start()') && __ev('jetRange.active'), 'start'); put({ x: 1750, y: 150, z: 40, h: 0 }); __pump(3); need(__ev('jetRange.stage') === 'on', 'the clock starts at the range');
+    for (const k of ['balloon', 'balloon', 'raft']){ if (k === 'raft') __ev(`(() => { const t = jetWeapons.kit.tg.list.find(t => t.kind === 'raft' && t.on), p = game.inPlane; Object.assign(p, { x: t.x, y: 120, z: t.z - 380, h: 0, p: -0.3, r: 0, v: 150 }); })()`); else aim(k, 380); key('KeyJ'); __pump(45); key('KeyJ', true); put({ y: 200, p: 0 }); __pump(20); }
+    const sc = __ev('jetRange.score'), combo = __ev('jetWeapons.RUN.combo'); need(sc >= 300 && combo >= 2, 'score and combo ' + sc); put({ x: 1300, y: 300, z: 1900, h: 0 }); __ev('jetWeapons.RUN.t = 0.05'); __pump(8); const paid = __rr().cash - cash0; need(!__ev('jetRange.active') && paid > 0 && paid <= 6000 && __ev('jetRange.best') === Math.max(best0, sc), 'pay and best score ' + paid);
+    // over the city nothing is hurt: no stars, no broken cars, just puffs. Pausing or changing the mode puts everything away
+    put({ x: 0, y: 130, z: -300, h: 0, p: -0.25 }); const heat = __rr().heat; key('KeyJ'); __pump(25); key('KeyK'); __pump(20); need(__rr().heat === heat && !__ev('game.inPlane.crash > 0'), 'the city is safe'); __rr().openMenu(); __pump(3); need(!__ev('jetWeapons.S.firing') && !document.body.classList.contains('jwOn'), 'quiet in the menu'); key('KeyJ', true); key('KeyK', true);
+    document.getElementById('mFree').click(); __pump(5); need(!__ev('jetWeapons.S.on') && !__ev('jetWeapons.kit.fly.some(m => m.on)') && !__ev('jetWeapons.kit.fx.root.children.some(o => o.visible)'), 'all put away in another mode');
+    return ['jet weapons', tk, 'score', sc, 'combo', combo, 'paid', paid];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

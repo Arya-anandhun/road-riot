@@ -91,6 +91,7 @@ import * as hfxArtSound from '../features/hfx-art-sound';
 import * as installApp from '../features/install-app';
 import * as fpsMonitor from '../features/fps-monitor';
 import * as vehicleFeel from '../features/vehicle-feel';
+import * as jetWeapons from '../features/jet-weapons';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
@@ -174,6 +175,7 @@ export const MODULES: RRModule[] = [
   installApp,     // 735  the Install app tile (the Pages build is a phone web app)
   fpsMonitor,     // 736  the FPS monitor (Settings switch, a stats box under the minimap)
   vehicleFeel,    // 738  starter motor, tyre chirp on landing, gear whirr, shaking near a stall
+  jetWeapons,     // 739-a the fighter jet's gun, missiles, lock-on, and the practice range over the sea
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

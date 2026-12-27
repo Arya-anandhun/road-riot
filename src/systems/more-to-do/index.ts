@@ -321,7 +321,7 @@ export function init(): void {
 
   // ---------- your own keys, mouse look, game controller ----------
   const ACTIONS = [['gas', 'Drive', 'KeyW'], ['brake', 'Brake / reverse', 'KeyS'], ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'], ['hand', 'Drift · air brake', 'Space'], ['nos', 'Nitro', 'ShiftLeft'],
-    ['use', 'Get out · start · respray', 'KeyF'], ['cam', 'Camera', 'KeyC'], ['reset', 'Reset car', 'KeyR'], ['map', 'World map', 'KeyV'], ['zap', 'Neon blaster', 'KeyJ'], ['quit', 'Quit mission', 'KeyX']];
+    ['use', 'Get out · start · respray', 'KeyF'], ['cam', 'Camera', 'KeyC'], ['reset', 'Reset car', 'KeyR'], ['map', 'World map', 'KeyV'], ['zap', 'Neon blaster · jet gun', 'KeyJ'], ['quit', 'Quit mission', 'KeyX']];
   const ACT_DEF = Object.fromEntries(ACTIONS.map(a => [a[0], a[2]]));
   game.userKeys = {}; try { game.userKeys = JSON.parse(store.get('roadRiot.keys') || '{}') || {}; } catch(e){ game.userKeys = {}; }
   let TR = {};
@@ -358,7 +358,7 @@ export function init(): void {
       r.append(n, b); el.append(r);
     }
     $('sensIn').value = SENS(); $('sensVal').textContent = SENS().toFixed(1) + '×';
-    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster · Back map · Start menu · right stick look around'
+    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster or jet gun · D-pad up jet missile · Back map · Start menu · right stick look around'
       : '🎮 Plug in a game controller and press any button on it to use it.';
   }
   addEventListener('keydown', e => {

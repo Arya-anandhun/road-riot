@@ -217,10 +217,10 @@ export function init(): void {
   // where each button sits by default: [side, from that side to its middle, from the bottom to its middle, size] in px
   const AF_DEF = {
     land: { left: ['l', 64, 72, 82], right: ['l', 164, 72, 82], wheel: ['l', 118, 100, 170], horn: ['l', 56, 178, 52], zap: ['l', 150, 182, 52], down: ['l', 262, 64, 60], up: ['l', 262, 146, 60],
-      gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
+      gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], jgun: ['r', 160, 240, 68], jmis: ['r', 248, 200, 60], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
     port: { left: ['l', 56, 80, 84], right: ['l', 152, 80, 84], wheel: ['l', 104, 112, 174], horn: ['l', 50, 200, 54], zap: ['l', 140, 204, 54], down: ['l', 50, 286, 58], up: ['l', 140, 286, 58],
-      gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
-  const AF_LBL = { gas: 'GAS', brake: 'BRAKE', hand: 'DRIFT', nos: 'NOS', use: 'F', zap: 'ZAP', horn: 'HORN', lock: 'LOCK', hyper: 'HYPER' };
+      gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], jgun: ['l', 214, 236, 66], jmis: ['l', 206, 320, 60], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
+  const AF_LBL = { gas: 'GAS', brake: 'BRAKE', hand: 'DRIFT', nos: 'NOS', use: 'F', zap: 'ZAP', horn: 'HORN', jgun: 'JET GUN', jmis: 'MISSILE', lock: 'LOCK', hyper: 'HYPER' };
   const afOri = () => innerHeight > innerWidth ? 'port' : 'land';
   const afId = el => el.dataset.af || el.dataset.k || el.dataset.a || el.id || '?';
   // the thumb wheel, a horn, the tilt meter, and the tilt permission button (iPhones ask first)
