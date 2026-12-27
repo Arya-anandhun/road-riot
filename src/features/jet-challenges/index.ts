@@ -55,7 +55,7 @@ export function init(): void {
       C.rings = c.rings; C.set = RG.show(c.rings, c.R); C.dirs = C.set.dirs; const r = c.rings[0], d = C.dirs[0], back = c.v * C.count + 330;
       line([r[0] - d[0] * back, r[1], r[2] - d[2] * back], [d[0], 0, d[2]], c.v); pl.thr = hold(c.v); pl.fromA = from;
     }
-    fade(); document.body.classList.add('jcOn'); $('jcBox').hidden = false; put('jcName', c.name); put('jcQuit', document.body.classList.contains('touch') ? '✕ Quit' : 'X · Quit'); hud(); return true;
+    fade(); document.body.classList.add('jcOn'); $('jcBox').hidden = false; put('jcName', c.name); put('jcQuit', document.body.classList.contains('touch') ? '✕ Quit' : LG.PAD.on ? 'D-pad down · Quit' : 'X · Quit'); hud(); return true;
   }
   // the jet flies itself along a straight line while the numbers count down, so you always start pointing the right way
   function line(at, d, v){ const L = Math.hypot(...d); C.at = at; C.d = d.map(q => q / L); C.v = v; C.from = C.count; const pl = C.pl; put3(pl, at[0], at[1], at[2], Math.atan2(d[0], d[2]), Math.asin(C.d[1]), v); pl.mesh.userData.gearT = pl.y > 8 ? 1 : 0; }
@@ -148,7 +148,7 @@ export function init(): void {
     if (!down && pl.y < 14 && pl.thr < 0.5 && !game.nosOn) pl.p = clamp(pl.p, -0.09, 0.015);
     // the little coach: one hint at a time, the most useful first
     if (C.say > 0) return; const go = C.ap.aim - pl.z, want = Math.max(0, go * GLIDE), dy = pl.y - want, k = v => Math.round(v * 3.6 / 10) * 10, left = wrapA(pl.h);
-    if (pl.z > A.rz1 + 150){ tell('Past the runway: turn round, or X to quit', true); return; }
+    if (pl.z > A.rz1 + 150){ tell('Past the runway: turn round, or quit', true); return; }
     tell(pl.v < 66 && pl.y > 6 ? `Too slow: ${LG.keyName('gas')} for power` : go < -120 && pl.y > 1 ? 'Put it down: nose gently down' : go < 420 && pl.y < 16 ? `Almost there: engine off, ${AB()} on` : pl.v > 100 && go < 1500 ? `${k(pl.v)} km/h: slow down with ${AB()}` : dy > 22 + go * 0.012 ? 'Too high: nose down a bit' : dy < -14 - go * 0.008 ? 'Too low: nose up a bit' : Math.abs(pl.x - A.rx) > 18 && go > 0 ? (pl.x > A.rx ? 'The runway is to your right' : 'The runway is to your left') : pl.v > 92 ? 'On the way down: slow to about 270 km/h' : 'Looking good', dy < -14 - go * 0.008 || pl.v < 66);
   }
 
@@ -181,7 +181,7 @@ export function init(): void {
       if (game.inPlane !== C.pl || game.mode !== 'free') end();                                     // got out, or another mode
       else if (game.state === 'menu'){ stopped = { id: C.c.id, name: C.c.name, pl: C.pl }; end(); }   // the menu
     } else if (stopped && game.state === 'play'){ const s = stopped; stopped = null; if (game.inPlane === s.pl && s.pl.y > 0.05) P.card({ id: s.id, name: s.name, title: 'STOPPED', note: 'The menu stopped this one. Start it again from the beginning, or just fly on.', go: 'Keep flying', onGo: () => level(s.pl) }); }
-    hint(!!game.inPlane && slow()); P.poll(() => C ? quit() : hangarKey());
+    hint(!!game.inPlane && slow()); P.poll(() => slow() && hangarKey(), quit);
   });
   provide({ jetPanel: { open: () => P.open(), close: () => P.close(), isOpen: () => P.isOpen() }, jetChallenges: { COURSES, start, stop: quit, get now(){ return C; }, saved, cardOpen: () => P.cardOpen(), landScore, medalFor } });
 }

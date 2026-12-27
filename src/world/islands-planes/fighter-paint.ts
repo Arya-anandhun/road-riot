@@ -14,7 +14,7 @@ export const PAINTS = [
   { id: 'desert', name: 'Desert', main: 0xa98d63, fin: 0x86693f, accent: 0x5f4628, price: 10000, mark: 0x5a4226, metal: 0.22, rough: 1.25, env: 0.75 },
   { id: 'arctic', name: 'Arctic', main: 0xb2b9c0, fin: 0x8fa6b8, accent: 0x2f8fc0, price: 10000, mark: 0x2f6f98, metal: 0.18, rough: 1.2, env: 0.9 },
   { id: 'neon', name: 'Neon Pink', main: 0xd92f82, fin: 0x37264a, accent: 0x4ff0ff, price: 25000, mark: 0xffffff, metal: 0.35, rough: 1.1, env: 1 },
-  { id: 'gold', name: 'Gold', main: 0xc9973a, fin: 0xb98524, accent: 0x2b2118, price: 60000, mark: 0x3a2a12, metal: 0.68, rough: 1.05, env: 1.25 },
+  { id: 'gold', name: 'Gold', main: 0xb5842c, fin: 0x94691c, accent: 0x2b2118, price: 60000, mark: 0x3a2a12, metal: 0.6, rough: 1.25, env: 0.9 },
 ];
 const byId = id => PAINTS.find(p => p.id === id);
 /* LG.jetPaint: the paint shop. set(id) puts a paint on your jet; if you don't own it yet it buys it first (and says false when

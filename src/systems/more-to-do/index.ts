@@ -358,7 +358,7 @@ export function init(): void {
       r.append(n, b); el.append(r);
     }
     $('sensIn').value = SENS(); $('sensVal').textContent = SENS().toFixed(1) + '×';
-    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster or jet gun · D-pad up jet missile · Back map · Start menu · right stick look around'
+    $('padStatus').textContent = PAD.on ? '🎮 Controller connected: RT drive · LT brake · left stick steer · A drift · B nitro · X get out · Y camera · LB reset · RB blaster or jet gun · D-pad up jet missile, down quits a jet challenge · Back map · Start menu · right stick look around'
       : '🎮 Plug in a game controller and press any button on it to use it.';
   }
   addEventListener('keydown', e => {

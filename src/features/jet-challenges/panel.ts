@@ -123,11 +123,11 @@ export function initPanel(H){
     else if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault();   // a key still held from flying must not press a button
   }, true);
   const pad = () => { if (!LG.PAD.on || !navigator.getGamepads) return null; for (const p of navigator.getGamepads()) if (p && p.connected) return p; return null; };
-  function padNow(){ const p = pad(); if (!p) return null; const b = i => !!(p.buttons[i] && p.buttons[i].pressed), x = p.axes[0] || 0, y = p.axes[1] || 0; return { u: b(12) || y < -0.6, d: b(13) || y > 0.6, l: b(14) || x < -0.6, r: b(15) || x > 0.6, a: b(0), x: b(1), dup: b(12) }; }
-  /** once a frame; hangar: what the D-pad's up button does while you fly */
-  function poll(hangar){
+  function padNow(){ const p = pad(); if (!p) return null; const b = i => !!(p.buttons[i] && p.buttons[i].pressed), x = p.axes[0] || 0, y = p.axes[1] || 0; return { u: b(12) || y < -0.6, d: b(13) || y > 0.6, l: b(14) || x < -0.6, r: b(15) || x > 0.6, a: b(0), x: b(1), dup: b(12), dd: b(13) }; }
+  /** once a frame. up, down: what the D-pad does while you play (in the air, up is the missile) */
+  function poll(up, down){
     if (!LG.PAD.on) return; const n = padNow(); if (!n) return; const q = P.last, e = k => n[k] && !q[k]; P.last = n;
-    if (!top()){ if (game.state === 'play' && e('dup')) hangar(); return; } if (game.state !== 'result') return;
+    if (!top()){ if (game.state === 'play'){ if (e('dup')) up(); else if (e('dd')) down(); } return; } if (game.state !== 'result') return;
     if (e('u')) move(0, -1); if (e('d')) move(0, 1); if (e('l')) move(-1, 0); if (e('r')) move(1, 0);
     if (e('a') && top().contains(document.activeElement)) document.activeElement.click(); else if (e('x')) leave();
   }

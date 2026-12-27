@@ -19,9 +19,9 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
   function input(pl){
     const S = game.padSteer || 0; I.steer = Math.abs(S) > 0.02 ? clamp(S, -1, 1) : (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
     I.pitch = (raw.ArrowUp || keys.up ? 1 : 0) - (raw.ArrowDown || keys.down ? 1 : 0);
-    // a controller: left stick up climbs, down dives, the same way round as the arrow keys (the cross works too)
+    // a controller: left stick up climbs, down dives, the same way round as the arrow keys (the cross is for missiles, the hangar and quitting)
     if (LG.PAD && LG.PAD.on && !I.pitch && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.connected){
-      const y = g.axes[1] || 0, b = i => g.buttons[i] && g.buttons[i].pressed ? 1 : 0; I.pitch = b(12) - b(13) || (Math.abs(y) < 0.25 ? 0 : -clamp((y - Math.sign(y) * 0.25) / 0.65, -1, 1)); break; }
+      const y = g.axes[1] || 0; I.pitch = Math.abs(y) < 0.25 ? 0 : -clamp((y - Math.sign(y) * 0.25) / 0.65, -1, 1); break; }
     // two quick taps to the same side ask for a barrel roll. A tap is short; holding A or D to turn never counts
     const F = stateOf(pl), now = game.time, s = Math.abs(I.steer) > 0.7 ? Math.sign(I.steer) : Math.abs(I.steer) < 0.25 ? 0 : F.tapIn;
     if (s !== F.tapIn){
