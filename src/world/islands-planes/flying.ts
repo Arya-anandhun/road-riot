@@ -45,7 +45,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     // somebody put the jet somewhere else (a reset, a test, a challenge): forget the loop or roll it was in
     if (F.mode && Math.abs(wrap(pl.h - F.h)) + Math.abs(pl.p - F.p) + Math.abs(wrap(pl.r - F.r)) > 0.5) clear(F);
     pl.r = wrap(pl.r);
-    if (F.want){ const w = F.want; F.want = 0; if (F.mode === ''){ if (canRoll(pl)) startRoll(pl, F, w); else if (!pl.out && pl.y > 1 && game.bannerT <= 0) LG.banner('', pl.v < 70 ? 'Fly faster to roll' : 'Climb a little higher to roll'); } }
+    if (F.want){ const w = F.want; F.want = 0; if (F.mode === ''){ if (canRoll(pl)) startRoll(pl, F, w); else if (!pl.out && pl.y > 1 && game.bannerT <= 0) LG.banner('', bent(pl) ? 'Too broken for tricks' : pl.v < 70 ? 'Fly faster to roll' : 'Climb a little higher to roll'); } }
     if (pl.out && F.mode && F.mode !== 'level') level(pl, F);
     // small steps, so it flies the same on a slow computer
     const N = Math.max(1, Math.ceil(dt / 0.0171)), d = dt / N; let g = 1; pl.yaw = 0;
@@ -59,17 +59,17 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     const v = Math.max(pl.v, 20), up = F.mode === 'level', over = Math.abs(pl.r) > 1.3, q = Math.min(1.1, n * G / v), c = Math.cos(pl.r), s = Math.sin(pl.r);
     if (up || over) stick *= clamp((1.2 - Math.abs(pl.r)) / 0.5, 0, 1);
     // rolling: the stick moves smoothly, and the heavy jet needs a moment to start and to stop
-    const k = clamp(v / 110, 0.55, 1.15), rv = pl.rv || 0; const top = up ? 2.5 : 3.6; pl.rv = clamp(rv + ((F.si * BANK - pl.r) * 22 * k - rv * 9) * d, -top, top); pl.r = wrap(pl.r + pl.rv * d);
+    const k = clamp(v / 110, 0.55, 1.15), rv = pl.rv || 0; const top = up ? 2.5 : 3.6; const D = pl.df; pl.rv = clamp(rv + ((F.si * BANK * (D ? D.roll : 1) + (D ? D.rollPull * 1.15 : 0) - pl.r) * 22 * k - rv * 9) * d, -top, top); pl.r = wrap(pl.r + pl.rv * d);
     // turning: the bank pulls the nose round, and pulling up while banked pulls it round much harder
     const most = n * G / v, wing = clamp((1.7 - Math.abs(pl.r)) / 0.4, 0, 1);
-    const turn = clamp((G * Math.tan(clamp(pl.r, -BANK, BANK)) / Math.max(v, 45) * 1.9 + Math.max(0, stick) * q * s * 0.9) * wing, -most, most); pl.h += turn * d; pl.yaw = turn;
+    const turn = clamp((G * Math.tan(clamp(pl.r, -BANK, BANK)) / Math.max(v, 45) * 1.9 + Math.max(0, stick) * q * s * 0.9) * wing * (D ? D.turn : 1), -most, most); pl.h += turn * d; if (D){ pl.h += D.yawPull * d; pl.p += D.pitchPull * d; } pl.yaw = turn;
     // nose up and down. The climb gets stiffer near the steepest angle: only a firm, long pull with enough speed goes over
     let dp = stick * q * Math.max(0.55, Math.abs(c)); if (dp > 0) dp *= clamp((STEEP - pl.p) / 0.22, 0, 1); else if (dp < 0) dp *= clamp((STEEP + pl.p) / 0.12, 0, 1);
     pl.p += dp * d;
     if (up){ const to = clamp(pl.p, -0.3, 0.12); pl.p += clamp((to - pl.p) * 2.5, -1.1, 1.1) * d; if (Math.abs(pl.r) < 0.5 && Math.abs(pl.p) < 0.55) F.mode = ''; }
     else if (Math.abs(stick) < 0.1 && !pl.stall && !pl.out){   // let go: a very steep climb or dive eases off, and nearly level becomes level
       if (Math.abs(pl.p) > 0.5) pl.p -= Math.sign(pl.p) * Math.min(Math.abs(pl.p) - 0.5, 0.45 * d); else if (Math.abs(pl.p) < 0.02 && pl.y > 60) pl.p *= 1 - Math.min(1, d * 0.8); }
-    if (pl.stall) pl.p -= (1 - (pl.v / 62) ** 2) * 1.2 * d;
+    if (pl.stall) pl.p -= (1 - (pl.v / (pl.VS || 62)) ** 2) * 1.2 * d;
     if (pl.out) pl.p += (-0.9 - pl.p) * Math.min(1, d * 0.5);   // no engine: the nose falls and you plunge
     pl.p = clamp(pl.p, -1.3, 1.3 + (up ? 0.28 : 0));
     // a loop: keep pulling with enough speed and height
@@ -79,7 +79,8 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
   }
   // ---------- loops ----------
   const loopSize = pl => Math.min(clamp(pl.v * 0.9, 80, 260), (CEIL - pl.y) / (1 + Math.cos(pl.p)));
-  const canLoop = (pl, F) => !F.lock && !pl.out && !pl.stall && F.mode === '' && pl.v > LOOP_V && Math.abs(pl.r) < 0.6 && loopSize(pl) > pl.v * 0.5 && pl.y > 60 + loopSize(pl) * 0.75;
+  const bent = pl => !!pl.dmg && (pl.dmg.wl > 1 || pl.dmg.wr > 1 || pl.dmg.tail > 1 || pl.dmg.el > 1);   // no tricks with a broken part
+  const canLoop = (pl, F) => !F.lock && !bent(pl) && !pl.out && !pl.stall && F.mode === '' && pl.v > LOOP_V && Math.abs(pl.r) < 0.6 && loopSize(pl) > pl.v * 0.5 && pl.y > 60 + loopSize(pl) * 0.75;
   // stop the loop here and get upright by itself (letting go near the top turns the loop into a half loop and a half roll)
   function level(pl, F){ if (F.mode === 'loop' && Math.abs(pl.r) > 1.5) pl.r = I.steer > 0 ? -Math.abs(pl.r) : Math.abs(pl.r); F.mode = 'level'; F.charge = 0; F.lock = true; pl.rv = 0; }
   function loop(pl, F, d){
@@ -94,7 +95,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     return clamp(1.5 + pl.v * F.q / G * 0.4 + Math.cos(F.a), 1, 7.4);
   }
   // ---------- barrel rolls ----------
-  const canRoll = pl => !pl.out && !pl.stall && pl.v > 70 && pl.y > 18 && pl.y + Math.sin(pl.p) * pl.v * 1.5 > 10;
+  const canRoll = pl => !bent(pl) && !pl.out && !pl.stall && pl.v > 70 && pl.y > 18 && pl.y + Math.sin(pl.p) * pl.v * 1.5 > 10;
   function startRoll(pl, F, dir){ Object.assign(F, { mode: 'roll', dir, t: 0, a: 0, r0: pl.r, T: clamp(150 / pl.v, 1.1, 1.5) }); whoosh(0.5, dir * 0.4); }
   function roll(pl, F, d){
     F.t += d; const t = Math.min(1, F.t / F.T), s = t * t * (3 - 2 * t), a = TAU * s, da = a - F.a; F.a = a; pl.r = wrap(F.r0 * (1 - s) + F.dir * a);
@@ -109,7 +110,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
   // small hints, only until you have done each trick once
   function learn(k){ const T = game.save.jetTricks || (game.save.jetTricks = {}); T[k] = 1; }
   function hint(pl){
-    const F = pl.fly, up = LG.isTouch ? '▲' : '↑'; if (!F || pl.y < 1) return '';
+    const F = pl.fly, up = LG.isTouch ? '▲' : '↑'; if (!F || pl.y < 1 || pl.dmg) return '';
     if (F.charge > 0) return `Keep holding ${up} · over the top!`;
     if (F.mode === 'loop' && F.a < 3) return `Keep holding ${up} for a full loop · let go to roll upright`;
     if (F.hold > 2.5 && pl.p > 1 && pl.v < LOOP_V && pl.v > 66) return `Too slow for a loop · ${LG.isTouch ? 'BOOST' : 'Shift'} first`;

@@ -204,7 +204,7 @@ export default [
     put({ v: 80, y: 40, thr: 0.5 }); K.up = true; let mode = ''; watch(260, () => { mode = mode || P.trick; return false; }); need(!mode && P.p < 1.3, 'no loop when slow and low');
     put({ y: 100 }); K.left = true; __pump(5); K.left = false; __pump(6); K.left = true; __pump(5); K.left = false; let over = 1; const m = watch(120, () => { over = Math.min(over, Math.cos(P.r)); return P.rolls > 0; }); watch(40); need(P.rolls === 1 && over < -0.95 && Math.abs(P.r) < 0.1 && Math.abs(P.y - 100) < 6, 'a barrel roll');
     put({ y: 100 }); K.right = true; __pump(60); need(P.r < -0.8 && P.rolls === 0, 'holding D only turns'); K.right = false; __pump(120); need(Math.abs(P.r) < 0.03, 'wings level again'); need(spin < 0.3, 'the camera spun ' + spin);
-    const A = P.home; put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 6, v: 72, p: -0.06, thr: 0.2, air: 9 }); watch(200, () => P.y <= 0.05); __pump(4); need(P.y === 0 && !(P.crash > 0), 'a normal landing'); put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 0.2, v: 72, p: -0.06, r: Math.PI, air: 9 }); __pump(5); need(P.crash > 0, 'upside down is no landing'); __pump(150); need(P.y === 0 && P.r === 0, 'a new jet at the airport');
+    const A = P.home; put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 6, v: 72, p: -0.06, thr: 0.2, air: 9 }); watch(200, () => P.y <= 0.05); __pump(4); need(P.y === 0 && !(P.crash > 0), 'a normal landing'); put({ x: A.rx, z: A.rz0 + 150, h: 0, y: 0.2, v: 72, p: -0.06, r: Math.PI, air: 9 }); __pump(5); need(P.crash > 0, 'upside down is no landing'); __pump(330); need(P.y === 0 && P.r === 0, 'a new jet at the airport');
     return ['jet flying', 'loop s', +(n / 60).toFixed(1), 'roll s', +(m / 60).toFixed(1), 'camera', +(spin * 15).toFixed(1) + ' rad/s'];
   },
   async () => {
@@ -294,8 +294,28 @@ export default [
   },
   async () => {
     // PLANE CRASH: plane damage and big crashes (src/features/plane-crash)
-    const C = __ev('planeCrash'); if (C.busy || C.f(null).thrust !== 1 || __ev('game.planeSlow')) throw new Error('plane crash: nothing has crashed yet');
-    return ['plane crash'];
+    const C = __ev('planeCrash'), G = __ev('game'), K = __rr().keys, need = (ok, what) => { if (!ok) throw new Error('plane crash: ' + what + ' ' + JSON.stringify([P && [P.x, P.y, P.z, P.r, P.v, P.crash], P && P.dmg, G.timeScale, G.planeSlow])); }; let P = null;
+    need(!C.busy && C.f(null).thrust === 1 && !G.planeSlow, 'nothing has crashed yet'); const god = __ev('admin.god'), slow = __ev('SET.crashSlow'); __ev('admin.god = false; SET.crashSlow = true');
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(40); P = G.inPlane; const put = o => { for (const k in K) K[k] = false; Object.assign(P, { p: 0, r: 0, rv: 0, stick: 0, crash: 0, out: false, thr: 0.5, trick: '', airT: 9 }, o); }, until = (n, f) => { for (let i = 0; i < n && !f(); i++) __pump(1); return f(); }, home = () => { const A = __ev('nearestAirport')(P.x, P.z); return Math.abs(P.x - A.rx) < 60 && P.y === 0; };
+    // the tallest building is the wall, and an open street runs past it
+    let B = null; for (const row of __ev('grid')) for (const c of row) for (const q of c) if (!B || q.h > B.h) B = q; const mx = (B.x0 + B.x1) / 2, back = C.f(null);
+    // a wing tip against a wall at 20 m/s: bent, still flying (tested right at the check, so no other house can get in the way)
+    put({ x: B.x0 - 4.9, y: 40, z: (B.z0 + B.z1) / 2, h: 0, v: 20 }); need(C.check(P, 1 / 60) === 'hit' && P.dmg.wl === 1 && !P.dmg.wr && P.dmg.hp === 80 && !(P.crash > 0) && !C.busy, 'a tip against a wall is only bent'); const f1 = C.f(P); need(f1 === back && f1.rollPull > 0 && f1.drag > 1, 'a bent tip pulls to its side');
+    // a tip that is gone: full opposite steering brings the wings level again
+    C.reset(P); need(P.dmg === null && P.mesh.visible, 'reset clears the damage'); const D = o => (C.touch(P, -11, 0, 0), Object.assign(P.dmg, { leg: 0, hp: 65 }, o)); put({ x: 1500, y: 300, z: 0, h: 0, v: 150 }); D({ wl: 2 }); __pump(60); const lean = P.r; need(lean > 0.02, 'a lost tip rolls the plane'); K.right = true; until(180, () => P.r < 0.1 && P.r < lean); need(P.r < 0.1, 'steering holds it'); K.right = false; C.reset(P);
+    // a hard landing bends a wheel, a very hard one is a crash
+    put({ x: 1500, y: 0, z: 0, h: 0, v: 70 }); need(C.touch(P, -9, 0, 0) === 'ok' && !P.dmg, 'a normal landing does nothing'); need(C.touch(P, -12, 0, 0) === 'hard' && P.dmg.leg === 1 && C.f(P).brake < 1, 'a hard landing bends a wheel'); C.reset(P); need(C.touch(P, -5, 0.5, 0) === 'hard' && P.dmg.wr === 1, 'a leaning landing bends the low tip'); C.reset(P);
+    // into the building at 100 m/s: in pieces, slow motion, then a new plane at the airport
+    const crash = () => { put({ x: mx, y: B.h - 12, z: B.z0 - 16, h: 0, v: 100 }); return until(30, () => P.crash > 0); };
+    need(crash() && C.busy && C.cine && G.planeSlow && !P.mesh.visible && C.parts.length >= 8, 'a big hit breaks it up'); __pump(40); need(G.timeScale < 0.5, 'slow motion'); __pump(330); need(!(P.crash > 0) && !C.busy && P.dmg === null && !G.planeSlow && Math.abs(G.timeScale - 1) < 0.05 && home() && P.mesh.visible, 'a new plane at the airport');
+    // slow motion switched off; the sea; and nothing is left behind after five crashes
+    let n = 0; __ev('SET.crashSlow = false'); need(crash() && !G.planeSlow, 'no slow motion when it is off'); __pump(170); need(!(P.crash > 0) && home(), 'and it is quicker'); __pump(420); n = __ev('scene').getObjectByName('planeCrash').children.length;
+    for (let i = 0; i < 3; i++){ need(crash(), 'crash ' + i); __pump(170); } put({ x: 1500, y: 6, z: 300, h: 0.5, p: -0.3, v: 100 }); need(until(60, () => P.crash > 0) && document.getElementById('bannerMain').textContent === 'SPLASH!', 'the sea is a splash'); __pump(600); need(__ev('scene').getObjectByName('planeCrash').children.length <= n && !C.show.alive, 'no pieces are left');
+    // god mode never breaks
+    __ev('admin.god = true'); put({ x: mx, y: B.h - 12, z: B.z0 - 16, h: 0, v: 100 }); __pump(30); need(!(P.crash > 0) && !P.dmg, 'god mode only bumps'); __ev('admin.god = false'); C.reset(P);
+    // an airliner (a stand-in made with the real model): its owner counts the crash down
+    const M = __ev('acMakeLiner')(1, { gear: true, lights: true }), F = { acKind: 'liner', li: 1, mesh: M, x: B.x0 - 11.2, y: 40, z: (B.z0 + B.z1) / 2, h: 0, p: 0, r: 0, v: 30, vy: 0, crash: 0, dmg: null }; __ev('scene').add(M); need(C.check(F, 1 / 60) === 'hit' && F.dmg.wl === 1 && !(F.crash > 0), 'an airliner tip bends'); Object.assign(F, { x: 1500, y: 0, z: 0 }); F.dmg = null; C.touch(F, -8, 0, 0); need(F.dmg.leg === 1, 'an airliner lands hard'); F.dmg.er = 2; F.y = 50; const q = C.f(F); need(q.thrust < 0.6 && q.yawPull < 0, 'one engine out'); C.big(F, 'hit'); need(F.crash > 2 && C.parts.length >= 9 && !M.visible, 'an airliner breaks up'); F.crash = 0; C.reset(F); need(M.visible && !F.dmg, 'and is whole again'); __ev('scene').remove(M);
+    put({ y: 0, v: 0 }); __pump(400); __ev(`admin.god = ${god}; SET.crashSlow = ${slow}`); need(!C.busy && !G.planeSlow, 'all quiet at the end'); return ['plane crash', C.parts.length, +lean.toFixed(2), n];
   },
   async () => {
     // PLANE CHASE: police and fighter jets after a taken plane (src/features/plane-chase)

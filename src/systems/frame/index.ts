@@ -134,7 +134,7 @@ export function init(): void {
     if (game.state !== 'play') game.tdCam = game.getaway = null;
     // planets are painted bit by bit before you reach space; on slow devices only when there is time to spare (group T)
     if (game.warmQ !== false && game.state === 'play' && !game.inSpace && draw && (game.inRocket || dyn.fd < 1 / 52)) prewarmPlanets(game.inRocket ? 8 : GFX_HIGH && !isTouch ? 2 : 1);
-    const cine2 = !!(game.tdCam || game.getaway);
+    const cine2 = !!(game.tdCam || game.getaway || game.inPlane && L.planeCrash.cine && game.state === 'play');
     document.body.classList.toggle('cinematic', cine2);
     if (game.state === 'play' && game.mode === 'free'){ game.playT += realDt; if (game.playT > 25) document.body.classList.add('quiet'); }
     game.timeScale += ((game.tdCam ? 0.22 : game.getaway ? 0.45 : game.planeSlow && game.state === 'play' ? 0.3 : game.slowmo && game.state === 'play' ? 0.3 : game.state === 'photo' ? 0.001 : game.state === 'replay' ? 0 : 1) - game.timeScale) * Math.min(1, realDt * (cine2 ? 14 : 8));
