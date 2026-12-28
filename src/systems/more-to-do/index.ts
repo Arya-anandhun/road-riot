@@ -336,7 +336,7 @@ export function init(): void {
     // the key bar: short labels, each kept on one line; the extras drop out on small screens; the admin key only once the console is unlocked (group AG)
     const el = $('blKeys'); if (!el) return; el.textContent = '';
     const k = a => keyLabel(game.userKeys[a] || ACT_DEF[a]), mv = ['gas', 'left', 'brake', 'right'].map(k).join(''), pl = game.inPlane, jet = !!pl && !pl.acKind && L.planes.includes(pl);
-    const parts = jet ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('nos'), 'afterburner'], [k('hand'), 'air brake'], [k('gear'), 'wheels'], [k('zap'), 'gun'], ['K', 'missile'], [k('heliDown'), 'hangar'], [k('use'), 'get out'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
+    const parts = pl && pl.acKind === 'liner' ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('hand'), 'brakes'], [k('nos'), 'extra power'], [k('gear'), 'wheels'], [k('use'), 'get out'], [k('reset'), 'new plane'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : jet ? [[`${k('gas')} ${k('brake')}`, 'power'], [`${k('left')} ${k('right')}`, 'turn'], ['↑ ↓', 'climb, dive'], [k('nos'), 'afterburner'], [k('hand'), 'air brake'], [k('gear'), 'wheels'], [k('zap'), 'gun'], ['K', 'missile'], [k('heliDown'), 'hangar'], [k('use'), 'get out'], [k('cam'), 'camera'], [k('map'), 'map', 1], ['Esc', 'menu']] : [[mv.length === 4 ? mv : `${k('gas')} ${k('left')} ${k('brake')} ${k('right')}`, 'drive'], [k('hand'), 'drift'], [k('nos'), 'nitro'], [k('use'), 'get in/out'], [k('zap'), 'zap'], [k('cam'), 'camera'], [k('reset'), 'reset'],
       [k('map'), 'map', 1], ['Q', 'radio', 1], ['T', 'time', 1], ['Y', 'rain', 1], ['M', 'sound', 1], ['Esc', 'menu']];
     if (typeof game.adminOk !== 'undefined' && game.adminOk) parts.push(['`', 'admin', 1]);
     parts.forEach(([key, what, extra], i) => { const s = document.createElement('span'); s.className = 'agK' + (extra ? ' agX' : ''); const b = document.createElement('kbd'); b.textContent = key; s.append(b, ' ' + what); el.append(...(i ? [' · '] : []), s); });
@@ -435,7 +435,7 @@ export function init(): void {
     if (!TUT.on) return;
     if (game.state === 'map') TUT.map = true;
     // not in other modes, nor in a rocket or in space (these are driving tips), nor as a passenger on a flight (the flight neither shows nor ticks off tips)
-    if (game.state !== 'play' || game.mode !== 'free' || game.inSpace || game.inSurface || game.inRocket || document.body.classList.contains('acPax')){ $('tut').hidden = true; TUT.lr = false; return; }
+    if (game.state !== 'play' || game.mode !== 'free' || game.inSpace || game.inSurface || game.inRocket || !!game.inPlane && game.inPlane === L.liner.pl || document.body.classList.contains('acPax')){ $('tut').hidden = true; TUT.lr = false; return; }
     $('tut').hidden = false; TUT.t += dt;
     // remember everything the player does, whichever tip is showing
     const lr = !!(keys.left || keys.right || Math.abs(game.padSteer) > 0.3); if (lr){ TUT.steer += dt; if (!TUT.lr) TUT.taps++; } TUT.lr = lr;

@@ -24,7 +24,7 @@ body.acPax #tut,body.acPax #banner{display:none!important}
 #acPaxRoute{font-family:var(--display);font-size:24px;line-height:1;color:var(--cyan);letter-spacing:.03em}
 #acPaxSt{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
 #acPaxTrack{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#acPaxBar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold))}
-#acPaxBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#acPaxBtns .btn{padding:6px 12px;font-size:11px}
+#acPaxBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#acPaxBtns .btn{padding:6px 12px;font-size:11px}#acPaxTake{border-color:var(--gold)!important;color:var(--gold)}#acPaxTake[hidden]{display:none}
 #acHeliHud{position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:min(560px,60vw);font-size:12px;color:var(--mute);line-height:1.9;pointer-events:none}
 #acHeliHud b{display:block;font-family:var(--display);font-size:22px;color:var(--cyan);letter-spacing:.03em;line-height:1}
 body.acHeli #bl{visibility:hidden!important}

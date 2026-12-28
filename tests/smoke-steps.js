@@ -289,8 +289,35 @@ export default [
   },
   async () => {
     // AIRLINER: take an airliner and fly it (src/features/airliner)
-    const L = __ev('liner'); if (L.active || L.evac || L.pl) throw new Error('airliner: nobody is flying one yet');
-    return ['airliner', __ev('AC').parked.length];
+    const L = __ev('liner'), AC = __ev('AC'), K = __rr().keys, need = (ok, what) => { if (!ok) throw new Error('airliner: ' + what); }, key = c => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })); }, raw = (k, v) => __ev(`raw.${k} = ${v}`);
+    const off = () => { for (const k of ['gas', 'brake', 'hand', 'left', 'right', 'nos']) K[k] = false; raw('ArrowUp', false); raw('ArrowDown', false); };
+    if (!window.__linerEv){ window.__linerEv = []; window.__linerDo = null; __ev("onHook('event', t => { if (/^plane/.test(t)) window.__linerEv.push(t); }); onHook('frame', () => { if (window.__linerDo && window.__linerDo()) window.__linerDo = null; })"); } const seen = window.__linerEv; seen.length = 0;
+    // f runs every frame until it says true (n: at most n x 50 frames); only the last frame of each 50 is drawn
+    const until = (f, n) => { window.__linerDo = f; while (window.__linerDo && n-- > 0) __pump(50); const ok = !window.__linerDo; window.__linerDo = null; return ok; };
+    const stand = (x, z) => { __ev(`game.inPlane = null; game.onFoot = true; Object.assign(game.ped, { x: ${x}, z: ${z}, y: 0, h: 0, vx: 0, vz: 0 }); game.ped.mesh.visible = true`); __pump(3); }, said = () => document.getElementById('prompt').textContent;
+    __ev("startMode('free')"); __pump(3); const boxes = __ev('islandBoxes.length'), gate = AC.parked.find(p => p.kind === 'gate'); need(!L.pl && !L.active && !L.evac, 'nobody is flying one yet');
+    // from the gate: everyone slides off, then you stand at the start of the runway
+    stand(gate.x + Math.sin(gate.h) * 9.8, gate.z - 5); need(/Take the plane/.test(said()), 'you can take the plane at the gate: ' + said()); __ev('useAction()'); __pump(20); need(L.evac && !L.active, 'first everyone gets off'); need(until(() => !L.evac, 8), 'the scene ends');
+    const P = L.pl; need(L.active && P.x === 690 && P.z > 400 && P.v === 0 && seen[0] === 'planeTaken' && gate.taken && !gate.mesh.visible && __ev('islandBoxes.length') === boxes - 1 && AC.rwy === P, 'you sit in it at the start of the runway');
+    let t = 0; K.gas = true; until(() => { t++; raw('ArrowUp', P.v > 60 && P.p < 0.15); return P.y > 30 || P.crash > 0 || t > 1600; }, 34); const upT = t / 60, upZ = P.z; off(); need(P.y > 30 && !P.crash && upT < 25 && seen.includes('planeAir'), 'over 30 m high in 25 s: ' + [upT, P.y, P.v]);
+    // full opposite steering always wins, and it levels by itself
+    K.left = true; __pump(100); const bank = P.r; K.left = false; K.right = true; __pump(130); need(bank > 0.3 && P.r < -0.2, 'it turns both ways ' + [bank, P.r]); K.right = false; __pump(200); need(Math.abs(P.r) < 0.08, 'it levels by itself ' + P.r);
+    // the wheels: N, from any height, and they stay as you left them
+    Object.assign(P, { y: 200, v: 110, vy: 0, p: 0, r: 0, own: false, gearDown: true, thr: 0.7 }); P.mesh.userData.gear.x = 1e9; __pump(5); key('KeyN'); need(!P.gearDown, 'N folds the wheels'); __pump(60); key('KeyN'); need(P.gearDown && !K.nos, 'N again brings them back');
+    // a normal landing: engines off, nose level, brakes, get out
+    Object.assign(P, { x: 690, z: 900, y: 45, h: Math.PI, p: -0.06, r: 0, v: 72, vy: -4, thr: 0 }); P.mesh.userData.gear.x = 1e9; until(() => { raw('ArrowUp', P.p < (P.y < 9 ? 0.02 : -0.08)); raw('ArrowDown', P.airT > 0 && P.p > (P.y < 9 ? 0.04 : -0.07)); K.hand = !P.airT; return P.crash > 0 || !P.airT && P.v === 0; }, 40); off(); const z1 = P.z;
+    need(!P.crash && !P.airT && P.v === 0 && !P.belly && z1 > -440 && seen.includes('planeLanded'), 'it lands and stops on the runway ' + [P.crash, P.airT, P.v, P.belly, z1]); __ev('exitPlane()'); __pump(5); need(!L.active && L.pl === P && __ev('game.onFoot') && seen.includes('planeLeft') && P.mesh.visible, 'you get out, the plane stays'); need(/Get back in/.test(said()), 'and you can get in again');
+    // a rolling one
+    __ev("startMode('free')"); __pump(3); need(!L.pl && !gate.taken && gate.mesh.visible && __ev('islandBoxes.length') === boxes && (!AC.rwy || AC.rwy.acKind !== 'liner'), 'a new start puts everything back'); seen.length = 0;
+    const Q = AC.ai[0]; Object.assign(Q, { ph: 'gate', t: 60, x: 655, z: 160, y: 0, h: -Math.PI / 2, p: 0, r: 0, v: 0, land: 0 }); Q.m.visible = true; stand(645.2, 155); need(/Take the plane/.test(said()), 'you can take an airliner that is on its way: ' + said()); __ev('useAction()'); __pump(40); K.gas = true; __pump(2); K.gas = false; need(until(() => !L.evac, 3), 'gas skips the scene'); need(L.active && seen[0] === 'planeTaken' && Q.ph === 'away' && !Q.held && !Q.m.visible, 'you fly it, it is gone from the taxiway');
+    // a parked fighter jet (Low has none, so a stand-in): a short fade, then you sit in the Storm Hawk at Chennai
+    __ev("startMode('free'); game.onFoot = true; liner.take('jet', { mesh: new THREE.Object3D(), box: null })"); need(until(() => !L.evac, 3), 'the jet fade ends'); __pump(5); need(__ev('game.inPlane === planes[0] && planes[0].taken') && !isNaN(__ev('camera.position.x + camera.rotation.x')), 'you sit in the jet and see it'); __ev('planes[0].taken = false');
+    // from your seat on a passenger flight
+    __ev("startMode('free'); acPaxStart(AIRPORTS[0], AIRPORTS[3])"); need(until(() => AC.pax.ph === 'air' && AC.pax.y > 100, 90), 'the passenger flight climbs'); seen.length = 0; __pump(1); const y0 = AC.pax.y; key('KeyF'); need(!AC.pax && L.evac && L.pl.src === 'pax', 'you go to the cockpit'); __pump(170); need(L.active && seen[0] === 'planeTaken' && !document.body.classList.contains('acPax'), 'you have the plane ' + seen); need(!isNaN(__ev('camera.position.x + camera.rotation.x')), 'the camera works'); __pump(300); const F = L.pl; need(!F.crash && F.y > y0 - 20 && F.v > 90 && F.v < 175, 'and it flies on by itself ' + [F.crash, F.y, F.v]);
+    // and one where you stay in your seat
+    __ev("startMode('free'); acPaxStart(AIRPORTS[0], AIRPORTS[3])"); __pump(5); need(!L.pl, 'the passenger flight has the planes to itself'); __ev('acPaxSkip()'); await new Promise(r => setTimeout(r, 900)); need(until(() => !AC.pax, 60), 'a normal passenger flight still arrives');
+    __ev("startMode('free')"); __pump(3); need(!L.pl && !L.evac && !document.body.classList.contains('linerOn') && __ev('islandBoxes.length') === boxes && AC.parked.every(p => !p.taken && p.mesh.visible), 'everything is back');
+    return ['airliner', 'over 30 m after', +upT.toFixed(1), 's at', Math.round(upZ), 'stopped at', Math.round(z1), 'passenger', Math.round(F.v)];
   },
   async () => {
     // PLANE CRASH: plane damage and big crashes (src/features/plane-crash)

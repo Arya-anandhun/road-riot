@@ -14,6 +14,7 @@ body.afLay #touch [data-k=left],body.afLay #touch [data-k=right]{font-size:30px!
 body.afLay #touch [data-af=horn]{border-color:rgba(200,200,255,.8)}
 body.afAuto #touch [data-k=gas]{opacity:calc(var(--afA,.8) * .55)}
 #touch .afHide{display:none!important}
+body.linerOn #touch [data-af=jgear].jw-only{display:grid}
 #afWheel{display:none;position:fixed;touch-action:none;pointer-events:auto;opacity:var(--afA,.8);-webkit-tap-highlight-color:transparent}
 #afWheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 body.afStW #afWheel{display:block}
