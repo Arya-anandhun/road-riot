@@ -94,6 +94,9 @@ import * as vehicleFeel from '../features/vehicle-feel';
 import * as jetWeapons from '../features/jet-weapons';
 import * as jetChallenges from '../features/jet-challenges';
 import * as jetGear from '../features/jet-gear';
+import * as airliner from '../features/airliner';
+import * as planeCrash from '../features/plane-crash';
+import * as planeChase from '../features/plane-chase';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
@@ -180,6 +183,9 @@ export const MODULES: RRModule[] = [
   jetWeapons,     // 739-a the fighter jet's gun, missiles, lock-on, and the practice range over the sea
   jetChallenges,  // 739  the jet's ring races, landings, low run and the hangar panel (G)
   jetGear,        // 739-c the jet's wheels: the key (N), the warning, sounds, tyre smoke, belly landings
+  airliner,       // 739-d take any airliner and fly it (LG.liner)
+  planeCrash,     // 739-e plane damage and big crashes (LG.planeCrash)
+  planeChase,     // 739-f police and fighter jets come after a taken plane (LG.planeChase)
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

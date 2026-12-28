@@ -137,7 +137,7 @@ export function init(): void {
     const cine2 = !!(game.tdCam || game.getaway);
     document.body.classList.toggle('cinematic', cine2);
     if (game.state === 'play' && game.mode === 'free'){ game.playT += realDt; if (game.playT > 25) document.body.classList.add('quiet'); }
-    game.timeScale += ((game.tdCam ? 0.22 : game.getaway ? 0.45 : game.slowmo && game.state === 'play' ? 0.3 : game.state === 'photo' ? 0.001 : game.state === 'replay' ? 0 : 1) - game.timeScale) * Math.min(1, realDt * (cine2 ? 14 : 8));
+    game.timeScale += ((game.tdCam ? 0.22 : game.getaway ? 0.45 : game.planeSlow && game.state === 'play' ? 0.3 : game.slowmo && game.state === 'play' ? 0.3 : game.state === 'photo' ? 0.001 : game.state === 'replay' ? 0 : 1) - game.timeScale) * Math.min(1, realDt * (cine2 ? 14 : 8));
     const dt = realDt * game.timeScale; game.time += dt; game.gdt = dt;
     const playing = game.state === 'play';
     document.body.classList.toggle('playing', playing); document.body.classList.toggle('space', game.inSpace && !game.inSurface);

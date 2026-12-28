@@ -34,6 +34,16 @@ declare module '../../core/legacy-api' {
     enterPlane: any;
     exitPlane: any;
     updatePlane: any;
+    /** blow a plane up and bring it back at the nearest airport: crashPlane(pl, words). Wrappable */
+    crashPlane: any;
+    /** is this plane's centre inside something solid? */
+    planeHits: any;
+    /** put a jet's model where its numbers say */
+    syncPlane: any;
+    /** a new jet model: makeJet(paint, accent) */
+    makeJet: any;
+    /** the two jets standing at the Chennai gates: [{ mesh, box, x, z }] (High graphics only; empty on Low) */
+    readonly displayJets: any[];
     readonly HUDG: any;
     readonly cockpits: any;
     cockpitFor: any;
@@ -68,12 +78,12 @@ export function init(): void {
     lampMat, V2, tireMat, bakeGroup, makeCar, nitroU, glowTex, newCar, CARS, massKg, collideWorld, syncMesh, nosCap,
     parked, focus, GIVERS, objMarker, setObjective, thunder, isTouch, blip, afterburnerBang, afterburnerPop, airBrakeSound, reverseClunk, banner,
     addCash, setHeat, setPrompt, wobble, camPos, camLook, _camAim, admin } = LG;
-  define({ exitPlane: exitPlaneBase, updatePlane: updatePlaneBase, planeCam: planeCamBase });   // wrappable: wrap('exitPlane', next => …)
+  define({ exitPlane: exitPlaneBase, updatePlane: updatePlaneBase, planeCam: planeCamBase, crashPlane: crashPlaneBase });   // wrappable: wrap('exitPlane', next => …)
   provide({ get ISLANDS(){ return ISLANDS; }, get BRIDGES(){ return BRIDGES; }, get onBridge(){ return onBridge; },
     get islandBoxes(){ return islandBoxes; }, get skyCones(){ return skyCones; }, get AIRPORTS(){ return AIRPORTS; },
     onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze, get heatHaze(){ return heatHaze; },
     get canopyMat(){ return canopyMat; }, get planes(){ return planes; }, respawnPlane, nearestAirport, get wheelRules(){ return GR; },
-    get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, get HUDG(){ return HUDG; },
+    get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, crashPlane, planeHits, syncPlane, makeJet: (paint, accent) => JET.make(paint, accent), get displayJets(){ return displayJets; }, get HUDG(){ return HUDG; },
     get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, get CABIN(){ return CABIN; }, drawJetHUD, drawGauge, drawRadar,
     planeCam, spawnIslandCars, clearAt, clearNear, get hdrCol(){ return hdrCol; }, get actPick(){ return actPick; },
     actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return WM; }, get wmC(){ return wmC; },
@@ -94,6 +104,7 @@ export function init(): void {
   for (const B of BRIDGES){ B.dx = B.x1 - B.x0; B.dz = B.z1 - B.z0; B.len = Math.hypot(B.dx, B.dz); B.ux = B.dx / B.len; B.uz = B.dz / B.len; }
   const onBridge = (x, z) => BRIDGES.some(B => { const t = (x - B.x0) * B.ux + (z - B.z0) * B.uz; if (t < -2 || t > B.len + 6) return false; return Math.abs((x - B.x0) * B.uz - (z - B.z0) * B.ux) < B.w / 2 - 1.2; });
   for (const I of ISLANDS) I.hex = '#' + new THREE.Color(I.ground).getHexString();
+  const displayJets = [];   // the two jets at the Chennai gates
   const islandBoxes = [], skyCones = [{ x: -1900, z: -260, R: 520, H: 350 }];
   const AIRPORTS = [{ name: 'Chennai Intl', rx: 690, rz0: -460, rz1: 460 }];
   function onLand(x, z){
@@ -192,7 +203,7 @@ export function init(): void {
     for (const z of [262, 338]){ const br = new THREE.Mesh(new THREE.BoxGeometry(14, 2.8, 2.8), new THREE.MeshLambertMaterial({ color: 0xc8ccd4 })); br.position.set(640, 4.4, z); br.castShadow = true; scene.add(br);
       const cab = new THREE.Mesh(new THREE.BoxGeometry(3, 3.2, 3.6), new THREE.MeshLambertMaterial({ color: 0x9aa0aa })); cab.position.set(648, 4.4, z); scene.add(cab);
       for (const x of [638, 646]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 8), chromeMat); leg.position.set(x, 1.5, z); scene.add(leg); } }
-    for (const z of [290, 360]){ const pf = makePlane(0xffffff, 0x2f6bff); pf.position.set(657, 1.3, z); JET.park(pf); pf.rotation.y = -Math.PI / 2; islandBoxes.push({ x0: 650, x1: 664, z0: z - 6, z1: z + 6, h: 3 }); }
+    for (const z of [290, 360]){ const pf = makePlane(0xffffff, 0x2f6bff); pf.position.set(657, 1.3, z); JET.park(pf); pf.rotation.y = -Math.PI / 2; const box = { x0: 650, x1: 664, z0: z - 6, z1: z + 6, h: 3 }; islandBoxes.push(box); displayJets.push({ mesh: pf, box, x: 657, z }); }
     const al = []; for (const [z0, d] of [[-460, -1], [460, 1]]) for (let k = 1; k <= 10; k++){ const z = z0 + d * k * 12; for (let x = -6; x <= 6; x += 2) al.push([690 + x, 0.4, z, k <= 2 ? 0xff3030 : 0xffffff]); }
     const alm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff }), al.length), col = new THREE.Color();
     al.forEach(([x, y, z, c], i) => { M4.makeTranslation(x, y, z); alm.setMatrixAt(i, M4); alm.setColorAt(i, col.setHex(c).multiplyScalar(HDR * 0.8)); }); scene.add(alm);
@@ -688,7 +699,7 @@ export function init(): void {
   game.inPlane = null; game.waypoint = null;
   AIRPORTS.forEach((A, i) => {
     const [c1, c2] = PLANE_COLS[i % PLANE_COLS.length];
-    const pl = { mesh: makePlane(c1, c2), home: A, x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, v: 0, thr: 0, crash: 0, air: 0 };
+    const pl = { mesh: makePlane(c1, c2), home: A, x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, v: 0, thr: 0, crash: 0, air: 0, dmg: null, taken: false };   // dmg: its damage (plane-crash), taken: not yours to use, so the police come
     pl.shadow = new THREE.Mesh(new THREE.PlaneGeometry(15, 13), planeShadowMat.clone()); pl.shadow.rotation.x = -Math.PI / 2; scene.add(pl.shadow);
     respawnPlane(pl, A); planes.push(pl);
   });
@@ -715,7 +726,8 @@ export function init(): void {
   }
   const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(boom);
   game.boomT = 0;
-  function crashPlane(pl, msg){
+  function crashPlane(...a){ return api.crashPlane.apply(this, a); }   // wrappable: wrap('crashPlane', next => …)
+  function crashPlaneBase(pl, msg){
     pl.out = false; brakesOff(pl); pl.spaceVisit = false; pl.crash = 2.2; pl.mesh.visible = false; pl.shadow.visible = false; hideAfterburner(pl.mesh.userData); game.nosOn = false;
     boom.position.set(pl.x, Math.max(1, pl.y + 1), pl.z); game.boomT = 1.2; game.shake = 1;
     banner(msg, 'Respawning at the nearest airport', 'var(--pink)'); blip(70, .6, 'sawtooth'); thunder(60);

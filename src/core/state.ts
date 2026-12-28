@@ -145,6 +145,7 @@ export interface GameState {
   // 250-fun-combos-drift-radio.js
   timeScale: number;
   slowmo: boolean;
+  planeSlow: boolean;
   smokeIdx: number;
   drift: any;
   musicGain: any;
@@ -301,6 +302,7 @@ export const game: GameState = {
   // 250-fun-combos-drift-radio.js
   timeScale: 1,
   slowmo: false,
+  planeSlow: false,   // slow motion after a big plane crash (src/features/plane-crash)
   smokeIdx: 0,
   drift: null,   // the game sets { on: false, pts: 0, off: 0 }
   musicGain: null,

@@ -288,6 +288,21 @@ export default [
     __rr().openMenu(); __rr().resume(); __pump(2); return ['jet wheels', 'half', +half.toFixed(2), 'belly', +low.toFixed(2), 'dip', +dip.toFixed(2)];
   },
   async () => {
+    // AIRLINER: take an airliner and fly it (src/features/airliner)
+    const L = __ev('liner'); if (L.active || L.evac || L.pl) throw new Error('airliner: nobody is flying one yet');
+    return ['airliner', __ev('AC').parked.length];
+  },
+  async () => {
+    // PLANE CRASH: plane damage and big crashes (src/features/plane-crash)
+    const C = __ev('planeCrash'); if (C.busy || C.f(null).thrust !== 1 || __ev('game.planeSlow')) throw new Error('plane crash: nothing has crashed yet');
+    return ['plane crash'];
+  },
+  async () => {
+    // PLANE CHASE: police and fighter jets after a taken plane (src/features/plane-chase)
+    const C = __ev('planeChase'); if (C.active || C.pl || C.fighters.length || C.nearPlane(0, 0, 9)) throw new Error('plane chase: nobody is chased yet');
+    return ['plane chase'];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

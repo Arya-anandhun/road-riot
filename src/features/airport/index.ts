@@ -12,6 +12,16 @@ export const slot = '550-AC-airport-helicopters';
 declare module '../../core/legacy-api' {
   interface ModuleApi {
     readonly AC: any;
+    /** the airliners: a new model, its lights and moving parts (once per step), reverse-thrust dust, engine sound */
+    acMakeLiner: any;
+    acLinerLights: any;
+    acRevBlast: any;
+    acJetSound: any;
+    /** what is under this point: { g (height), water, roof } */
+    acSurf: any;
+    /** a small note (shows on passenger flights) and the black fade: acFade(0..1, seconds) */
+    acPaxNote: any;
+    acFade: any;
   }
 }
 
@@ -23,7 +33,8 @@ export function init(): void {
     resume, ISLANDS, islandBoxes, skyCones, AIRPORTS, onLand, planes, setWaypoint, emitSparks, ACTIONS, ACT_DEF,
     buildTR, keyCode, keyLabel, PAD, keyName, addXP, FLOOD_SPOTS, RX, rxTouch, DRAG, dragBest, dSec, dragBegin,
     dragClear, dragAbort, rivalTick } = LG;
-  provide({ get AC(){ return AC; }, acTicketOpen, acPaxSkip, acPaxStart, acHeliPlace, acHeliEnter });   // the functions: for the tests (__ev)
+  provide({ get AC(){ return AC; }, acTicketOpen, acPaxSkip, acPaxStart, acHeliPlace, acHeliEnter,
+    acMakeLiner, acLinerLights, acRevBlast, acSurf, acJetSound, acPaxNote, acFade });   // the functions: for the tests (__ev)
   // ---
   /*@@JS_AC@@*/
   // ===== group AC: Chennai International Airport, passenger flights, runway races, helicopters and rescue missions =====
@@ -34,7 +45,7 @@ export function init(): void {
   // camera (C), skippable. Runway races reuse group R's drag race on the runway (and once more against a jet taking off).
   // Helipads (airport, the city hospital roof, two towers, every island) lend you a helicopter; the hospital pad starts
   // rescue missions (people waving on roofs, flooded streets and the beach) and photo rings float over the sights.
-  const AC = { rwy: null, visT: 0, near: false, nearT: 0, pads: [], desks: [], heli: null, pax: null, rr: { swapped: null, last: null, wasRunway: false }, res: null, sights: [], snaps: {}, vehicles: [], ai: [], glow: null };
+  const AC = { rwy: null, visT: 0, near: false, nearT: 0, pads: [], desks: [], heli: null, pax: null, rr: { swapped: null, last: null, wasRunway: false }, res: null, sights: [], snaps: {}, vehicles: [], ai: [], parked: [], glow: null };   // parked: the airliners standing still, { mesh, box, li, x, z, h, kind: 'gate' | 'hangar', taken }
   const AC_PIER = { x0: 620, x1: 766, z0: -480, z1: 480, cx: 693, cz: 0 };
   const _acE = new THREE.Euler(0, 0, 0, 'YXZ'), _acQ = new THREE.Quaternion(), _acS = new THREE.Vector3(), _acV = new THREE.Vector3(), _acM = new THREE.Matrix4(), _acC = new THREE.Color();
   // a painted, moved, turned and scaled copy of a geometry, ready for mergeColored
@@ -298,7 +309,8 @@ export function init(): void {
     const inside = acMakeLiner(1); inside.position.set(744, 0, 298); inside.rotation.y = Math.PI / 2; acGrp.add(inside);
     for (const s of [-1, 1]) L.push(acG(acBox(3, 4, 2), 0xffd166, 744 + s * 3, 2, 298 + s * 10), acG(acBox(0.5, 5, 0.5), 0x3a3d48, 744 + s * 3, 2.5, 298 + s * 10 + 1.3));   // work stands
     // ---- parked airliners at the north gates ----
-    for (const [i, G] of AC_GATES.entries()) if (G.ai === undefined){ const p = acMakeLiner(i); p.position.set(AC_GATE_X, 0, G.z); p.rotation.y = -Math.PI / 2; acGrp.add(p); islandBoxes.push({ x0: 641, x1: 669, z0: G.z - 2, z1: G.z + 2, h: 5 }); }
+    for (const [i, G] of AC_GATES.entries()) if (G.ai === undefined){ const p = acMakeLiner(i); p.position.set(AC_GATE_X, 0, G.z); p.rotation.y = -Math.PI / 2; acGrp.add(p); const box = { x0: 641, x1: 669, z0: G.z - 2, z1: G.z + 2, h: 5 }; islandBoxes.push(box); AC.parked.push({ mesh: p, box, li: i, x: AC_GATE_X, z: G.z, h: -Math.PI / 2, kind: 'gate', taken: false }); }
+    AC.parked.push({ mesh: inside, box: null, li: 1, x: 744, z: 298, h: Math.PI / 2, kind: 'hangar', taken: false });   // the one in the hangar has no box of its own
     // ---- fuel farm ----
     for (const [x, z] of [[630, -310], [630, -285], [643, -298]]){ S.push(acG(acCyl(5.2, 5.2, 9, 20), 0xf2f4f6, x, 4.5, z), acG(acCyl(5.25, 5.25, 1.2, 20), 0x0f8f8a, x, 6.5, z), acG(acCyl(5.4, 5.4, 0.4, 20), 0x9aa0aa, x, 9.1, z)); islandBoxes.push({ x0: x - 5, x1: x + 5, z0: z - 5, z1: z + 5, h: 9 }); }
     // ---- floodlight masts over the aprons (and a warm pool of light under each at night) ----
