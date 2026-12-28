@@ -46,7 +46,7 @@ export function init(): void {
   // sit just under whatever is at the top middle (mission box, chase bar, festival box), never over the road
   function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth; let y = 0;
     if (tc && !tc.hidden && document.body.classList.contains('playing')){ for (const c of tc.children) if (!c.hidden && c.offsetParent){ const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
-      for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.offsetParent){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < innerHeight * 0.45 && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
+      for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.getClientRects().length){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < innerHeight * 0.45 && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
     const cap = innerHeight * 0.4; b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
   function bqNow(){ return performance.now() / 1000; }
   const bqLeft = () => BQ.t + BQ.q.reduce((a, m) => a + m.dur, 0);

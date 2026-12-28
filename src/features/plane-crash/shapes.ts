@@ -18,9 +18,11 @@ export function shapeKit(){
     get count(){ return this.n / W; }
   }
   const _v = new THREE.Vector3(), _c = new THREE.Color(), _n3 = new THREE.Matrix3();
-  // one mesh as soup. M: from the mesh's space to the plane's, in metres
-  function soupOf(m, M){
-    const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = m.material.vertexColors && g.attributes.color, I = g.index, n = I ? I.count : P.count, s = new Soup(n * W), a = s.a, mc = m.material.color; _n3.getNormalMatrix(M); const flip = M.determinant() < 0; let o = 0;
+  // the middle colour of a picture: loose pieces have no pictures of their own, and the dark engine nozzles would turn white
+  const tones = new Map(); function tone(map){ let c = tones.get(map); if (c) return c; c = new THREE.Color(1, 1, 1); try { const e = document.createElement('canvas'); e.width = e.height = 1; const x = e.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(map.image, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; c.setHex(d[0] << 16 | d[1] << 8 | d[2]); } catch (e){} tones.set(map, c); return c; }
+  // one mesh as soup. M: from the mesh's space to the plane's, in metres. t: a colour to mix in
+  function soupOf(m, M, t){
+    const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = m.material.vertexColors && g.attributes.color, I = g.index, n = I ? I.count : P.count, s = new Soup(n * W), a = s.a, mc = t ? t.clone().multiply(m.material.color) : m.material.color; _n3.getNormalMatrix(M); const flip = M.determinant() < 0; let o = 0;
     for (let k = 0; k < n; k++){ const q = flip ? k - k % 3 + (2 - k % 3) : k, i = I ? I.getX(q) : q;
       _v.fromBufferAttribute(P, i).applyMatrix4(M); a[o] = _v.x; a[o + 1] = _v.y; a[o + 2] = _v.z; if (N){ _v.fromBufferAttribute(N, i).applyMatrix3(_n3).normalize(); a[o + 3] = _v.x; a[o + 4] = _v.y; a[o + 5] = _v.z; }
       if (U){ a[o + 6] = U.getX(i); a[o + 7] = U.getY(i); } a[o + 8] = (C ? C.getX(i) : 1) * (mc ? mc.r : 1); a[o + 9] = (C ? C.getY(i) : 1) * (mc ? mc.g : 1); a[o + 10] = (C ? C.getZ(i) : 1) * (mc ? mc.b : 1); o += W; }
@@ -73,7 +75,7 @@ export function shapeKit(){
   function breakUp(pl){
     const liner = pl.acKind === 'liner', P = {}, piece = n => P[n] || (P[n] = { skin: new Soup(), fin: new Soup(), acc: new Soup(), vc: new Soup() }), put = (n, ch, s) => { if (s.n) piece(n)[ch].add(s); };
     const segs = {}, seg = k => segs[k] || (segs[k] = []), [Z1, Z0, XW, ZW] = liner ? [7.4, -6.6, 1.7, -7] : [3.15, -3.4, 1.5, -4.6];
-    for (const q of partsOf(pl)){ let s = soupOf(q.o, q.M); const ch = q.ch, lidOn = ch !== 'vc' || liner;
+    for (const q of partsOf(pl)){ const ch = q.ch; let s = soupOf(q.o, q.M, ch === 'vc' && q.o.material.map ? tone(q.o.material.map) : null); const lidOn = ch !== 'vc' || liner;
       if (liner && ch === 'vc'){ let e; [s, e] = sift(s, (x, y, z) => (Math.abs(x) - 4.78) ** 2 + (y - 1.43) ** 2 < 1.3 && z > -1.7 && z < 3.8); if (e.n){ const [r, l] = cut(e, 0, 0); put('engR', ch, r); put('engL', ch, l); } [s, e] = sift(s, (x, y, z) => Math.abs(x) < 0.4 && y > 5 && z < -7.3); put('fin', ch, e); }
       if (!liner){ let e; [s, e] = sift(s, (x, y, z) => (ch === 'fin' || ch === 'acc') && z < -2.5 && Math.abs(x) > 0.9); if (e.n){ const [r, l] = cut(e, 0, 0); put('finR', ch, r); put('finL', ch, l); } }
       let [tail, front] = cut(s, 2, Z0, lidOn ? seg('t') : null); put('tail', ch, tail); const [mid, nose] = cut(front, 2, Z1, lidOn ? seg('n') : null); put('nose', ch, nose);

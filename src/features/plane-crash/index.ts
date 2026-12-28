@@ -69,6 +69,7 @@ export function init(): void {
       out(Math.min(h.deep, 3) + 0.1); const slide = !tip && v - h.s > 12; if (cool <= 0 && v > 0.8){ cool = 0.6; shake(0.15); blip(80, .12, 'sawtooth'); if (v > 12) sparks(h, 6); if (LG.HFX && v > 4) LG.HFX.sfx('crash_small', 0.25, 0.4); }
       if (slide || LG.admin.god && pl.y > 0.05){ const c = Math.cos(pl.h) * n[0] - Math.sin(pl.h) * n[2]; pl.h += Math.sign(c || 1) * Math.min(0.06, 0.02 + h.s * 0.006); pl.v *= 0.985; if (n[1] > 0.3) pl.p = Math.max(pl.p, 0.12); } else pl.v = 0; return 'bump'; }
     if (cool > 0 && !nose) return '';
+    if (cool > 0 && s <= 28){ out(Math.min(h.deep, 3) + 0.1); const c = Math.cos(pl.h) * n[0] - Math.sin(pl.h) * n[2]; if (Math.abs(n[1]) < 0.7) pl.h += Math.sign(c || 1) * 0.02; pl.v *= 0.98; return 'bump'; }   // still the same knock: it scrapes along, but the health goes down only once
     if (tip){ const k = side > 0 ? 'wl' : 'wr', was = D ? D[k] : 0; if (was > 1) return big(pl, 'hit', n), 'big';
       const lv = was ? 2 : s >= 35 ? 2 : 1, d = hurt(pl, k, lv, lv > 1 ? 35 : 20); if (d.hp <= 0) return big(pl, 'hit', n), 'big';
       cool = 0.6; d.kick = 0.3; d.side = side; pl.v *= 0.88; pl.x -= Math.cos(pl.h) * side * 1.5; pl.z += Math.sin(pl.h) * side * 1.5; sparks(h, 18); return 'hit'; }
@@ -85,7 +86,7 @@ export function init(): void {
     if (jet && chal(pl)){ if (vy < -15 || p < -0.3 || a > 0.65){ big(pl, 'land'); return 'big'; } return 'ok'; }
     const B = jet ? [-10, -15, 0.35, 0.65, -0.3] : [-7, -12, 0.22, 0.4, -0.16]; if (!LG.admin.god && (vy < B[1] || a > B[3] || p < B[4])){ big(pl, 'land'); return 'big'; }
     let res = 'ok';
-    if (a > B[2]){ const k = r > 0 ? 'wr' : 'wl', s = r > 0 ? -1 : 1, w = jet ? 5.5 : 12.4, c = Math.cos(pl.h), q = Math.sin(pl.h);   // the low wing tip scrapes along the ground
+    if (a > B[2]){ const k = r > 0 ? 'wl' : 'wr', s = r > 0 ? 1 : -1, w = jet ? 5.5 : 12.4, c = Math.cos(pl.h), q = Math.sin(pl.h);   // the low wing tip scrapes along the ground
       if (!LG.admin.god && hurt(pl, k, (pl.dmg ? pl.dmg[k] : 0) + 1, 20).hp <= 0){ big(pl, 'scrape'); return 'big'; } LG.emitSparks(pl.x + c * w * s, 0.3, pl.z - q * w * s, 20); scrapeT = 0.6; res = 'hard'; }
     if (vy < B[0] && !LG.admin.god){ const D = hurt(pl, 'leg', (pl.dmg ? pl.dmg.leg : 0) + 1, 25); D.legSide = Math.random() < 0.5 ? 1 : -1; if (D.hp <= 0){ big(pl, 'land'); return 'big'; } shake(0.7); if (D.leg > 1 && !jet) pl.belly = 1; res = 'hard'; }
     return res;
@@ -104,14 +105,14 @@ export function init(): void {
 
   /* ---------- the big crash ---------- */
   // slow motion only when nothing else depends on the clock
-  const maySlow = pl => SET.crashSlow !== false && game.state === 'play' && game.mode === 'free' && !game.mission && !game.raceNet && !chal(pl);
+  const maySlow = pl => SET.crashSlow !== false && game.state === 'play' && game.mode === 'free' && !game.mission && !game.raceNet && !(LG.netRemotes && LG.netRemotes.size) && !chal(pl);
   function big(pl, why, n){ if (pl.crash > 0) return; if (isJet(pl)){ wall = n || null; reason = why; LG.crashPlane(pl, why === 'water' ? 'SPLASH!' : 'CRASHED'); wall = null; reason = ''; return; } boom(pl, why, n); }
   let wall = null, reason = '';
   function boom(pl, why, n, msg){   // pl still has its speed here
     const plain = chal(pl), S = SHOW(), list = pieces(pl), nn = n ? [n[0], n[1], n[2]] : null; last = pl; pl.crash = 2.2; S.run(pl, list, why, nn, plain); if (!plain) pl.v = 0; pl.mesh.visible = false; if (pl.shadow) pl.shadow.visible = false; pl.out = false; game.nosOn = false; game.boomT = 0; LG.boom.visible = false; skipT = 0; jobs = [];
     if (!isJet(pl)){ blip(70, .6, 'sawtooth'); LG.thunder(60); } if (LG.HFX) LG.HFX.sfx('crash_big', 0.8, 0.3); shake(1); LG.setPrompt('');
     if (plain) banner(msg || 'CRASHED', 'Respawning at the nearest airport', 'var(--pink)');
-    else { banner(why === 'water' ? 'SPLASH!' : 'CRASH!', 'You floated down safely. New plane coming', 'var(--pink)', 4); game.bannerT = 4; if (maySlow(pl)){ game.planeSlow = true; slowT = SLOW; } }
+    else { LG.bannerClear(); /* or an older WING TIP GONE comes back over the new plane */ banner(why === 'water' ? 'SPLASH!' : 'CRASH!', 'You floated down safely. New plane coming', 'var(--pink)', 4); game.bannerT = 4; if (maySlow(pl)){ game.planeSlow = true; slowT = SLOW; } }
     gameEvent('planeCrash', { pl, why });
   }
   wrap('crashPlane', next => function(pl, msg){ if (!isJet(pl)) return next.apply(this, arguments); if (pl.crash > 0) return 0; const r = next.apply(this, arguments); try { boom(pl, reason || (msg === 'SPLASH!' ? 'water' : 'land'), wall, msg); } catch (e){ console.error('[plane crash]', e); } return r; });
@@ -144,13 +145,14 @@ export function init(): void {
   let camDt = 0.016;
   wrap('planeCam', next => function(dt){ const S = show && show.S; if (S && S.on && game.inPlane === S.pl && S.pl.crash > 0){ show.cam(camDt); return; } return next.apply(this, arguments); });
   onHook('play', dt => { const pl = game.inPlane; if (pl && pl.dmg) tick(pl, dt); if (show && show.alive) show.step(dt, camDt); });
-  let slowLook = 0;
+  let slowLook = 0, cineWas = false;
   onHook('frame', (rdt, dt) => {
     camDt = Math.min(rdt, 0.1); const pl = game.inPlane, play = game.state === 'play';
     if (last){
       if (!(last.crash > 0) || game.inPlane !== last){ if (!(last.crash > 0)) last = null; endSlow(); }
       else if (play){ skipT += rdt; pad(); if (slowT > 0 && (slowT -= rdt) <= 0) endSlow(); } if (!play) endSlow();
     } else if (game.planeSlow) endSlow();
+    const cine = play && planeCrash.cine; if (cine !== cineWas) document.body.classList.toggle('pcCine', cineWas = cine);   // hides the small buttons on phones
     fade(!!last && play && game.inPlane === last && last.crash < 0.25 && !!show && show.S.on);
     // get ready in quiet moments: one job at a time, a while after you climbed in
     if (pl && play && (isJet(pl) || isLiner(pl))){ if (warmFor !== pl.mesh && !(pl.crash > 0) && !(show && show.alive)) warm(pl); if (jobs.length && (jobT -= rdt) <= 0){ jobT = 0.3; if (!(show && show.alive && parts && show.uses(parts))) jobs.shift()(); } }
@@ -158,7 +160,7 @@ export function init(): void {
     if (bend && bend.worn && bend.worn !== pl && game.time > slowLook){ slowLook = game.time + 1; const w = bend.worn, q = game.onFoot ? game.ped : game.player; if (q && Math.hypot(w.x - q.x, w.z - q.z) > 400) reset(w); } else if (slowLook > game.time + 2) slowLook = 0;
   });
   onHook('start', clear);
-  onHook('event', (t, d) => { if (t === 'planeRespawn'){ endSlow(); fade(false); } });
+  onHook('event', (t, d) => { if (t === 'planeRespawn'){ endSlow(); fade(false); const m = LG.BQ && LG.BQ.cur; if (m && (m.main === 'CRASH!' || m.main === 'SPLASH!')) LG.bannerClear(); } });
   const planeCrash: PlaneCrash = { check, touch, f, big, reset, get busy(){ return !!last && last.crash > 0; }, get cine(){ return !!last && last.crash > 0 && !!show && show.S.on; }, get show(){ return show; }, get bend(){ return bend; }, get parts(){ return parts; }, skip, bends, pieces };
   provide({ planeCrash });
 }

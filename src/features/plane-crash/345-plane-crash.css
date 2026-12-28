@@ -1,0 +1,2 @@
+/* the plane crash camera: the row of small buttons goes away too, a tap anywhere skips to the new plane */
+body.pcCine #tbar{display:none}
