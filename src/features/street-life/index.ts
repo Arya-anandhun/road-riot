@@ -230,7 +230,7 @@ export function init(): void {
   }
 
   // ---- the police search circle: lose sight of the police and they search where they last saw you ----
-  const SLS = { on: false, live: false, x: 0, z: 0, r: 70, t: 0, lx: 0, lz: 0, gen: 0, in: false };
+  const SLS = { on: false, live: false, x: 0, z: 0, r: 70, t: 0, lx: 0, lz: 0, gen: 0, in: false, fix: 0 };   // fix: a circle that stays this big (round a plane you left)
   // can this police car see you? close up always; further away only with no building in the way
   function slSeenBy(p, f, dist, dt){
     const AP = L.AHP(); if (dist > AP.seeR) return false; if (dist < AP.closeR) return true;   // sharper eyes on Normal / Hard (group AH)
@@ -257,13 +257,13 @@ export function init(): void {
     const AP = L.AHP(); if (seen) SLS.ahSeen = game.time; else if (AP.keep && !game.hidNow && game.time - (SLS.ahSeen === undefined ? -99 : SLS.ahSeen) < AP.keep && game.police.some(p => Math.abs(p.x - f.x) + Math.abs(p.z - f.z) < AP.seeR * 1.3)) seen = true;   // (only while a car is still close behind you)
     if (seen){
       SLS.lx = f.x; SLS.lz = f.z; SLS.vx = f.vx || 0; SLS.vz = f.vz || 0;
-      if (SLS.on){ SLS.on = false; if (SLS.t > 1.5){ dispatchMsg('Suspect spotted! All units, move in'); slNote('SPOTTED!', 'var(--pink)'); } }
+      if (SLS.on){ SLS.on = false; SLS.fix = 0; if (SLS.t > 1.5){ dispatchMsg('Suspect spotted! All units, move in'); slNote('SPOTTED!', 'var(--pink)'); } }
       game.evadeT = Math.max(0, game.evadeT - dt * 1.5); SLS.in = false; return false;
     }
     if (!SLS.on){ SLS.on = true; SLS.x = SLS.lx; SLS.z = SLS.lz; SLS.t = 0; SLS.gen++; if (chase.t > 3) dispatchMsg(AP.drift ? 'Lost visual. Search where they were heading!' : 'Lost visual. Search the area!'); }
-    SLS.t += dt; SLS.r = Math.min(170, AP.r0 + SLS.t * AP.grow);
+    SLS.t += dt; SLS.r = SLS.fix || Math.min(170, AP.r0 + SLS.t * AP.grow);
     // the search zone slides on from where they last saw you, the way you were going (group AH, Normal / Hard)
-    if (AP.drift && SLS.t < AP.drift && SLS.vx !== undefined){ const v = Math.hypot(SLS.vx, SLS.vz), k = v > 22 ? 22 / v : 1; SLS.x += SLS.vx * k * 0.8 * dt; SLS.z += SLS.vz * k * 0.8 * dt; }
+    if (AP.drift && !SLS.fix && SLS.t < AP.drift && SLS.vx !== undefined){ const v = Math.hypot(SLS.vx, SLS.vz), k = v > 22 ? 22 / v : 1; SLS.x += SLS.vx * k * 0.8 * dt; SLS.z += SLS.vz * k * 0.8 * dt; }
     SLS.in = Math.hypot(f.x - SLS.x, f.z - SLS.z) < SLS.r;
     game.evadeT = Math.min(need, game.evadeT + dt * (game.hidNow ? 2 : 1));
     return game.evadeT >= need && (!SLS.in || game.hidNow);
@@ -576,6 +576,7 @@ export function init(): void {
     if (SLS.on && game.heat > 0){ const a = 0.55 - 0.35 * clamp(game.evadeT / 10, 0, 1) + 0.12 * Math.sin(game.time * 5);
       mm.fillStyle = `rgba(255,48,72,${(a * 0.7).toFixed(3)})`; mm.beginPath(); mm.arc(SLS.x, SLS.z, SLS.r, 0, Math.PI * 2); mm.fill();
       mm.strokeStyle = (performance.now() / 300 | 0) % 2 ? 'rgba(255,48,72,.9)' : 'rgba(47,107,255,.9)'; mm.lineWidth = 4 / s; mm.stroke(); }
+    if (L.planeChase.on) L.planeChase.mini(mm, s, L.focus());   // the fighter jets after a plane you took
     for (const c of SL.calls) dot(c.p.x, c.p.z, 6, '#ffd166');
     const E = SLEV.cur; if (E && E.tgt) dot(E.tgt.x, E.tgt.z, 10, '#' + new THREE.Color(E.K.color).getHexString());
   }
@@ -589,7 +590,7 @@ export function init(): void {
   // ---- every frame ----
   onHook('frame', (realDt, dt) => {
     slShutters(dt); slLEDs(realDt); slBubbles(dt);
-    if (game.heat <= 0){ SLS.on = false; SLS.live = false; }
+    if (game.heat <= 0){ SLS.on = false; SLS.live = false; SLS.fix = 0; }
     if (SL.noteT > 0 && (SL.noteT -= realDt) <= 0) $('slNote').hidden = true;
   });
   onHook('start', () => { slEventEnd(null); SLEV.wait = 75; SL.calls.length = 0; for (const p of peds) if (p.slRole) slEndRole(p); SLS.on = SLS.live = false; });

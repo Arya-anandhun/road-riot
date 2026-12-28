@@ -64,6 +64,7 @@ export function init(): void {
     // chasing you up the hill: start on the hill road some way behind you
     const rn = inHillBox(f.x, f.z) && f.z > 505 ? roadNear(f.x, f.z, f.y) : null;
     if (rn && rn.i > 75){ const k = rn.i - 60 - Math.floor(Math.random() * 25); c.x = hillRoad.x[k]; c.z = hillRoad.z[k]; c.y = c.gy = hillRoad.y[k]; c.h = Math.atan2(hillRoad.tx[k], hillRoad.tz[k]); }
+    if (L.planeChase.active) L.planeChase.place(c);   // after a plane you took: through the airport gate
     game.police.push(c);
   }
   function removePolice(c){ const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1); L.repairCar(c); c.mesh.visible = false; (c.swat ? swatPool : policePool).push(c.mesh); }
@@ -163,7 +164,7 @@ export function init(): void {
     c.hp -= amt; L.damageCar(c, Math.min(0.5, amt * 0.5), wx, wz);
     if (c.hp <= 0) wreckCop(c, byPlayer);
   }
-  function wreckCop(c, byPlayer){
+  function wreckCop(c, byPlayer){ if (L.planeChase.active) byPlayer = false;   // the chase after a plane never pays
     const i = game.police.indexOf(c); if (i >= 0) game.police.splice(i, 1);
     c.wreckT = 25; c.spin = (Math.random() - 0.5) * 6; c.dmg = Math.max(c.dmg || 0, 0.9); wrecks.push(c);
     const ud = c.mesh.userData; if (ud.bar) ud.bar.forEach(m => m.color.setHex(0x16161c)); if (ud.flash) ud.flash.visible = false;

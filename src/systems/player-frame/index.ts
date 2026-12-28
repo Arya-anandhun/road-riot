@@ -430,31 +430,34 @@ export function init(): void {
     if (Math.hypot(w.x - p.x, w.z - p.z) < 8) w = { x: fxr, z: fzr };
     return { x: w.x, z: w.z, way: true };
   }
+  const pv0 = p => p.vx * Math.sin(p.h) + p.vz * Math.cos(p.h);   // its speed straight ahead
   function updateHeat(dt, speed){
-    updateWrecks(dt); game.pitCD -= dt;
+    updateWrecks(dt); game.pitCD -= dt; const PC = LG.planeChase; if (PC.on) PC.tick(dt);   // the chase after a plane you took: its fighter jets
     if (game.mode !== 'free' || game.heat <= 0){ if (game.actx) game.sirenGain.gain.setTargetAtTime(0, game.actx.currentTime, .1); copGlow(null); return; }
-    const f = focus();
-    const AP = LG.AHP(), want = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units);   // more units on Normal / Hard (group AH)
+    if (PC.airborne){ PC.airHeat(dt); copGlow(null); if (game.actx) game.sirenGain.gain.setTargetAtTime(0, game.actx.currentTime, .3); return; }   // the plane is up in the air: the cars stay down
+    const f = focus(), pc = PC.active ? PC : null, ride = !!pc && pc.riding;   // ride: you sit in it, on the ground
+    const AP = LG.AHP(), want0 = Math.min(1 + Math.floor(game.heat * 1.1) + AP.units, 6 + AP.units), want = pc ? pc.carCap(want0) : want0;   // more units on Normal / Hard (group AH)
     if (game.police.length < want) spawnPolice();
-    swatT -= dt; if (game.heat >= 5 && swatT <= 0 && game.police.filter(p => p.swat).length < 2){ spawnPolice(true); swatT = 8; }
+    swatT -= dt; if (!pc && game.heat >= 5 && swatT <= 0 && game.police.filter(p => p.swat).length < 2){ spawnPolice(true); swatT = 8; }
     chase.t += dt;
     const PP = { accel: 21 * AP.acc, max: 56 + game.heat * 2.5 + AP.vmax, grip: 7, turn: 2.5 }, PS = { accel: 27 * AP.acc, max: 60 + game.heat * 3 + AP.vmax, grip: 8, turn: 2.3 };
     let nearest = 1e9, glowD = 1e9, glowM = null, glowRed = false, copSeen = false;
     for (const p of game.police.slice()){
-      const dist = Math.hypot(f.x - p.x, f.z - p.z), T = LG.SLS.on ? LG.slSearchTarget(p, dt) : copTactic(p, copTarget(p, f), f, dist), tx = T.x, tz = T.z, pvF = p.vx * Math.sin(p.h) + p.vz * Math.cos(p.h);
+      if (pc && pc.spin(p, dt)) continue;
+      const dist = ride ? pc.dist(p.x, p.z) : Math.hypot(f.x - p.x, f.z - p.z), T = pc && pc.target(p, f) || (LG.SLS.on ? LG.slSearchTarget(p, dt) : copTactic(p, copTarget(p, f), f, dist)), tx = T.x, tz = T.z, pvF = p.vx * Math.sin(p.h) + p.vz * Math.cos(p.h);
       const diff = wrapA(Math.atan2(tx - p.x, tz - p.z) - p.h);
       const corner = T.way && Math.hypot(tx - p.x, tz - p.z) < 45 && pvF > 20;
       nearest = Math.min(nearest, dist); if (LG.slSeenBy(p, f, dist, dt)) copSeen = true;
-      const reverse = p.stuck > 1.2, close = dist < 8 && speed < 5;
+      const reverse = p.stuck > 1.2, close = !ride && dist < 8 && speed < 5, hold = ride && T.hold;
       // a blocker that has got in front of you brakes to slow you down
-      let block = false; if (p.role === 'box' && !game.onFoot && game.player && speed > 8){ const r = relToPlayer(p); block = r.lf > 3 && r.lf < 16 && Math.abs(r.lr) < 3.5 && pvF > speed - 6; }
-      const ram = p.role === 'ram' && dist < 25 && !T.way, PC = p.swat ? PS : PP, PR = ram ? Object.assign({}, PC, { accel: PC.accel * 1.3, max: PC.max + 8 }) : PC;
+      let block = false; if (p.role === 'box' && !ride && !game.onFoot && game.player && speed > 8){ const r = relToPlayer(p); block = r.lf > 3 && r.lf < 16 && Math.abs(r.lr) < 3.5 && pvF > speed - 6; }
+      const ram = p.role === 'ram' && !ride && dist < 25 && !T.way, PC = p.swat ? PS : PP, PR = ram ? Object.assign({}, PC, { accel: PC.accel * 1.3, max: PC.max + 8 }) : PC;
       p.steerVis = clamp(diff * 2.2, -1, 1);
       const redB = LG.copAtRed(p, pvF);   // a red light ahead: slow down, siren on, then cross carefully (group R)
-      const { vF: pv } = stepCar(p, { gas: !reverse && !close && !corner && !block && !redB, brake: reverse || close || corner || block || redB, hand: Math.abs(diff) > 1.2 && dist > 20, steer: clamp(diff * 2.2, -1, 1) * (reverse ? -1 : 1) }, dt, PR);
-      const wallHit = collideWorld(p);
+      const { vF: pv } = stepCar(p, { gas: !reverse && !close && !corner && !block && !redB && !hold, brake: reverse || close || corner || block || redB || hold && pv0(p) > 1, hand: Math.abs(diff) > 1.2 && dist > 20, steer: clamp(diff * 2.2, -1, 1) * (reverse ? -1 : 1) }, dt, PR);
+      const wallHit = collideWorld(p); if (ride) pc.keep(p);
       // slamming into a wall at speed wrecks a police car (and you get the credit if you were close)
-      if (wallHit > 12){ hurtCop(p, (wallHit - 9) / 14, Math.sin(p.h), Math.cos(p.h), dist < 70); if (p.wreckT !== undefined) continue; }
+      if (wallHit > 12){ hurtCop(p, (wallHit - 9) / 14, Math.sin(p.h), Math.cos(p.h), !pc && dist < 70); if (p.wreckT !== undefined) continue; }
       // shove traffic and other police cars aside instead of driving through them
       for (const o of game.traffic){ const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = 3.6 - d; p.x -= dx / d * ov * 0.5; p.z -= dz / d * ov * 0.5; if (!o.hit){ o.hit = 1.5; o.vx = p.vx * 0.6 + dx / d * 4; o.vz = p.vz * 0.6 + dz / d * 4; o.spin = (Math.random() - .5) * 4; } } }
       for (const o of game.police){ if (o === p) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 3.6 && d > 0.01){ const ov = (3.6 - d) * 0.5; p.x -= dx / d * ov; p.z -= dz / d * ov; o.x += dx / d * ov; o.z += dz / d * ov; } }
@@ -470,32 +473,34 @@ export function init(): void {
     for (const rb of roadblocks){ rb.cars.forEach((m, i) => { const red = copLights(m, i * 0.4); copFlash(m, red); const d = Math.hypot(f.x - m.position.x, f.z - m.position.z); if (d < glowD){ glowD = d; glowM = m; glowRed = red; } }); nearest = Math.min(nearest, Math.hypot(f.x - rb.x, f.z - rb.z) + 30); }
     copGlow(glowM, glowRed, glowD);
     // spikes and roadblocks
-    if (game.heat >= AP.spikeAt){ game.spikeT -= dt; if (game.spikeT <= 0){ spawnSpike(); game.spikeT = 14; } }   // 4 stars: spike strips and roadblocks (group R; sooner on Normal / Hard, group AH)
-    if (game.heat >= AP.blockAt){ game.blockT -= dt; if (game.blockT <= 0){ spawnRoadblock(); game.blockT = AP.blockT; } }
+    if (!pc && game.heat >= AP.spikeAt){ game.spikeT -= dt; if (game.spikeT <= 0){ spawnSpike(); game.spikeT = 14; } }   // 4 stars: spike strips and roadblocks (group R; sooner on Normal / Hard, group AH)
+    if (!pc && game.heat >= AP.blockAt){ game.blockT -= dt; if (game.blockT <= 0){ spawnRoadblock(); game.blockT = AP.blockT; } }
     for (let i = spikes.length - 1; i >= 0; i--){ const s = spikes[i]; s.life -= dt; if (s.life <= 0){ scene.remove(s.mesh); spikes.splice(i, 1); } }
     for (let i = roadblocks.length - 1; i >= 0; i--){ const rb = roadblocks[i]; rb.life -= dt; if (rb.life <= 0 && Math.hypot(f.x - rb.x, f.z - rb.z) > 60){ rb.cars.forEach(m => { m.visible = false; policePool.push(m); }); roadblocks.splice(i, 1); rebuildStatics(); } }
     // helicopter
     // helicopter from 3 stars: it follows you, and at night its searchlight finds you (group R: heliStep)
     let heliSees = false;
-    if (game.heat >= 3){ heliSees = LG.heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
+    if (!pc && game.heat >= 3){ heliSees = LG.heliStep(dt, f); if (heliSees) nearest = Math.min(nearest, 40); }
     else if (heli.active) LG.heliOff();
     // bust / evade
     // hiding under a car wash roof: the police and the helicopter lose sight of you (unless they're right next to you)
     game.hidNow = !!LG.hideSpotAt(f.x, f.z) && nearest > 25;
     if (game.hidNow){ nearest = Math.max(nearest, 200); heliSees = false; }
-    const bustNeed = game.onFoot ? 1.2 : 2.2;
+    const bustNeed = ride ? pc.bustNeed : game.onFoot ? 1.2 : 2.2;
     const ring = game.police.filter(p => Math.hypot(p.x - f.x, p.z - f.z) < 7.5).length;
-    if (nearest < 8 && (game.onFoot || speed < 5)) game.bustT += dt; else if (ring >= 3 && speed < 11) game.bustT += dt * 0.8; else game.bustT = Math.max(0, game.bustT - dt);
+    if (ride){ if (pc.bust(dt, nearest)) return; copSeen = true; }   // (nobody loses sight of a whole plane)
+    else if (nearest < 8 && (game.onFoot || speed < 5)) game.bustT += dt; else if (ring >= 3 && speed < 11) game.bustT += dt * 0.8; else game.bustT = Math.max(0, game.bustT - dt);
     if (admin.god) game.bustT = 0;
-    if (game.bustT > bustNeed){ LG.ahBusted(); return; }   // caught: pay the fine or talk your way out (group AH)
+    if (!ride && game.bustT > bustNeed){ LG.ahBusted(); if (pc) pc.clear('busted'); return; }   // caught: pay the fine or talk your way out (group AH)
     const need = (game.heat >= 4 ? 10 : 8) * AP.need;
     const escaped = LG.slSearch(dt, f, copSeen || heliSees, need);   // out of sight: the police search a circle where they last saw you
     const busting = game.bustT > 0.05, ef = $('evadeFill');
     $('evade').hidden = false; ef.style.width = (busting ? game.bustT / bustNeed : game.evadeT / need) * 100 + '%'; ef.classList.toggle('bust', busting);
-    const lab = busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : game.hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && AP.cool ? LG.ahCoolLabel(AP) : LG.slEvadeLabel(need), el = $('evade').querySelector('b');
+    const lab = ride ? pc.label() : busting ? (ring >= 3 ? 'BOXED IN! DRIVE OUT!' : 'PULLING YOU OVER!') : game.hidNow ? 'HIDING… STAY HERE' : heliSees ? 'IN THE SEARCHLIGHT' : escaped && (AP.cool || pc) ? LG.ahCoolLabel(AP) : LG.slEvadeLabel(need), el = $('evade').querySelector('b');
     if (el.textContent !== lab) el.textContent = lab;
-    const bt = 'BOUNTY ' + fmtR(chasePay()); if ($('evBounty').textContent !== bt) $('evBounty').textContent = bt;
+    const bt = pc ? '' : 'BOUNTY ' + fmtR(chasePay()); if ($('evBounty').textContent !== bt) $('evBounty').textContent = bt;
     if (LG.ahCoolStep(escaped, dt, AP, need)){   // stars drop one at a time while you stay hidden (group AH)
+      if (pc){ pc.clear('escaped'); return; }   // a plane pays nothing
       LG.statEscape(Math.max(game.heat, LG.AHC.peak), chase.t);
       const r = chasePay(), tk = chase.takedowns, secs = Math.round(chase.t);
       setHeat(0); addCash(r); dispatchMsg('We lost them. All units stand down', true);

@@ -44,12 +44,13 @@ export function init(): void {
     if (AHC.blinkI === i) return; AHC.blinkI = i;
     document.querySelectorAll('#stars span').forEach((s, k) => s.classList.toggle('ahBlink', k === i));
   }
+  const coolOf = AP => LG.planeChase.active ? 3 : AP.cool;   // after a plane you left the stars go faster
   function ahCoolStep(escaped, dt, AP, need){
     AHC.peak = Math.max(AHC.peak, game.heat);
     if (!escaped){ AHC.t = 0; ahBlink(-1); return false; }
-    if (!AP.cool) return true;
+    const cool = coolOf(AP); if (!cool) return true;
     AHC.t += dt; ahBlink(game.heat - 1);
-    if (AHC.t < AP.cool) return false;
+    if (AHC.t < cool) return false;
     AHC.t = 0; if (game.heat <= 1){ ahBlink(-1); return true; }
     chase.bounty += 1000 + Math.round(chase.t) * 20;   // dropping a star doesn't cost you the bounty you've earned
     setHeat(game.heat - 1); game.evadeT = need; ahBlink(-1);
@@ -59,7 +60,7 @@ export function init(): void {
     dispatchMsg(game.heat >= 2 ? 'No sign of them. Some units, go back on patrol' : 'Nearly lost them. Last units, keep looking!'); blip(520, .12, 'triangle');
     return false;
   }
-  function ahCoolLabel(AP){ const s = Math.max(1, Math.ceil(AP.cool - AHC.t)); return game.heat > 1 ? `STAY HIDDEN · ★ DROPS IN ${s}` : `STAY HIDDEN · FREE IN ${s}`; }
+  function ahCoolLabel(AP){ const s = Math.max(1, Math.ceil(coolOf(AP) - AHC.t)); return game.heat > 1 ? `STAY HIDDEN · ★ DROPS IN ${s}` : `STAY HIDDEN · FREE IN ${s}`; }
   // a fine for a red light (Easy: just the fine; Normal / Hard: a fine and a star)
   const AH_RED_FINE = 500;
   function ahRedFine(){
@@ -82,15 +83,15 @@ export function init(): void {
     ['A ball rolls into the road. What might come next?', 'A child running after it', 'Nothing', 'A bus'],
     ['How many people fit in one seat belt?', 'One', 'Two', 'Three'],
   ];
-  const AHB = { on: false, stars: 0, fine: 0 };
+  const AHB = { on: false, stars: 0, fine: 0, plane: false };
   function ahBusted(){
     if (AHB.on) return;
     const st = game.heat, fine = game.infMoney ? 0 : Math.min(game.cash, 500 * st);
-    Object.assign(AHB, { on: true, stars: st, fine }); game.bustT = 0;
+    Object.assign(AHB, { on: true, stars: st, fine, plane: LG.planeChase.active }); game.bustT = 0;
     for (const k in keys) keys[k] = false; if (typeof raw !== 'undefined') for (const k in raw) raw[k] = false;
     if (game.player){ game.player.vx = game.player.vz = 0; }
     game.state = 'ahbust'; $('touch').hidden = true; setPrompt('');
-    $('ahBustTx').textContent = `“Licence, please! That was a ${st}-star chase.” Pay the fine, or try to talk your way out.`;
+    $('ahBustTx').textContent = `“${AHB.plane ? 'Pilot licence, please! We will take the plane back now.' : `Licence, please! That was a ${st}-star chase.`}” Pay the fine, or try to talk your way out.`;
     $('ahBustPay').textContent = fine ? `Pay the fine · ${fmtR(fine)}` : 'Say sorry and go';
     $('ahBustQ').hidden = true; $('ahBustBtns').hidden = false; $('ahBustDone').hidden = true; $('ahBust').hidden = false;
     blip(200, .5, 'sawtooth');
@@ -101,7 +102,7 @@ export function init(): void {
     setHeat(0); game.bustT = 0; if (game.mission) endMission(false, 'Busted');
     dispatchMsg('Suspect in custody. Good work, team', true);
     gameEvent('busted', { stars: st, fine });
-    banner('BUSTED', msg + ` · ${fmtR(had)} bounty lost`, 'var(--pink)');
+    banner('BUSTED', msg + (AHB.plane ? ' · the plane is back with its crew' : ` · ${fmtR(had)} bounty lost`), 'var(--pink)');
   }
   function ahBustClose(){ $('ahBust').hidden = true; if (game.state === 'ahbust'){ game.state = 'play'; $('touch').hidden = !isTouch; } }
   $('ahBustPay').onclick = () => { const f = AHB.fine; ahBustEnd(f, f ? `Fine paid: ${fmtR(f)}` : 'Let off with a warning'); ahBustClose(); };

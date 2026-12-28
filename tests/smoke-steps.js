@@ -350,8 +350,34 @@ export default [
   },
   async () => {
     // PLANE CHASE: police and fighter jets after a taken plane (src/features/plane-chase)
-    const C = __ev('planeChase'); if (C.active || C.pl || C.fighters.length || C.nearPlane(0, 0, 9)) throw new Error('plane chase: nobody is chased yet');
-    return ['plane chase'];
+    // (with a stand-in airliner: it goes where the test puts it)
+    const C = __ev('planeChase'), ev = __ev, bad = t => { throw new Error('plane chase: ' + t); }, heat = () => ev('game.heat'), cops = () => ev('game.police.length'), told = window.__pcSt = [], out = [];
+    if (C.active || C.pl || C.fighters.length || C.nearPlane(0, 0, 9)) bad('nobody is chased yet');
+    if (!window.__pcPl) ev(`onHook('event', (n, d) => { if (n === 'chaseState') window.__pcSt.push(d.st); });
+      wrap('updatePlane', next => function(dt){ const p = game.inPlane; if (p !== window.__pcPl) return next.apply(this, arguments); p.x += Math.sin(p.h) * p.v * dt; p.z += Math.cos(p.h) * p.v * dt; return p.v; });
+      wrap('planeCam', next => function(){ const p = game.inPlane; if (p !== window.__pcPl) return next.apply(this, arguments); camera.position.set(p.x - Math.sin(p.h) * 34, p.y + 11, p.z - Math.cos(p.h) * 34); camera.lookAt(p.x, p.y + 4, p.z); })`);
+    const free = () => { __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); if (C.active || heat()) bad('a new game starts without a chase'); };
+    const take = (o, src) => { free(); told.length = 0; window.__pcPl = Object.assign({ acKind: 'liner', mesh: ev('new THREE.Group()'), li: 0, x: 690, y: 0, z: 200, h: Math.PI, p: 0, r: 0, v: 0, vy: 0, thr: 0, crash: 0, airT: 0, taken: true, src, dmg: null }, o); ev(`game.inPlane = __pcPl; game.onFoot = false; game.ped.mesh.visible = false; gameEvent('planeTaken', { pl: __pcPl, src: '${src}' })`); return window.__pcPl; };
+    // 1. taking it: two stars. In the air: three
+    let P = take({}, 'gate'); if (!C.active || C.pl !== P || heat() !== 2) bad('two stars for taking a plane, not ' + heat()); if (!C.nearPlane(690, 215, 3) || C.nearPlane(720, 200, 9)) bad('how near is the plane?');
+    __pump(120); if (!cops()) bad('no police car came'); Object.assign(P, { x: 1500, y: 200, z: -600, h: 0.6, v: 90 }); ev("gameEvent('planeAir', { pl: __pcPl })"); __pump(2); if (heat() !== 3 || !C.airborne) bad('three stars in the air, not ' + heat());
+    // 2. in the air: no police cars, nobody is caught, one fighter jet that never comes too near
+    __pump(60); const cars = cops(); let near = 1e9, most = 0; for (let i = 0; i < 240; i++){ __pump(10); if (cops() > cars) bad('a new police car while you fly'); if (ev('game.bustT')) bad('caught in the air'); most = Math.max(most, C.fighters.length); for (const F of C.fighters){ const d = Math.hypot(F.x - P.x, F.y - P.y, F.z - P.z); if (!(d >= 0) || !isFinite(F.h + F.p + F.r + F.v)) bad('the fighter has no place'); near = Math.min(near, d); } if (i === 119 && C.fighters.length !== (ev('game.raceCfg.diff') === 'hard' ? 2 : 1)) bad(C.fighters.length + ' fighters after 20 s'); }
+    if (!most || near < 20 || near > 120) bad('fighters ' + most + ', nearest ' + near); if (!told.includes('fighters')) bad('nobody said the fighters are coming'); out.push(Math.round(near));
+    // 3. land somewhere else, get out, run: free within a minute, and no money for it
+    const cash = ev('game.cash'), A = ev('AIRPORTS')[3]; Object.assign(P, { x: A.rx, y: 0, z: A.rz0 + 80, h: 0, v: 0 }); ev("gameEvent('planeLanded', { pl: __pcPl, ap: 3 })"); __pump(5); if (C.airborne) bad('still in the air after landing');
+    ev("game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; Object.assign(game.ped, { x: __pcPl.x + 280, z: __pcPl.z + 285, y: 0 }); gameEvent('planeLeft', { pl: __pcPl, x: __pcPl.x, z: __pcPl.z })"); __pump(5); if (!ev('SLS.on') || ev('SLS.r') < 100) bad('no red circle round the plane');
+    let t = 0; while (heat() > 0 && t < 60){ __pump(30); t += 0.5; } if (heat() || C.active || !told.includes('escaped')) bad('not free after a minute, stars ' + heat()); if (ev('game.cash') !== cash) bad('it paid money'); out.push(t);
+    // 4. standing still beside a police car: caught
+    P = take({}, 'gate'); __pump(400); if (!cops()) bad('no police car to be caught by'); t = 0; while (ev('state') === 'play' && t < 5){ if (!C.active) bad('the chase stopped too early'); ev("Object.assign(game.police[0], { x: __pcPl.x + 6, z: __pcPl.z, vx: 0, vz: 0 })"); __pump(6); t += 0.1; }
+    if (ev('state') !== 'ahbust' || C.active || ev('game.inPlane')) bad('not caught: ' + ev('state')); if (!told.includes('busted')) bad('no word of being caught'); document.getElementById('ahBustPay').click(); __pump(30); if (heat()) bad('stars after the fine');
+    // 5. a crash ends it
+    P = take({ x: 1500, y: 200, z: -600, h: 0.6, v: 90 }, 'pax'); if (heat() !== 3) bad('three stars for taking it in the air'); __pump(1300); if (!C.fighters.length) bad('no fighter for the crash'); P.crash = 3; ev("gameEvent('planeCrash', { pl: __pcPl, why: 'sea' })"); __pump(420); if (heat() || C.active || C.fighters.length) bad('the chase goes on after a crash'); P.crash = 0;
+    // 6. an ordinary chase in the city is as before: lost in about 21 seconds, and it pays
+    free(); const c0 = ev('game.cash'); ev('setHeat(2)'); __pump(120); ev('Object.assign(game.player, { x: 1480, z: -1000, vx: 0, vz: 0 })'); t = 0; while (heat() > 0 && t < 60){ __pump(15); t += 0.25; } if (heat() || C.active || ev('game.cash') <= c0) bad('the ordinary chase: stars ' + heat() + ', paid ' + (ev('game.cash') - c0)); out.push(t, ev('game.cash') - c0);
+    // 7. a display jet with two ordinary stars: they give up after 25 s, without fighters
+    __pump(480); /* (let the slow getaway shot end first) */ __rr().openMenu(); document.getElementById('mFly').click(); __pump(10); ev('setHeat(2), game.inPlane.taken = true'); t = 0; while (heat() > 0 && t < 40){ ev('Object.assign(game.inPlane, { x: 1500, y: 300, z: 0, p: 0, r: 0, v: 170, h: 0 })'); __pump(15); t += 0.25; if (C.active || C.fighters.length) bad('fighters after a jet with ordinary stars'); } if (heat() || t < 20 || t > 30) bad('the jet: ' + t + ' s'); out.push(t);
+    window.__pcPl = 1; free(); return ['plane chase', ...out];
   },
   async () => {
     return ['errors', window.__errs.slice(0, 10)];

@@ -1,0 +1,6 @@
+/* the line under the stars while fighters are after your plane: can they see you? */
+#pcEye{display:flex;align-items:center;gap:6px;width:fit-content;padding:2px 9px 1px;border-radius:4px;background:rgba(10,6,22,.66);font-family:var(--ui);font-size:13px;font-weight:700;letter-spacing:.12em;line-height:1.5;color:#ff6a7c}
+#pcEye[hidden]{display:none}
+#pcEye::before{content:'';width:14px;height:9px;border-radius:50%;background:radial-gradient(circle,#1a0610 0 2px,#ff3048 2.5px 4px,#fff 4.5px)}
+#pcEye.hid{color:var(--cyan)}
+#pcEye.hid::before{height:3px;border-radius:2px;background:var(--cyan)}
