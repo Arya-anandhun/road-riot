@@ -24,8 +24,18 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
       void main(){
         vec4 t = texture2D(map, vU); if (t.a < uCut) discard;
         vec3 E = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, E) < 0.0) N = -N;
-        vec3 base = t.rgb * vC.rgb; float sh = 1.0;
-        if (uJet > 1.5){
+        vec3 base = t.rgb * vC.rgb; float sh = 1.0, fk = 1.0, low = 0.62;
+        if (uJet > 2.5){
+          // on the airliner's flight deck: follow the light back to the sun through the two big front windows and the side windows, past the posts and the hood
+          vec3 p = (uInv * vec4(vP, 1.0)).xyz - vec3(0.5, 0.0, 0.0), s = normalize(mat3(uInv) * uSunD); float sx = abs(s.x) < 0.02 ? 0.02 : s.x, den = s.z - 0.655 * s.y;
+          float tx = (sign(sx) * 1.08 - p.x) / sx, ty = s.y > 0.02 ? (0.38 - p.y) / s.y : 1000.0, tz = den < -0.02 ? (-1.156 + 0.3 * abs(p.x) - p.z + 0.655 * p.y) / den : 1000.0, t0 = min(tx, min(ty, tz));
+          if (t0 > 0.0){ vec3 q = p + s * t0; float ax = abs(q.x);
+            if (t0 == ty) sh = 0.0;
+            else if (t0 == tx) sh = smoothstep(-0.2, -0.17, q.y) * (1.0 - smoothstep(0.32, 0.35, q.y)) * smoothstep(0.03, 0.05, abs(q.z + 0.3)) * (1.0 - smoothstep(0.17, 0.2, q.z)) * smoothstep(-0.98, -0.95, q.z);
+            else sh = smoothstep(-0.21, -0.18, q.y) * (1.0 - smoothstep(0.32, 0.35, q.y)) * smoothstep(0.02, 0.04, ax) * smoothstep(0.02, 0.04, abs(ax - 0.94)); }
+          if (p.y < -0.225 && s.y > 0.02){ vec3 q = p + s * ((-0.215 - p.y) / s.y); sh *= 1.0 - (1.0 - smoothstep(-0.66, -0.63, q.z)) * step(p.z, -0.63); }
+          low = 0.76; fk = 0.22 + 1.05 * exp(-max(0.0, -0.24 - p.y) * 4.5) * (1.0 - smoothstep(-0.7, -0.1, p.z)) + 0.12 * smoothstep(-0.5, 0.4, p.y);   // at night: a row of small lamps under the hood, and a weak one overhead
+        } else if (uJet > 1.5){
           // in a car: follow the light back to the sun. It gets in through the windscreen and side windows, not through the roof, doors or posts
           vec3 p = (uInv * vec4(vP, 1.0)).xyz, s = normalize(mat3(uInv) * uSunD); float sx = abs(s.x) < 0.02 ? 0.02 : s.x, sz = abs(s.z) < 0.02 ? 0.02 : s.z;
           float tx = ((sx > 0.0 ? uBoxA.y : -uBoxA.x) - p.x) / sx, ty = s.y > 0.02 ? (uBoxA.z - p.y) / s.y : 1000.0, tz = ((sz < 0.0 ? -uBoxB.x : uBoxB.y) - p.z) / sz, t0 = min(tx, min(ty, tz));
@@ -41,7 +51,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
           for (int i = 0; i < 2; i++){ float z = i == 0 ? -0.95 : 0.12, k = (z - p.z) / (abs(s.z) < 0.02 ? 0.02 : s.z); if (k > 0.05){ vec2 q = p.xy + s.xy * k - vec2(0.0, -0.2); float r = length(q / vec2(0.66, 0.7)); sh *= 1.0 - 0.9 * smoothstep(0.93, 0.965, r) * (1.0 - smoothstep(1.03, 1.065, r)); } }
         }
         float nl = max(dot(N, uSunD), 0.0) * sh, fr = pow(clamp(1.0 - dot(N, E), 0.0, 1.0), 4.0), sp = pow(max(dot(N, normalize(uSunD + E)), 0.0), 8.0 + vC.a * 90.0) * sh;
-        vec3 c = base * (uAmb * (0.62 + 0.38 * N.y) + uSunC * nl + uFlood) + (uSunC * sp * 0.9 + uAmb * fr * 0.35) * vC.a;
+        vec3 c = base * (uAmb * (low + (1.0 - low) * N.y) + uSunC * nl + uFlood * fk) + (uSunC * sp * 0.9 + uAmb * fr * 0.35) * vC.a;
         c += texture2D(eMap, vU).rgb * uGlow; gl_FragColor = vec4(c, 0.0);   // alpha 0 marks the inside: raindrops, speed lines and AO skip it
         }` });
   // glass: brighter where you look along it, tiny round scratches that light up near the sun, smudges
@@ -92,7 +102,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
         if (m.k === 'hazard'){ if (!glow) for (let i = -2; i < a / 14 + 2; i++){ g.save(); g.beginPath(); g.rect(x, y, a, b); g.clip(); g.fillStyle = i & 1 ? '#d8a820' : '#16161a'; g.beginPath(); g.moveTo(x + i * 14, y + b); g.lineTo(x + i * 14 + 14, y + b); g.lineTo(x + i * 14 + 26, y); g.lineTo(x + i * 14 + 12, y); g.fill(); g.restore(); } } }
       each((m, x, y, i) => { const cx = X(x), cy = Y(y); g.fillStyle = glow ? gl : ink; g.font = `600 ${Math.round(0.0052 * sy)}px ${FONT}`; const wd = WORDS[Math.floor(rnd() * WORDS.length)];
         if (m.k === 'toggles' || m.k === 'guards'){ g.fillText(m.names ? m.names[i % m.names.length] : wd, cx, cy + 0.0135 * sy); if (!glow){ g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(cx, cy, 0.0075 * sx, 0, 7); g.fill(); } }
-        if (m.k === 'knobs'){ if (m.h / (m.r || 1) > 0.03) g.fillText(wd, cx, cy + 0.0165 * sy); g.strokeStyle = g.fillStyle; g.lineWidth = 1.5; for (let q = 0; q < 9; q++){ const A = PI * 0.75 + q / 8 * PI * 1.5; g.beginPath(); g.moveTo(cx + Math.cos(A) * 0.0115 * sx, cy + Math.sin(A) * 0.0115 * sy); g.lineTo(cx + Math.cos(A) * 0.0138 * sx, cy + Math.sin(A) * 0.0138 * sy); g.stroke(); } }
+        if (m.k === 'knobs'){ if (m.h / (m.r || 1) > 0.03) g.fillText(m.names ? m.names[i % m.names.length] : wd, cx, cy + 0.0165 * sy); g.strokeStyle = g.fillStyle; g.lineWidth = 1.5; for (let q = 0; q < 9; q++){ const A = PI * 0.75 + q / 8 * PI * 1.5; g.beginPath(); g.moveTo(cx + Math.cos(A) * 0.0115 * sx, cy + Math.sin(A) * 0.0115 * sy); g.lineTo(cx + Math.cos(A) * 0.0138 * sx, cy + Math.sin(A) * 0.0138 * sy); g.stroke(); } }
         if (m.k === 'dials'){ const R = Math.min(m.w / m.n, m.h) * 0.42; if (!glow){ g.fillStyle = '#07090b'; g.beginPath(); g.arc(cx, cy, R * sx, 0, 7); g.fill(); } g.strokeStyle = glow ? gl : '#e8ece8'; g.fillStyle = g.strokeStyle; for (let q = 0; q <= 40; q++){ const A = PI * 0.75 + q / 40 * PI * 1.5, LT = q % 5 ? 0.9 : 0.8; g.lineWidth = q % 5 ? 1 : 2.2; g.beginPath(); g.moveTo(cx + Math.cos(A) * R * LT * sx, cy + Math.sin(A) * R * LT * sy); g.lineTo(cx + Math.cos(A) * R * 0.97 * sx, cy + Math.sin(A) * R * 0.97 * sy); g.stroke(); if (!(q % 10)){ g.font = `700 ${Math.round(R * 0.24 * sy)}px ${FONT}`; g.fillText(String(q / 5), cx + Math.cos(A) * R * 0.6 * sx, cy + Math.sin(A) * R * 0.6 * sy); } } g.font = `600 ${Math.round(R * 0.2 * sy)}px ${FONT}`; g.fillText(m.names[i], cx, cy + R * 0.72 * sy); } }); };
     // the 3D pieces
     each((m, x, y, i) => { const q = rnd();
@@ -341,6 +351,6 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
     const b = LG.blip; beep(R, 'fuel', W.fuel && o.fuel > 0, 1.6, dt, () => { b(520, 0.09, 'square'); setTimeout(() => b(420, 0.12, 'square'), 140); }); beep(R, 'g', W.g, 1.1, dt, () => b(900, 0.08, 'square'));
     R.next = (R.next || 0) - dt; if (R.next > 0) return; R.next = 1 / 24; const i = R.turn = ((R.turn || 0) + 1) % 3; o.t = t; [pathScreen, flightScreen, tankScreen][i](R.scr[i], o);
   }
-  const parts = { V3, M4, bag, box, cyl, ball, tube, soft, cabinMat, glassMat, glowMat, hand, light, panel, panelMesh, headOf, ease, sit, night, FONT, WHITE, shared: new Set([scratch, WHITE, BLACK]) };   // for the insides of cars (src/vehicles/cabin.ts)
+  const parts = { V3, M4, bag, box, cyl, ball, tube, soft, cabinMat, glassMat, glowMat, hand, light, panel, panelMesh, headOf, ease, sit, night, FONT, WHITE, screen, lamp, setLamp, gearLamp, blink, cable, mapScreen, radarScreen, S0, txt, dial, seed: n => { const o = sd; sd = n; return o; }, shared: new Set([scratch, WHITE, BLACK]) };   // for the insides of cars (src/vehicles/cabin.ts) and the airliner (src/features/airliner/cockpit.ts)
   return { jet, capsule, jetTick, capsuleTick, parts };
 }

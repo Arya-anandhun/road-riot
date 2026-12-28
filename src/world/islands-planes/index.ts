@@ -46,6 +46,8 @@ declare module '../../core/legacy-api' {
     readonly displayJets: any[];
     readonly HUDG: any;
     readonly cockpits: any;
+    /** the tools the cockpits are made with (./cockpit.ts) */
+    readonly cockpitParts: any;
     cockpitFor: any;
     hideCockpits: any;
     placeCockpit: any;
@@ -84,7 +86,7 @@ export function init(): void {
     onLand, get lambert(){ return lambert; }, buildIsland, smokeTexEarly, buildBridges, applyHeatHaze, get heatHaze(){ return heatHaze; },
     get canopyMat(){ return canopyMat; }, get planes(){ return planes; }, respawnPlane, nearestAirport, get wheelRules(){ return GR; },
     get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, crashPlane, planeHits, syncPlane, makeJet: (paint, accent) => JET.make(paint, accent), get displayJets(){ return displayJets; }, get HUDG(){ return HUDG; },
-    get cockpits(){ return cockpits; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, get CABIN(){ return CABIN; }, drawJetHUD, drawGauge, drawRadar,
+    get cockpits(){ return cockpits; }, get cockpitParts(){ return COCK.parts; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, get CABIN(){ return CABIN; }, drawJetHUD, drawGauge, drawRadar,
     planeCam, spawnIslandCars, clearAt, clearNear, get hdrCol(){ return hdrCol; }, get actPick(){ return actPick; },
     actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return WM; }, get wmC(){ return wmC; },
     get wmX(){ return wmX; }, get wmZ(){ return wmZ; }, drawWorldMap, toggleWorldMap });
@@ -712,7 +714,7 @@ export function init(): void {
     for (const pl of planes) if (!pl.acKind){ const far = pl !== game.inPlane && Math.hypot(pl.x - camera.position.x, pl.y - camera.position.y, pl.z - camera.position.z) > (GFX_HIGH ? 2500 : 1500); if (!!pl.farOff !== far){ pl.farOff = far; if (far) scene.remove(pl.mesh); else scene.add(pl.mesh); } }
     for (const pl of planes) if (pl !== game.inPlane && !((pl.idle || 0) > 12)){ pl.idle = (pl.idle || 0) + dt; pl.crash = 0; pl.brk = Math.max(0, (pl.brk || 0) - dt * 2); pl.rev = Math.max(0, (pl.rev || 0) - dt * 1.6); pl.revP = 0; GR.step(pl, dt); syncPlane(pl); if (pl.idle > 12) pl.mesh.userData.strobe.visible = false; } else if (pl === game.inPlane) pl.idle = 0; }
   // photo mode from the pilot's seat: put the cockpit away and show the jet or rocket itself
-  function showOutside(){ hideCockpits(); if (game.povOn) LG.setPov(null); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
+  function showOutside(){ hideCockpits(); if (game.povOn) LG.setPov(null); const pl = game.inPlane, R = LG.rocket; if (pl && planes.includes(pl)){ pl.mesh.visible = !(pl.crash > 0); const u = pl.mesh.userData; u.seat.visible = u.pilot.visible = true; if (u.canopy) u.canopy.visible = true; } if (pl && pl.acKind === 'liner') pl.mesh.visible = !(pl.crash > 0); if (game.inRocket && R.mesh) R.mesh.visible = R.sign.visible = true; }
   function syncPlane(pl){
     const me = game.inPlane === pl, st = me ? (keys.left ? 1 : 0) - (keys.right ? 1 : 0) : 0, S = GR.body(pl, game.gdt, me && Math.abs(game.padSteer || 0) > 0.02 ? clamp(game.padSteer, -1, 1) : st); if (pl.dmg && pl.dmg.leg === 1 && pl.y < 0.05) S.R -= 0.03 * pl.dmg.legSide;   // the springs move the body, the tyres stay on the ground
     pl.mesh.position.set(pl.x, S.h, pl.z); pl.mesh.rotation.set(-S.P, pl.h, -S.R);

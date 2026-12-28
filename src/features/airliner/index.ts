@@ -1,5 +1,5 @@
 // Take any airliner and fly it: getting in, the funny slide scene, flying, landing, getting out.
-//   everyone getting off (slide, parachutes): ./scene.ts      the view from the captain's seat: ./cockpit.ts
+//   everyone getting off (slide, parachutes): ./scene.ts      the view from the captain's seat: ./cockpit.ts, its screens: ./screens.ts
 //   what breaks and the big crash: src/features/plane-crash     the police and the fighters: src/features/plane-chase
 import { L as LG, provide, $, COLLIDE_FNS, MAP_DRAWERS, clamp, game, gameEvent, keys, onHook, raw, wrap, wrapA } from '@core';
 import { offBoard } from './scene';
@@ -126,7 +126,7 @@ export function init(): void {
     note('Everyone jumped with a parachute. They loved it'); pl.noteT = 5;
   }
   function sit(){
-    game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; inside = true; stay = 0; B.classList.add('flying', 'linerOn'); LG.hintKeys(); C.t = 0; COCK.hide(); game.nosOn = false;
+    game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; inside = true; stay = 0; B.classList.add('flying', 'linerOn'); LG.hintKeys(); C.t = 0; COCK.hide(); COCK.warm(); game.nosOn = false;
   }
   function stand(){ inside = false; if (anew > 0){ anew = 0; dark = 1; } B.classList.remove('flying', 'linerOn'); LG.hintKeys(); COCK.hide(); if (pl){ pl.rev = pl.brk = false; pl.wantOut = false; } }
   const told = () => banner('YOU HAVE THE PLANE', `Everyone got off safely. Hold ${key('gas', 'GAS')} and climb`, 'var(--cyan)');
@@ -292,7 +292,7 @@ export function init(): void {
       for (let i = 0; i < 6 && blocked(camPos.x, camPos.z, camPos.y, 0.6); i++) camPos.lerp(camLook, 0.12); if (camera.aspect < 1) camPos.lerp(camLook, -0.35); camera.position.copy(camPos); camera.lookAt(camLook); return; }
     if (S.k === 'air'){   // beside the parachutes, the plane flies on
       const q = OFF.C, k = S.side; camPos.set(q.x - s * 21 + c * k * 16, q.y + 2.5, q.z - c * 21 - s * k * 16); aim.set(q.x + s * 9, q.y + 1.5, q.z + c * 9); camLook.copy(aim); camera.position.copy(camPos); camera.lookAt(aim); return; }
-    if (game.camMode === 3 && !(P.crash > 0)){ COCK.show(P, P.mesh, dt, I.st); shake(dt); camPos.copy(camera.position); C.t = 0; return; }
+    if (game.camMode === 3 && !(P.crash > 0)){ COCK.show(P, P.mesh, dt, I.st, I.pi); camPos.copy(camera.position); C.t = 0; return; }
     COCK.hide(); const V = VIEW[Math.min(2, game.camMode)]; if (C.t === 0){ C.h = P.h; C.r = P.r; C.up = P.p; } C.t += dt; C.h += wrapA(P.h - C.h) * (1 - Math.exp(-2.4 * dt)); C.r += (P.r - C.r) * Math.min(1, dt * 3); C.up += (P.p - C.up) * Math.min(1, dt * 2);
     const h = C.h + (game.lookYaw || 0), sh = Math.sin(h), ch = Math.cos(h), back = V[0] * (camera.aspect < 0.9 ? 1.25 : 1) + Math.min(6, Math.max(0, P.v) / 28), cp = Math.cos(C.up * 0.6);
     const lx = P.x + Math.sin(P.h) * 14, lz = P.z + Math.cos(P.h) * 14, ly = P.y + 4.5 + Math.sin(P.p) * 14; let k = 1;
@@ -322,7 +322,7 @@ export function init(): void {
   });
   MAP_DRAWERS.push({ mini(g: any, s: number){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(pl.x, pl.z, 7 / s, 0, PI * 2); g.fill(); }, world(g: any, X: any, Z: any){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(X(pl.x), Z(pl.z), 5, 0, PI * 2); g.fill(); } } as any);
   onHook('frame', (_real: number, dt: number) => {
-    if (dark > 0 && --dark === 0) acFade(0, 0.45);
+    if (dark > 0 && --dark === 0) acFade(0, 0.45); COCK.check();   // the crash camera or a photo took you out of the cockpit: the dial comes back
     if (!pl && !gone.length && !S.k && OFF.C.t > 5) return;
     if (S.k === 'jet' && game.state === 'play') sceneStep(dt);   // here, so the jet moves once before its camera looks at it
     OFF.chuteStep(dt); if (game.state === 'play' && inside && mine()) pad();

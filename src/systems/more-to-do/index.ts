@@ -382,8 +382,8 @@ export function init(): void {
   let lookDrag = false;
   $('game').addEventListener('contextmenu', e => e.preventDefault());
   $('game').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2 && game.state === 'play'){ lookDrag = true; } });
-  // on a phone: drag a finger over the view to look around the jet's or the rocket's cockpit
-  let lookTouch = null; const inCockpit = () => game.state === 'play' && game.camMode === 3 && (game.inPlane && !game.inPlane.acKind || game.inRocket || game.inSpace || !game.onFoot && !game.inPlane && !game.inSurface && game.player && game.player.mesh.userData.dims);
+  // on a phone: drag a finger over the view to look around the jet's, the airliner's or the rocket's cockpit
+  let lookTouch = null; const inCockpit = () => game.state === 'play' && game.camMode === 3 && (game.inPlane && (!game.inPlane.acKind || game.inPlane.acKind === 'liner') || game.inRocket || game.inSpace || !game.onFoot && !game.inPlane && !game.inSurface && game.player && game.player.mesh.userData.dims);
   $('game').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !lookTouch && inCockpit()){ lookTouch = { id: e.pointerId, x: e.clientX, y: e.clientY }; lookDrag = true; } });
   addEventListener('pointermove', e => { const T = lookTouch; if (!T || T.id !== e.pointerId) return; const dx = e.clientX - T.x, dy = e.clientY - T.y; T.x = e.clientX; T.y = e.clientY; game.lookYaw = clamp(game.lookYaw + dx * 0.006, -2.4, 2.4); game.lookPitch = clamp(game.lookPitch + dy * 0.005, -1.1, 0.9); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (lookTouch && lookTouch.id === e.pointerId){ lookTouch = null; lookDrag = false; } });
