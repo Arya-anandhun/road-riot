@@ -102,11 +102,12 @@ export function fighterFleet(){
 
   // where each one wants to be, in the plane's own directions: a ahead, b to the left, c higher. T: the plane (or where they last saw it)
   const W = { a: 0, b: 0, c: 0 };
+  // (beside you and well ahead, so that you see it; further ahead on a tall narrow phone screen)
   function want(F){
-    const s = F.side, t = game.time + F.n * 3;
-    if (F.st === 'escort') { W.a = 27 + Math.sin(t * 0.5) * 5; W.b = s * (36 + Math.sin(t * 0.37) * 4); W.c = 4 + Math.sin(t * 0.8) * 1.5; }
+    const s = F.side, t = game.time + F.n * 3, q = clamp(1.5 - camera.aspect, 0, 1) * 1.2;
+    if (F.st === 'escort') { W.a = 42 + q * 24 + Math.sin(t * 0.5) * 5; W.b = s * (34 - q * 14 + Math.sin(t * 0.37) * 4); W.c = 4 + Math.sin(t * 0.8) * 1.5; }
     else if (F.st === 'block'){ const u = clamp(1 - F.t / F.t0, 0, 1), e = u * u * (3 - 2 * u); W.a = 74; W.b = s * 46 * (1 - 2 * e); W.c = 5; }
-    else if (F.st === 'flares'){ W.a = 24; W.b = s * 44; W.c = 9; }
+    else if (F.st === 'flares'){ W.a = 24 + q * 45; W.b = s * (44 - q * 21); W.c = 9; }
     else if (F.st === 'gap'){ W.a = -F.back; W.b = s * 130; W.c = 45; }
     else { W.a = -10; W.b = s * 48; W.c = 10; }
   }

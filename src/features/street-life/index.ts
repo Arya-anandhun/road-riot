@@ -233,7 +233,7 @@ export function init(): void {
   const SLS = { on: false, live: false, x: 0, z: 0, r: 70, t: 0, lx: 0, lz: 0, gen: 0, in: false, fix: 0 };   // fix: a circle that stays this big (round a plane you left)
   // can this police car see you? close up always; further away only with no building in the way
   function slSeenBy(p, f, dist, dt){
-    const AP = L.AHP(); if (dist > AP.seeR) return false; if (dist < AP.closeR) return true;   // sharper eyes on Normal / Hard (group AH)
+    const AP = L.AHP(); if (dist > (SLS.fix && game.onFoot ? AP.closeR * 1.2 : AP.seeR)) return false; if (dist < AP.closeR) return true;   // sharper eyes on Normal / Hard (group AH); round a plane you left, someone on foot is hard to spot
     p.losT = (p.losT || 0) - dt; if (p.losT <= 0){ p.losT = 0.3; p.los = lineClear(p.x, p.z, f.x, f.z); } return !!p.los;
   }
   // where a police car drives while searching: random spots on the roads inside the circle

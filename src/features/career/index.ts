@@ -506,7 +506,7 @@ export function init(): void {
   // ---------- every step: garage on and off, crew help in chases, rank checks ----------
   onHook('start', () => { $('amMods').hidden = true; AM.crewT = 0; AM.crewDone = false; });
   onHook('play', dt => {
-    if (game.mode !== 'free' || game.heat <= 0 || amS().rank < 3 || ahRaceOn() || (game.mission && game.mission.job && game.mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
+    if (game.mode !== 'free' || game.heat <= 0 || LG.planeChase.active || amS().rank < 3 || ahRaceOn() || (game.mission && game.mission.job && game.mission.job.tk === 'escape')){ if (game.heat <= 0){ AM.crewT = 0; AM.crewDone = false; } return; }
     AM.crewT += dt;
     if (AM.crewT > 14 && !AM.crewDone){ AM.crewDone = true; setHeat(game.heat - 1); banner('', 'Your crew blocked a police car! One star less', 'var(--cyan)', 1); blip(880, .12, 'triangle'); }
   });
@@ -518,7 +518,8 @@ export function init(): void {
       if (B){ const f = focus(), d = f ? Math.hypot(f.x - B.G.x, f.z - B.G.z) : 1e9, on = game.mode === 'free' && !ahRaceOn() && !game.inSpace && !game.inRocket && d < 1100;
         B.grp.visible = on; B.beacon.visible = on && !game.mission;
         const pOn = on && d < 90; if (pOn) amPeople(B); for (const p of B.people) p.visible = pOn; B.pOn = pOn; }
-      if (AM.ready && game.state === 'play' && game.mode === 'free' && !game.mission && !cine.active && !AM.wait && !ahRaceOn() && !game.inPlane && !game.inSpace && !game.inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
+      // (never while the police are after you: a talking scene holds you still)
+      if (AM.ready && game.state === 'play' && game.mode === 'free' && !game.mission && !(game.heat > 0) && !cine.active && !AM.wait && !ahRaceOn() && !game.inPlane && !game.inSpace && !game.inRocket && !(typeof TUT !== 'undefined' && TUT.on)){
         const s = amS();
         if (s.rank !== AM.gi) amGarage();
         if (s.newbie === 1){ if ((AM.introT = (AM.introT || 0) + 0.4) > 2) amIntro(); }

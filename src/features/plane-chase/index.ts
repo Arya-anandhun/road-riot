@@ -47,7 +47,7 @@ export function init(): void {
   const { banner, dispatchMsg, setHeat, blip, focus, AIRPORTS, seenByCam, syncMesh, collideWorld, removePolice, chase } = LG;
   const B = () => BY[game.raceCfg.diff] || BY.normal, pick = a => a[Math.floor(Math.random() * a.length)], say = (k, imp) => dispatchMsg(Array.isArray(SAY[k]) ? pick(SAY[k]) : k, imp !== false);
   let fleet = null; const NONE = [];
-  const C = { active: false, pl: null, t: 0, ride: false, air: false, flown: false, landed: false, far: false, crash: 0, busy: false, ap: -1, x0: 0, z0: 0, takeT: 0, cars: 0, copsAt: 0, sendT: 0, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, wakeS: 1, hint: false, y: 0, eyeT: 0, hudT: 0, foot: false };
+  const C = { active: false, pl: null, t: 0, ride: false, air: false, flown: false, landed: false, far: false, crash: 0, busy: false, ap: -1, x0: 0, z0: 0, takeT: 0, cars: 0, copsAt: 0, sendT: 0, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, wakeS: 1, hint: false, y: 0, px: 0, pz: 0, eyeT: 0, hudT: 0, foot: false };
   const G = { x: 0, y: 0, z: 0, h: 0, v: 0, vy: 0, turn: 0 };   // where they think the plane is: the real place while a fighter sees it, a guess after that
 
   /* ---------- begin and end ---------- */
@@ -59,7 +59,7 @@ export function init(): void {
     const fresh = !C.active || C.pl !== pl; if (game.heat < n) stars(n); if (!(game.heat > 0)) return;   // (a mission without police)
     if (!fresh) return;
     if (fleet) fleet.leave();
-    Object.assign(C, { active: true, pl, t: 0, ride: game.inPlane === pl, air: pl.y > 40, flown: false, landed: false, far: false, crash: 0, busy: false, ap: pl.y > 40 ? -1 : apAt(pl.x, pl.z), x0: pl.x, z0: pl.z, cars: 0, copsAt: game.time + 1.5, sendT: 1e9, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, hint: false, y: pl.y, foot: false });
+    Object.assign(C, { active: true, pl, t: 0, ride: game.inPlane === pl, air: pl.y > 40, flown: false, landed: false, far: false, crash: 0, busy: false, ap: pl.y > 40 ? -1 : apAt(pl.x, pl.z), x0: pl.x, z0: pl.z, cars: 0, copsAt: game.time + 1.5, sendT: 1e9, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, hint: false, y: pl.y, px: pl.x, pz: pl.z, foot: false });
     game.bustT = 0; gameEvent('chaseState', { st: 'on', stars: game.heat });
   }
   function taken(pl, src){
@@ -104,6 +104,8 @@ export function init(): void {
     if (inP){
       if (pl.flee) pl.flee = 0;   // no giving up after 25 s in the air: that is for ordinary stars
       if (pl.crash > 0){ crashed(); return; }
+      const jump = Math.abs(pl.x - C.px) + Math.abs(pl.z - C.pz); C.px = pl.x; C.pz = pl.z;
+      if (jump > 60 && !pl.v && !pl.y && pl.acKind !== 'liner'){ end('crash'); banner('NEW PLANE', 'The police let you off this time', 'var(--cyan)'); return; }   // Reset: a clean start, like after a crash (the airliner says so itself)
       const vy = clamp((pl.y - C.y) / dt, -80, 80); C.y = pl.y; G.vy += (vy - G.vy) * Math.min(1, dt * 4);
       if (!C.ride){ C.ride = true; C.foot = false; LG.SLS.fix = 0; LG.SLS.on = false; }
       if (C.air && !C.flown) tookOff();   // taken up in the air
@@ -169,6 +171,9 @@ export function init(): void {
   function place(c){
     if (!C.active) return; const f = focus(), n = C.cars++; c.pcW = -1;
     if (onStrip(f.x, f.z) && Math.hypot(f.x - 575, f.z) > 90){ c.x = 575 - (n % 4) * 11; c.z = n % 2 ? 3 : -3; c.h = Math.PI / 2; c.vx = 20; c.vz = 0; c.pcW = 0; return; }
+    // you landed far away and ran: they come from the other side of the plane, so that you have a fair start
+    if (C.far && C.foot && LG.SLS.fix){ const pl = C.pl, a0 = Math.atan2(pl.x - f.x, pl.z - f.z);
+      for (let k = 0; k < 40; k++){ const a = a0 + (Math.random() - 0.5) * (0.8 + k * 0.05), d = 190 - k * 2 - Math.random() * 40, x = pl.x + Math.sin(a) * d, z = pl.z + Math.cos(a) * d; if (LG.clearAt(x, z, 3) && Math.hypot(x - f.x, z - f.z) > 110){ c.x = x; c.z = z; c.h = Math.atan2(pl.x - x, pl.z - z); return; } } }
     if (Math.abs(f.x) < 500 && Math.abs(f.z) < 500 || !seenByCam(c.x, c.z)) return;
     for (let k = 0; k < 24; k++){ const a = Math.random() * 6.283, d = 120 + Math.random() * 60, x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d; if (!seenByCam(x, z) && LG.clearAt(x, z, 3)){ c.x = x; c.z = z; c.h = Math.atan2(f.x - x, f.z - z); return; } }
   }
@@ -213,7 +218,7 @@ export function init(): void {
   const el = document.createElement('div'); el.id = 'pcEye'; el.hidden = true; $('stars').after(el); let was = '';
   function pill(t, hid){ if (t === was) return; was = t; el.hidden = !t; el.textContent = t; el.classList.toggle('hid', !!hid); try { LG.agLayoutSoon(); } catch (e){} }
   function hud(){ if (!C.air || !C.met) return pill(''); if (C.search > 0) return pill('HIDDEN', true); if (C.unseen > 0.6) return pill('HIDDEN ' + Math.max(1, Math.ceil(B().lose - C.unseen)), true); pill('SEEN'); }
-  function label(){ return !C.ride ? null : game.bustT > 0.05 ? 'PULLING YOU OVER!' : !C.flown ? 'TAKE OFF OR GIVE IT BACK' : (C.landed ? C.far : isFar(apAt(C.pl.x, C.pl.z))) ? 'STOP AND GET OUT' : C.landed ? 'FLY SOMEWHERE ELSE' : 'THEY ARE WAITING HERE'; }
+  function label(){ return !C.ride ? null : game.bustT > 0.05 ? 'PULLING YOU OVER!' : !C.flown ? 'TAKE OFF OR GIVE IT BACK' : C.pl.y > 3 ? 'LAND SOMEWHERE FLAT AND STOP' : (C.landed ? C.far : isFar(apAt(C.pl.x, C.pl.z))) ? 'STOP AND GET OUT' : C.landed ? 'FLY SOMEWHERE ELSE' : 'THEY ARE WAITING HERE'; }
   // blue arrows on the small map; one that is too far away sits on the edge
   function mini(mm, s, f){ if (!fleet) return; for (const F of fleet.list){ if (F.st === 'leave') continue; let dx = F.x - f.x, dz = F.z - f.z; const d = Math.hypot(dx, dz), m = 156 / s, k = d > m ? m / d : 1; mm.save(); mm.translate(f.x + dx * k, f.z + dz * k); mm.rotate(-F.h); mm.scale(1 / s, 1 / s); mm.fillStyle = game.time % 0.5 < 0.25 ? '#5fa0ff' : '#1f55ff'; mm.strokeStyle = '#ffffff'; mm.lineWidth = 1.5; mm.beginPath(); mm.moveTo(0, 18); mm.lineTo(13, -12); mm.lineTo(0, -5); mm.lineTo(-13, -12); mm.closePath(); mm.fill(); mm.stroke(); mm.restore(); } }
 
