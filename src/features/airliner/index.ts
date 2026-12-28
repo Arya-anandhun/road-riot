@@ -52,7 +52,7 @@ export function init(): void {
   function make(li: number, src: any, o: any): LinerState {
     if (!shadow){ shadow = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.5 })); shadow.rotation.x = -PI / 2; shadow.visible = false; scene.add(shadow); }
     const mesh = acLinerMesh(li); return Object.assign({ acKind: 'liner' as const, mesh, li: mesh.userData.li, x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, v: 0, vy: 0, thr: 0, crash: 0, airT: 0, out: false, rev: false, brk: false, gearDown: true, belly: 0, taken: true, src, home: 0, dmg: null,
-      revP: 0, q: 0, w: 0, hold: 0, ease: 0, safe: 0, owed: 0, wantOut: false, own: false, airSent: false, flew: false, warnT: 0, note: '', noteT: 0, lift: 1, tip: 0 }, o);
+      revP: 0, q: 0, w: 0, hold: 0, ease: 0, safe: 0, owed: 0, wantOut: false, own: false, airSent: false, flew: false, warnT: 0, note: '', noteT: 0, lift: 1, tip: 0, near: -1, told: -1 }, o);
   }
   const start = (i: number) => { const A = AIRPORTS[i]; return { x: A.rx, z: A.rz1 - 40, y: 0, h: PI, p: 0, r: 0, v: 0, vy: 0, thr: 0, airT: 0, home: i }; };   // the far end of the runway from the standing jet
   const snap = (P: LinerState) => { const g = P.mesh.userData.gear; g.x = 1e9; g.cabin = false; };   // put somewhere else: the wheels don't fold through the air
@@ -61,8 +61,16 @@ export function init(): void {
     // on its belly it lies lower; two yellow air cushions lift it again and the wheels come out
     const low = P.belly ? 1.02 * (1 - P.lift) : 0; m.position.set(P.x, P.y - low, P.z); m.rotation.set(-P.p, P.h, -P.r);
     acLinerLights(m, inside && P.y < 300 ? 1 : 0, P.rev, !P.gearDown); if (P.belly && T > 0) m.position.y = P.y - low + (P.lift < 1 ? Math.sin(P.lift * PI) * 0.12 : 0);
-    const a = P.y - G.y; shadow.visible = m.visible && !G.water && a < 120; shadow.position.set(P.x, G.y + 0.08, P.z); shadow.rotation.z = P.h; shadow.material.opacity = 0.5 * (1 - a / 120); cushions(P);
+    const a = P.y - G.y; shadow.visible = m.visible && !G.water && a < 120; shadow.position.set(P.x, G.y + 0.08, P.z); shadow.rotation.z = P.h; shadow.material.opacity = 0.5 * (1 - a / 120); cushions(P); glows(P, m);
   }
+  // at night a soft glow round the red, green and white lights, so you can see your own plane against the dark sea (one draw)
+  let glow: any = null;
+  function glows(P: LinerState, m: any){
+    const k = clamp((game.darkness - 0.25) / 0.5, 0, 1); if (!m.visible || k < 0.02){ if (glow) glow.visible = false; return; }
+    if (!glow){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([12.5, 3, -4.7, -12.5, 3, -4.7, 0, 4.1, -14.6], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.12, 0.12, 0.1, 1, 0.35, 1, 0.95, 0.85], 3)); glow = new THREE.Points(g, new THREE.PointsMaterial({ map: blobGlow(), size: 3.4, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.frustumCulled = false; glow.userData.dynamic = true; scene.add(glow); }
+    glow.visible = true; glow.material.opacity = 0.85 * k; glow.position.copy(m.position); glow.rotation.copy(m.rotation);
+  }
+  const blobGlow = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, a = g.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, '#fff'); a.addColorStop(0.2, 'rgba(255,255,255,.6)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
   let pads: any = null;
   function cushions(P: LinerState){
     const on = P.belly === 2 && P.lift > 0.02; if (!on){ if (pads) pads.visible = false; return; }
@@ -120,7 +128,7 @@ export function init(): void {
   function sit(){
     game.inPlane = pl; game.onFoot = false; game.ped.mesh.visible = false; inside = true; stay = 0; B.classList.add('flying', 'linerOn'); LG.hintKeys(); C.t = 0; COCK.hide(); game.nosOn = false;
   }
-  function stand(){ inside = false; B.classList.remove('flying', 'linerOn'); LG.hintKeys(); COCK.hide(); if (pl){ pl.rev = pl.brk = false; pl.wantOut = false; } }
+  function stand(){ inside = false; if (anew > 0){ anew = 0; dark = 1; } B.classList.remove('flying', 'linerOn'); LG.hintKeys(); COCK.hide(); if (pl){ pl.rev = pl.brk = false; pl.wantOut = false; } }
   const told = () => banner('YOU HAVE THE PLANE', `Everyone got off safely. Hold ${key('gas', 'GAS')} and climb`, 'var(--cyan)');
   const film = (on: boolean) => B.classList.toggle('acPax', on);   // black bars, no dials (the same look as a passenger flight)
   function skip(){ if (S.k === 'ground' && S.ph === 'show' && S.t > 0.5) S.t = 99; else if (S.k === 'air' && S.t > 0.5) S.t = 99; }
@@ -132,14 +140,14 @@ export function init(): void {
     if (S.k === 'ground') OFF.step(dt); if (S.t < 0.42) return;
     // it is black now: you sit in the plane at the start of the runway
     const { src, ref } = S; S.k = ''; film(false); OFF.clear();
-    if (src === 'jet'){ const J = planes[0]; putAway(ref); LG.respawnPlane(J, HOME); J.taken = true; clearRunway(0); game.inPlane = null; LG.enterPlane(J); setTimeout(() => acFade(0, 0.45), 60); gameEvent('planeTaken', { pl: J, src: 'jet' }); return; }
-    if (src === 'taxi') sendAway(ref); else putAway(ref); Object.assign(pl!, start(0)); clearRunway(0); snap(pl!); sit(); runway(); ground(pl!.x, pl!.z, 0); pose(pl!, 0); setTimeout(() => acFade(0, 0.45), 60); told(); gameEvent('planeTaken', { pl, src });
+    if (src === 'jet'){ const J = planes[0]; putAway(ref); LG.respawnPlane(J, HOME); J.taken = true; clearRunway(0); game.inPlane = null; LG.enterPlane(J); dark = 6; gameEvent('planeTaken', { pl: J, src: 'jet' }); return; }
+    if (src === 'taxi') sendAway(ref); else putAway(ref); Object.assign(pl!, start(0)); clearRunway(0); snap(pl!); sit(); runway(); ground(pl!.x, pl!.z, 0); pose(pl!, 0); dark = 6; told(); gameEvent('planeTaken', { pl, src });
   }
 
   /* ---------- getting out, a new one, putting it away ---------- */
   const SPOTS = [[DOOR, 1], [DOOR, -1], [-19, 0], [2, 3.3], [2, -3.3]];   // front door left, right, behind the tail, far out left and right (in steps of 5 m)
   function leave(force?: boolean): boolean {
-    const P = pl; if (!P || !inside || S.k || P.crash > 0) return false;
+    const P = pl; if (!P || !inside || S.k || P.crash > 0 || anew > 0 && !force) return false;
     if (!force){ if (P.airT > 0 || Math.abs(P.v) >= 6){ note(P.airT > 0 ? 'Land and stop to get out' : 'Slow down to get out'); return false; } if (Math.abs(P.v) > 0.5){ P.wantOut = true; return false; } }
     const f = Math.sin(P.h), c = Math.cos(P.h); let at: any = null; for (const [a, b] of SPOTS){ const x = P.x + f * a + c * b * 5, z = P.z + c * a - f * b * 5; if (onLand(x, z) && !blocked(x, z, Math.max(0, P.y), 0.7)){ at = { x, z }; break; } }
     if (!at){ if (!force){ note('No room to get out here'); return false; } at = { x: P.x + c * 5, z: P.z - f * 5 }; }
@@ -149,20 +157,20 @@ export function init(): void {
   }
   function board(){ sit(); blip(420, .1, 'triangle'); if (pl!.taken && !LG.planeChase.active) gameEvent('planeTaken', { pl, src: pl!.src }); }
   // the plane is gone (not the parked ones: those come back by themselves)
-  function dropLiner(){ const P = pl; if (!P) return; pl = null; if (AC.rwy === P) AC.rwy = null; LG.planeCrash.reset(P); P.mesh.visible = false; snap(P); if (shadow) shadow.visible = false; if (pads) pads.visible = false; }
+  function dropLiner(){ const P = pl; if (!P) return; pl = null; if (AC.rwy === P) AC.rwy = null; LG.planeCrash.reset(P); P.mesh.visible = false; snap(P); if (shadow) shadow.visible = false; if (glow) glow.visible = false; if (pads) pads.visible = false; }
   function remove(){
     if (S.k){ if (S.src === 'taxi' && S.ref) S.ref.held = false; S.k = ''; film(false); OFF.clear(); acFade(0, 0); if (!inside && pl && game.inPlane === pl){ game.inPlane = null; game.onFoot = true; game.ped.mesh.visible = true; } }
     if (inside){ const P = pl; stand(); if (P && game.inPlane === P){ game.inPlane = null; LG.hintKeys(); Object.assign(game.ped, { x: P.x + Math.cos(P.h) * 5, z: P.z - Math.sin(P.h) * 5, y: 0, vx: 0, vz: 0, vy: 0 }); game.onFoot = true; game.ped.mesh.visible = true; } }
     OFF.chutesOff(); dropLiner(); while (gone.length) putBack(gone[0]);
   }
   function respawn(){
-    const o = pl; if (!o) return; const i = nearest(o.x, o.z), li = o.li + 1; dropLiner(); pl = make(li, 'respawn', start(i)); pl.taken = false; clearRunway(i); snap(pl); sit(); runway(); ground(pl.x, pl.z, 0); acFade(1, 0); setTimeout(() => acFade(0, 0.5), 60); pose(pl, 0);
+    const o = pl; if (!o) return; const i = nearest(o.x, o.z), li = o.li + 1; dropLiner(); pl = make(li, 'respawn', start(i)); pl.taken = false; clearRunway(i); snap(pl); sit(); runway(); ground(pl.x, pl.z, 0); acFade(1, 0); dark = 6; pose(pl, 0);
     banner('NEW PLANE', AIRPORTS[i].name, 'var(--cyan)'); gameEvent('planeRespawn', { pl });
   }
   // R: the same plane, repaired, at the start of the nearest runway
-  let anew = 0;
+  let anew = 0, dark = 0;   // dark: this many steps later the picture comes back (counted here, so a slow phone never stays black)
   function fresh(){ const P = pl!; if (P.crash > 0 || anew > 0) return; if (P.airT > 0 || Math.abs(P.v) > 15){ note('Slow down first'); return; } anew = 0.42; acFade(1, 0.35); }
-  function freshNow(){ const P = pl!, i = nearest(P.x, P.z), home = P.home; LG.planeCrash.reset(P); Object.assign(P, start(i), { home, gearDown: true, belly: 0, lift: 1, wantOut: false, hold: 0, airSent: false, flew: false, dmg: null }); clearRunway(i); snap(P); C.t = 0; setTimeout(() => acFade(0, 0.45), 60); }
+  function freshNow(){ const P = pl!, i = nearest(P.x, P.z), home = P.home; LG.planeCrash.reset(P); Object.assign(P, start(i), { home, gearDown: true, belly: 0, lift: 1, wantOut: false, hold: 0, airSent: false, flew: false, dmg: null }); clearRunway(i); snap(P); C.t = 0; dark = 6; }
   const note = (t: string) => acPaxNote(t);
 
   /* ---------- flying: easy, heavy and forgiving ---------- */
@@ -178,9 +186,9 @@ export function init(): void {
     const v = P.v, a = Math.abs(v), flaps = v < 85 && P.y < 150, VS = (flaps ? 52 : 58) * F.stall, boost = !auto && !!keys.nos && P.thr > 0.5 && !P.belly;
     // speed: engines, wind, gravity along the way you point, brakes
     let ac = (P.belly ? 0 : P.thr * 5.2 * F.thrust + (boost ? 0.8 : 0)) - 1.8e-4 * v * a * F.drag * (flaps ? 1.25 : 1) - (P.gearDown && air ? 0.25 : 0); P.brk = air && hand; P.rev = false;
-    // engines at rest and the flaps out: it slows down and settles, so holding the nose level really lands it
-    P.idle = air && flaps ? clamp(1 - P.thr / 0.25, 0, 1) : 0;
-    if (air){ ac -= 9.8 * Math.sin(P.p) + (hand ? 3 : 0) + P.idle * 1.6; if (P.ease > 0 && v > 150) ac = Math.min(ac, -(v - 150) / Math.max(0.6, P.ease) * 1.6); P.v = Math.max(20, v + ac * dt); }
+    // engines at rest: it settles slowly, and with the flaps out it slows down too, so holding the nose level really lands it
+    P.idle = air ? clamp(1 - P.thr / 0.25, 0, 1) : 0;
+    if (air){ ac -= 9.8 * Math.sin(P.p) + (hand ? 3 : 0) + (flaps ? P.idle * 1.6 * (P.y - G.y < 8 ? 1 : clamp((v - VS - 6) / 8, 0, 1)) : 0); if (P.ease > 0 && v > 150) ac = Math.min(ac, -(v - 150) / Math.max(0.6, P.ease) * 1.6); P.v = Math.max(20, v + ac * dt); }
     else {
       const stop = hand || P.wantOut || dn && P.thr === 0, rough = a > 20 && (!paved(P.x, P.z) || G.y > 1); P.rev = !P.belly && v > 22 && stop && P.thr < 0.05; if (rough) game.shake = Math.max(game.shake, 0.1 + a / 500);
       const br = 0.22 + (stop && !P.belly ? 5.5 * F.brake : 0) + (P.rev ? 3 : 0) + (rough ? 3 : 0) + (P.belly ? 7 : 0), w = v + ac * dt;
@@ -193,7 +201,9 @@ export function init(): void {
     if (air){
       const lim = mix(0.3, 0.55, low / 40), want = st ? st * 0.5 * F.roll : -clamp(P.r * 2.2, -1, 1) * (low < 40 ? 0.7 : 0.35); P.w += (want - P.w) * Math.min(1, dt * 4); if (P.r * P.w > 0 && Math.abs(P.r) > lim) P.w = -Math.sign(P.r) * 0.2;
       P.r += (P.w + F.rollPull) * dt; P.h += (1.9 * 9.8 * Math.tan(clamp(P.r, -0.8, 0.8)) / Math.max(P.v, 40) * F.turn + F.yawPull) * dt;
-      const top = P.y > 600 ? 0.35 * clamp((650 - P.y) / 50, 0, 1) : low < 12 ? 0.18 : 0.35; let q = I.pi ? I.pi * 0.25 : clamp((0.02 - P.p) * 1.6, -0.12, 0.12); if (P.v < VS - 3) q = Math.min(q, 0) - 0.06; q *= F.turn; P.q += (q - P.q) * Math.min(1, dt * 2.5); P.p = clamp(P.p + (P.q + F.pitchPull) * dt, -0.3, Math.max(top, P.p - 0.3 * dt)); if (P.y > 645 && P.p > 0) P.p = Math.max(0, P.p - 0.4 * dt);
+      const top = P.y > 600 ? 0.35 * clamp((650 - P.y) / 50, 0, 1) : low < 12 ? 0.18 : 0.35; 
+      // hands off: the nose goes level. Too slow for that? It dips a little by itself and glides, so the plane never just drops
+      const nose = low > 16 && P.v < VS + 9 ? 0.02 - Math.min(0.15, (VS + 9 - P.v) * 0.02) : 0.02; let q = I.pi ? I.pi * 0.25 : clamp((nose - P.p) * 1.6, -0.12, 0.12); if (P.v < VS - 3) q = Math.min(q, 0) - 0.06; q *= F.turn; P.q += (q - P.q) * Math.min(1, dt * 2.5); P.p = clamp(P.p + (P.q + F.pitchPull) * dt, -0.3, Math.max(top, P.p - 0.3 * dt)); if (P.y > 645 && P.p > 0) P.p = Math.max(0, P.p - 0.4 * dt);
       if (auto){ P.r *= Math.exp(-2 * dt); P.p += (0.02 - P.p) * Math.min(1, dt * 1.6); }
       if (P.stall && !auto && low > 3){ game.shake = Math.max(game.shake, 0.1); if ((P.warnT -= dt) <= 0){ P.warnT = 0.8; blip(620, .16, 'triangle'); setTimeout(() => blip(470, .2, 'triangle'), 200); } }
     } else {
@@ -229,7 +239,7 @@ export function init(): void {
     const vy = P.vy; if (G.y > 3){ ground(P.x + Math.sin(P.h) * 12, P.z + Math.cos(P.h) * 12, P.y); const up = G.y; ground(P.x, P.z, P.y); if (up - G.y > 4 || G.y - P.y > 4) return LG.planeCrash.big(P, 'hit'); }   // the side of a mountain
     const r = LG.planeCrash.touch(P, vy, P.r, P.p); if (P.crash > 0) return; if (r === 'big') return LG.planeCrash.big(P, 'land');
     P.y = G.y; if (r === 'hard'){ P.vy = Math.min(3, -vy * 0.3); game.shake = Math.max(game.shake, 0.6); return; }
-    P.airT = 0; P.vy = 0; P.p = Math.max(0, P.p); game.shake = Math.max(game.shake, clamp(-vy / 14, 0.08, 0.45));
+    P.airT = 0; P.vy = 0; P.told = -1; P.p = Math.max(0, P.p); game.shake = Math.max(game.shake, clamp(-vy / 14, 0.08, 0.45));
     if (P.mesh.userData.gear.t > 0.05){ P.belly = 1; P.lift = 0; P.gearDown = false; game.shake = Math.max(game.shake, 0.5); banner('BELLY LANDING', 'The wheels were not down', 'var(--peach)'); try { LG.HFX.sfx('crash_small', 0.5, 0.4); } catch (e){} }
     else if (P.flew){ const i = airportAt(P.x, P.z); banner(vy > -2.5 ? 'SMOOTH LANDING' : 'LANDED', i >= 0 ? 'Welcome to ' + AIRPORTS[i].name : 'Not a runway, but it worked!', 'var(--cyan)'); }
     P.own = false;
@@ -249,20 +259,23 @@ export function init(): void {
   // one short line at the bottom: a note, or what to do next
   function tell(P: LinerState, VS: number){
     let t = '';
+    // three times a second: is there a runway in front of you? The first time, say how to land on it
+    if (--P.tip <= 0){ P.tip = 20; P.near = P.airT > 0 ? ahead(P, P.y < 60 ? 1200 : 2600) : -1; if (P.near >= 0 && P.near !== P.told && P.airT > 12 && P.y > 60 && P.y < 420){ P.told = P.near; note(`Runway ahead. Land: ${key('brake', 'SLOW')} and ${touch() ? '▼' : PAD.on ? 'the stick down' : '↓'}`); P.noteT = 6; } }
     if (P.noteT > 0) t = P.note;
     else if (P.belly) t = P.belly === 1 ? 'Sliding on its belly' : 'The ground crew is lifting it up';
-    else if (P.airT > 0){ if (P.stall && P.y - G.y > 3) t = `Too slow! ${key('gas', 'GAS')} and nose down`; else if (P.y < 60 && P.vy < -0.5 && (P.tip = P.tip > 0 ? P.tip - 1 : ahead(P) ? 20 : 0) > 0) t = 'Nearly there. Keep the nose level'; }
+    else if (P.airT > 0){ if (P.stall && P.y - G.y > 3) t = `Too slow! ${key('gas', 'GAS')} and nose down`; else if (P.y < 60 && P.vy < -0.5 && P.near >= 0) t = 'Nearly there. Keep the nose level'; }
     else if (P.v > VS + 4 && P.thr > 0.5) t = `Hold ${touch() ? '▲' : PAD.on ? 'the stick up' : '↑'} · Lift off`;
-    else if (P.v > 12 && P.thr < 0.3) t = `Hold ${key('hand', 'BRAKES')} · Brakes`;
+    else if (P.v > 12 && P.thr < 0.3) t = `Hold ${touch() ? 'BRAKES' : keyName('hand') + ' · Brakes'}`;
     else if (P.v < 6) t = P.thr < 0.1 ? `Hold ${key('gas', 'GAS')} · Full power  |  ${key('use', 'F')} · Get out` : '';
     setPrompt(t);
   }
-  function ahead(P: LinerState){ const s = Math.sin(P.h), c = Math.cos(P.h); for (const A of AIRPORTS) for (let z = A.rz0; z <= A.rz1; z += (A.rz1 - A.rz0) / 2){ const dx = A.rx - P.x, dz = z - P.z, f = dx * s + dz * c; if (f > 0 && f < 1200 && Math.abs(dx * c - dz * s) < 160) return true; } return false; }
+  // the number of the airport in front of you (d: how far to look), or -1
+  function ahead(P: LinerState, d: number){ const s = Math.sin(P.h), c = Math.cos(P.h); for (let i = 0; i < AIRPORTS.length; i++){ const A = AIRPORTS[i]; for (let z = A.rz0; z <= A.rz1; z += (A.rz1 - A.rz0) / 2){ const dx = A.rx - P.x, dz = z - P.z, f = dx * s + dz * c; if (f > 0 && f < d && Math.abs(dx * c - dz * s) < 160) return i; } } return -1; }
 
   function step(dt: number){
     const P = pl!; dt = Math.min(dt, 0.05);
-    if (anew > 0 && (anew -= dt) <= 0) freshNow();
-    if (P.crash > 0){ P.crash -= dt; setPrompt(''); if (shadow) shadow.visible = false; if (P.crash <= 0){ P.crash = 0; respawn(); } return 0; }
+    if (anew > 0 && !(P.crash > 0) && (anew -= dt) <= 0) freshNow();
+    if (P.crash > 0){ if (anew > 0){ anew = 0; dark = 1; } P.crash -= dt; setPrompt(''); if (shadow) shadow.visible = false; if (glow) glow.visible = false; if (P.crash <= 0){ P.crash = 0; respawn(); } return 0; }
     if (S.k){ sceneStep(dt); return S.k === 'air' ? P.v : 0; }
     fly(dt); if (P.wantOut && Math.abs(P.v) <= 0.5) leave(); return Math.abs(P.v);
   }
@@ -274,7 +287,8 @@ export function init(): void {
     const P = pl!, s = Math.sin(P.h), c = Math.cos(P.h);
     if (S.k === 'jet' || S.k === 'ground' && !S.M){ camera.lookAt(camLook); return; }
     if (S.k === 'ground'){   // from the side, looking at the door, the slide and the people
-      const k = S.side, w = Math.min(1, S.t / 4), d = 17 - w * 1.5, a = DOOR - 3 + w * 4; camPos.set(S.x + s * a + c * k * d, 5 - w * 1.2, S.z + c * a - s * k * d); camLook.set(S.x + s * (DOOR - 1.4) + c * k * 3.4, 1.9, S.z + c * (DOOR - 1.4) - s * k * 3.4);
+      const k = S.side, w = Math.min(1, S.t / 4), shed = S.src === 'hangar', d = shed ? 14.5 : 17 - w * 1.5, a = shed ? DOOR + 2 + w * 1.5 : DOOR - 3 + w * 4;   // in the hangar from the front: there are work stands beside the wings
+      camPos.set(S.x + s * a + c * k * d, 5 - w * 1.2, S.z + c * a - s * k * d); camLook.set(S.x + s * (DOOR - 1.4) + c * k * 3.4, 1.9, S.z + c * (DOOR - 1.4) - s * k * 3.4);
       for (let i = 0; i < 6 && blocked(camPos.x, camPos.z, camPos.y, 0.6); i++) camPos.lerp(camLook, 0.12); if (camera.aspect < 1) camPos.lerp(camLook, -0.35); camera.position.copy(camPos); camera.lookAt(camLook); return; }
     if (S.k === 'air'){   // beside the parachutes, the plane flies on
       const q = OFF.C, k = S.side; camPos.set(q.x - s * 21 + c * k * 16, q.y + 2.5, q.z - c * 21 - s * k * 16); aim.set(q.x + s * 9, q.y + 1.5, q.z + c * 9); camLook.copy(aim); camera.position.copy(camPos); camera.lookAt(aim); return; }
@@ -308,6 +322,7 @@ export function init(): void {
   });
   MAP_DRAWERS.push({ mini(g: any, s: number){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(pl.x, pl.z, 7 / s, 0, PI * 2); g.fill(); }, world(g: any, X: any, Z: any){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(X(pl.x), Z(pl.z), 5, 0, PI * 2); g.fill(); } } as any);
   onHook('frame', (_real: number, dt: number) => {
+    if (dark > 0 && --dark === 0) acFade(0, 0.45);
     if (!pl && !gone.length && !S.k && OFF.C.t > 5) return;
     if (S.k === 'jet' && game.state === 'play') sceneStep(dt);   // here, so the jet moves once before its camera looks at it
     OFF.chuteStep(dt); if (game.state === 'play' && inside && mine()) pad();
@@ -316,7 +331,7 @@ export function init(): void {
     if (pl && !inside && !S.k){ ground(pl.x, pl.z, pl.y); pose(pl, 0); if (Math.hypot(f.x - pl.x, f.z - pl.z) > 900) dropLiner(); }
     if (!inside && !S.k && game.inPlane !== planes[0]) for (let i = gone.length - 1; i >= 0; i--) if (Math.hypot(f.x - gone[i].x, f.z - gone[i].z) > 400) putBack(gone[i]);
   });
-  onHook('start', () => { anew = 0; if (pl || S.k || gone.length){ const P = pl; if (P && game.inPlane === P) game.inPlane = null; const foot = game.onFoot, vis = game.ped.mesh.visible; remove(); game.onFoot = foot; game.ped.mesh.visible = vis; } });
+  onHook('start', () => { if (dark > 0){ dark = 0; acFade(0, 0); } if (pl || S.k || gone.length){ const P = pl; if (P && game.inPlane === P) game.inPlane = null; const foot = game.onFoot, vis = game.ped.mesh.visible; remove(); game.onFoot = foot; game.ped.mesh.visible = vis; } });
 
   const liner: Liner = { get pl(){ return pl; }, get active(){ return inside && mine() && !S.k; }, get evac(){ return S.k !== ''; }, take, leave, respawn, remove };
   provide({ liner });
