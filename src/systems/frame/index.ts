@@ -131,7 +131,7 @@ export function init(): void {
   }
   let tEngDt = 0, tEngR = 0, miniTick = 0; const _shF = new THREE.Vector3();
   function simFrame(realDt, draw){
-    if (game.state !== 'play') game.tdCam = game.getaway = null;
+    if (game.state !== 'play' || game.inPlane) game.tdCam = game.getaway = null;   // (a plane has its own camera, so such a shot would never end and the slow motion would stay)
     // planets are painted bit by bit before you reach space; on slow devices only when there is time to spare (group T)
     if (game.warmQ !== false && game.state === 'play' && !game.inSpace && draw && (game.inRocket || dyn.fd < 1 / 52)) prewarmPlanets(game.inRocket ? 8 : GFX_HIGH && !isTouch ? 2 : 1);
     const cine2 = !!(game.tdCam || game.getaway || game.inPlane && L.planeCrash.cine && game.state === 'play');

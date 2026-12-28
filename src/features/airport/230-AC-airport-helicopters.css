@@ -37,3 +37,5 @@ body.touch #acHeliHud{display:none}
 #acFlash.go{animation:acFlash .5s ease-out}
 @keyframes acFlash{0%{opacity:.9}100%{opacity:0}}
 @media (max-width:640px),(max-height:480px){.acCard h2{font-size:40px}.acList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:36vh}.acDest b{font-size:18px}#acPaxRoute{font-size:18px}#acPaxHud{gap:4px;padding:8px 10px}#acPaxBtns{flex-wrap:nowrap;gap:6px}#acPaxBtns .btn{padding:6px 9px;font-size:10px;white-space:nowrap}#acPaxBtns .k{display:none}#acResHud{font-size:10px;top:calc(54px + env(safe-area-inset-top,0px))}}
+/* the airliner has no nitro to run out of */
+body.linerOn #nosLabel,body.linerOn .bar:has(#nosFill){display:none}

@@ -824,8 +824,9 @@ export function init(): void {
       if (!ground && !wheels) banner('BELLY LANDING', how === 'hard' ? 'The wheels gave way' : 'The wheels were not down', 'var(--peach)');
       else if (!ground && pl.air > 4 && !pl.dmg){ const A = nearestAirport(pl.x, pl.z), onRunway = Math.abs(pl.x - A.rx) < 22 && pl.z > A.rz0 && pl.z < A.rz1;
         // the bonus is for a real trip: landing back where you took off pays nothing
-        if (onRunway && pl.fromA && A !== pl.fromA){ addCash(2000); banner('SMOOTH LANDING', `+₹2,000 · Welcome to ${A.name}`, 'var(--cyan)'); }
-        else if (onRunway) banner('SMOOTH LANDING', `Welcome back to ${A.name} · fly to another airport for a bonus`, 'var(--cyan)');
+        if (onRunway && pl.fromA && A !== pl.fromA && !pl.taken){   // (a taken jet earns nothing)
+          addCash(2000); banner('SMOOTH LANDING', `+₹2,000 · Welcome to ${A.name}`, 'var(--cyan)'); }
+        else if (onRunway) banner('SMOOTH LANDING', pl.taken ? `Welcome to ${A.name}` : `Welcome back to ${A.name} · fly to another airport for a bonus`, 'var(--cyan)');
         else banner('LANDED', 'Off-runway landing!', 'var(--peach)'); }
       if (!ground && pl.v > 25 && wheels) pl.landed = true;
       pl.y = 0; if (pl.p < 0) pl.p = 0; pl.air = 0;

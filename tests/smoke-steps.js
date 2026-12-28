@@ -380,6 +380,20 @@ export default [
     window.__pcPl = 1; free(); return ['plane chase', ...out];
   },
   async () => {
+    // PLANES TOGETHER: the real airliner, the crash and the chase in one go
+    const L = __ev('liner'), C = __ev('planeChase'), ev = __ev, bad = t => { throw new Error('planes together: ' + t); }, heat = () => ev('game.heat');
+    const take = () => { __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); ev('cine.active && endCine()'); L.take('gate', ev('AC.parked[0]')); __pump(45); ev('useAction()'); __pump(40); if (!L.active) bad('not in the plane'); };
+    // a new plane is not a taken one: the police go home
+    take(); if (!C.active || C.pl !== L.pl || heat() !== 2) bad('no chase, stars ' + heat()); L.respawn(); __pump(2); if (C.active || heat() || !L.active || L.pl.taken) bad('chased in a new plane');
+    // a wing tip gone, then a big crash in the middle of the chase: slow motion, no stars, a new and whole plane
+    take(); Object.assign(L.pl, { x: 1500, y: 200, z: -600, h: 0.6, v: 95, thr: 0.6, airT: 9 }); __pump(30); if (heat() !== 3 || !C.airborne) bad('three stars in the air, not ' + heat()); const old = L.pl, cash = ev('game.cash');
+    ev('planeCrash').big(old, 'hit'); __pump(20); if (!ev('game.planeSlow') || !ev('planeCrash.busy')) bad('no slow motion'); __pump(340); if (L.pl === old || !L.active || L.pl.dmg || L.pl.crash) bad('no new plane'); if (heat() || C.active || ev('game.planeSlow') || ev('game.timeScale') < 0.95) bad('something is left of the crash'); if (ev('game.cash') > cash) bad('a crash paid money');
+    // two hard landings: the wheels give way, it slides on its belly, the crew lifts it up again
+    const P = L.pl, A = ev('AIRPORTS')[0], drop = () => Object.assign(P, { x: A.rx, z: A.rz1 - 60, y: 0.6, h: Math.PI, v: 60, vy: -9, p: -0.05, r: 0, airT: 9, thr: 0, flew: true }); drop(); __pump(6); if (!P.dmg || P.dmg.leg !== 1 || P.belly) bad('the first hard landing: ' + JSON.stringify(P.dmg)); drop(); __pump(40); if (P.dmg.leg !== 2 || P.belly !== 1 || !(P.mesh.position.y < P.y - 0.5)) bad('it does not lie on its belly');
+    let t = 0; while (P.dmg && t < 40){ __pump(30); t += 0.5; } if (P.dmg || P.belly || P.v) bad('not repaired after ' + t + ' s');
+    __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); if (L.pl || ev('AC.parked').some(q => q.taken)) bad('the planes are not back'); return ['planes together', t];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];

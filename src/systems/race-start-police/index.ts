@@ -123,6 +123,7 @@ export function init(): void {
     $('ahBustBtns').hidden = true; $('ahBustQ').hidden = false;
   };
   $('ahBustOk').onclick = ahBustClose;
+  onHook('start', () => { AHB.on = false; $('ahBust').hidden = true; });   // (or nobody could ever stop you again)
 
   // ---- the lights (and every other race start) wait for you: game in front, no menu or panel open, then GAS ----
   const AHG = { ovT: -1, ov: false, el: $('ahReady'), txt: '', seen: 0 };

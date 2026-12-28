@@ -360,15 +360,16 @@ export function init(): void {
       const wk = clamp((speed - 12) / 55, 0, 1.4); wind = wk * wk * 0.06 * (game.camMode === 3 ? 0.55 : 1); windF = 500 + speed * 9;
     } else if (kind === 'jet' && game.inPlane){
       // a jet: the turbine spools up slowly (whine rising), the exhaust roars, and the afterburner adds a deep crackling thunder
-      const pl = game.inPlane, rp = pl.revP || 0, bk = pl.brk || 0, thr = pl.out ? 0 : Math.max(pl.thr, rp * 0.75), A = pl.mesh.userData.ab, abk = A ? A.k : 0, air = clamp(1 - (pl.y - 450) / 450, 0.15, 1);
-      ES.spool = (ES.spool || 0) + ((pl.out ? 0 : 0.18 + thr * 0.82) - (ES.spool || 0)) * Math.min(1, dt * 0.9); const sp = ES.spool;
+      const pl = game.inPlane, rp = pl.revP || 0, bk = pl.brk || 0, off = pl.out || pl.crash > 0, big = pl.acKind === 'liner' ? 1 : 0, thr = off ? 0 : Math.max(pl.thr, rp * 0.75), A = pl.mesh.userData.ab, abk = A ? A.k : 0, air = clamp(1 - (pl.y - 450) / 450, 0.15, 1);
+      ES.spool = (ES.spool || 0) + ((off ? 0 : 0.18 + thr * 0.82) - (ES.spool || 0)) * Math.min(1, dt * (pl.crash > 0 ? 6 : 0.9)); const sp = ES.spool;
       master = 0.9;
       rum = (0.08 + thr * 0.22 + abk * 0.5) * air; rumF = 80 + thr * 70 + abk * 90;
       roar = (0.01 + thr * 0.045 + abk * 0.05) * air; roarF = 300 + thr * 800 + abk * 250 + Math.min(600, pl.v * 1.2);
       if (rp > 0.01){ rum += rp * 0.16; roar += rp * 0.055; roarF *= 1 - rp * 0.3; }   // reverse thrust: rougher and louder, the blast hits the doors
       abv = abk * 0.22 * air; if (abk > 0.05) set(JS.abAM.gain, 0.35 + Math.random() * 1.3, 0.006);
       if (abk > 0.5 && Math.random() < dt * 9) engineBurst(0.04 + Math.random() * 0.07, 160 + Math.random() * 380, 'lowpass', 0.06 * air);
-      const wf = 1100 + sp * 2900; set(JS.w1.frequency, wf, 0.1); set(JS.w2.frequency, wf * 0.5, 0.1); set(JS.w3.frequency, wf * 1.53, 0.1);
+      if (big){ rum *= 1.2; rumF *= 0.7; roar *= 0.8; roarF *= 0.6; }   // an airliner: big slow fans, a deeper and softer hum
+      const wf = (1100 + sp * 2900) * (big ? 0.42 : 1); set(JS.w1.frequency, wf, 0.1); set(JS.w2.frequency, wf * 0.5, 0.1); set(JS.w3.frequency, wf * 1.53, 0.1);
       wG = (0.004 + sp * 0.016) * (game.camMode === 3 ? 1.5 : 1) * air;
       const wk = clamp((pl.v - 50) / 280, 0, 1); wind = wk * wk * 0.05 * air * (game.camMode === 3 ? 0.5 : 1); windF = 400 + Math.min(2600, pl.v * 5); if (pl.low > 0.01){ wind += pl.low * 0.05 * (game.camMode === 3 ? 0.7 : 1); windF *= 1 - pl.low * 0.3; }   // low and fast: the air rushes between the jet and the ground
       if (bk > 0.01){ const q = clamp(pl.v / 220, 0, 1); wind += bk * q * 0.075 * air * (game.camMode === 3 ? 0.7 : 1); windF *= 1 - bk * 0.35; }   // the air brake: a deep rush of wind

@@ -238,10 +238,10 @@ export function init(): void {
   function land(P: LinerState){
     const vy = P.vy; if (G.y > 3){ ground(P.x + Math.sin(P.h) * 12, P.z + Math.cos(P.h) * 12, P.y); const up = G.y; ground(P.x, P.z, P.y); if (up - G.y > 4 || G.y - P.y > 4) return LG.planeCrash.big(P, 'hit'); }   // the side of a mountain
     const r = LG.planeCrash.touch(P, vy, P.r, P.p); if (P.crash > 0) return; if (r === 'big') return LG.planeCrash.big(P, 'land');
-    P.y = G.y; if (r === 'hard'){ P.vy = Math.min(3, -vy * 0.3); game.shake = Math.max(game.shake, 0.6); return; }
+    P.y = G.y; if (r === 'hard'){ if (P.belly){ P.belly = 1; P.lift = 0; P.gearDown = false; } /* the wheels gave way */ P.vy = Math.min(3, -vy * 0.3); game.shake = Math.max(game.shake, 0.6); return; }
     P.airT = 0; P.vy = 0; P.told = -1; P.p = Math.max(0, P.p); game.shake = Math.max(game.shake, clamp(-vy / 14, 0.08, 0.45));
-    if (P.mesh.userData.gear.t > 0.05){ P.belly = 1; P.lift = 0; P.gearDown = false; game.shake = Math.max(game.shake, 0.5); banner('BELLY LANDING', 'The wheels were not down', 'var(--peach)'); try { LG.HFX.sfx('crash_small', 0.5, 0.4); } catch (e){} }
-    else if (P.flew){ const i = airportAt(P.x, P.z); banner(vy > -2.5 ? 'SMOOTH LANDING' : 'LANDED', i >= 0 ? 'Welcome to ' + AIRPORTS[i].name : 'Not a runway, but it worked!', 'var(--cyan)'); }
+    if (P.belly){} else if (P.mesh.userData.gear.t > 0.05){ P.belly = 1; P.lift = 0; P.gearDown = false; game.shake = Math.max(game.shake, 0.5); banner('BELLY LANDING', 'The wheels were not down', 'var(--peach)'); try { LG.HFX.sfx('crash_small', 0.5, 0.4); } catch (e){} }
+    else if (P.flew){ const i = airportAt(P.x, P.z); if (P.dmg) banner('LANDED', 'Easy now. Brake gently', 'var(--cyan)'); else banner(vy > -2.5 ? 'SMOOTH LANDING' : 'LANDED', i >= 0 ? 'Welcome to ' + AIRPORTS[i].name : 'Not a runway, but it worked!', 'var(--cyan)'); }
     P.own = false;
   }
   // the wheels fold and come out by themselves; your key wins until the next landing

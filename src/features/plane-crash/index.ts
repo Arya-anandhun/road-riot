@@ -44,7 +44,7 @@ export function init(): void {
   function tell(pl, part, lv){
     const t = part === 'wl' || part === 'wr' ? [lv > 1 ? 'WING TIP GONE' : 'WING TIP BENT', `It pulls to the ${SIDE[part][0]}. Steer ${SIDE[part][1]}${lv > 1 ? ' and land' : ''}`]
       : part === 'tail' ? [lv > 1 ? 'TAIL BROKEN' : 'TAIL BENT', lv > 1 ? 'The nose wobbles a lot. Fly gently and land' : 'The nose wobbles a little. Fly gently'] : part === 'el' || part === 'er' ? ['ENGINE OUT', isJet(pl) ? 'Half the power, no afterburner. Land when you can' : 'One engine left. Land when you can']
-      : part === 'leg' ? ['HARD LANDING', lv > 1 ? 'The wheels gave way' : 'A wheel is bent. Brake early'] : ['OUCH!', 'A big dent. Land soon'];
+      : part === 'leg' ? ['HARD LANDING', lv > 1 ? 'The wheels gave way' : 'A wheel is bent. Brake early'] : ['OUCH!', 'A big dent. Be careful'];
     banner(t[0], t[1], 'var(--peach)'); game.bannerT = 3;
   }
   // one part gets worse. chip: which loose bit breaks off

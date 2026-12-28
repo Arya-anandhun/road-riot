@@ -31,7 +31,7 @@ declare module '../../core/legacy-api' { interface ModuleApi { /** the chase aft
 const BY = {
   easy:   { jets: [1, 1], first: 20, lose: 10, bust: 3, cops: 18, circle: 120, radar: 14 },
   normal: { jets: [1, 2], first: 14, lose: 15, bust: 2, cops: 12, circle: 120, radar: 4 },
-  hard:   { jets: [2, 2], first: 10, lose: 22, bust: 2, cops: 8,  circle: 160, radar: 2.5 },
+  hard:   { jets: [2, 2], first: 10, lose: 22, bust: 2, cops: 10, circle: 130, radar: 2.5 },
 };
 const SAY = {
   escort: ['Nice flying! Now please land it', 'The captain would like his plane back. And his lunch', 'Follow me down. There is cake at the airport', 'Lovely day for it. Shall we land?'],
@@ -47,7 +47,7 @@ export function init(): void {
   const { banner, dispatchMsg, setHeat, blip, focus, AIRPORTS, seenByCam, syncMesh, collideWorld, removePolice, chase } = LG;
   const B = () => BY[game.raceCfg.diff] || BY.normal, pick = a => a[Math.floor(Math.random() * a.length)], say = (k, imp) => dispatchMsg(Array.isArray(SAY[k]) ? pick(SAY[k]) : k, imp !== false);
   let fleet = null; const NONE = [];
-  const C = { active: false, pl: null, t: 0, ride: false, air: false, flown: false, landed: false, far: false, crash: 0, busy: false, ap: -1, x0: 0, z0: 0, takeT: 0, cars: 0, copsAt: 0, sendT: 0, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, wakeS: 1, hint: false, y: 0, px: 0, pz: 0, eyeT: 0, hudT: 0, foot: false };
+  const C = { active: false, pl: null, t: 0, ride: false, air: false, flown: false, landed: false, far: false, crash: 0, busy: false, ap: -1, x0: 0, z0: 0, tellT: 0, sayT: 0, up: false, cars: 0, copsAt: 0, sendT: 0, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, wakeS: 1, hint: false, y: 0, px: 0, pz: 0, eyeT: 0, hudT: 0, foot: false };
   const G = { x: 0, y: 0, z: 0, h: 0, v: 0, vy: 0, turn: 0 };   // where they think the plane is: the real place while a fighter sees it, a guess after that
 
   /* ---------- begin and end ---------- */
@@ -59,13 +59,14 @@ export function init(): void {
     const fresh = !C.active || C.pl !== pl; if (game.heat < n) stars(n); if (!(game.heat > 0)) return;   // (a mission without police)
     if (!fresh) return;
     if (fleet) fleet.leave();
-    Object.assign(C, { active: true, pl, t: 0, ride: game.inPlane === pl, air: pl.y > 40, flown: false, landed: false, far: false, crash: 0, busy: false, ap: pl.y > 40 ? -1 : apAt(pl.x, pl.z), x0: pl.x, z0: pl.z, cars: 0, copsAt: game.time + 1.5, sendT: 1e9, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, hint: false, y: pl.y, px: pl.x, pz: pl.z, foot: false });
+    Object.assign(C, { active: true, pl, t: 0, ride: game.inPlane === pl, air: pl.y > 40, flown: false, landed: false, far: false, crash: 0, busy: false, ap: pl.y > 40 ? -1 : apAt(pl.x, pl.z), x0: pl.x, z0: pl.z, cars: 0, copsAt: game.time + 1.5, sendT: 1e9, buildT: 0, helloT: 0, watch: 0, unseen: 0, met: false, search: 0, wake: 0, tellT: 0, sayT: 0, hint: false, y: pl.y, px: pl.x, pz: pl.z, foot: false });
     game.bustT = 0; gameEvent('chaseState', { st: 'on', stars: game.heat });
   }
   function taken(pl, src){
     const up = src === 'pax' || pl.y > 40; start(pl, up ? 3 : 2); if (!C.active || C.pl !== pl) return;
-    C.t = 0; say('That plane left without its captain! All units!'); banner('POLICE!', up ? 'They want the plane back. Land far away and hide' : 'They want the plane back. Take off or give it back', 'var(--pink)');
+    C.t = 0; C.up = up; C.tellT = pl.acKind === 'liner' ? 2.6 : 0.01; C.sayT = C.tellT + 3.2;   // one after the other: YOU HAVE THE PLANE, then POLICE!, then the radio
   }
+  const police = () => banner('POLICE!', C.up ? 'They want the plane back. Land far away and hide' : 'They want the plane back. Take off or give it back', 'var(--pink)');
   function end(why){
     if (!C.active) return; const pl = C.pl, n = game.heat; C.active = C.air = C.ride = false; C.pl = null; game.bustT = 0; LG.SLS.fix = 0; pill('');
     if (fleet) why === 'start' || why === 'admin' ? fleet.hide() : fleet.leave();
@@ -102,6 +103,7 @@ export function init(): void {
     if (C.crash > 0){ C.crash -= dt / Math.max(0.1, game.timeScale); fly(dt); if (C.crash <= 0) end('crash'); return; }
     if (!(game.heat > 0)){ end('admin'); return; }   // the stars went some other way (a new coat of paint, an admin power)
     if (inP){
+      if (C.tellT > 0 && (C.tellT -= dt) <= 0) police(); if (C.sayT > 0 && (C.sayT -= dt) <= 0) say('That plane left without its captain! All units!');
       if (pl.flee) pl.flee = 0;   // no giving up after 25 s in the air: that is for ordinary stars
       if (pl.crash > 0){ crashed(); return; }
       const jump = Math.abs(pl.x - C.px) + Math.abs(pl.z - C.pz); C.px = pl.x; C.pz = pl.z;
@@ -218,7 +220,7 @@ export function init(): void {
   const el = document.createElement('div'); el.id = 'pcEye'; el.hidden = true; $('stars').after(el); let was = '';
   function pill(t, hid){ if (t === was) return; was = t; el.hidden = !t; el.textContent = t; el.classList.toggle('hid', !!hid); try { LG.agLayoutSoon(); } catch (e){} }
   function hud(){ if (!C.air || !C.met) return pill(''); if (C.search > 0) return pill('HIDDEN', true); if (C.unseen > 0.6) return pill('HIDDEN ' + Math.max(1, Math.ceil(B().lose - C.unseen)), true); pill('SEEN'); }
-  function label(){ return !C.ride ? null : game.bustT > 0.05 ? 'PULLING YOU OVER!' : !C.flown ? 'TAKE OFF OR GIVE IT BACK' : C.pl.y > 3 ? 'LAND SOMEWHERE FLAT AND STOP' : (C.landed ? C.far : isFar(apAt(C.pl.x, C.pl.z))) ? 'STOP AND GET OUT' : C.landed ? 'FLY SOMEWHERE ELSE' : 'THEY ARE WAITING HERE'; }
+  function label(){ return !C.ride ? null : game.bustT > 0.05 ? 'PULLING YOU OVER!' : !C.flown ? 'TAKE OFF OR GIVE IT BACK' : C.pl.y > 3 ? isFar(apAt(C.pl.x, C.pl.z)) ? 'LAND SOMEWHERE FLAT AND STOP' : 'FLY FAR AWAY' : (C.landed ? C.far : isFar(apAt(C.pl.x, C.pl.z))) ? 'STOP AND GET OUT' : C.landed ? 'FLY SOMEWHERE ELSE' : 'THEY ARE WAITING HERE'; }
   // blue arrows on the small map; one that is too far away sits on the edge
   function mini(mm, s, f){ if (!fleet) return; for (const F of fleet.list){ if (F.st === 'leave') continue; let dx = F.x - f.x, dz = F.z - f.z; const d = Math.hypot(dx, dz), m = 156 / s, k = d > m ? m / d : 1; mm.save(); mm.translate(f.x + dx * k, f.z + dz * k); mm.rotate(-F.h); mm.scale(1 / s, 1 / s); mm.fillStyle = game.time % 0.5 < 0.25 ? '#5fa0ff' : '#1f55ff'; mm.strokeStyle = '#ffffff'; mm.lineWidth = 1.5; mm.beginPath(); mm.moveTo(0, 18); mm.lineTo(13, -12); mm.lineTo(0, -5); mm.lineTo(-13, -12); mm.closePath(); mm.fill(); mm.stroke(); mm.restore(); } }
 
@@ -227,9 +229,11 @@ export function init(): void {
   provide({ planeChase });
 
   onHook('event', (name, d) => {
-    if (name === 'planeTaken') taken(d.pl, d.src); else if (!C.active || !d || d.pl !== C.pl) return;
+    if (name === 'planeTaken') taken(d.pl, d.src); else if (!C.active || !d) return;
+    else if (name === 'planeRespawn' && d.pl && d.pl.acKind === C.pl.acKind) end('crash');   // (a new airliner is a new object)
+    else if (d.pl !== C.pl) return;
     else if (name === 'planeAir') tookOff(); else if (name === 'planeLanded'){ if (C.flown) landed(d.ap === undefined ? apAt(d.pl.x, d.pl.z) : d.ap); }
-    else if (name === 'planeLeft'){ if (C.ride && !C.busy && game.inPlane !== C.pl) left(); } else if (name === 'planeCrash') crashed(); else if (name === 'planeRespawn') end('crash');
+    else if (name === 'planeLeft'){ if (C.ride && !C.busy && game.inPlane !== C.pl) left(); } else if (name === 'planeCrash') crashed();
   });
   onHook('start', () => { end('start'); if (fleet) fleet.hide(); });
 }
