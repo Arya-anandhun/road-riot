@@ -43,3 +43,4 @@ body.linerOn #nosLabel,body.linerOn .bar:has(#nosFill){display:none}
 body.linerPov #br{visibility:hidden!important}
 body.linerPov:not(.touch) #prompt{bottom:calc(9.5vh + env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:520px){html body.touch.linerPov #prompt{bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
+@media (orientation:portrait){body.touch.linerPov #tbar button{opacity:.45}}
