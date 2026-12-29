@@ -13,9 +13,9 @@ export function cockpit(){
   // the edge of the windows on one side, front to back: [distance from the middle, y, z] below and above. Walls, posts, glass and rails all follow it
   const LOW = [[0, -0.22, -1.3], [1.0, -0.22, -1.0], [1.09, -0.2, -0.3], [1.12, -0.18, 0.24]], TOP = [[0, 0.35, -0.93], [0.88, 0.36, -0.64], [0.99, 0.36, -0.22], [1.02, 0.35, 0.22]];
 
-  // light grey paint with dark letters: the shared panels and screen frames are made for the dark jet, so their dark parts get lighter colours here
-  const PAINT = { 0x1d2024: 0x6d7882, 0x565b62: 0xc3cbd2, 0x43474d: 0x65717c, 0x7a5a1c: 0xd89a30, 0x17191c: 0x2b3138, 0x2b2e33: 0x4d5761, 0x8d939b: 0x59626b, 0xc9ced4: 0xf0f3f5, 0xb02018: 0xd83426 }, light2 = B => ({ add(g, c, ...a){ B.add(g, PAINT[c] || c, ...a); return this; } });
-  const panel = (B, M, w, h, mods, o) => panel0(light2(B), M, w, h, mods.map(m => m.bg === undefined ? { ...m, bg: 'rgba(255,255,255,.13)' } : m), { ink: '#0c1218', glow: '#8dffc0', ...o }), screen = (B, ...a) => screen0(light2(B), ...a);
+  // light grey paint with dark letters: the shared panels and screen frames are made for the dark jet, so their dark parts get lighter colours here, their silver switches get darker (easy to see on light paint) and the letters are bigger
+  const PAINT = { 0x1d2024: 0x6d7882, 0x565b62: 0xc3cbd2, 0x43474d: 0x65717c, 0x7a5a1c: 0xd89a30, 0x17191c: 0x2b3138, 0x2b2e33: 0x4d5761, 0x8d939b: 0x59626b, 0xc9ced4: 0x5a656f, 0xd7dce0: 0x2a3138, 0xb02018: 0xd83426 }, light2 = B => ({ add(g, c, ...a){ B.add(g, PAINT[c] || c, ...a); return this; } });
+  const panel = (B, M, w, h, mods, o) => panel0(light2(B), M, w, h, mods.map(m => m.bg === undefined ? { ...m, bg: 'rgba(255,255,255,.13)' } : m), { ink: '#0c1218', glow: '#8dffc0', big: 1.25, ...o }), screen = (B, ...a) => screen0(light2(B), ...a);
   // a warning light that is off still shows its colour and its word by day
   const setLamp = (m, on, off) => { const k = on ? T.HDR * 0.85 : off; if (m.userData.k !== k){ m.userData.k = k; m.material.color.copy(m.userData.c).multiplyScalar(k); } };
 
@@ -144,7 +144,7 @@ export function cockpit(){
     for (const n of R.needles){ const f = n.userData.i ? pl.y / 650 : v * 3.6 / 650, to = PI * 0.75 - clamp(f, 0, 1) * PI * 1.5; n.rotation.z += (to - n.rotation.z) * q; }
     // the wheel lever follows your choice; each light is green when the wheels are locked down, red while they move, dark when they are up
     { const u = G ? G.t : 0, to = pl.gearDown ? 0.5 : -0.5; R.gk = R.gk === undefined ? to : R.gk + (to - R.gk) * q; R.gearL.rotation.x = R.gk; for (const m of R.gearLights) gearLamp(m, pl.belly ? (blink(3) ? 2 : 0) : u === 0 ? 1 : u < 1 ? 2 : 0); }
-    _w.slow = !!pl.stall && blink(4); _w.pull = air && pl.y < 160 && pl.vy < -9 && pl.y < -pl.vy * 7 && blink(4); _w.wheels = !!pl.belly && blink(2) || air && !pl.gearDown && pl.y < 90 && pl.vy < -1 && blink(2); _w.fix = !!D && (D.hp < 99 || D.wl > 0 || D.wr > 0 || D.tail > 0 || D.el > 0 || D.er > 0 || D.leg > 0) && (D.hp > 40 || blink(1.6)); _w.rev = rv > 0.3; for (const k in R.lamps) setLamp(R.lamps[k], _w[k], 0.62 - N * 0.36);
+    _w.slow = !!pl.stall && blink(4); _w.pull = air && pl.y < 160 && pl.vy < -9 && pl.y < -pl.vy * 7 && blink(4); _w.wheels = !!pl.belly && blink(2) || air && !pl.gearDown && pl.y < 90 && pl.vy < -1 && blink(2); _w.fix = !!D && (D.hp < 99 || D.wl > 0 || D.wr > 0 || D.tail > 0 || D.el > 0 || D.er > 0 || D.leg > 0) && (D.hp > 40 || blink(1.6)); _w.rev = rv > 0.3; for (const k in R.lamps) setLamp(R.lamps[k], _w[k], 0.52 - N * 0.26);
     // the wipers follow the clock of the raindrops (src/render/weather-fx)
     { const P = LG.PW ? LG.PW.wipeP : 0, k = P < 0.3 ? P / 0.3 : P < 0.6 ? 1 - (P - 0.3) / 0.3 : 0; R.wipers[0].rotation.z = 0.05 + k * 1.75; R.wipers[1].rotation.z = 0.05 + k * 1.75; }
     // screens: at most one picture a frame, the one that has waited longest
