@@ -34,7 +34,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
             else if (t0 == tx) sh = smoothstep(-0.2, -0.17, q.y) * (1.0 - smoothstep(0.32, 0.35, q.y)) * smoothstep(0.03, 0.05, abs(q.z + 0.3)) * (1.0 - smoothstep(0.17, 0.2, q.z)) * smoothstep(-0.98, -0.95, q.z);
             else sh = smoothstep(-0.21, -0.18, q.y) * (1.0 - smoothstep(0.32, 0.35, q.y)) * smoothstep(0.02, 0.04, ax) * smoothstep(0.02, 0.04, abs(ax - 0.94)); }
           if (p.y < -0.225 && s.y > 0.02){ vec3 q = p + s * ((-0.215 - p.y) / s.y); sh *= 1.0 - (1.0 - smoothstep(-0.66, -0.63, q.z)) * step(p.z, -0.63); }
-          low = 0.8; vec3 n = mat3(uInv) * N; fill = (0.14 + 0.44 * max(dot(n, vec3(-0.28, 0.5, 0.82)), 0.0)) * smoothstep(-0.2, -0.27, p.y) * (0.35 + 0.65 * smoothstep(-1.0, -0.5, p.y));   // daylight from the windows that bounces back onto the dashboard under the hood
+          low = 0.8; vec3 n = mat3(uInv) * N; fill = (0.1 + 0.33 * max(dot(n, vec3(-0.28, 0.5, 0.82)), 0.0)) * smoothstep(-0.2, -0.27, p.y) * (0.35 + 0.65 * smoothstep(-1.0, -0.5, p.y));   // daylight from the windows that bounces back onto the dashboard under the hood
           fk = 0.22 + 1.05 * exp(-max(0.0, -0.24 - p.y) * 4.5) * (1.0 - smoothstep(-0.7, -0.1, p.z)) + 0.12 * smoothstep(-0.5, 0.4, p.y);   // at night: a row of small lamps under the hood, and a weak one overhead
         } else if (uJet > 1.5){
           // in a car: follow the light back to the sun. It gets in through the windscreen and side windows, not through the roof, doors or posts
