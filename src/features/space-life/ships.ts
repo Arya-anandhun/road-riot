@@ -145,7 +145,8 @@ export function initShips(){
 
   /* ---------- once a frame while flying ---------- */
   SX.cool = 110; let bank = 0, walkMode = '';
-  onHook('frame', () => { const w = game.inSurface && game.surf && game.surf.walk || ''; if (w !== walkMode){ walkMode = w; document.body.classList.toggle('sxWalk', !!w); keysBar(w); } });
+  onHook('frame', () => { if (game.state !== 'play' && !$('sxHud').hidden) hudShow(false);   // not on top of the menu
+    const w = game.inSurface && game.surf && game.surf.walk || ''; if (w !== walkMode){ walkMode = w; document.body.classList.toggle('sxWalk', !!w); keysBar(w); } });
   SX.tick = dt => {
     if (!inSpace()) return; build(); const S = SX.ship, solar = game.spaceRegion === 'solar', P = game.ship.position; SX.kit.jetTick(game.time);
     if (S){ const f = proxy, on = f.visible; SX.kit.setJets(S.m, on ? (game.warpOn ? 2 : 1) : 0.08); const yaw = (keys.left ? 1 : 0) - (keys.right ? 1 : 0); bank += (yaw * 0.6 - bank) * Math.min(1, dt * 4); S.hold.rotation.z = bank; S.hitT += dt; if (S.hitT > 5) S.sh = Math.min(S.S.shield, S.sh + S.S.shield * 0.09 * dt); bubU.uK.value = Math.max(0, 1 - S.hitT * 1.8); bubble.visible = S.hitT < 0.6 && game.camMode !== 3; }

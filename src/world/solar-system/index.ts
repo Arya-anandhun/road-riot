@@ -16,7 +16,7 @@ declare module '../../core/legacy-api' {
     readonly deepBodies: any;
     buildDeep: any;
     readonly currentSpaceScene: any;
-    readonly regionBodies: any;
+    readonly regionBodies: any; readonly regionOf: any;
     makeBHVisual: any;
     enterGalaxy: any;
     hyperdrive: any;
@@ -44,7 +44,7 @@ export function init(): void {
     SPACE_BODIES, planetTexture, planetMaterial, alienExtras, sunMaterial, coronaTex, spaceLabel, buildSpace } = LG;
   provide({ get SF(){ return SF; }, buildSpaceFun, get _cQ(){ return _cQ; }, updateSpaceFun, enterSpace, leaveSpace,
     get deepBodies(){ return deepBodies; }, buildDeep, get currentSpaceScene(){ return currentSpaceScene; },
-    get regionBodies(){ return regionBodies; }, makeBHVisual, enterGalaxy, hyperdrive, cycleTarget, updateSpace,
+    get regionBodies(){ return regionBodies; }, get regionOf(){ return regionOf; }, makeBHVisual, enterGalaxy, hyperdrive, cycleTarget, updateSpace,
     spaceCamUpdate, get holes(){ return holes; }, get smoothK(){ return smoothK; }, summonBlackHole,
     restoreEaten, get earthEaten(){ return earthEaten; }, landOn, surfaceAction, updateSurface, surfaceCamUpdate, get rover(){ return rover; }, spaceRespawn: respawnNearEarth });
   /* ================= things to do in the Solar System =================

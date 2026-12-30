@@ -401,6 +401,15 @@ export default [
     __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); if (L.pl || ev('AC.parked').some(q => q.taken)) bad('the planes are not back'); return ['planes together', t];
   },
   async () => {
+    // the pilot's deck of your own ship: there with C, the lamps tell the truth, a race gate is a place you can fly to, and it is gone in the chase view, the menu, the rocket and on Earth
+    const R = __rr(), G = __ev('game'), save = JSON.stringify(G.save), cam = G.camMode, deck = () => { const r = __ev('SX.deck').rig; return !!r && r.visible; }, at = __ev('SX'), out = {};
+    R.openMenu(); document.getElementById('mSpace').click(); __pump(5); if (!G.inSpace) __ev('enterSpace()'); at.use('fighter'); G.camMode = 3; __pump(20); const lamps = () => at.deck.rig.userData.LA.st.join('');
+    out.shown = deck(); out.calm = lamps(); __ev('cycleTarget()'); G.save.space.ore.iron = at.ship.S.hold; __pump(20); out.lockFull = lamps(); G.save.space.ore.iron = 0; G.spaceTarget = null; __pump(3); out.off = lamps();
+    G.camMode = 0; __pump(3); out.chase = deck(); G.camMode = 3; __pump(3); out.back = deck(); R.openMenu(); __pump(3); out.menuHud = !document.getElementById('sxHud').hidden || document.body.classList.contains('shipPov'); __ev('resume()'); __pump(3); at.use(null); __pump(3); out.rocket = deck(); __ev('leaveSpace()'); __pump(5); out.earth = deck();
+    G.camMode = cam; G.save.space = JSON.parse(save).space; if (!G.save.space) delete G.save.space; const want = { shown: true, calm: '000000', lockFull: '001100', off: '000000', chase: false, back: true, menuHud: false, rocket: false, earth: false };
+    if (JSON.stringify(out) !== JSON.stringify(want)) throw new Error('ship deck: ' + JSON.stringify(out)); return ['ship deck', out];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];
