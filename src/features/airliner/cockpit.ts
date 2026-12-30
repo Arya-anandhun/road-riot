@@ -140,11 +140,15 @@ export function cockpit(){
     // the co-pilot's radar: airports, other planes, and the fighters when they are after you
     const L = LG.AIRPORTS.map(A => ({ x: A.rx, z: (A.rz0 + A.rz1) / 2, port: true })), AC = LG.AC, put = (P, n) => L.push({ x: P.x, z: P.z, y: P.y, name: n }); for (const P of LG.planes) if (P.mesh.visible) put(P, 'JET'); if (AC && AC.ai) for (const P of AC.ai) if (P.m.visible) put(P, 'AIRLINER'); if (AC && AC.heli && AC.heli.mesh && AC.heli.mesh.visible) put(AC.heli, 'HELI'); if (LG.planeChase) for (const F of LG.planeChase.fighters) if (F.m.visible) put(F, 'FIGHTER'); o.list = L; radarScreen(S, o);
   }
+  // the page knows when you sit in this view; on phones the buttons then get their own places (src/features/water-phone-controls). Only on a change, never every frame
+  let inPov = false; const pov = on => { if (inPov === on) return; inPov = on; B0.classList.toggle('linerPov', on); LG.afcApply(); };
+  // phones: how far to look down so that `band` pixels at the bottom of a picture `H` high stay free for the buttons, and where the screens and lights then start and end (px from the top). 0.623 and 0.279 are the angles from your eyes to the bottom of the screens and to the top of the light strip
+  function fit(H, band, up){ const f = H / 2 / Math.tan(36 * PI / 180), y = a => H / 2 - f * Math.tan(a), down = -clamp(0.623 - Math.atan((H / 2 - band) / f), up ? 0.348 : 0.14, up ? 0.46 : 0.4); return { down, top: Math.round(y(-0.279 - down)), bottom: Math.round(y(-0.623 - down)) }; }
   function show(pl, M, dt, st, pi){
-    while (!rig) if (step()) break; if (!rig) return; const R = rig.userData, h = headOf(R), LT = R.LT, N = night(), G = M.userData.gear, D = pl.dmg, F = LG.planeCrash.f(pl), t = game.time, air = pl.airT > 0, v = Math.abs(pl.v), sh = Math.min(1, game.shake || 0); LG.hideCockpits(rig); B0.classList.add('linerPov');
+    while (!rig) if (step()) break; if (!rig) return; const R = rig.userData, h = headOf(R), LT = R.LT, N = night(), G = M.userData.gear, D = pl.dmg, F = LG.planeCrash.f(pl), t = game.time, air = pl.airT > 0, v = Math.abs(pl.v), sh = Math.min(1, game.shake || 0); LG.hideCockpits(rig); pov(true);
     game.shake = Math.max(0, (game.shake || 0) - dt * 2); M.updateMatrixWorld(); camera.position.copy(EYE).applyMatrix4(M.matrixWorld); M.getWorldQuaternion(camera.quaternion); camera.rotateY(PI);
     // your head: a big plane moves softly. You look a little down at the dashboard, more on an upright phone
-    if (dt > 0){ const a = clamp((pl.v - h.v) / dt, -12, 12); h.v = pl.v; ease(h, 'acc', a, 3, dt); } const bank = Math.sin(pl.r), down = camera.aspect < 1 ? -0.348 : -0.14; if (R.down !== down){ R.down = down; h.pitch = down; h.acc = 0; }
+    if (dt > 0){ const a = clamp((pl.v - h.v) / dt, -12, 12); h.v = pl.v; ease(h, 'acc', a, 3, dt); } const bank = Math.sin(pl.r), DK = LG.afDeck, down = DK ? DK.down : camera.aspect < 1 ? -0.348 : -0.14; if (R.down !== down){ R.down = down; h.pitch = down; h.acc = 0; }
     ease(h, 'x', -bank * 0.035, 2.5, dt); ease(h, 'y', clamp(-pl.vy * 0.0012, -0.015, 0.012), 3, dt); ease(h, 'z', clamp(h.acc * 0.004, -0.03, 0.03), 3, dt); ease(h, 'yaw', bank * 0.09, 2.5, dt); ease(h, 'pitch', down + pi * 0.02, 3, dt); ease(h, 'roll', -bank * 0.04, 2.5, dt);
     ease(h, 'buf', (air ? 0.0003 + (pl.stall ? 0.004 : 0) + (pl.brk ? 0.0012 : 0) : Math.min(1, v / 60) * 0.0021 + (pl.rev ? 0.0016 : 0)) + sh * 0.014, 7, dt); sit(rig, camera, h, dt, h.buf);
     // light: the real sun and sky; at night warm lamps under the hood and glowing letters
@@ -165,5 +169,5 @@ export function cockpit(){
     o.warn = _w.pull || pl.stall ? (pl.stall ? 'TOO SLOW' : 'PULL UP') : ''; o.note = pl.belly ? 'ON ITS BELLY' : !air ? v < 0.5 ? 'PARKED' : pl.rev ? 'REVERSE' : 'ROLLING' : pl.vy > 1.5 ? 'CLIMBING' : pl.vy < -1.5 ? 'GOING DOWN' : Math.abs(pl.r) > 0.12 ? 'TURNING' : 'FLYING';
     R.at += dt / Math.max(0.3, game.timeScale || 1); let b = -1, late = 0; for (let i = 0; i < 6; i++){ const l = R.at - R.due[i]; if (l > late || b < 0 && l >= 0){ late = l; b = i; } } if (b >= 0){ R.due[b] = R.at + EVERY[b] * (HI ? 1 : 1.6); draw(R, b); }
   }
-  return { show, warm, hide(){ if (rig && rig.visible) rig.visible = false; B0.classList.remove('linerPov'); }, check(){ if (rig && !rig.visible) B0.classList.remove('linerPov'); }, get rig(){ return rig; } };
+  return { show, warm, hide(){ if (rig && rig.visible) rig.visible = false; pov(false); }, check(){ if (rig && !rig.visible) pov(false); }, fit, get rig(){ return rig; } };
 }

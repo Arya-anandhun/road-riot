@@ -9,6 +9,8 @@ declare module '../../core/legacy-api' {
   interface ModuleApi {
     afSwanWake: any;
     readonly AFC: any;
+    afcApply: any;
+    readonly afDeck: any;
   }
 }
 
@@ -16,6 +18,7 @@ export function init(): void {
   const { GFX_HIGH, scene, camera, dyn, groundUni, refl, waterU, seaHeight, groundAt, SURF, isTouch, toBus, banner,
     openMenu, PAD, QE, RX, WTQ, WTU, wtWake } = LG;
   provide({ afSwanWake, afShoreD, get AFC(){ return AFC; }, afFovAdd,   // afFovAdd: read by src/systems/frame
+    afcApply, get afDeck(){ return afDeck; },   // afDeck: where the airliner's screens are on a phone, for the cockpit, the tidy HUD and the banner
     get AFW(){ return AFW; }, get AFS(){ return AFS; }, afEdOpen, afEdClose });   // AFW / AFS / afEdOpen / afEdClose: for the tests (__ev)
   // ---
   /*@@JS_AF@@*/
@@ -220,6 +223,11 @@ export function init(): void {
       gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], jgun: ['r', 160, 240, 68], jmis: ['r', 248, 200, 60], jgear: ['l', 222, 190, 52], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
     port: { left: ['l', 56, 80, 84], right: ['l', 152, 80, 84], wheel: ['l', 104, 112, 174], horn: ['l', 50, 200, 54], zap: ['l', 140, 204, 54], down: ['l', 50, 286, 58], up: ['l', 140, 286, 58],
       gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], jgun: ['l', 214, 236, 66], jmis: ['l', 206, 320, 60], jgear: ['l', 116, 230, 58], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
+  // the captain's view of the airliner: the buttons go below the screens and at the edges of the window. Side 't': from the right, just above the screens (its third number is not used). W: with the thumb wheel. free: how high the buttons reach, wide: the width they need
+  const AF_POV = {
+    land: { left: ['l', 58, 56, 80], right: ['l', 146, 56, 80], wheel: ['l', 96, 88, 150], down: ['l', 228, 44, 58], up: ['l', 294, 44, 58], jgear: ['l', 210, 126, 52], gas: ['r', 62, 58, 92], brake: ['r', 152, 48, 70], hand: ['r', 226, 44, 62], nos: ['t', 46, 0, 56], use: ['t', 110, 0, 56], free: 104, wide: 640 },
+    port: { left: ['l', 50, 56, 76], right: ['l', 134, 56, 76], wheel: ['l', 74, 72, 130], down: ['l', 44, 134, 58], up: ['l', 110, 134, 58], gas: ['r', 58, 64, 92], brake: ['r', 144, 52, 70], hand: ['r', 46, 148, 64], nos: ['r', 114, 142, 58], use: ['r', 178, 140, 58], jgear: ['t', 40, 0, 54], free: 180, wide: 356, W: { down: ['l', 44, 172, 58], up: ['l', 110, 172, 58], free: 201 } } };
+  let afDeck = null;
   const AF_LBL = { gas: 'GAS', brake: 'BRAKE', hand: 'DRIFT', nos: 'NOS', use: 'F', zap: 'ZAP', horn: 'HORN', jgun: 'JET GUN', jmis: 'MISSILE', jgear: 'WHEELS', lock: 'LOCK', hyper: 'HYPER' };
   const afOri = () => innerHeight > innerWidth ? 'port' : 'land';
   const afId = el => el.dataset.af || el.dataset.k || el.dataset.a || el.id || '?';
@@ -235,18 +243,36 @@ export function init(): void {
   function afcApply(){
     if (!isTouch && !document.body.classList.contains('afEditing')) return;
     document.body.classList.add('afLay');
-    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, D = AF_DEF[o], S = AFC.size; let extra = 0;
-    for (const el of document.querySelectorAll('#touch button, #afWheel')){
+    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, V = afPovSet(o, W, H), D = V ? { ...AF_DEF[o], ...V } : AF_DEF[o], S = V ? V.S : AFC.size, put = []; let extra = 0, els = [...document.querySelectorAll('#touch button, #afWheel')];
+    if (V) els = [...els.filter(e => L[afId(e)]), ...els.filter(e => !L[afId(e)])];   // the player's own places first, the others keep clear of them
+    for (const el of els){
       const id = afId(el); let d = D[id];
       if (!d){ d = ['l', 56 + (extra % 2) * 92, (o === 'port' ? 380 : 250) + (extra >> 1) * 72, 56]; extra++; }   // buttons other groups add later
-      const u = L[id] || {}, sz = Math.round(d[3] * S * (u.s || 1));
-      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : H - d[2] * S - afSafeB;
+      const u = L[id] || {}, sz = Math.max(V && !u.s ? 44 : 0, Math.round(d[3] * S * (u.s || 1)));
+      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.top - 6 - sz / 2 : H - d[2] * S - afSafeB;
+      if (d[0] === 't' && u.x == null){ const m = V.map, r = m.width / 2; if (cy - sz / 2 < m.bottom && Math.hypot(W - AFW.safeL - 46 * S - m.left - r, cy - m.top - r) < r + sz / 2 + 1) cx -= W - m.left - AFW.safeL - 18; }   // a low screen: beside the round map, not on it
       cx = clamp(cx, sz / 2 + 2, W - sz / 2 - 2); cy = clamp(cy, sz / 2 + 2, H - sz / 2 - 2);
+      if (V && V[id] && V.uses(id)){ if (!L[id]) [cx, cy] = afFree(put, cx, cy, sz / 2, W, H); put.push([cx, cy, sz / 2]); }
+      if (V && id === 'use' && !V.mid && cx > W / 2 + 90) document.documentElement.style.setProperty('--povW', 2 * (cx - sz / 2 - 6 - W / 2) + 'px');   // the tip over the window stops before the F button
       el.style.left = (cx - sz / 2) + 'px'; el.style.top = (cy - sz / 2) + 'px'; el.style.width = el.style.height = sz + 'px';
       if (el.tagName === 'BUTTON') el.style.fontSize = Math.round(clamp(sz * 0.26, 12, 30)) + 'px';
     }
     document.documentElement.style.setProperty('--afA', AFC.alpha);
     document.body.classList.toggle('afUp', !!AFC.upright);
+  }
+  // the captain's view: the table of places, the size, and where the screens are. Everywhere else: null, and the page forgets it
+  function afPovSet(o, W, H){
+    const B = document.body, R = document.documentElement.style; if (!isTouch || !B.classList.contains('linerPov') || B.classList.contains('afEditing')){ if (afDeck){ afDeck = null; for (const k of ['--povX', '--povW', '--povB']) R.removeProperty(k); } return null; }
+    const wh = AFC.steer === 'wheel', T = wh && AF_POV[o].W ? { ...AF_POV[o], ...AF_POV[o].W } : AF_POV[o], S = Math.min(AFC.size, (W - AFW.safeL * 2) / T.wide); afDeck = LG.liner.fit(H, T.free * S + afSafeB + 7, o === 'port');
+    // sideways, the one-line tip sits between the two groups of buttons, or over the window on a narrow phone
+    const x0 = 323 * S + AFW.safeL + 8, x1 = W - 257 * S - AFW.safeL - 8, mid = x1 - x0 >= 190; R.setProperty('--povX', (mid ? (x0 + x1) / 2 : W / 2) + 'px'); R.setProperty('--povW', (mid ? x1 - x0 : W - 2 * (138 * S + AFW.safeL + 8)) + 'px'); R.setProperty('--povB', (mid ? afSafeB + 8 : H - afDeck.top + 6) + 'px');
+    return { ...T, S, mid, map: $('minimap').getBoundingClientRect(), uses: id => wh ? id !== 'left' && id !== 'right' : id !== 'wheel' };
+  }
+  // the nearest free place for a round button: off the other buttons, off the screens and inside the picture
+  function afFree(put, x, y, r, W, H){
+    const hit = (a, b) => put.some(p => Math.hypot(p[0] - a, p[1] - b) < p[2] + r + 3); if (!hit(x, y)) return [x, y];
+    for (const deck of [true, false]) for (let d = 8; d < 260; d += 8) for (let i = 0; i < 16; i++){ const a = x + Math.cos(i * Math.PI / 8) * d, b = y + Math.sin(i * Math.PI / 8) * d; if (a > r + 2 && b > r + 50 && a < W - r - 2 && b < H - r - 2 - afSafeB && !hit(a, b) && !(deck && b + r > afDeck.top && b - r < afDeck.bottom)) return [a, b]; }
+    return [x, y];
   }
   addEventListener('resize', () => setTimeout(afcApply, 60)); addEventListener('orientationchange', () => setTimeout(afcApply, 300));
   new MutationObserver(() => afcApply()).observe($('touch'), { childList: true, subtree: true });
@@ -318,7 +344,7 @@ export function init(): void {
   function afEdOpen(){
     game.state = 'afedit'; $('menu').hidden = true; $('touch').hidden = false; document.body.classList.add('afEditing'); $('afEd').hidden = false; afcApply(); afEdSel(null);
   }
-  function afEdClose(){ document.body.classList.remove('afEditing'); $('afEd').hidden = true; afEdSel(null); openMenu(); if (!isTouch){ document.body.classList.remove('afLay'); } }
+  function afEdClose(){ document.body.classList.remove('afEditing'); $('afEd').hidden = true; afEdSel(null); openMenu(); if (!isTouch){ document.body.classList.remove('afLay'); } else afcApply(); }
   function afEdSel(el){ if (AFE.sel) AFE.sel.classList.remove('afSel'); AFE.sel = el; if (el) el.classList.add('afSel'); $('afEdWho').textContent = el ? (AF_LBL[afId(el)] || afId(el).toUpperCase()) : 'Tap a button'; }
   addEventListener('pointerdown', e => {
     if (!document.body.classList.contains('afEditing')) return; const el = e.target.closest && e.target.closest('#touch button, #afWheel'); if (!el) return;
@@ -344,7 +370,7 @@ export function init(): void {
     <div class="row afBtns"><button class="btn" id="afAuto"></button><button class="btn" id="afBuzz"></button><button class="btn" id="afCtx"></button><button class="btn" id="afUpr"></button></div>
     <div class="row afBtns"><button class="btn primary" id="afEdit">Move buttons</button><button class="btn" id="afReset">Reset buttons</button></div>`;
     $('setSec').append(sec);
-    sec.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { AFC.steer = b.dataset.st; afcSave(); if (AFC.steer === 'tilt') afTiltPerm(() => { AFT.asked = true; afcRender(); }); afcRender(); });
+    sec.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { AFC.steer = b.dataset.st; afcSave(); if (afDeck) afcApply(); if (AFC.steer === 'tilt') afTiltPerm(() => { AFT.asked = true; afcRender(); }); afcRender(); });
     $('afSens').oninput = () => { AFC.sens = +$('afSens').value; afcSave(); afcRender(); };
     $('afSize').oninput = () => { AFC.size = +$('afSize').value; afcSave(); afcRender(); afcApply(); };
     $('afAlpha').oninput = () => { AFC.alpha = +$('afAlpha').value; afcSave(); afcRender(); afcApply(); };

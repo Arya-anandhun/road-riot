@@ -26,6 +26,7 @@ export interface Liner {
   /** get out (force: whatever the speed); true if done */ leave(force?: boolean): boolean;
   /** a clean new one at the nearest airport, with you inside */ respawn(): void;
   /** put it away and put the parked planes back */ remove(): void;
+  /** phones: how far to look down so that `band` px stay free under the screens of a picture H high, and where the screens start and end (px) */ fit(H: number, band: number, up: boolean): { down: number; top: number; bottom: number };
 }
 declare module '../../core/legacy-api' { interface ModuleApi { /** the airliner you can take and fly */ liner: Liner } }
 
@@ -333,6 +334,6 @@ export function init(): void {
   });
   onHook('start', () => { if (dark > 0){ dark = 0; acFade(0, 0); } if (pl || S.k || gone.length){ const P = pl; if (P && game.inPlane === P) game.inPlane = null; const foot = game.onFoot, vis = game.ped.mesh.visible; remove(); game.onFoot = foot; game.ped.mesh.visible = vis; } });
 
-  const liner: Liner = { get pl(){ return pl; }, get active(){ return inside && mine() && !S.k; }, get evac(){ return S.k !== ''; }, take, leave, respawn, remove };
+  const liner: Liner = { get pl(){ return pl; }, get active(){ return inside && mine() && !S.k; }, get evac(){ return S.k !== ''; }, take, leave, respawn, remove, fit: COCK.fit };
   provide({ liner });
 }

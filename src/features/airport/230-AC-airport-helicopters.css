@@ -42,5 +42,20 @@ body.linerOn #nosLabel,body.linerOn .bar:has(#nosFill){display:none}
 /* the captain's view: the screens show speed, height and power, so the dial goes away; the one-line tips sit just under the screens */
 body.linerPov #br{visibility:hidden!important}
 body.linerPov:not(.touch) #prompt{bottom:calc(9.5vh + env(safe-area-inset-bottom,0px))}
-@media (orientation:landscape) and (max-height:520px){html body.touch.linerPov #prompt{bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
-@media (orientation:portrait){body.touch.linerPov #tbar button{opacity:.45}}
+/* phones in the captain's view: nothing sits on the screens. The --pov numbers and the button places come from src/features/water-phone-controls */
+body.touch.linerPov:not(.afEditing) #tbar button{height:44px;min-width:44px;box-sizing:border-box}
+#tc > .agLate{visibility:hidden!important}
+body.touch.linerPov:not(.afEditing) #touch [data-af=horn]{display:none}
+@media (orientation:landscape) and (max-width:700px){body.touch.linerPov:not(.afEditing) #tbar{gap:2px}}
+@media (orientation:landscape) and (max-height:365px){html body.touch.linerPov #tl #blossoms{display:none}}
+@media (orientation:landscape){html body.touch.afLay.linerPov:not(.afEditing) #prompt{left:var(--povX,50%);bottom:var(--povB,6px);max-width:var(--povW,60vw);width:max-content;box-sizing:border-box;white-space:normal;text-wrap:balance;text-align:center;font-size:12px}}
+@media (orientation:landscape) and (min-height:521px){html body.touch.linerPov:not(.afEditing) #tc{top:calc(64px + env(safe-area-inset-top,0px))}}
+@media (orientation:landscape) and (max-height:520px){body.touch.linerPov:not(.afEditing) #tbar{top:calc(6px + env(safe-area-inset-top,0px))}}
+@media (orientation:portrait){
+  html body.touch.linerPov:not(.afEditing) #tbar{top:var(--povT,192px);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));flex-flow:row wrap;justify-content:center;gap:4px}
+  body.touch.linerPov:not(.afEditing) #tbar button{padding:0 5px;font-size:10.5px;letter-spacing:.04em}
+  body.touch.linerPov #afTiltM{left:max(12px,env(safe-area-inset-left,0px))}
+}
+@media (orientation:portrait) and (max-width:520px){html body.touch.linerPov:not(.afEditing) #tc{left:10px;right:72px}html body.touch.linerPov:not(.afEditing) #tc > #prompt{white-space:normal;text-wrap:balance}html body.touch.linerPov #phNote{width:calc(100vw - 100px)}}
+@media (orientation:portrait) and (max-width:374px){body.touch.linerPov:not(.afEditing) #tbar button{padding:0 1px;font-size:10px;letter-spacing:0}}
+@media (orientation:portrait) and (max-height:740px){html body.touch.linerPov #tl :is(#clock,#radio){display:none}}   /* a short phone: room for the top buttons */

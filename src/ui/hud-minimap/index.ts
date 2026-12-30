@@ -47,7 +47,8 @@ export function init(): void {
   function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth; let y = 0;
     if (tc && !tc.hidden && document.body.classList.contains('playing')){ for (const c of tc.children) if (!c.hidden && c.offsetParent){ const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
       for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.getClientRects().length){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < innerHeight * 0.45 && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
-    const cap = innerHeight * 0.4; b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
+    const D = LG.afDeck, cap = D ? D.top - b.offsetHeight - 6 : innerHeight * 0.4;   // afDeck: above the airliner's screens on a phone
+    b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
   function bqNow(){ return performance.now() / 1000; }
   const bqLeft = () => BQ.t + BQ.q.reduce((a, m) => a + m.dur, 0);
   function bqSync(m){ BQ.last = m; game.bannerT = BQ.set = BQ.cur || BQ.q.length ? Math.max(0.01, bqLeft()) : 0; }
