@@ -2,6 +2,7 @@
 import { L as LG, $, clamp, fmtR, game, keys, onHook, raw, wrap } from '@core';
 import { SX, sv } from './shared';
 import { hash } from '../sea/kit';
+import { shipCockpit } from './cockpit';
 /** loaded by index.ts, so it boots in the same place */
 export const slot = '706-space-life';
 
@@ -21,7 +22,7 @@ export const upPrice = l => [100000, 250000, 500000][l];
 export const ORES = [['ice', 'Ice', 3000, 0x9adcff], ['iron', 'Iron', 5000, 0xff9a5a], ['gold', 'Gold', 15000, 0xffc83a], ['gem', 'Space gems', 30000, 0xff6ae0]];
 
 export function initShips(){
-  const { banner, blip, setPrompt, addCash, persist, sfxOsc, sfxNoise, toBus, keyName, keyLabel, glowTex, HDR, GFX_HIGH, SF, spaceBodies, spaceCam, shipVel, currentSpaceScene, drawGauge, wobble, SPACE_BODIES } = LG;
+  const { banner, blip, setPrompt, addCash, persist, sfxOsc, sfxNoise, toBus, keyName, keyLabel, glowTex, HDR, GFX_HIGH, SF, spaceBodies, spaceCam, shipVel, wobble } = LG;
   const V = new THREE.Vector3(), W = new THREE.Vector3(), F = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), UZ = new THREE.Vector3(0, 0, 1), PI = Math.PI, O = new THREE.Object3D();
   const spec = k => { const K = KINDS[k], u = sv().up[k] || {}, e = u.e || 0, s = u.s || 0, c = u.c || 0; return { ...K, v: K.v * (1 + e * 0.08), acc: K.acc * (1 + e * 0.2), warp: K.warp * (1 + e * 0.12), shield: Math.round(K.shield * (1 + s * 0.35)), hold: Math.round(K.hold * (1 + c * 0.5)), pay: K.pay * (1 + c * 0.2) }; };
   SX.spec = spec; SX.held = () => ORES.reduce((n, o) => n + (sv().ore[o[0]] || 0), 0);
@@ -37,7 +38,7 @@ export function initShips(){
     if (holder){ sh.remove(holder); holder = null; } SX.ship = null; game.shipK = { v: 1, acc: 1, warp: 1, turn: 1, assist: 0, cam: 1, race: !!SX.race };
     SX.rk.visible = !kind; sh.userData.flame = kind ? proxy : SX.rkFlame; document.body.classList.toggle('sxShip', !!kind); if (!kind) return;
     const S = spec(kind), m = SX.kit.makeShip(kind, sv().col[kind] ?? COLS[Object.keys(KINDS).indexOf(kind)]); holder = new THREE.Group(); const flip = new THREE.Group(); flip.rotation.y = PI; flip.add(m); holder.add(flip); sh.add(holder);
-    Object.assign(game.shipK, { v: S.v, acc: S.acc, warp: S.warp, turn: S.turn, assist: S.assist, cam: S.cam }); SX.ship = { kind, S, m, sh: S.shield, hitT: 9, fireT: 0, hold: holder }; sv().cur = kind;
+    Object.assign(game.shipK, { v: S.v, acc: S.acc, warp: S.warp, turn: S.turn, assist: S.assist, cam: S.cam }); SX.ship = { kind, S, m, sh: S.shield, hitT: 9, fireT: 0, hold: holder }; sv().cur = kind; DECK.warm();
     if (!bubble){ bubU = { uK: { value: 0 }, uH: { value: HDR } }; bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ uniforms: bubU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying float vF; varying vec3 vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform float uK, uH; varying float vF; varying vec3 vP; void main(){ vec3 q = abs(fract(vP * 7.0) - 0.5); float h = smoothstep(0.4, 0.5, max(q.x, max(q.y, q.z))); gl_FragColor = vec4(vec3(0.3, 0.75, 1.0) * (pow(vF, 2.5) + h * 0.12) * uK * uH, 1.0); }' })); bubble.visible = false; }
@@ -129,14 +130,9 @@ export function initShips(){
       if (room > 0 && d < 30){ q.on = false; const o = ORES[q.k]; sv().ore[o[0]] = (sv().ore[o[0]] || 0) + 1; blip(900 + q.k * 160, .08, 'triangle'); SX.onOre && SX.onOre(o[0]); SX.oreT = 1.4; SX.oreName = o[1]; if (SX.held() >= S.S.hold) banner('CARGO HOLD FULL', 'Sell your ore at the Orbit Hub market', 'var(--gold)'); } else if (q.t <= 0) q.on = false; else { oreM.setMatrixAt(n, M4.compose(q.p, Q.setFromAxisAngle(S3.set(0.6, 0.8, 0), q.a * 2), S3.set(1, 1, 1))); oreM.setColorAt(n++, col.set(ORES[q.k][3])); } }
     oreM.count = n; oreM.instanceMatrix.needsUpdate = true; if (oreM.instanceColor) oreM.instanceColor.needsUpdate = true; if (SX.oreT > 0){ SX.oreT -= dt; if (SX.oreT <= 0) persist(); } }
 
-  /* ---------- the cockpit: a window frame, a dashboard with two screens, and glowing switches ---------- */
-  let rig = null, scr = null;
-  SX.cockpit = off => { if (off || !SX.ship){ if (rig) rig.visible = false; return null; } if (!rig){ rig = new THREE.Group(); const dark = new THREE.MeshLambertMaterial({ color: 0x2a2e36, emissive: 0x0e1014 }), lite = new THREE.MeshLambertMaterial({ color: 0x565c68, emissive: 0x14161a }), gl = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ef2ff).multiplyScalar(HDR * 0.6) }), add = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); rig.add(q); return q; };
-      const bar = (a, b, r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = add(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), dark, 0, 0, 0); q.position.copy(A).add(B).multiplyScalar(0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); };
-      add(new THREE.BoxGeometry(2.6, 0.5, 0.6), dark, 0, -0.78, -1.0, -0.35); add(new THREE.BoxGeometry(2.7, 0.05, 0.5), lite, 0, -0.5, -1.08, -0.1); for (const s of [-1, 1]){ add(new THREE.BoxGeometry(0.4, 0.5, 1.6), dark, s * 1.15, -0.75, -0.4); bar([s * 0.72, -0.5, -1.35], [s * 0.42, 0.78, -1.15], 0.028); bar([s * 1.5, -0.5, -0.9], [s * 1.0, 0.85, -0.5], 0.035); add(new THREE.BoxGeometry(0.02, 0.02, 0.9), gl, s * 0.97, -0.49, -0.6); for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.05, 0.02, 0.035), i % 3 ? lite : gl, s * (0.1 + 0.075 * i), -0.545, -0.8, -0.35); }
-      bar([-0.42, 0.78, -1.15], [0.42, 0.78, -1.15], 0.028); bar([-1.0, 0.85, -0.5], [1.0, 0.85, -0.5], 0.035); bar([-0.42, 0.78, -1.15], [-1.0, 0.85, -0.5], 0.03); bar([0.42, 0.78, -1.15], [1.0, 0.85, -0.5], 0.03); scr = [-1, 1].map(s => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 190; const tex = new THREE.CanvasTexture(cv); add(new THREE.PlaneGeometry(0.36, 0.26), new THREE.MeshBasicMaterial({ map: tex }), s * 0.46, -0.34, -1.02, -0.16, s * -0.22, 0); add(new THREE.BoxGeometry(0.4, 0.3, 0.03), dark, s * 0.463, -0.343, -1.045, -0.16, s * -0.22, 0); return { cv, ctx: cv.getContext('2d'), tex, t: 0 }; });
-      rig.traverse(o => { o.frustumCulled = false; }); } const sc = currentSpaceScene(); if (rig.parent !== sc) sc.add(rig); return rig; };
-  let scrT = 0; SX.cockpitTick = (dt, G, d) => { scrT -= dt; if (scrT > 0) return; scrT = 0.12; const S = SX.ship, v = shipVel.length(); drawGauge(scr[0], S.S.name.toUpperCase(), [['SPEED', Math.round(v) + '', v / (700 * S.S.v)], ['SHIELD', Math.round(S.sh / S.S.shield * 100) + '%', S.sh / S.S.shield], ['HOLD', SX.held() + '/' + S.S.hold, SX.held() / S.S.hold]], '#5ef2ff'); drawGauge(scr[1], 'NAVIGATION', [['NEAR', G ? G.B.name : 'DEEP SPACE'], ['HEIGHT', G ? Math.round(d).toLocaleString('en-IN') : '-'], ['PIRATES', String(SX.pirates.length), SX.pirates.length / 3]], '#ffb040'); };
+  /* ---------- the pilot's deck (./cockpit.ts): src/world/solar-system asks for it every frame while you look out of the ship ---------- */
+  const DECK = shipCockpit(ORES); SX.deck = DECK; SX.oreOn = f => { for (const q of ore) if (q.on) f(q.p); };
+  SX.cockpit = off => { if (off || !SX.ship){ DECK.hide(); return null; } return DECK.show(); }; SX.cockpitTick = DECK.tick;
 
   /* ---------- the HUD ---------- */
   const box = document.createElement('div'); box.innerHTML = '<div id="sxHud" hidden><b id="sxName"></b><span>SHIELD</span><i><u id="sxSh"></u></i><span id="sxHoldT">ORE</span><i><u id="sxHo"></u></i><p id="sxJob"></p></div><div id="sxCross" hidden></div><div class="sxFoe" hidden></div><div class="sxFoe" hidden></div><div class="sxFoe" hidden></div>'; document.body.append(...box.childNodes);

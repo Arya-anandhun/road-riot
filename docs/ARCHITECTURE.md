@@ -271,6 +271,7 @@ holds `010-overlays.css`, used by many):
 | `200-frame-player-blaster-online-police` | `src/systems/player-frame` (updatePlayerCar, updatePed, fireBlaster) |
 | `210-world-airports-islands-planes` | `src/world/islands-planes` (220-island-activities-world-map was appended: 210 calls its `clearAt` while it loads) |
 | `230-space`, `240-solar-system-activities` | `src/world/space`, `src/world/solar-system` |
+| `706-space-life` (`cockpit.ts`: the pilot's deck of your own ship) | `src/features/space-life` |
 | `250-fun-combos-drift-radio`, `260-main-loop-plug-in-points` | `src/systems/fun-combos` (emitSmoke … damageCar … musicTick), `src/systems/more-to-do` (renderStats, findMark, openRacePick, addXP) |
 | `270-A` … `320-F` | `src/features/{phone-radio, street-life, leads-property-heist, circuits-rewind, tuning-photo, levels-fest-floods}` |
 | `330-H`, `340-I`, `350-J` | `src/vehicles/garage-400-cars`, `src/systems/crowd-traffic`, `src/world/districts` |
