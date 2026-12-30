@@ -1033,15 +1033,15 @@ export function init(): void {
       for (const V of VPS){ mm.fillStyle = MK.photoHas && MK.photoHas(V.id) ? '#9dff3a' : '#ffd166'; mm.beginPath(); mm.arc(V.x, V.z, 8 / s * 0.6, 0, 7); mm.fill(); }
       mm.restore();
     },
-    world(g, X, Z, k, label){
-      g.save(); g.setTransform(k, 0, 0, k, X(0), Z(0));
-      g.fillStyle = '#5f7a4a'; g.fill(mkPaths.land); g.fillStyle = '#7a9258'; g.fill(mkPaths.plateau); g.fillStyle = '#3f7a32'; g.fill(mkPaths.tea); g.fillStyle = '#3f8ad0'; g.fill(mkPaths.lake);
-      g.lineCap = 'round'; g.strokeStyle = '#8a5a3a'; g.lineWidth = 2.2 / k; g.setLineDash([5 / k, 3 / k]); g.stroke(mkPaths.track); g.setLineDash([]);
-      g.strokeStyle = '#e8e6e0'; g.lineWidth = 2 / k; for (const p of mkPaths.roads) g.stroke(p);
-      g.restore();
-      for (const S of TST){ g.fillStyle = '#2a5ab0'; g.beginPath(); g.arc(X(S.x), Z(S.z), 4, 0, 7); g.fill(); }
-      for (const V of VPS){ g.fillStyle = MK.photoHas && MK.photoHas(V.id) ? '#9dff3a' : '#ffd166'; g.beginPath(); g.arc(X(V.x), Z(V.z), 3.5, 0, 7); g.fill(); }
-      if (label){ label('MUKIL MALAI', X(PC.x), Z(PC.z - PC.rz) - 16, 24, '#bfe3ff'); label('21 hairpins', X(-1940), Z(560), 14, '#ffd166'); label('Toy train', X(-1280), Z(300), 14, '#8fd0ff'); }
+    land(g, X, Z, k, T){
+      T.soft(T.patch(LB.x0 + 40, LB.z0 + 40, LB.x1 - 40, NOTCH.z, 50), 'rgba(84,112,68,.55)', 120); T.soft(mkPaths.plateau, '#7a9258', 50); T.relief(PC.x, PC.z, Math.min(PC.rx, PC.rz) * 1.25, 0.6);
+      T.world(() => { g.fillStyle = '#3f7a32'; g.fill(mkPaths.tea); if (k > 0.1){ g.strokeStyle = 'rgba(150,200,110,.5)'; g.lineWidth = 1 / k; g.stroke(mkPaths.tea); } g.strokeStyle = 'rgba(216,196,147,.7)'; g.lineWidth = 18; g.stroke(mkPaths.lake); g.fillStyle = '#3f8ad0'; g.fill(mkPaths.lake); });
+      T.road(mkPaths.track, 5, 1.6, '#9a6a48', { edge: '', dash: [5, 3] }); for (const p of mkPaths.roads) T.road(p, 10, 1.4, '#efece2', { z: 1 });
+    },
+    places(add){
+      add({ id: 'a-malai', name: 'MUKIL MALAI', x: PC.x, z: PC.z - PC.rz * 0.5, imp: 90, col: '#d6ecff', size: 19 }); add({ id: 'a-hair', name: '21 hairpins', x: -1940, z: 560, imp: 47, col: '#ffe3a0', size: 13, k0: 0.12, r: 30 });
+      TST.forEach((S, i) => add({ id: 'toy' + i, kind: 'air', ic: 'train', col: '#4f8cff', x: S.x, z: S.z, name: S.name + ' station', what: 'Toy train station', imp: 30, k0: 0.075, lk: 0.2 }));
+      for (const V of VPS){ const got = MK.photoHas && MK.photoHas(V.id); add({ id: 'vp-' + V.id, kind: 'secret', ic: 'eye', col: got ? '#9dff3a' : '#ffd166', x: V.x, z: V.z, name: V.name, what: V.sub + (got ? ' · photo taken' : ' · take a photo here'), imp: 29, k0: 0.075, lk: 0.2 }); }
     }
   });
 

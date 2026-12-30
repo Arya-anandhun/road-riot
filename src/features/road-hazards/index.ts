@@ -752,13 +752,13 @@ export function init(): void {
        MAPS, OPTIONS, EVERY FRAME
        ===================================================================================================== */
     MAP_DRAWERS.push({
-      world(g, X, Z, k, label){
-        g.strokeStyle = '#e8e6e0'; g.lineWidth = Math.max(2, 6 * k);
-        g.beginPath(); g.moveTo(X(KJ.x), Z(-875)); g.lineTo(X(KJ.x), Z(-522)); g.moveTo(X(329), Z(KJ.z)); g.lineTo(X(471), Z(KJ.z)); g.stroke();
-        for (const L of LOOPS){ g.beginPath(); g.arc(X(L.cx), Z(L.cz), Math.max(2, KJ.R * k), 0, TAU); g.stroke(); }
-        label('Kathipara', X(KJ.x + 120), Z(KJ.z), 15, '#9dff6a');
-        label('OMR', X(-600), Z(-640), 15, '#9dff6a'); label('ECR', X(60), Z(-905), 15, '#9dff6a');
-        if (stationPark) label('Central', X(stationPark.x0 + 28), Z(stationPark.z0 - 6), 13, '#ff9a7a');
+      land(g, X, Z, k, T){
+        const p = new Path2D(); p.moveTo(KJ.x, -875); p.lineTo(KJ.x, -522); p.moveTo(329, KJ.z); p.lineTo(471, KJ.z); T.road(p, 12, 1.4, '#efece2', { z: 2 });
+        const q = new Path2D(); for (const L of LOOPS){ q.moveTo(L.cx + KJ.R, L.cz); q.arc(L.cx, L.cz, KJ.R, 0, TAU); } T.road(q, 7, 0.8, '#efece2', { z: 1 });
+      },
+      places(add){
+        for (const [id, name, x, z, imp] of [['kath', 'Kathipara', KJ.x, KJ.z, 46], ['omr', 'OMR', -560, -640, 44], ['ecr', 'ECR', 60, -880, 43]]) add({ id: 'a-' + id, name, x, z, imp, col: '#c9ffb0', size: 13, k0: 0.16, r: 8 });
+        if (stationPark) add({ id: 'central', kind: 'air', ic: 'train', col: '#ff9a7a', x: stationPark.x0 + 28, z: stationPark.z0 - 6, name: 'Central Station', lab: 'Central', what: 'The big railway station', imp: 40, lk: 0.3 });
       },
       mini(mm, s){
         mm.strokeStyle = '#e8e6e0'; mm.lineWidth = 12; mm.beginPath(); mm.moveTo(KJ.x, -875); mm.lineTo(KJ.x, -522); mm.moveTo(329, KJ.z); mm.lineTo(471, KJ.z); mm.moveTo(329, -528); mm.lineTo(471, -528); mm.stroke();

@@ -471,7 +471,7 @@ export function init(): void {
   });
   // minimap and world map dots for the nearby jobs
   wrap('cMapDots', _cmd => function(dot){ _cmd(dot); if (!game.mission) for (const J of JB.near) dot(J.spot.x, J.spot.z, 6.5, '#' + new THREE.Color(J.T.col).getHexString()); });
-  MAP_DRAWERS.push({ world(g, X, Z){ if (game.mode !== 'free' || game.mission) return; for (const J of JB.near){ g.fillStyle = '#' + new THREE.Color(J.T.col).getHexString(); g.beginPath(); g.arc(X(J.spot.x), Z(J.spot.z), 3.5, 0, Math.PI * 2); g.fill(); } } });
+  MAP_DRAWERS.push({ places(add){ if (game.mode !== 'free' || game.mission) return; for (const J of JB.near) add({ id: 'job' + J.id, kind: 'job', ic: 'job', col: '#' + new THREE.Color(J.T.col).getHexString(), x: J.spot.x, z: J.spot.z, name: `Job #${J.id} · ${J.name}`, lab: J.name, what: `${J.T.label} · pays ${fmtR(J.reward)}`, imp: 36, lk: 0.3 }); } });
 
   // ---------- routes and jumping straight into a job ----------
   function jbRoute(J){

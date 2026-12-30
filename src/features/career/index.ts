@@ -230,7 +230,7 @@ export function init(): void {
     let hit = 0; for (const b of B.boxes) hit = Math.max(hit, collideBox(c, b, r)); return hit;
   });
   wrap('cMapDots', _cmd => function(dot){ _cmd(dot); const B = AM.g; if (B && B.grp.visible) dot(B.G.x, B.G.z, 8, '#ffd166'); });
-  MAP_DRAWERS.push({ world(g, X, Z){ const B = AM.g; if (!B || game.mode !== 'free') return; g.fillStyle = '#ffd166'; g.strokeStyle = '#1a0f2e'; g.lineWidth = 2; g.beginPath(); g.rect(X(B.G.x) - 5, Z(B.G.z) - 5, 10, 10); g.fill(); g.stroke(); } });
+  MAP_DRAWERS.push({ places(add){ const B = AM.g; if (B && game.mode === 'free') add({ id: 'amg', kind: 'shop', ic: 'garage', col: '#ffd166', x: B.G.x, z: B.G.z, name: B.G.name, what: 'Your home garage · Mission board', imp: 61, lk: 0.2, way: { x: B.G.door.x, z: B.G.door.z, name: B.G.name } }); } });
 
   // ---------- the Mission board: offers made from K's jobs ----------
   function amMake(avoid){

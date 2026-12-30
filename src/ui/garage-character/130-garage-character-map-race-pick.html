@@ -20,9 +20,11 @@
 
 <div class="overlay" id="worldmap" hidden>
   <div class="card wm">
-    <div class="row"><h2>World Map</h2><div class="row"><button class="btn" id="wmClear">Clear waypoint</button><button class="btn primary" id="wmClose">Close</button></div></div>
-    <canvas id="wmCanvas" width="1194" height="1000"></canvas>
-    <div class="keys">Tap an island to set a waypoint. Drive across the sea bridges to Sakura Isle and Dune Isle. Planes wait at every airport (✈): walk up and press <kbd>F</kbd>. In the air: <kbd>W</kbd>/<kbd>S</kbd> throttle · <kbd>↑</kbd> climb · <kbd>↓</kbd> dive · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Shift</kbd> boost · <kbd>Space</kbd> brake on the ground.</div>
+    <div class="wmHead"><h2>World Map</h2><div id="wmHelp"></div><button class="btn" id="wmClear" disabled>Clear<em> waypoint</em></button><button class="btn primary" id="wmClose">Close</button></div>
+    <div id="wmStage"><canvas id="wmCanvas" width="1194" height="1000" aria-label="Map of the world"></canvas>
+      <div id="wmZoom"><button type="button" id="wmIn" aria-label="Zoom in" title="Zoom in (+)"></button><button type="button" id="wmOut" aria-label="Zoom out" title="Zoom out (-)"></button><button type="button" id="wmMe" aria-label="Show me" title="Show me (C)"><span>Me</span></button><button type="button" id="wmAll" aria-label="Whole map" title="Whole map (0)"><span>All</span></button></div>
+      <div id="wmTip" hidden></div></div>
+    <div id="wmKeys" role="group" aria-label="Show on the map"></div>
   </div>
 </div>
 <div class="overlay" id="racePick" hidden>

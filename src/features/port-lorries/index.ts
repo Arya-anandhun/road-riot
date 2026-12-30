@@ -1094,7 +1094,8 @@ export function init(): void {
   /* ================= maps: the port on the minimap and the world map; trailers drawn on top of the minimap ================= */
   MAP_DRAWERS.push({
     mini(m, s, f){ const R = 200 / s; if (f.x + R < SEA_CUT.x0 || f.x - R > SEA_CUT.x1 || f.z + R < SEA_CUT.z0 || f.z - R > SEA_CUT.z1 + 40) return; m.fillStyle = '#2f78a6'; m.fillRect(SEA_CUT.x0, SEA_CUT.z0, SEA_CUT.x1 - SEA_CUT.x0 + 1, SEA_CUT.z1 - SEA_CUT.z0); m.drawImage(MC, MP.x0, MP.z0); },
-    world(g, wmX, wmZ, k, label){ g.fillStyle = '#2f78a6'; g.fillRect(wmX(SEA_CUT.x0), wmZ(SEA_CUT.z0), (SEA_CUT.x1 - SEA_CUT.x0) * k, (SEA_CUT.z1 - SEA_CUT.z0) * k); g.drawImage(MC, wmX(MP.x0), wmZ(MP.z0), (MP.x1 - MP.x0) * k, (MP.z1 - MP.z0) * k); label('Container Port', wmX(70), wmZ(-2010), 18, '#ffb08a'); }
+    land(g, X, Z, k, T){ if (T.see(MP.x0, MP.z0, MP.x1, MP.z1)) g.drawImage(MC, X(MP.x0), Z(MP.z0), (MP.x1 - MP.x0) * k, (MP.z1 - MP.z0) * k); },
+    places(add){ add({ id: 'a-port', name: 'Container Port', x: 70, z: -1990, imp: 74, col: '#ffd0b8', size: 15, k0: 0.055 }); }
   });
   wrap('drawMinimap', _dm => function(){
       _dm();

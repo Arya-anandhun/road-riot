@@ -321,7 +321,7 @@ export function init(): void {
     if (!pl || inside || S.k || pl.crash > 0 || Math.abs((c.y || 0) - pl.y) > 3) return 0; const s = Math.sin(pl.h), k = Math.cos(pl.h), dx = c.x - pl.x, dz = c.z - pl.z; if (dx * dx + dz * dz > 400) return 0;
     const f = clamp(dx * s + dz * k, -12, 12), ex = dx - s * f, ez = dz - k * f, d = Math.hypot(ex, ez), m = 1.55 + r; if (d >= m || d < 1e-4) return 0; c.x += ex / d * (m - d); c.z += ez / d * (m - d); const vn = (c.vx || 0) * ex / d + (c.vz || 0) * ez / d; if (vn < 0){ c.vx -= vn * ex / d * 1.2; c.vz -= vn * ez / d * 1.2; } return Math.max(0, -vn);
   });
-  MAP_DRAWERS.push({ mini(g: any, s: number){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(pl.x, pl.z, 7 / s, 0, PI * 2); g.fill(); }, world(g: any, X: any, Z: any){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(X(pl.x), Z(pl.z), 5, 0, PI * 2); g.fill(); } } as any);
+  MAP_DRAWERS.push({ mini(g: any, s: number){ if (!pl || inside || S.k) return; g.fillStyle = '#5ef2ff'; g.beginPath(); g.arc(pl.x, pl.z, 7 / s, 0, PI * 2); g.fill(); }, places(add: any){ if (pl && !inside && !S.k) add({ id: 'liner', kind: 'air', ic: 'plane', col: '#5ef2ff', x: pl.x, z: pl.z, name: 'Airliner', what: 'The big passenger jet you can fly', imp: 48, k0: 0.1, lk: 0.3 }); } } as any);
   onHook('frame', (_real: number, dt: number) => {
     if (dark > 0 && --dark === 0) acFade(0, 0.45); COCK.check();   // the crash camera or a photo took you out of the cockpit: the dial comes back
     if (!pl && !gone.length && !S.k && OFF.C.t > 5) return;

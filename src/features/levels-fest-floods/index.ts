@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/320-F-levels-festival-floods.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, $, MARK_FINDERS, ST, api, clamp, define, fmt, fmtR, game, gameEvent, keys, lerp, onHook, raw, store, wrapA } from '@core';
+import { L, provide, $, MAP_DRAWERS, MARK_FINDERS, ST, api, clamp, define, fmt, fmtR, game, gameEvent, keys, lerp, onHook, raw, store, wrapA } from '@core';
 
 /** boots exactly where src/legacy/320-F-levels-festival-floods.js used to run (src/modules/index.ts) */
 export const slot = '320-F-levels-festival-floods';
@@ -18,19 +18,18 @@ declare module '../../core/legacy-api' {
     readonly FEST: any;
     festCleanup: any;
     festMini: any;
-    festWorld: any;
   }
 }
 
 export function init(): void {
   const { nearestRoad, GFX_HIGH, renderer, HDR, scene, camera, hemi, sun, post, extraBoxes, groundUni, refl,
     hillRoad, makeLabel, makeBeacon, mergeStatic, paintGeo, mergeColored, makePerson, animPerson, persist, focus,
-    arrow, env, noiseBuffer, isTouch, toBus, blip, banner, addCash, ISLANDS, BRIDGES, wmX, wmZ, combo, addStyle,
+    arrow, env, noiseBuffer, isTouch, toBus, blip, banner, addCash, ISLANDS, BRIDGES, combo, addStyle,
     emitSmoke, emitSpray, mtof, keyCode, playerLevel, levelXP, addXP } = L;
   define({ startFestEvent: startFestEventBase });   // wrappable: wrap('startFestEvent', next => …)
   provide({ get FX(){ return FX; }, get starStr(){ return starStr; }, get starsOf(){ return starsOf; },
     get inCar(){ return inCar; }, chainBanner, get FLOOD_SPOTS(){ return FLOOD_SPOTS; }, get FL(){ return FL; },
-    floodAt, get FEST(){ return FEST; }, festCleanup, festMini, festWorld });
+    floodAt, get FEST(){ return FEST; }, festCleanup, festMini });
   // ---
   /*@@JS_F@@*/
   /* ================= group F: levels & skill chains, Marina Rush Fest, speed cameras & danger signs, monsoon floods, golden hour ================= */
@@ -548,11 +547,12 @@ export function init(): void {
     if (FL.k > 0.15){ g.fillStyle = `rgba(90,180,255,${(0.35 + FL.k * 0.45).toFixed(2)})`; for (const F of FLOOD_SPOTS){ g.beginPath(); g.ellipse(F.x, F.z, (F.ax === 'z' ? F.hw : F.hl) * FL.k, (F.ax === 'z' ? F.hl : F.hw) * FL.k, 0, 0, Math.PI * 2); g.fill(); } }
     if (FX.ev && FX.ev.cps){ const p = FX.ev.cps[FX.ev.cp]; dot(p[0], p[1], 10, FX.ev.def.id === 'flood' ? '#5ef2ff' : '#ff4fa3'); }
   }
-  function festWorld(g, label, k){
-    g.fillStyle = '#5ef2ff'; for (const C of SCAMS) g.fillRect(wmX(C.x) - 4, wmZ(C.z) - 4, 8, 8);
-    g.fillStyle = '#ffc81e'; for (const D of DSIGNS){ const x = wmX(D.gx), z = wmZ(D.gz); g.beginPath(); g.moveTo(x, z - 6); g.lineTo(x + 6, z + 5); g.lineTo(x - 6, z + 5); g.closePath(); g.fill(); }
-    label('★ FEST', wmX(FEST.x) + 34, wmZ(FEST.z), 18, '#ff6fb5');
-  }
+  MAP_DRAWERS.push({ places(add){
+    if (game.mode !== 'free') return;
+    SCAMS.forEach((C, i) => add({ id: 'scam' + i, kind: 'fun', ic: 'speed', col: '#5ef2ff', x: C.x, z: C.z, name: C.name, what: 'Speed camera · drive past fast for stars', imp: 22, k0: 0.12, lk: 0.5 }));
+    DSIGNS.forEach((D, i) => add({ id: 'dsign' + i, kind: 'fun', ic: 'jump', col: '#ffc81e', x: D.gx, z: D.gz, name: D.name, what: 'Danger sign · jump as far as you can', imp: 21, k0: 0.12, lk: 0.5 }));
+    add({ id: 'fest', kind: 'fun', ic: 'star', col: '#ff6fb5', x: FEST.x, z: FEST.z, name: 'Chennai Street Fest', lab: 'Festival', what: 'Showcases, speed cameras and danger signs', imp: 64, lk: 0.1 });
+  } });
 
   // ---------- golden hour and midday heat haze ----------
   const _warm = new THREE.Color(1, 0.8, 0.56), _hz = new THREE.Vector3(), _hd = new THREE.Vector3();

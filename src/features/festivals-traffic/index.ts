@@ -1175,7 +1175,9 @@ export function init(): void {
         if (EV && EV.spots){ mm.fillStyle = '#ffc14a'; mm.strokeStyle = '#1a0f2e'; mm.lineWidth = 2 * r; for (const p of EV.spots) if (!p.done){ mm.beginPath(); mm.arc(p.x, p.z, 8 * r, 0, TAU); mm.fill(); mm.stroke(); } }
         if (EV && EV.def.kind === 'kite'){ mm.fillStyle = '#ff4fa3'; mm.beginPath(); mm.arc(EV.kx, EV.kz, 9 * r, 0, TAU); mm.fill(); }
       }; }
-    MAP_DRAWERS.push({ world(g, X, Z, k, label){ if (!active) return; label('✦ ' + INFO[active].name.toUpperCase(), X(HUB.x) - 10, Z(HUB.z) + 22, 18, INFO[active].col); if (EV && EV.spots){ g.fillStyle = '#ffc14a'; for (const p of EV.spots) if (!p.done){ g.beginPath(); g.arc(X(p.x), Z(p.z), 6, 0, TAU); g.fill(); } } } });
+    MAP_DRAWERS.push({
+      places(add){ if (active) add({ id: 'fair', kind: 'fun', ic: 'star', col: INFO[active].col, x: HUB.x, z: HUB.z, name: INFO[active].name, what: 'Festival stall on Marina Beach', imp: 65, lk: 0.1, way: { x: HUB.x, z: HUB.z, name: INFO[active].name + ' fun' } }); },
+      world(g, X, Z){ if (!active || !EV || !EV.spots) return; g.fillStyle = '#ffc14a'; g.strokeStyle = '#1a0f2e'; g.lineWidth = 2; for (const p of EV.spots) if (!p.done){ g.beginPath(); g.arc(X(p.x), Z(p.z), 6, 0, TAU); g.fill(); g.stroke(); } } });
 
     /* ---------- hooks ---------- */
     onHook('start', m => { evEnd(false, true); closeBoard(); for (const B of buses) B.on = false; for (const p of peds){ p.abB = null; p.abW = null; p.abX = null; }

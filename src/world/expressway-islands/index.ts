@@ -1180,25 +1180,21 @@ export function init(): void {
       if (Math.hypot(f.x - WIND.x, f.z - WIND.z) < WIND.r + 900){ mm.fillStyle = '#e8a0b8'; mm.fill(MP.fields); }
       if (game.mode === 'free' && !game.mission) for (const A of ACTL) if (Math.hypot(f.x - A.at[0], f.z - A.at[1]) < 1500){ mm.fillStyle = '#' + new THREE.Color(A.color).getHexString(); mm.beginPath(); mm.arc(A.at[0], A.at[1], 9 / s, 0, Math.PI * 2); mm.fill(); }
     },
-    world(g, wmX, wmZ, k, label){
-      const H = g.canvas.height;
-      // the land west of the city ends at the south coast
-      g.fillStyle = '#26699a'; g.fillRect(0, wmZ(3000), wmX(80), H - wmZ(3000));
-      const I = FORT; g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), (I.r + 40) * k, 0, Math.PI * 2); g.fill(); g.fillStyle = I.hex; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), I.r * k, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(wmX(0), wmZ(0)); g.scale(k, k);
-      g.strokeStyle = '#d8d0e0'; g.lineCap = 'round'; g.lineWidth = Math.max(3, 18 * k) / k; const B = NEW_BRIDGES[0]; g.beginPath(); g.moveTo(B.x0, B.z0); g.lineTo(B.x1, B.z1); g.stroke();
-      g.fillStyle = '#2b2730'; g.fillRect(I.x - 190, I.z - 330, Math.max(3, 40 * k) / k, 660);
-      g.fillStyle = '#6f9a48'; g.fill(MP.paddy); g.fillStyle = '#a8a848'; g.fill(MP.cane);
-      g.strokeStyle = '#3f8fbf'; g.lineWidth = 30; g.stroke(MP.river); g.fillStyle = '#3f8fbf'; g.fill(MP.lake);
-      g.fillStyle = '#c8906a'; g.fill(MP.houses); g.fillStyle = '#e8a040'; g.fill(MP.temple); g.fillStyle = '#9a8a70'; g.fill(MP.fort); g.fillStyle = '#e8a0b8'; g.fill(MP.fields);
-      g.strokeStyle = '#6a5040'; g.lineWidth = 2 / k; g.stroke(MP.rail);
-      g.strokeStyle = '#d8d0c0'; g.lineWidth = 1.6 / k; g.stroke(MP.side);
-      g.strokeStyle = '#f2eee6'; g.lineWidth = Math.max(3, 31 * k) / k; g.stroke(MP.hw);
-      g.restore();
-      label('SOUTH EXPRESSWAY', wmX(-1500), wmZ(1490), 17, '#f2eee6');
-      label('Pudur', wmX(S1.x[40] - 120), wmZ(S1.z[40]), 14, '#ffd166'); label('Kattur', wmX(-1700), wmZ(2120), 14, '#ffd166'); label('Malaipatti', wmX(-560), wmZ(2110), 14, '#ffd166');
-      label('Lotus Lake', wmX(LAKE.x), wmZ(LAKE.z + 10), 14, '#bfe8ff'); label('☕', wmX(DHABA.cx), wmZ(DHABA.cz + 70), 16, '#ffd166');
-      for (const A of ACTL) label('★ ' + A.name, wmX(A.I.x), wmZ(A.I.z - A.I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString());
+    land(g, X, Z, k, T){
+      T.world(() => {
+        g.fillStyle = '#6f9a48'; g.fill(MP.paddy); g.fillStyle = '#a8a848'; g.fill(MP.cane); if (k > 0.1){ g.strokeStyle = 'rgba(40,60,30,.5)'; g.lineWidth = 1 / k; g.stroke(MP.paddy); g.stroke(MP.cane); }
+        g.strokeStyle = 'rgba(216,196,147,.6)'; g.lineWidth = 44; g.stroke(MP.river); g.lineWidth = 26; g.stroke(MP.lake); g.strokeStyle = '#3f8fbf'; g.lineWidth = 28; g.stroke(MP.river); g.fillStyle = '#3f8fbf'; g.fill(MP.lake);
+        g.fillStyle = '#c8906a'; g.fill(MP.houses); g.fillStyle = '#e8a040'; g.fill(MP.temple); g.fillStyle = '#9a8a70'; g.fill(MP.fort); g.fillStyle = '#e8a0b8'; g.fill(MP.fields);
+      });
+      T.road(MP.rail, 4, 1.4, '#5c4436', { z: 0, edge: '', dash: [5, 3] }); T.road(MP.side, 10, 1, '#d8d0c0', { z: 0 }); T.road(MP.hw, 31, 2.8, '#f2b640', { z: 4, edge: 'rgba(40,20,10,.75)' });
+    },
+    places(add){
+      const n = S1.x[40], ar = (id, name, x, z, imp, o) => add(Object.assign({ id: 'a-' + id, name, x, z, imp, col: '#ffe3a0', size: 14, k0: 0.1 }, o));
+      ar('pudur', 'Pudur', n - 60, S1.z[40], 50); ar('kattur', 'Kattur', -1700, 2120, 51); ar('malaip', 'Malaipatti', -560, 2110, 52); ar('lotus', 'Lotus Lake', LAKE.x, LAKE.z, 49, { col: '#c9ecff' }); ar('sexp', 'South Expressway', -1500, 1580, 66, { col: '#ffd27a', k0: 0.075, r: 40 });
+      add({ id: 'dhaba', kind: 'shop', ic: 'cup', col: '#ffd166', x: DHABA.x, z: DHABA.z, name: 'Anna Tea Stall', what: 'Tea and snacks by the expressway', imp: 32, lk: 0.3 });
+      if (game.mode !== 'free' || game.mission) return;
+      add({ id: 'trap', kind: 'fun', ic: 'speed', col: '#ff4fa3', x: TRAP.x, z: TRAP.z, name: 'Speed trap', what: 'Race past it as fast as you can', imp: 31, k0: 0.1, lk: 0.35 });
+      for (const A of ACTL) add({ id: 'act-' + A.name, kind: 'fun', ic: 'star', col: '#' + new THREE.Color(A.color).getHexString(), x: A.at[0], z: A.at[1], name: A.name, what: A.desc, imp: 56, lk: 0.09 });
     },
   });
 

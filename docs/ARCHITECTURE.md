@@ -123,7 +123,7 @@ out of it:
 | `state.ts` | `game` (also exported as `G`): the shared state | `game.player`, `game.state`, `game.mode`, `game.onFoot`, `game.dayT`, `game.save`, `game.cash`, `game.heat` |
 | `events.ts` | per-frame plug-in points and game events, optional `{ order }` (default: registration order) | `onHook`, `runHooks`, `gameEvent`, `HOOKS` |
 | `hooks.ts` | wrappable functions: `api`, `define`, `wrap(name, next => fn)`, `override(name, fn)` | 82 functions (`damageCar`, `makeCar`, `phRender`, …) |
-| `registry.ts` | world extension points, typed | `LAND_TESTS`, `GROUND_FNS`, `SURF_FNS`, `BUILD_TESTS`, `COLLIDE_FNS`, `RAISED_TESTS`, `GROUND_BOXES`, `MAP_DRAWERS`, `EXTRA_SPOTS`, `AREAS`, `RESET_FNS`, `MARK_FINDERS`, `TP` |
+| `registry.ts` | world extension points, typed | `LAND_TESTS`, `GROUND_FNS`, `SURF_FNS`, `BUILD_TESTS`, `COLLIDE_FNS`, `RAISED_TESTS`, `GROUND_BOXES`, `MAP_DRAWERS`, `EXTRA_SPOTS`, `AREAS`, `RESET_FNS`, `MARK_FINDERS`, `TP`. A `MAP_DRAWERS` entry can give the big map `land` (ground, painted once), `places` (signs and names: one shared layout, never overlapping), `world` (every frame), `tap`, and the minimap `mini` |
 | `store.ts` | localStorage that never throws (same keys) | `store` |
 | `rng.ts` | `makeRand(seed)` and the shared city `rand` (same sequence) | `rand` |
 | `format.ts` | `fmtR`, `fmt`, `clamp`, `lerp`, `wrapA` | same |

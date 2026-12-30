@@ -6,6 +6,7 @@ import { cabinKit } from '../../vehicles/cabin';
 import { cockpitKit } from './cockpit';
 import { reverseBlast } from './braking';
 import { flyKit } from './flying';
+import { worldMap } from './world-map';
 
 /** boots exactly where src/legacy/210-world-airports-islands-planes.js used to run (src/modules/index.ts) */
 export const slot = '210-world-airports-islands-planes';
@@ -70,6 +71,9 @@ declare module '../../core/legacy-api' {
     readonly wmZ: any;
     drawWorldMap: any;
     toggleWorldMap: any;
+    /** paint the ground of the world map into any canvas: paintMap(g, { x0, z0, k, w, h }) */
+    paintMap: any;
+    mapProbe: any;
   }
 }
 
@@ -88,8 +92,8 @@ export function init(): void {
     get boom(){ return boom; }, enterPlane, exitPlane, updatePlane, crashPlane, planeHits, syncPlane, makeJet: (paint, accent) => JET.make(paint, accent), get displayJets(){ return displayJets; }, get HUDG(){ return HUDG; },
     get cockpits(){ return cockpits; }, get cockpitParts(){ return COCK.parts; }, cockpitFor, hideCockpits, placeCockpit, idlePlanes, showOutside, warmCockpit, get cockpitTick(){ return cockpitTick; }, get CABIN(){ return CABIN; }, drawJetHUD, drawGauge, drawRadar,
     planeCam, spawnIslandCars, clearAt, clearNear, get hdrCol(){ return hdrCol; }, get actPick(){ return actPick; },
-    actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return WM; }, get wmC(){ return wmC; },
-    get wmX(){ return wmX; }, get wmZ(){ return wmZ; }, drawWorldMap, toggleWorldMap });
+    actCleanup, actStart, actUpdate, setWaypoint, get WM(){ return MAP.WM; }, get wmC(){ return MAP.wmC; },
+    get wmX(){ return MAP.wmX; }, get wmZ(){ return MAP.wmZ; }, drawWorldMap: () => MAP.drawWorldMap(), toggleWorldMap: f => MAP.toggleWorldMap(f), paintMap: (g, V) => MAP.paintMap(g, V), mapProbe: () => MAP.mapProbe() });
   /* ================= world: airports, islands, planes ================= */
   const ISLANDS = [
     { name: 'Sakura Isle', theme: 'sakura', x: 2400, z: -1700, r: 480, ground: 0x5f7d4e },
@@ -1158,52 +1162,5 @@ export function init(): void {
   }
 
   /* ================= world map overlay ================= */
-  const WM = { x0: -3000, x1: 7900, z0: -4250, z1: 4879 };   // keeps the canvas shape (1194 x 1000)
-  const wmC = $('wmCanvas'), wmG = wmC.getContext('2d');
-  const wmX = x => (x - WM.x0) / (WM.x1 - WM.x0) * wmC.width, wmZ = z => (z - WM.z0) / (WM.z1 - WM.z0) * wmC.height;
-  function drawWorldMap(){
-    const g = wmG, W = wmC.width, H = wmC.height, k = W / (WM.x1 - WM.x0);
-    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1f5f8e'); gr.addColorStop(1, '#2f78a6'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; for (let x = -2000; x < 5100; x += 500){ g.beginPath(); g.moveTo(wmX(x), 0); g.lineTo(wmX(x), H); g.stroke(); } for (let z = -2500; z < 3700; z += 500){ g.beginPath(); g.moveTo(0, wmZ(z)); g.lineTo(W, wmZ(z)); g.stroke(); }
-    g.fillStyle = '#5c6e4c'; g.fillRect(0, 0, wmX(80), H); g.fillRect(wmX(80), 0, wmX(575) - wmX(80), wmZ(495));
-    g.fillStyle = '#5f8a44'; g.beginPath(); g.arc(wmX(HILL_C.x), wmZ(HILL_C.z), HILL_C.r * k, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#e8e6e0'; g.lineWidth = Math.max(2, 10 * k); g.beginPath(); for (let i = 0; i < hillRoad.n; i += 4) g.lineTo(wmX(hillRoad.x[i]), wmZ(hillRoad.z[i])); g.stroke();
-    g.fillStyle = '#7a7a70'; g.beginPath(); g.arc(wmX(-1900), wmZ(-260), 520 * k, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff4f8'; g.beginPath(); g.arc(wmX(-1900), wmZ(-260), 170 * k, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#7a7680'; g.fillRect(wmX(-497), wmZ(-497), 994 * k, 994 * k); g.fillStyle = '#76757a'; g.fillRect(wmX(-262), wmZ(-760), 524 * k, 265 * k);
-    g.strokeStyle = 'rgba(230,214,240,.5)'; g.lineWidth = 1; for (const c of ROADS){ g.beginPath(); g.moveTo(wmX(c), wmZ(-480)); g.lineTo(wmX(c), wmZ(480)); g.stroke(); g.beginPath(); g.moveTo(wmX(-480), wmZ(c)); g.lineTo(wmX(480), wmZ(c)); g.stroke(); }
-    g.fillStyle = '#e2cc9e'; g.fillRect(wmX(500), wmZ(-500), 75 * k, 1000 * k); g.fillStyle = '#7a7080'; g.fillRect(wmX(620), wmZ(-480), 145 * k, 960 * k); g.fillRect(wmX(560), wmZ(-11), 70 * k, 22 * k);
-    for (const I of ISLANDS){ g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), (I.r + 40) * k, 0, Math.PI * 2); g.fill(); g.fillStyle = I.hex; g.beginPath(); g.arc(wmX(I.x), wmZ(I.z), I.r * k, 0, Math.PI * 2); g.fill(); }
-    for (const I of ISLANDS) if (I.lagoon){ g.fillStyle = '#2fc8c0'; g.beginPath(); g.arc(wmX(I.x + I.lagoon.dx), wmZ(I.z + I.lagoon.dz), I.lagoon.r * k, 0, Math.PI * 2); g.fill(); }
-    g.strokeStyle = '#d8d0e0'; g.lineCap = 'round'; g.lineWidth = Math.max(3, 18 * k); for (const B of BRIDGES){ g.beginPath(); g.moveTo(wmX(B.x0), wmZ(B.z0)); g.lineTo(wmX(B.x1), wmZ(B.z1)); g.stroke(); }
-    for (const c of skyCones.slice(1)){ g.fillStyle = 'rgba(40,20,50,.45)'; g.beginPath(); g.arc(wmX(c.x), wmZ(c.z), c.R * k, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#2b2730'; for (const A of AIRPORTS) g.fillRect(wmX(A.rx - 20), wmZ(A.rz0), Math.max(3, 40 * k), (A.rz1 - A.rz0) * k);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    const label = (t, x, z, size, col) => { g.font = `700 ${size}px Teko, "Arial Narrow", sans-serif`; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
-    label('CHENNAI', wmX(0), wmZ(0), 34, '#ffc6dc'); label('Mylapore', wmX(-320), wmZ(150), 18, '#ffb08a'); label('T. Nagar', wmX(120), wmZ(250), 18, '#ffd166'); label('Marina Beach', wmX(470), wmZ(-160), 18, '#5ef2ff'); label('Stunt Park', wmX(0), wmZ(-630), 20, '#ffb08a'); label('CHENNAI INTL ✈', wmX(700), wmZ(560), 22, '#5ef2ff'); label('▲ SPACE CENTER', wmX(LG.rocket.padX), wmZ(LG.rocket.padZ + 120), 20, '#ffd166');
-    for (const d of MAP_DRAWERS) if (d.world) d.world(g, wmX, wmZ, k, label);
-    ACTS.forEach((A, i) => { const I = ISLANDS[i]; label('★ ' + A.name, wmX(I.x), wmZ(I.z - I.r - 10), 22, '#' + new THREE.Color(A.color).getHexString()); });
-    for (const I of ISLANDS){ label(I.name.toUpperCase(), wmX(I.x), wmZ(I.z - I.r - 70), 34, '#ffffff'); label('✈', wmX(I.x - 170), wmZ(I.z), 26, '#5ef2ff'); }
-    if (game.waypoint){ g.strokeStyle = '#5ef2ff'; g.lineWidth = 4; g.beginPath(); g.arc(wmX(game.waypoint.x), wmZ(game.waypoint.z), 18 + Math.sin(game.time * 5) * 3, 0, Math.PI * 2); g.stroke(); }
-    for (const pl of planes) if (pl !== game.inPlane && pl.mesh.visible){ g.fillStyle = '#fff3f8'; g.beginPath(); g.arc(wmX(pl.x), wmZ(pl.z), 4, 0, Math.PI * 2); g.fill(); }
-    LG.festWorld(g, label, k);   // festival, speed cameras, danger signs
-    LG.slWorldMap(g, k);
-    const f = focus();
-    if (f){ const x = wmX(f.x), z = wmZ(f.z); g.save(); g.translate(x, z); g.rotate(-f.h + Math.PI); g.fillStyle = '#ffd166'; g.strokeStyle = '#1a0f2e'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.stroke(); g.fill(); g.restore(); label('YOU', x, z + 28, 22, '#ffd166'); }
-  }
-  function toggleWorldMap(force){
-    const open = force !== undefined ? force : $('worldmap').hidden;
-    if (open && game.state !== 'play') return;
-    $('worldmap').hidden = !open; game.state = open ? 'map' : 'play'; $('touch').hidden = open || !isTouch;
-    for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false;
-  }
-  wmC.addEventListener('click', e => {
-    const r = wmC.getBoundingClientRect(), x = WM.x0 + (e.clientX - r.left) / r.width * (WM.x1 - WM.x0), z = WM.z0 + (e.clientY - r.top) / r.height * (WM.z1 - WM.z0);
-    let best = null, bd = 1e12;
-    for (const I of ISLANDS){ const d = Math.hypot(x - I.x, z - I.z); if (d < I.r * 1.6 && d < bd){ bd = d; best = AIRPORTS.find(A => A.name === I.name); } }
-    if (!best && Math.hypot(x - 300, z) < 900) best = AIRPORTS[0];
-    if (best){ setWaypoint(best); banner('WAYPOINT SET', best.name, 'var(--cyan)'); blip(880, .1, 'triangle'); }
-  });
-  $('wmClose').onclick = () => toggleWorldMap(false);
-  $('wmClear').onclick = () => { setWaypoint(null); };
-  $('minimap').addEventListener('click', () => toggleWorldMap(true));
+  const MAP = worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS, HILL_C, focus, isTouch, banner, blip, setWaypoint: a => LG.setWaypoint(a) });
 }

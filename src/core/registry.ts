@@ -6,9 +6,42 @@ import type { Car } from './types';
 
 /** a ground surface (src/legacy/090-physics.js: SURF.road, SURF.grass, …) */
 export interface Surface { mu: number; roll: number; name: string; [k: string]: unknown }
-/** a world-map / minimap drawer; the arguments are the legacy canvas helpers */
+/** which filter button on the world map switches a thing on and off */
+export type MapKind = 'fun' | 'shop' | 'air' | 'crew' | 'job' | 'secret';
+/** one place on the world map: a round sign, a name and a card. The map lays out all names together, so they never overlap */
+export interface MapPlace {
+  id: string; x: number; z: number; name: string;
+  /** which filter it belongs to; none = always there (areas) */
+  kind?: MapKind;
+  /** sign (GLYPH in src/world/islands-planes/map-icons.ts) and its colour; no sign = an area name */
+  ic?: string; col?: string;
+  /** what it is, for the card */
+  what?: string;
+  /** importance: who gets the space when there is not enough (0 to 100) */
+  imp?: number;
+  /** the name on the map, when it is shorter than `name`; '' = none */
+  lab?: string;
+  /** smallest zoom (pixels per metre) for the sign and for the name */
+  k0?: number; lk?: number;
+  /** areas: hidden from this zoom on, text size, and the radius (metres) the name stays out of */
+  k1?: number; size?: number; r?: number;
+  /** with r: try the middle of the area first */
+  mid?: boolean;
+  /** what setWaypoint gets, when it is not simply { x, z, name } */
+  way?: unknown;
+}
+/** what the world map's painter hands to land(): see src/world/islands-planes/map-ground.ts */
+export interface MapTools { [k: string]: any }
+/** a world-map / minimap drawer; X and Z turn metres into pixels, k is pixels per metre */
 export interface MapDrawer {
-  world?(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k?: number, label?: (...a: any[]) => void): void;
+  /** the ground itself: painted into a picture once (and again only after you zoomed), never every frame */
+  land?(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number, T: MapTools): void;
+  /** signs and names; asked again a few times a second while the map is open */
+  places?(add: (p: MapPlace) => void): void;
+  /** things that move or pulse: every frame while the map is open. label(text, x, y, size, colour) joins the shared name layout; on(kind) = is that filter on? */
+  world?(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k?: number, label?: (...a: any[]) => void, on?: (kind: MapKind) => boolean): void;
+  /** a tap on bare ground: return what setWaypoint should get, or nothing for "the exact spot" */
+  tap?(x: number, z: number, k: number): any;
   mini?(mm: CanvasRenderingContext2D, s: number, f: (x: number, z: number) => [number, number] | any): void;
 }
 export interface Spot { x: number; z: number; h?: number; area?: string; [k: string]: unknown }

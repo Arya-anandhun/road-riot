@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/500-Y-street-crews.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, EXTRA_SPOTS, MAP_DRAWERS, MARK_FINDERS, SET, ST, clamp, fmtR, game, gameEvent, keys, onHook, raw, wrap } from '@core';
+import { layoutMap } from '../../world/islands-planes/map-labels';
 
 /** boots exactly where src/legacy/500-Y-street-crews.js used to run (src/modules/index.ts) */
 export const slot = '500-Y-street-crews';
@@ -16,7 +17,7 @@ export function init(): void {
   const { scene, HILL_C, hillRoad, groundAt, makeLabel, makeBeacon, decalMatCache, RIMS, makeCar, newCar, freeObj,
     CARS, makePerson, animPerson, syncMesh, persist, statsFor, equipCurrent, focus, objMarker, setObjective,
     endMission, playCine, spawnRunner, stepRunner, YOU, strike, isTouch, blip, banner, addCash, setHeat, dispatchMsg,
-    placePlayer, startMode, openMenu, resume, ISLANDS, clearNear, setWaypoint, wmC, wmX, wmZ, drawWorldMap,
+    placePlayer, startMode, openMenu, resume, ISLANDS, clearNear, setWaypoint, paintMap,
     emitSparks, DIFFS, keyName, addXP, PH, phOpen, paintFor, applyFinish, inCar } = LG;
   provide({ get CY(){ return CY; }, get cySave(){ return cySave; } });
   // ---
@@ -451,35 +452,35 @@ export function init(): void {
   const CYM = { x0: -2700, x1: 3300, z0: -1950, z1: 3250 };
   function cyDrawMap(){
     const cv = $('cyMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    try { drawWorldMap(); const sx = wmX(CYM.x0), sz = wmZ(CYM.z0); g.drawImage(wmC, sx, sz, wmX(CYM.x1) - sx, wmZ(CYM.z1) - sz, 0, 0, W, H); } catch(e){ g.fillStyle = '#1f5f8e'; g.fillRect(0, 0, W, H); }
-    g.fillStyle = 'rgba(20,10,36,.5)'; g.fillRect(0, 0, W, H);
+    try { g.save(); paintMap(g, { x0: CYM.x0, z0: CYM.z0, k: W / (CYM.x1 - CYM.x0), w: W, h: H }); g.restore(); } catch(e){ g.restore(); g.fillStyle = '#1f5f8e'; g.fillRect(0, 0, W, H); }
+    g.fillStyle = 'rgba(20,10,36,.3)'; g.fillRect(0, 0, W, H);
     const X = x => (x - CYM.x0) / (CYM.x1 - CYM.x0) * W, Z = z => (z - CYM.z0) / (CYM.z1 - CYM.z0) * H, k = W / (CYM.x1 - CYM.x0);
     cyTurfDraw(g, X, Z, k, true);
   }
   // draws every turf; used by the world map (V) and the Crews panel
   const CY_LBL = { kolam: [0, 0], tide: [800, -300], kottai: [-800, -170], kappal: [160, -1330], malai: [330, 1120], tiger: [-1020, 1410], vayal: [-1550, 2560], theevu: [2560, 0] };
   function cyTurfDraw(g, X, Z, k, big){
-    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const asks = [], tags = {}; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const C of CREWS){
       const T = C.turf, own = cyBossBeat(C), hx = cyHex(C.col), cb = typeof SET !== 'undefined' && SET.cb;
-      g.fillStyle = hx + (own ? '55' : '22'); g.strokeStyle = hx; g.lineWidth = own ? 3 : 2; g.setLineDash(own ? [] : [6, 5]);
+      g.fillStyle = hx + (big ? own ? '55' : '22' : own ? '3c' : '14'); g.strokeStyle = hx; g.lineWidth = own ? 3 : big ? 2 : 1.5; g.setLineDash(own ? [] : [6, 5]);
       let lx = 0, lz = 0;
       if (T.rect){ const [x0, z0, x1, z1] = T.rect; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); g.strokeRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); lx = (x0 + x1) / 2; lz = (z0 + z1) / 2; }
       else if (T.circle){ const [cx, cz, r] = T.circle(); g.beginPath(); g.arc(X(cx), Z(cz), r * k, 0, 7); g.fill(); g.stroke(); lx = cx; lz = cz; }
       else if (T.isles){ for (const i of T.isles){ const I = ISLANDS[i]; g.beginPath(); g.arc(X(I.x), Z(I.z), (I.r + 60) * k, 0, 7); g.fill(); g.stroke(); } const I = ISLANDS[T.isles[0]], J = ISLANDS[T.isles[1]]; lx = (I.x + J.x) / 2; lz = (I.z + J.z) / 2; }
       else if (T.road){ const R = cyRoad(T.road); if (R){ g.setLineDash([]); g.strokeStyle = hx + (own ? 'dd' : '88'); g.lineWidth = Math.max(own ? 6 : 4, 60 * k); g.beginPath(); for (let i = 0; i < R.n; i += 8) g.lineTo(X(R.x[i]), Z(R.z[i])); g.stroke(); const i = Math.floor(R.n * 0.34); lx = R.x[i]; lz = R.z[i]; } }
+      g.setLineDash([]); if (!big) continue;   // on the world map the crews' signs and names go through the map's own name layout
       if (CY_LBL[C.id]) [lx, lz] = CY_LBL[C.id];
-      g.setLineDash([]);
-      const sz = big ? 15 : 15, t = (own ? '★ ' : '') + C.name + (own && cb ? ' (yours)' : '');
-      g.font = `700 ${sz}px Teko, "Arial Narrow", sans-serif`; const w = g.measureText(t).width + 12, px = X(lx), pz = Z(lz);
-      g.fillStyle = own ? hx : 'rgba(20,10,36,.88)'; g.strokeStyle = hx; g.lineWidth = 1.5; g.beginPath(); g.rect(px - w / 2, pz - 10, w, 19); g.fill(); g.stroke();
-      g.fillStyle = own ? '#1a0f2e' : hx; g.fillText(t, px, pz + 1);
-      const H = cyHomeOf(C); g.fillStyle = hx; g.beginPath(); g.arc(X(H[0]), Z(H[1]), big ? 4 : 5, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1a0f2e'; g.stroke();
+      const t = (own ? '★ ' : '') + C.name + (own && cb ? ' (yours)' : ''), H = cyHomeOf(C);
+      g.font = '700 15px Teko, "Arial Narrow", sans-serif'; tags[C.id] = { t, hx, own }; asks.push({ id: C.id, x: X(lx), y: Z(lz), imp: 50, r: 0, w: g.measureText(t).width + 14, h: 21, mid: true });
+      g.fillStyle = hx; g.beginPath(); g.arc(X(H[0]), Z(H[1]), 4, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1a0f2e'; g.stroke();
     }
+    if (big) for (const P of layoutMap(asks, { w: g.canvas.width, h: g.canvas.height, pad: 3 })){ const { t, hx, own } = tags[P.id]; g.fillStyle = own ? hx : 'rgba(20,10,36,.88)'; g.strokeStyle = hx; g.lineWidth = 1.5; g.beginPath(); g.rect(P.x0, P.y0, P.x1 - P.x0, P.y1 - P.y0); g.fill(); g.stroke(); g.fillStyle = own ? '#1a0f2e' : hx; g.fillText(t, P.x, P.y + 1); }
     g.restore();
   }
   MAP_DRAWERS.push({
-    world(g, X, Z, k){ if (game.mode === 'free') cyTurfDraw(g, X, Z, k, false); },
+    world(g, X, Z, k, label, on){ if (game.mode === 'free' && on('crew')) cyTurfDraw(g, X, Z, k, false); },
+    places(add){ if (game.mode === 'free') for (const C of CREWS){ const H = cyHomeOf(C), own = cyBossBeat(C); add({ id: 'crew-' + C.id, kind: 'crew', ic: 'crown', col: cyHex(C.col), x: H[0], z: H[1], name: C.name, lab: (own ? '★ ' : '') + C.name + (own && SET.cb ? ' (yours)' : ''), what: own ? 'Street crew · this turf is yours' : 'Street crew · race them for their turf', imp: 54, lk: 0.1 }); } },
     mini(mm, s, f){ if (game.mode !== 'free' || game.mission) return; for (const C of CREWS){ const H = cyHomeOf(C); if (Math.abs(H[0] - f.x) > 700 || Math.abs(H[1] - f.z) > 700) continue; mm.fillStyle = cyHex(C.col); mm.beginPath(); mm.arc(H[0], H[1], 9 / s, 0, Math.PI * 2); mm.fill(); } }
   });
   $('cyMap').addEventListener('click', e => {

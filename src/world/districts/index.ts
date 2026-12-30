@@ -981,10 +981,13 @@ export function init(): void {
     });
     MAP_DRAWERS.push({
       mini(m, s, f){ const R = 200 / s; MAPS.forEach(Mp => { if (f.x + R < Mp.x0 || f.x - R > Mp.x1 || f.z + R < Mp.z0 || f.z - R > Mp.z1) return; m.drawImage(Mp.c, Mp.x0, Mp.z0); }); },
-      world(g, wmX, wmZ, k, label){
-        for (const Mp of MAPS) g.drawImage(Mp.c, wmX(Mp.x0), wmZ(Mp.z0), (Mp.x1 - Mp.x0) * k, (Mp.z1 - Mp.z0) * k);
-        label('IT Park', wmX(-800), wmZ(-560), 18, '#5ef2ff'); label('Lake', wmX(-800), wmZ(-40), 15, '#7ff0ff'); label('Fort Town', wmX(-800), wmZ(400), 18, '#ffd166');
-        label('Beach Town', wmX(240), wmZ(-1030), 18, '#ff9ad0'); label('Harbour', wmX(240), wmZ(-1460), 18, '#ffb08a');
+      land(g, X, Z, k, T){
+        for (const Mp of MAPS) if (T.see(Mp.x0, Mp.z0, Mp.x1, Mp.z1)) g.drawImage(Mp.c, X(Mp.x0), Z(Mp.z0), (Mp.x1 - Mp.x0) * k, (Mp.z1 - Mp.z0) * k);
+        const big = new Path2D(), small = new Path2D(); for (const r of RD){ const p = r.hw >= 6 ? big : small; if (r.a === 'z'){ p.moveTo(r.c, r.s0); p.lineTo(r.c, r.s1); } else { p.moveTo(r.s0, r.c); p.lineTo(r.s1, r.c); } }
+        T.road(small, 8, 0.6, k < 0.12 ? 'rgba(232,230,224,.5)' : '#dedbd2', { edge: k < 0.2 ? '' : undefined }); T.road(big, 15, 1.1, '#f0ede2', { z: 1, edge: k < 0.1 ? '' : undefined });
+      },
+      places(add){
+        for (const [id, name, x, z, imp, col] of [['it', 'IT Park', -800, -640, 72, '#a8f0ff'], ['lake', 'Neelam Lake', -800, -40, 48, '#c9ecff'], ['fort', 'Fort Town', -800, 400, 71, '#ffe3a0'], ['beach', 'Beach Town', 240, -1030, 73, '#ffc4e4'], ['harb', 'Harbour', 240, -1460, 70, '#ffd0b8']]) add({ id: 'a-' + id, name, x, z, imp, col, size: 15, k0: imp > 60 ? 0.075 : 0.14 });
       }
     });
   }

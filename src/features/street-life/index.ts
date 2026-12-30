@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/280-B-street-life-witnesses.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, $, MARK_FINDERS, ST, api, clamp, define, fmtR, game, lerp, onHook, wrapA } from '@core';
+import { L, provide, $, MAP_DRAWERS, MARK_FINDERS, ST, api, clamp, define, fmtR, game, lerp, onHook, wrapA } from '@core';
 
 /** boots exactly where src/legacy/280-B-street-life-witnesses.js used to run (src/modules/index.ts) */
 export const slot = '280-B-street-life-witnesses';
@@ -27,7 +27,6 @@ declare module '../../core/legacy-api' {
     slEvadeLabel: any;
     slMinimap: any;
     slTgt: any;
-    slWorldMap: any;
   }
 }
 
@@ -35,11 +34,11 @@ export function init(): void {
   const { nearestRoad, GFX_HIGH, HDR, scene, camera, shopSigns, makeLabel, makeBeacon, makeCar, glowTex, newCar,
     freeObj, CARS, SEDAN, AUTO, makePerson, animPerson, collideWorld, syncMesh, focus, SHIRTS, peds, roadblocks,
     chase, garageSpot, roadPoint, spawnRunner, stepRunner, toBus, sfxOsc, sfxNoise, blip, banner, addCash, setHeat,
-    toast, dispatchMsg, mm, lineClear, copTarget, mergeGeos, wmX, wmZ, addStyle, smokePool, emitSparks, keyCode, addXP } = L;
+    toast, dispatchMsg, mm, lineClear, copTarget, mergeGeos, addStyle, smokePool, emitSparks, keyCode, addXP } = L;
   define({ slHorn: slHornBase, slCrime: slCrimeBase, slPlayerHorn: slPlayerHornBase });   // wrappable: wrap('slHorn', next => …)
   provide({ get SL(){ return SL; }, get SL_BLOCK(){ return SL_BLOCK; }, slSay, slVol, slVoice, slHorn, slPhoneOn,
     slRole, get SLCAM(){ return SLCAM; }, slNote, slRaise, slCrime, get SLS(){ return SLS; }, slSeenBy,
-    slSearchTarget, slHeliAim, slSearch, slEvadeLabel, slMinimap, slTgt, slWorldMap });
+    slSearchTarget, slHeliAim, slSearch, slEvadeLabel, slMinimap, slTgt });
   // ---
   /*@@JS_B@@*/
   // ================= group B: street life, street events, the police search circle, witnesses and CCTV =================
@@ -581,11 +580,13 @@ export function init(): void {
     const E = SLEV.cur; if (E && E.tgt) dot(E.tgt.x, E.tgt.z, 10, '#' + new THREE.Color(E.K.color).getHexString());
   }
   function slTgt(){ const E = SLEV.cur; return E && E.tgt ? [E.tgt.x, E.tgt.z, '#' + new THREE.Color(E.K.color).getHexString()] : null; }
-  function slWorldMap(g, k){
-    for (const c of SLCAM){ g.fillStyle = '#ff5ad8'; g.fillRect(wmX(c.x) - 2, wmZ(c.z) - 2, 4, 4); }
-    if (SLS.on && game.heat > 0){ g.fillStyle = 'rgba(255,48,72,.35)'; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.arc(wmX(SLS.x), wmZ(SLS.z), Math.max(8, SLS.r * k), 0, Math.PI * 2); g.fill(); g.stroke(); }
-    const E = SLEV.cur; if (E && E.tgt){ g.fillStyle = '#' + new THREE.Color(E.K.color).getHexString(); g.beginPath(); g.arc(wmX(E.tgt.x), wmZ(E.tgt.z), 7 + Math.sin(game.time * 5) * 2, 0, Math.PI * 2); g.fill(); }
-  }
+  MAP_DRAWERS.push({
+    places(add){ if (game.mode === 'free') SLCAM.forEach((c, i) => add({ id: 'cctv' + i, kind: 'secret', ic: 'camera', col: '#ff5ad8', x: c.x, z: c.z, name: 'CCTV camera', lab: 'CCTV', what: 'It sees every crime near it', imp: 8, k0: 0.3, lk: 0.9 })); },
+    world(g, X, Z, k){
+      if (SLS.on && game.heat > 0){ g.fillStyle = 'rgba(255,48,72,.35)'; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.arc(X(SLS.x), Z(SLS.z), Math.max(8, SLS.r * k), 0, Math.PI * 2); g.fill(); g.stroke(); }
+      const E = SLEV.cur; if (E && E.tgt){ g.fillStyle = '#' + new THREE.Color(E.K.color).getHexString(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(E.tgt.x), Z(E.tgt.z), 7 + Math.sin(performance.now() / 200) * 2, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    }
+  });
 
   // ---- every frame ----
   onHook('frame', (realDt, dt) => {

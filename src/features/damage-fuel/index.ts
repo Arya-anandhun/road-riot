@@ -588,7 +588,7 @@ float mfxN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       const t = mm.getTransform(), s = Math.hypot(t.a, t.b), rot = Math.atan2(t.b, t.a), f = focus(); if (!f || !s) return;
       for (const S of MFX.sites){ if (S.kind === 'fuel' && !MFX.fuelOn) continue; if (Math.abs(S.x - f.x) > 700 || Math.abs(S.z - f.z) > 700) continue;
         mm.save(); mm.translate(S.x, S.z); mm.rotate(-rot); mm.scale(1 / s, 1 / s); mfxIcon(mm, S.kind, 0, 0, 10); mm.restore(); } });
-  MAP_DRAWERS.push({ world(g, X, Z){ if (game.mode !== 'free') return; for (const S of MFX.sites) if (S.kind === 'mech' || MFX.fuelOn) mfxIcon(g, S.kind, X(S.x), Z(S.z), 7); } });
+  MAP_DRAWERS.push({ places(add){ if (game.mode !== 'free') return; MFX.sites.forEach((S, i) => { if (S.kind === 'mech') add({ id: 'mfx' + i, kind: 'shop', ic: 'wrench', col: '#ffc21a', x: S.x, z: S.z, name: S.name, what: 'Mechanic · repairs your car', imp: 34, k0: 0.075, lk: 0.4 }); else if (MFX.fuelOn) add({ id: 'mfx' + i, kind: 'shop', ic: 'pump', col: '#14a06a', x: S.x, z: S.z, name: S.name, lab: 'Fuel', what: 'Petrol and charging', imp: 33, k0: 0.075, lk: 0.4 }); }); } });
   // the phone map lists them too
   wrap('phPlaces', _pp => function(){ const L_ = _pp();
       MFX.sites.filter(S => S.kind === 'mech').forEach((S, i) => L_.push({ sec: i ? null : 'Car help', ic: '🔧', col: '#ffc21a', name: S.name, sub: 'Mechanic · ' + S.area, x: S.x, z: S.z }));

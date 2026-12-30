@@ -115,7 +115,7 @@ html #garage,html #charEd{background:linear-gradient(180deg,rgba(14,10,18,0) 0,r
 html .overlay:where(:not(#garage,#charEd,#menu))>.card{padding:22px 24px}
 html :is(.pick,#result .card,#qualRes .card,#dragRes .card,#srPanel .card,#jobsBoard .card,#festBoard .card,#mfxPanel .card,#heistBoard .card,.eGalCard,.eSpinCard,.wm),html .overlay:where(:not(#garage,#charEd,#menu))>.card{
   background:linear-gradient(90deg,var(--uA),var(--uA2)) 0 0/100% 6px no-repeat,var(--uCard)!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-mask-box-image:var(--uTornM) 24/13px stretch}
-html .wm{padding:18px 20px}
+html #worldmap>.wm{padding:16px 18px 13px}
 html .overlay h2:not(.mHead){width:fit-content;max-width:100%;box-sizing:border-box;margin:0;padding:.16em .55em .03em .4em;font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:.9;
   color:var(--uOnA)!important;background:var(--uA);-webkit-mask-box-image:var(--uBtnM) 0 64/0 .45em stretch;transform:rotate(-1.5deg);transform-origin:0 50%;text-shadow:none}
 html .kicker{display:block;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 14px 3px;background:var(--uK);color:var(--uHi);font-size:11px;font-weight:700;letter-spacing:.24em;-webkit-mask-box-image:var(--uBtnM) 0 64/0 10px stretch;transform:rotate(-1.5deg)}

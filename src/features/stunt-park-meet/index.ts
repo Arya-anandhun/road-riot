@@ -546,10 +546,10 @@ export function init(): void {
     return c; })();
   MAP_DRAWERS.push({
     mini(mm, s, f){ if (Math.abs(f.x - SRP.cx) < 900 && Math.abs(f.z - SRP.cz) < 900) mm.drawImage(srMapC, SRP.x0, SRP.z0, SRP.x1 - SRP.x0, SRP.z1 - SRP.z0); },
-    world(g, wmX, wmZ, k, label){
-      g.drawImage(srMapC, wmX(SRP.x0), wmZ(SRP.z0), (SRP.x1 - SRP.x0) * k, (SRP.z1 - SRP.z0) * k);
-      label('★ Pattaasu Park', wmX(SRP.cx), wmZ(SRP.z1 + 30), 17, '#ff9ad0');
-      g.fillStyle = '#ff4fa3'; g.beginPath(); g.arc(wmX(SR_STAGE.x), wmZ(SR_STAGE.z), 5, 0, Math.PI * 2); g.fill(); label('Car Meet', wmX(SR_STAGE.x + 120), wmZ(SR_STAGE.z), 15, '#ff9ad0');
+    land(g, X, Z, k, T){ g.drawImage(srMapC, X(SRP.x0), Z(SRP.z0), (SRP.x1 - SRP.x0) * k, (SRP.z1 - SRP.z0) * k); },
+    places(add){
+      add({ id: 'patta', kind: 'fun', ic: 'jump', col: '#ff9ad0', x: SRP.cx, z: SRP.cz, name: 'Pattaasu Stunt Park', lab: 'Pattaasu Park', what: 'Giant ramps, loops and a half pipe', imp: 59, lk: 0.09 });
+      add({ id: 'meet', kind: 'fun', ic: 'car', col: '#ff4fa3', x: SR_STAGE.x, z: SR_STAGE.z, name: 'Alai Night Meet', lab: 'Car Meet', what: 'Show off your car to the crowd', imp: 57, lk: 0.14 });
     }
   });
 

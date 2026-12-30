@@ -14,7 +14,7 @@ declare module '../../core/legacy-api' {
 export function init(): void {
   const { GFX_HIGH, renderer, scene, camera, makeWaterMat, groundAt, makeBeacon, freeObj, paintGeo, SURF, vFr,
     wallBounce, syncMesh, persist, statsFor, ord, hash3, isTouch, toBus, sfxOsc, blip, banner, addCash, setHeat,
-    placePlayer, startMode, openMenu, resume, mergeGeos, setWaypoint, WM, wmC, rearWheel, keyCode, keyName, addXP,
+    placePlayer, startMode, openMenu, resume, mergeGeos, setWaypoint, WM, rearWheel, keyCode, keyName, addXP,
     specOf } = LG;
   provide({ get RLY(){ return RLY; } });
   // ---
@@ -475,6 +475,7 @@ export function init(): void {
     /* ---------- the map ---------- */
     const paths = {}; { const p = R => { const q = new Path2D(); for (let i = 0; i < R.n; i += 4) q.lineTo(R.x[i], R.z[i]); q.lineTo(R.x[R.n - 1], R.z[R.n - 1]); return q; };
       paths.svc = p(SVC); paths.svc.addPath(p(SPUR)); paths.creek = p(CREEK); STAGES.forEach(S => { S.path = p(S.R); }); }
+    const rallyWay = S => ({ x: S.startP.x, z: S.startP.z, name: 'Rally · ' + S.name });
     const stageCol = k => ['#ff8a5a', '#ffd166', '#5ef2ff', '#9dff3a'][k];
     MAP_DRAWERS.push({
       mini(mm, s, f){ if (Math.abs(f.x + 3000) > 1500 || Math.abs(f.z - 1760) > 1900) return;
@@ -484,25 +485,19 @@ export function init(): void {
         STAGES.forEach((S, k) => { mm.strokeStyle = R_.run && R_.run.S === S ? '#fff3f8' : stageCol(k); mm.lineWidth = 10; mm.stroke(S.path); });
         if (!R_.run) STAGES.forEach((S, k) => { mm.fillStyle = stageCol(k); mm.beginPath(); mm.arc(S.startP.x, S.startP.z, 9 / s, 0, 7); mm.fill(); });
         mm.restore(); },
-      world(g, X, Z, k, label){
-        g.save(); g.fillStyle = '#6a7a4c'; g.fillRect(X(LB.x0), Z(LB.z0), (LB.x1 - LB.x0) * k, (LB.z1 - LB.z0) * k);
-        g.setTransform(k, 0, 0, k, X(0), Z(0)); g.lineCap = 'round';
-        g.strokeStyle = '#3f8ad0'; g.lineWidth = 10 / k * 0.25 + 4; g.stroke(paths.creek);
-        g.strokeStyle = '#c8b48a'; g.lineWidth = 2 / k; g.stroke(paths.svc);
-        STAGES.forEach((S, i) => { g.strokeStyle = stageCol(i); g.lineWidth = 2.5 / k; g.stroke(S.path); });
-        g.restore();
-        STAGES.forEach((S, i) => { g.fillStyle = stageCol(i); g.beginPath(); g.arc(X(S.startP.x), Z(S.startP.z), 5, 0, 7); g.fill(); });
-        if (label){ label('RALLY COUNTRY', X(-3020), Z(LB.z0) - 14, 22, '#ffb08a'); STAGES.forEach((S, i) => label(S.name, X(S.R.x[S.R.n >> 1]), Z(S.R.z[S.R.n >> 1]), 14, stageCol(i))); }
-      }
+      land(g, X, Z, k, T){
+        T.soft(T.patch(LB.x0 + 50, LB.z0 + 50, LB.x1 - 50, LB.z1 - 50, 60), 'rgba(122,128,78,.6)', 110);
+        T.world(() => { g.strokeStyle = '#3f8ad0'; g.lineWidth = Math.max(12, 1.2 / k); g.stroke(paths.creek); }); T.road(paths.svc, 9, 1, '#c8b48a'); STAGES.forEach((S, i) => T.road(S.path, 12, 1.8, stageCol(i), { z: 1 }));
+      },
+      places(add){
+        add({ id: 'a-rally', name: 'RALLY COUNTRY', x: -3020, z: LB.z0 - 60, imp: 89, col: '#ffd0b8', size: 18 });
+        STAGES.forEach((S, i) => add({ id: 'rally' + i, kind: 'fun', ic: 'flag', col: stageCol(i), x: S.startP.x, z: S.startP.z, name: S.name, what: 'Rally stage · starts here', imp: 60 - i, lk: 0.075, way: rallyWay(S) }));
+      },
+      // a tap anywhere in Rally Country picks the nearest stage (from far away; close up you get the exact spot)
+      tap(x, z, k){ if (k > 0.2 || !inLand(x, z) && Math.hypot(x - GATE.x, z - GATE.z) > 120) return null; let best = null, bd = 1e9; for (const S of STAGES){ const d = Math.hypot(x - S.startP.x, z - S.startP.z); if (d < bd){ bd = d; best = S; } } return best && rallyWay(best); }
     });
     // show the new land on the world map: widen it to the west (keeping its shape)
     { const add = 3750 + WM.x0; if (add > 0){ const w = WM.x1 - WM.x0, h = WM.z1 - WM.z0, nw = w + add, nh = nw * h / w; WM.x0 = -3750; WM.z0 -= (nh - h) / 2; WM.z1 += (nh - h) / 2; } }
-    wmC.addEventListener('click', e => {
-      const r = wmC.getBoundingClientRect(), x = WM.x0 + (e.clientX - r.left) / r.width * (WM.x1 - WM.x0), z = WM.z0 + (e.clientY - r.top) / r.height * (WM.z1 - WM.z0);
-      if (!inLand(x, z) && Math.hypot(x - GATE.x, z - GATE.z) > 120) return;
-      let best = null, bd = 1e9; for (const S of STAGES){ const d = Math.hypot(x - S.startP.x, z - S.startP.z); if (d < bd){ bd = d; best = S; } }
-      if (best){ setWaypoint({ x: best.startP.x, z: best.startP.z, name: 'Rally · ' + best.name }); banner('WAYPOINT SET', 'Rally · ' + best.name, 'var(--cyan)'); blip(880, .1, 'triangle'); }
-    });
     R_.SVC = SVC; R_.SPUR = SPUR; R_.CREEK = CREEK; R_.creekY = creekY; R_.sIdx = sIdx; R_.nearOn = nearOn; R_.atS = atS; R_.GATE = GATE; R_.inMesh = inMesh; R_.RIVALS = RIVALS;
   }
   // ---- rally: picking a stage, the run itself, the co-driver, dust and gravel, results and the championship ----

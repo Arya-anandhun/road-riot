@@ -115,5 +115,11 @@ export function initTreasure(){
 
   /* ---------- maps ---------- */
   MAP_DRAWERS.push({ mini(mm, s, f){ if (Math.hypot(f.x - ISLE.x, f.z - ISLE.z) < 1300) SEA.mapShape(mm, x => x, z => z, 1); const dt = (x, z, r, c) => { mm.fillStyle = c; mm.beginPath(); mm.arc(x, z, r / s, 0, 7); mm.fill(); }; for (const D of SEA.docks) if (Math.hypot(f.x - D.x, f.z - D.z) < 1100) dt(D.x, D.z, 6, '#5ef2ff'); if (SEA.boat && !SEA.cur) dt(SEA.boat.x, SEA.boat.z, 5, '#ffffff'); for (const w of WRECKS) if (Math.hypot(f.x - w.x, f.z - w.z) < 900) dt(w.x, w.z, 5, '#ffd166'); if (SEA.cur) for (const b of BOT) if (b.on) dt(b.x, b.z, 3, '#7ef29a'); if (SEA.race) for (const O of SEA.race.riv) dt(O.x, O.z, 4, '#ff4fa3'); if (SEA.cur && SEA.cur.kind === 'fish' && SP.on) dt(SP.x, SP.z, 6, '#ff9a3a'); },
-    world(g, X, Z, k, label){ SEA.mapShape(g, X, Z, k); label(ISLE.name, X(ISLE.x), Z(ISLE.z - ISLE.r - 14), 18, '#7ff0ff'); for (const D of SEA.docks) label('⛵', X(D.x), Z(D.z) + 5, 16, '#ffffff'); for (const w of WRECKS) label('⚓', X(w.x), Z(w.z) + 5, 15, '#ffd166'); if (S().map){ const t = target(); label('✖', X(t.x), Z(t.z) + 7, 22, '#ff5a4a'); } } });
+    land(g, X, Z, k){ SEA.mapShape(g, X, Z, k); },
+    places(add){
+      add({ id: 'a-pav', name: ISLE.name, x: ISLE.x, z: ISLE.z, r: ISLE.r, imp: 82, col: '#c4f6ff', size: 15 });
+      SEA.docks.forEach((D, i) => add({ id: 'dock' + i, kind: 'fun', ic: 'boat', col: '#ffffff', x: D.x, z: D.z, name: D.name, what: 'Boats, ferry and boat races', imp: 45, lk: 0.2 }));
+      WRECKS.forEach((w, i) => add({ id: 'wreck' + i, kind: 'secret', ic: 'anchor', col: '#ffd166', x: w.x, z: w.z, name: w.name, what: 'Shipwreck · dive down here', imp: 42, lk: 0.2 }));
+      if (S().map){ const t = target(); add({ id: 'treasure', kind: 'secret', ic: 'ex', col: '#ff5a4a', x: t.x, z: t.z, name: 'Buried treasure', what: 'The X on your map · dig near here', imp: 79, lk: 0.05 }); }
+    } });
 }

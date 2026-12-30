@@ -296,9 +296,8 @@ export function init(): void {
   });
   MAP_DRAWERS.push({
     mini(mm, s){ if (!DRAG || game.mode !== 'free' || RX.drag) return; mm.fillStyle = '#ffd166'; mm.beginPath(); mm.arc(DRAG.spot.x, DRAG.spot.z, 8 / s, 0, Math.PI * 2); mm.fill(); },
-    world(g, X, Z, k, label){ if (!DRAG || game.mode !== 'free') return; const A = DRAG.at(0, 8), E = DRAG.at(800, 8);
-      g.strokeStyle = '#ffd166'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(A.x), Z(A.z)); g.lineTo(X(E.x), Z(E.z)); g.stroke();
-      g.fillStyle = '#ffd166'; g.beginPath(); g.arc(X(A.x), Z(A.z), 7, 0, Math.PI * 2); g.fill(); if (label) label('DRAG STRIP', X(A.x) + 40, Z(A.z) + 30, 14, '#ffd166'); }
+    world(g, X, Z, k, label, on){ if (!DRAG || game.mode !== 'free' || !on('fun')) return; const A = DRAG.at(0, 8), E = DRAG.at(800, 8); g.strokeStyle = '#ffd166'; g.lineWidth = Math.max(2.5, 12 * k); g.setLineDash([7, 5]); g.beginPath(); g.moveTo(X(A.x), Z(A.z)); g.lineTo(X(E.x), Z(E.z)); g.stroke(); g.setLineDash([]); },
+    places(add){ if (DRAG && game.mode === 'free') add({ id: 'drag', kind: 'fun', ic: 'flag', col: '#ffd166', x: DRAG.spot.x, z: DRAG.spot.z, name: 'Drag strip', what: 'Drag races over 400 or 800 metres', imp: 58, lk: 0.12 }); }
   });
 
   // ---- picking a race ----

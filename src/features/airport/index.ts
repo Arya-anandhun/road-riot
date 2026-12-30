@@ -1086,13 +1086,15 @@ export function init(): void {
       if (AC.res){ const fl = (performance.now() / 250 | 0) % 2; for (const P of AC.res.people) if (P.st === 'wait') dot(P.x, P.z, 9, fl ? '#ff4fa3' : '#ffffff'); if (AC.hosp) dot(AC.hosp.x, AC.hosp.z, 10, '#2fd88a'); }
       if (game.inPlane && game.inPlane.acKind === 'heli') for (const S of AC.sights) dot(S.x, S.z, 6, (game.save.acSnaps || {})[S.name] ? '#8a7a50' : '#ffd166');
     },
-    world(g, X, Z, k, label){
+    world(g, X, Z){   // people waiting for the rescue helicopter
+      if (game.mode === 'free' && AC.res) for (const P of AC.res.people) if (P.st === 'wait'){ g.fillStyle = '#ff4fa3'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(P.x), Z(P.z), 6 + Math.sin(performance.now() / 160), 0, Math.PI * 2); g.fill(); g.stroke(); }
+    },
+    places(add){
       if (game.mode !== 'free') return;
-      for (const p of AC.pads){ g.fillStyle = p.kind === 'hospital' ? '#2fd88a' : '#ffd166'; g.beginPath(); g.arc(X(p.x), Z(p.z), 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a1030'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.kind === 'hospital' ? '+' : 'H', X(p.x), Z(p.z) + 0.5); }
-      if (AC.hosp && label) label('✚ HOSPITAL', X(AC.hosp.x), Z(AC.hosp.z) - 16, 15, '#7dffb0');
-      if (label){ label('✈ FLIGHTS · H · RUNWAY RACES', X(1060), Z(-260), 13, '#5ef2ff'); }
-      const H = AC.heli; if (H && H.mesh.visible){ g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(X(H.x), Z(H.z), 5, 0, Math.PI * 2); g.fill(); }
-      if (AC.res) for (const P of AC.res.people) if (P.st === 'wait'){ g.fillStyle = '#ff4fa3'; g.beginPath(); g.arc(X(P.x), Z(P.z), 6, 0, Math.PI * 2); g.fill(); }
+      AC.pads.forEach((p, i) => { const h = p.kind === 'hospital'; if (!(h && AC.hosp)) add({ id: 'pad' + i, kind: 'air', ic: 'heli', col: h ? '#2fd88a' : '#ffd166', x: p.x, z: p.z, name: p.name || 'Helipad', what: 'A place to land a helicopter', imp: 14, k0: 0.16, lk: 0.55 }); });
+      if (AC.hosp) add({ id: 'hosp', kind: 'air', ic: 'cross', col: '#2fd88a', x: AC.hosp.x, z: AC.hosp.z, name: 'City Hospital', what: 'Helicopter rescue missions start on the roof', imp: 46, lk: 0.2 });
+      AC.desks.forEach((d, i) => { if (d.A) add({ id: 'desk' + i, kind: 'air', ic: 'plane', col: '#9fe8ff', x: d.x, z: d.z, name: 'Flight tickets', what: 'Fly as a passenger · runway races', imp: 20, k0: 0.22, lk: 0.5 }); });
+      const H = AC.heli; if (H && H.mesh.visible && !H.inside) add({ id: 'heli', kind: 'air', ic: 'heli', col: '#ff7a1a', x: H.x, z: H.z, name: 'Helicopter', what: 'Walk up to it and fly', imp: 44, k0: 0.12, lk: 0.3 });
     }
   });
   // a new mode (or the menu's Places) clears flights, the heli and the rescue

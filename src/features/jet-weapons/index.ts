@@ -254,7 +254,8 @@ export function init(): void {
   wrap('mergeSaves', next => function(a, b){ const m = next.apply(this, arguments), x = a && a.jetRange, y = b && b.jetRange; if (x || y) m.jetRange = Object.assign({}, x, y, m.jetRange, { best: Math.max(x && +x.best || 0, y && +y.best || 0) }); return m; });
   MAP_DRAWERS.push({
     mini(g, s){ if (!S.on || !S.near) return; for (const t of W.tg.list) if (t.on){ g.fillStyle = t.kind === 'drone' ? '#ff4f7e' : t.kind === 'raft' ? '#fff3f8' : '#ffb347'; g.beginPath(); g.arc(t.x, t.z, 4.5 / s, 0, Math.PI * 2); g.fill(); } },
-    world(g, X, Z, k, label){ if (game.mode !== 'free') return; const x = X(RC.x), z = Z(RC.z); g.strokeStyle = 'rgba(255,209,102,.8)'; g.lineWidth = 2; for (const r of [1, 0.6, 0.2]){ g.beginPath(); g.arc(x, z, RC.r * k * r, 0, Math.PI * 2); g.stroke(); } label('◎ TARGET RANGE', x, z - RC.r * k - 12, 20, '#ffd166'); } });
+    world(g, X, Z, k, label, on){ if (game.mode !== 'free' || !on('air')) return; const x = X(RC.x), z = Z(RC.z); g.strokeStyle = 'rgba(255,209,102,.7)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); for (const r of [1, 0.6, 0.2]){ g.beginPath(); g.arc(x, z, RC.r * k * r, 0, Math.PI * 2); g.stroke(); } g.setLineDash([]); },
+    places(add){ if (game.mode === 'free') add({ id: 'range', kind: 'air', ic: 'target', col: '#ffd166', x: RC.x, z: RC.z, name: 'Target range', what: 'Shoot targets at sea with your jet', imp: 63, lk: 0.05 }); } });
   const jetWeapons = { S, RUN, launch, get kit(){ return W; }, mis, RC, RING };   // for the tests
   provide({ jetRange, jetWeapons });
 }
