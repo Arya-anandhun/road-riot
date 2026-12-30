@@ -51,7 +51,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   function glide(dt){
     if (!anim) return false; const t = calm.matches ? 1 : 1 - Math.exp(-13 * dt), goal = anim.to ? anim.to.k : anim.k, k = V.k * Math.pow(goal / V.k, t);
     if (anim.to){ V.cx += (anim.to.cx - V.cx) * t; V.cz += (anim.to.cz - V.cz) * t; V.k = k; } else { V.k = k; V.cx = anim.x - (anim.px - W / 2) / k; V.cz = anim.z - (anim.py - H / 2) / k; }
-    if (Math.abs(goal / V.k - 1) < 0.002 && (!anim.to || Math.hypot(anim.to.cx - V.cx, anim.to.cz - V.cz) * V.k < 0.4)){ if (anim.to) Object.assign(V, anim.to); anim = null; } hold(V); return true;
+    if (Math.abs(goal / V.k - 1) < 0.002 && (!anim.to || Math.hypot(anim.to.cx - V.cx, anim.to.cz - V.cz) * V.k < 0.4)){ if (anim.to) Object.assign(V, anim.to); else V.k = goal; anim = null; } hold(V); return true;
   }
 
   /* ---------- places: the base game's own, then everyone else's ---------- */
