@@ -1,5 +1,5 @@
 // @ts-nocheck — converted from src/legacy/290-C-two-leads-property-heist.js by tools/codemods/to-module.mjs; remove this line once it is typed
-import { L, provide, $, MARK_FINDERS, ST, api, clamp, define, fmtR, game, gameEvent, keys, lerp, onHook, raw } from '@core';
+import { L, L as LG, provide, $, MARK_FINDERS, ST, api, clamp, define, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap } from '@core';
 
 /** boots exactly where src/legacy/290-C-two-leads-property-heist.js used to run (src/modules/index.ts) */
 export const slot = '290-C-two-leads-property-heist';
@@ -41,28 +41,46 @@ export function init(): void {
     if (!S || !Array.isArray(S.list) || S.list.length !== 2 || !S.list.every(d => d && typeof d === 'object')){
       // an older save: the player so far becomes Nila, and Vikram joins with his own look
       const other = game.save.owned.find(id => id !== game.save.current) || game.save.current;
-      S = game.save.leads = { cur: 0, list: [{ look: cleanLook(game.save.look), car: game.save.current, color: game.save.color, m: 0 }, { look: VIK_LOOK, car: game.save.owned.includes('tusker') ? 'tusker' : other, color: 8, m: 0 }] };
+      S = game.save.leads = { cur: 0, tw: 1, list: [{ look: cleanLook(game.save.look), car: game.save.current, color: game.save.color, m: 0 }, { look: VIK_LOOK, car: game.save.owned.includes('tusker') ? 'tusker' : other, color: 8, m: 0 }] };
     }
-    S.cur = S.cur === 1 ? 1 : 0;
+    S.cur = S.cur === 1 ? 1 : 0; if (!S.tw && untwin(game.save)){ persist(); LG.applyLook(); }
     for (const d of S.list){ if (!game.save.owned.includes(d.car)) d.car = game.save.owned[0] || 'hatch'; if (!(d.color >= 0 && d.color < COLORS.length)) d.color = 1; d.m = Math.max(0, Math.min(2, d.m | 0)); }
     return S;
   }
+  // Joining two saves: who you are (look, car, colour, and both leads) must all come from the same save. A brand new save
+  // has no look yet, so mixing them made both leads look like Vikram. Finished missions count from either one.
+  const styled = s => !!(s && s.look), leadsOf = s => s && s.leads && Array.isArray(s.leads.list) && s.leads.list.length === 2 ? s.leads : null;
+  wrap('mergeSaves', next => function(a, b){
+    const m = next.apply(this, arguments), nw = (b.t || 0) > (a.t || 0) ? b : a, old = nw === a ? b : a, who = !styled(nw) && styled(old) && leadsOf(old) ? old : nw, L0 = leadsOf(who);
+    if (who === old){ m.look = who.look; if (m.owned.includes(who.current)) m.current = who.current; if (who.color !== undefined) m.color = who.color; }
+    if (L0){ m.leads = JSON.parse(JSON.stringify(L0)); for (const s of [a, b]){ const L = leadsOf(s); if (L) m.leads.list.forEach((d, i) => { if (d && L.list[i]) d.m = Math.max(d.m | 0, L.list[i].m | 0); }); } }
+    untwin(m); return m;
+  });
+  // saves that were already mixed up: when both leads look exactly the same, each gets their own look back.
+  // Checked once per save (tw), so dressing them the same on purpose later stays that way
+  function untwin(s){
+    const S = leadsOf(s); if (!S || !S.list.every(d => d && typeof d === 'object') || S.tw) return false; S.tw = 1;
+    const c = S.cur === 1 ? 1 : 0, key = l => JSON.stringify(cleanLook(l)), mine = key(s.look), o = S.list[1 - c]; if (key(o.look) !== mine) return false;
+    const plain = mine === key(null), i = plain ? 1 : 0, own = S.list[i].look, look = key(own) !== mine ? cleanLook(own) : plain ? cleanLook(VIK_LOOK) : cleanLook(null);   // the plain look is Nila's, so then it is Vikram who changes
+    S.list[i].look = look; if (i === c) s.look = look; return true;
+  }
   // a spot in the lane beside a roadside marker (the markers stand next to north-south roads)
   function lanePos(M, off){ const r = nearestRoad(M.x), o = off || 4.5; return M.x > r ? { x: r + o, z: M.z, h: 0 } : { x: r - o, z: M.z, h: Math.PI }; }
-  const LS = { stand: [null, null], sw: null };   // stand[i]: the lead you are not playing ({ car } or { mesh }); sw: the switch swoop
+  const LS = { stand: [null, null], sw: null, of: null };   // stand[i]: the lead you are not playing ({ car } or { mesh }); sw: the switch swoop; of: the save they belong to
   function dropStand(i){
     const s = LS.stand[i]; LS.stand[i] = null; if (!s) return;
     if (s.car){ const k = parked.indexOf(s.car); if (k >= 0 && s.car !== game.player){ parked.splice(k, 1); disposeCar(s.car); } }
     if (s.mesh && s.mesh !== game.ped.mesh) freeObj(s.mesh);
   }
   function spawnStand(i){
-    dropStand(i);
-    const d = leads().list[i], p = d.pos || Object.assign(lanePos(LEADS[i].mark), { foot: false }), look = cleanLook(d.look), g = groundAt(p.x, p.z);
+    dropStand(i); LS.of = leads();
+    const d = LS.of.list[i], p = d.pos || Object.assign(lanePos(LEADS[i].mark), { foot: false }), look = cleanLook(d.look), g = groundAt(p.x, p.z);
     if (p.foot){ const m = makePerson(0, look); m.position.set(p.x, g, p.z); m.rotation.y = p.h; LS.stand[i] = { mesh: m }; return; }
     const spec = CARS.find(c => c.id === d.car) || CARS[0];
     const c = newCar(makeCar(spec, COLORS[d.color], 'player', null, { rim: RIMS[game.save.rim], glow: GLOWS[game.save.glow], look }), spec);
     Object.assign(c, { owned: true, fixed: true, lead: i, x: p.x, z: p.z, h: p.h, y: g, gy: g }); syncMesh(c); parked.push(c); LS.stand[i] = { car: c };
   }
+  if (untwin(game.save)){ persist(); LG.applyLook(); }
   function standPos(i){ const s = LS.stand[i]; return s ? (s.car && parked.includes(s.car) ? s.car : s.mesh ? s.mesh.position : null) : null; }
   // swap who you are: the one you leave stays put, the other one takes over where they were
   function becomeLead(to){
@@ -430,7 +448,7 @@ export function init(): void {
     if (game.mode !== 'free') return;
     const S = leads();
     // a loaded save can swap who you are: keep the waiting lead's stand-in right
-    if (LS.stand[S.cur] && !LS.sw){ dropStand(S.cur); if (!LS.stand[1 - S.cur]) spawnStand(1 - S.cur); }
+    if ((LS.stand[S.cur] || LS.of && LS.of !== S && !game.mission) && !LS.sw){ const o = 1 - S.cur, fresh = LS.of !== S && !game.mission; dropStand(S.cur); if (fresh) dropStand(o); if (!LS.stand[o]) spawnStand(o); }
     for (const L_ of LEADS) if (L_.beacon.visible) L_.beacon.userData.ring.rotation.z += dt;
     for (const p of PROPS) if (p.beacon.visible) p.beacon.userData.ring.rotation.z += dt;
     if (hideB.visible) hideB.userData.ring.rotation.z += dt;

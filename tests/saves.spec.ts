@@ -57,3 +57,22 @@ for (const name of fixtures){
     expect(errors).toEqual([]);
   });
 }
+
+// Joining a brand new browser's save with an account save: the outfit came from one and "who you are" from the other, so
+// both leads looked like Vikram and Nila's finished missions were forgotten.
+for (const [name, now, broken] of [['new browser', null, false], ['already mixed up', 0, true], ['mixed up while playing Vikram', 1, true]] as const){
+  test('the two leads never look the same: ' + name, async ({ page }) => {
+    await openGame(page, '/', { settle: 2000 });
+    const r = await page.evaluate(async ([now, broken]: any) => {
+      const w = window as any, ev = w.__ev, g = ev('game'); document.getElementById('intro')!.hidden = true; w.__rr().openMenu(); document.getElementById('mFree')!.click(); w.__pump(5);
+      const acc = JSON.parse(JSON.stringify(g.save)), V = acc.leads.list[1].look, N = Object.assign({}, V, { style: 'long', hat: 'none', glasses: 'none', shirt: 0xff4fa3 });
+      Object.assign(acc, { look: V, owned: ['hatch', 'tusker'], current: 'tusker', leads: { cur: broken ? now : 1, list: [{ look: broken ? V : N, car: 'hatch', color: 1, m: 1 }, { look: V, car: 'tusker', color: 8, m: 0 }] } }); g.save.t = 2000;
+      w.claude = { use: async (k: string) => k === 'user' ? { id: async () => 'u1' } : { doc: () => ({ get: async () => ({ exists: true, data: () => ({ v: 1, t: 1000, save: acc, cash: 9000 }) }), set: async () => {} }) } };
+      await ev('acctInit()'); w.__pump(10); const S = g.save.leads, same = () => JSON.stringify(g.save.look) === JSON.stringify(g.save.leads.list[1 - g.save.leads.cur].look), out: any = { cur: S.cur, look: g.save.look, same: same(), m: S.list[0].m, car: g.save.current, want: { V, N } };
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' })); w.__pump(300); out.cur2 = g.save.leads.cur; out.same2 = same();
+      g.save.leads.list[1 - g.save.leads.cur].look = JSON.parse(JSON.stringify(g.save.look)); w.__pump(5); out.onPurpose = same(); return out;
+    }, [now, broken] as any);
+    expect(r.same).toBe(false); expect(r.cur2).toBe(1 - r.cur); expect(r.same2).toBe(false); expect(r.onPurpose).toBe(true); expect(r.m).toBe(1); expect(r.car).toBe('tusker'); expect(r.cur).toBe(broken ? now : 1);
+    if (r.cur === 1) expect(r.look).toEqual(r.want.V);
+  });
+}
