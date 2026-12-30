@@ -1035,7 +1035,8 @@ export function init(): void {
     },
     land(g, X, Z, k, T){
       T.soft(T.patch(LB.x0 + 40, LB.z0 + 40, LB.x1 - 40, NOTCH.z, 50), 'rgba(84,112,68,.55)', 120); T.soft(mkPaths.plateau, '#7a9258', 50); T.relief(PC.x, PC.z, Math.min(PC.rx, PC.rz) * 1.25, 0.6);
-      T.world(() => { g.fillStyle = '#3f7a32'; g.fill(mkPaths.tea); if (k > 0.1){ g.strokeStyle = 'rgba(150,200,110,.5)'; g.lineWidth = 1 / k; g.stroke(mkPaths.tea); } g.strokeStyle = 'rgba(216,196,147,.7)'; g.lineWidth = 18; g.stroke(mkPaths.lake); g.fillStyle = '#3f8ad0'; g.fill(mkPaths.lake); });
+      T.world(() => { g.fillStyle = '#3f7a32'; g.fill(mkPaths.tea); if (k > 0.1){ g.strokeStyle = 'rgba(150,200,110,.5)'; g.lineWidth = 1 / k; g.stroke(mkPaths.tea); g.save(); g.clip(mkPaths.tea); g.strokeStyle = 'rgba(24,60,24,.5)'; g.lineWidth = 4; g.beginPath(); for (let z = -700; z < 900; z += 15) for (let x = -2700; x <= -1100; x += 50) g[x > -2700 ? 'lineTo' : 'moveTo'](x, z + 16 * Math.sin(x / 70 + z / 260)); g.stroke(); g.restore(); }   // rows of tea
+        g.strokeStyle = 'rgba(216,196,147,.7)'; g.lineWidth = 18; g.stroke(mkPaths.lake); g.fillStyle = '#3f8ad0'; g.fill(mkPaths.lake); });
       T.road(mkPaths.track, 5, 1.6, '#9a6a48', { edge: '', dash: [5, 3] }); for (const p of mkPaths.roads) T.road(p, 10, 1.4, '#efece2', { z: 1 });
     },
     places(add){

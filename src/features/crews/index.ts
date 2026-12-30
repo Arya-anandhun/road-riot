@@ -463,7 +463,7 @@ export function init(): void {
     const asks = [], tags = {}; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const C of CREWS){
       const T = C.turf, own = cyBossBeat(C), hx = cyHex(C.col), cb = typeof SET !== 'undefined' && SET.cb;
-      g.fillStyle = hx + (big ? own ? '55' : '22' : own ? '3c' : '14'); g.strokeStyle = hx; g.lineWidth = own ? 3 : big ? 2 : 1.5; g.setLineDash(own ? [] : [6, 5]);
+      g.fillStyle = hx + (big ? own ? '55' : '22' : own ? '38' : '0d'); g.strokeStyle = hx; g.lineWidth = own ? 3 : big ? 2 : 1.5; g.setLineDash(own ? [] : [6, 5]);
       let lx = 0, lz = 0;
       if (T.rect){ const [x0, z0, x1, z1] = T.rect; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); g.strokeRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); lx = (x0 + x1) / 2; lz = (z0 + z1) / 2; }
       else if (T.circle){ const [cx, cz, r] = T.circle(); g.beginPath(); g.arc(X(cx), Z(cz), r * k, 0, 7); g.fill(); g.stroke(); lx = cx; lz = cz; }

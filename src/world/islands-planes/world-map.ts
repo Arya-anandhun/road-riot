@@ -35,7 +35,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   }
 
   /* ---------- the view ---------- */
-  function bounds(){ let x1 = 0, z0 = 0, z1 = 0; for (const I of ISLANDS){ x1 = Math.max(x1, I.x + I.r); z0 = Math.min(z0, I.z - I.r); z1 = Math.max(z1, I.z + I.r); } return { x0: WM.x0 - 60, x1: Math.min(WM.x1, x1 + 260), z0: Math.max(WM.z0, z0 - 230), z1: Math.min(WM.z1, z1 + 230) }; }
+  function bounds(){ let x1 = 0, z0 = 0, z1 = 0; for (const I of ISLANDS){ x1 = Math.max(x1, I.x + I.r); z0 = Math.min(z0, I.z - I.r); z1 = Math.max(z1, I.z + I.r); } return { x0: Math.min(WM.x0, -4680), x1: Math.min(WM.x1, x1 + 260), z0: Math.max(WM.z0, z0 - 230), z1: Math.min(WM.z1, z1 + 380) }; }
   function size(w, h, q){
     if (w === W && h === H && q === Q && cv.width === Math.round(w * q) && home.ok) return;
     const was = Math.abs(V.k / home.k - 1) < 0.01 || !home.ok; W = w; H = h; Q = q; cv.width = Math.round(w * q); cv.height = Math.round(h * q);
@@ -83,7 +83,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   const iconR = () => clamp(8.5 + Math.log2(V.k / 0.05) * 1.1, 8.5, 13) - (small() ? 1 : 0);
   let pick = null, over = null, me = null;
   function lay(){
-    const asks = [], r = iconR(), k = V.k, z = small() ? 0.84 : 1, grow = clamp(1 + Math.log2(k / home.k) * 0.05, 1, 1.2); byId = new Map();
+    const asks = [], r = iconR(), k = V.k, z = !small() ? 1 : k < 0.04 ? 0.74 : 0.84, grow = clamp(1 + Math.log2(k / home.k) * 0.05, 1, 1.2); byId = new Map();
     for (const p of places){
       if (p.kind && off.has(p.kind)) continue; const hot = p.id === pick || p.id === over; if (!hot && (k < (p.k0 || 0) || p.k1 && k > p.k1)) continue;
       const x = X(p.x), y = Z(p.z); if (x < -260 || y < -260 || x > W + 260 || y > H + 260) continue; byId.set(p.id, p); p.px = x; p.py = y;
@@ -137,7 +137,8 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   /* ---------- one frame ---------- */
   function draw(){
     const t = now(), real = (t - lastT) / 1000, dt = clamp(real, 0.008, 0.05); lastT = t; if (open) fit(); else size(1194, 1000, 1);   // closed: somebody else wants the picture (never needs the screen)
-    hand(dt); const moving = glide(dt) || drag && drag.moved || held.size > 0; if (t - placeT > 400) gather();
+    const was = open; hand(dt); if (was && !open) return;   // the gamepad's B just closed it
+    const moving = glide(dt) || drag && drag.moved || held.size > 0; if (t - placeT > 400) gather();
     g.setTransform(Q, 0, 0, Q, 0, 0); ground(moving); queued = []; const f = where();
     for (const d of MAP_DRAWERS) if (d.world){ g.save(); try { d.world(g, X, Z, V.k, label, on); } catch (e){ console.error('[map]', e); } g.restore(); }
     if (game.mode === 'race' && game.ROUTE && game.ROUTE.length > 1){ g.save(); g.lineJoin = 'round'; for (const [c, w] of [['rgba(15,10,20,.7)', 6], ['#ff4fa3', 3]]){ g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const p of game.ROUTE) g.lineTo(X(p[0]), Z(p[1])); g.stroke(); } g.restore(); }
@@ -173,7 +174,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
     const x = wx(px), z = wz(py); let A = null; for (const d of MAP_DRAWERS) if (d.tap && (A = d.tap(x, z, V.k))) break;
     if (!A) for (const I of ISLANDS) if (Math.hypot(x - I.x, z - I.z) < I.r + 40 + 6 / V.k && I.r * V.k < 110) A = AIRPORTS.find(a => a.name === I.name) || A;   // a small island: its airport, as always
     if (!A && isLand(x, z)) A = { x: Math.round(x), z: Math.round(z), name: 'Map pin · ' + nameOf(x, z) };
-    if (A) setWay(A, true); else hideTip();
+    if (A) setWay(A, true); else { hideTip(); note('That is open sea · pick an island or land'); }
   }
 
   /* ---------- mouse, fingers, wheel ---------- */
@@ -201,7 +202,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   const marks = () => fb.querySelectorAll('.wmF').forEach(b => { const o = on(b.dataset.k); b.setAttribute('aria-pressed', o); b.title = (o ? 'Hide: ' : 'Show: ') + b.textContent; }); marks();
   fb.addEventListener('click', e => { const b = e.target.closest('.wmF'); if (!b) return; const k = b.dataset.k; off.has(k) ? off.delete(k) : off.add(k); store.set('roadRiot.mapOff', [...off].join(',')); if (tipP && tipP.kind === k) hideTip(); marks(); blip(off.has(k) ? 440 : 660, .05, 'triangle'); });
   let noteT = 0; const note = t => { $('wmHelp').textContent = t; noteT = now() + 2500; };
-  function help(){ const T = document.body.classList.contains('touch'), P = LG.PAD && LG.PAD.on, k = s => `<kbd>${esc(s)}</kbd>`; $('wmHelp').innerHTML = P ? 'Stick moves · triggers zoom · A picks · Y finds you' : T ? 'Drag to move · pinch to zoom · tap a place or any land' : `Drag to move · scroll to zoom · click a place or any land · ${k(LG.keyName ? LG.keyName('map') : 'V')} closes`; }
+  function help(){ const T = document.body.classList.contains('touch'), P = LG.PAD && LG.PAD.on, k = s => `<kbd>${esc(s)}</kbd>`; $('wmHelp').innerHTML = P ? 'Stick moves · triggers zoom · A picks · Y finds you · B closes' : T ? 'Drag to move · pinch to zoom · tap a place or any land' : `Drag to move · scroll to zoom · click a place or any land · ${k(LG.keyName ? LG.keyName('map') : 'V')} closes`; }
   $('wmClose').onclick = () => toggle(false); $('wmClear').onclick = () => { setWay(null); hideTip(); }; $('minimap').addEventListener('click', () => toggle(true));
 
   /* ---------- keys and gamepad: while the map is open they move the map and never reach the car ---------- */
@@ -218,8 +219,8 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   function hand(dt){
     if (!open) return; const t = now(); if (leaveT && t - leaveT > 260){ leaveT = 0; if (!tipPin) hideTip(); } if (noteT && t > noteT){ noteT = 0; help(); }
     let dx = 0, dz = 0; for (const c of held){ dx += DIR[c][0]; dz += DIR[c][1]; }
-    if (LG.PAD && LG.PAD.on && navigator.getGamepads){ const q = [...navigator.getGamepads()].find(p => p && p.connected); if (q){ const v = i => { const a = q.axes[i] || 0; return Math.abs(a) < 0.18 ? 0 : a; }, b = i => q.buttons[i] ? q.buttons[i].value || +q.buttons[i].pressed : 0, was = pad; pad = { a: b(0) > 0.4, y: b(3) > 0.4, x: b(2) > 0.4 };
-      const ax = v(0), ay = v(1), zz = b(7) - b(6) - v(3) * 0.8; if (ax || ay || zz){ aim = true; if (!tip.hidden) hideTip(); } dx += ax; dz += ay; if (Math.abs(zz) > 0.1){ anim = null; V.k = clamp(V.k * Math.exp(zz * dt * 2.2), home.k, KMAX); hold(V); } if (was){ if (pad.a && !was.a){ if (tipP) tip.querySelector('button').click(); else tapAt(W / 2, H / 2, 24); } if (pad.y && !was.y) goMe(); if (pad.x && !was.x) goAll(); } } }
+    if (LG.PAD && LG.PAD.on && navigator.getGamepads){ const q = [...navigator.getGamepads()].find(p => p && p.connected); if (q){ const v = i => { const a = q.axes[i] || 0; return Math.abs(a) < 0.18 ? 0 : a; }, b = i => q.buttons[i] ? q.buttons[i].value || +q.buttons[i].pressed : 0, was = pad; pad = { a: b(0) > 0.4, y: b(3) > 0.4, x: b(2) > 0.4, b: b(1) > 0.4 };
+      const ax = v(0), ay = v(1), zz = b(7) - b(6) - v(3) * 0.8; if (ax || ay || zz){ aim = true; if (!tip.hidden) hideTip(); } dx += ax; dz += ay; if (Math.abs(zz) > 0.1){ anim = null; V.k = clamp(V.k * Math.exp(zz * dt * 2.2), home.k, KMAX); hold(V); } if (was){ if (pad.a && !was.a){ if (tipP) tip.querySelector('button').click(); else tapAt(W / 2, H / 2, 24); } if (pad.y && !was.y) goMe(); if (pad.x && !was.x) goAll(); if (pad.b && !was.b) toggle(false); } } }
     if (dx || dz){ const s = 620 * dt / V.k; V.cx += dx * s; V.cz += dz * s; hold(V); }
   }
 

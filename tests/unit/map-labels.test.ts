@@ -30,6 +30,15 @@ describe('map labels', () => {
     const P = layoutMap([{ id: 'a', x: 100, y: 100, imp: 9, r: 10 }, { id: 'b', x: 100, y: 100, imp: 5, r: 10 }, { id: 'b#', x: 100, y: 100, imp: 4, r: 10, w: 30, h: 12, needs: 'b' }], { w: 200, h: 200 });
     expect(P.map(p => p.id)).toEqual(['a']);
   });
+  it('leaves an island free when its name fits on another side', () => {
+    const P = layoutMap([{ id: 'canyon', x: 250, y: 100, imp: 5, r: 15, w: 100, h: 14 }], { w: 310, h: 220, pad: 6 }, [], new Map([['canyon', 2]]));   // right of it there is no room: pushed inside, it would cover the island
+    expect(P.length).toBe(1); expect(P[0].y0).toBeGreaterThan(110);
+  });
+  it('gives every island a name when a neighbour can move its own', () => {
+    const isle = (id: string, x: number, y: number, imp: number): Ask => ({ id, x, y, imp, r: 15, w: 90, h: 14 });   // the lower one only has room above it, just where the upper one likes to be
+    const P = layoutMap([isle('jungle', 250, 100, 9), isle('windmill', 270, 140, 5)], { w: 320, h: 164, pad: 6 }, [{ x0: 0, y0: 130, x1: 250, y1: 164 }]);
+    expect(P.map(p => p.id).sort()).toEqual(['jungle', 'windmill']); expect(overlaps(P)).toEqual([]);
+  });
   it('never writes the name of one island on another', () => {
     const isle = (id: string, x: number, y: number, imp: number): Ask => ({ id, x, y, imp, r: 15, w: 100, h: 16 }), I = [isle('ember', 150, 100, 5), isle('canyon', 245, 102, 9)];
     for (const p of layoutMap(I, { w: 300, h: 220, pad: 6 }, [{ x0: 200, y0: 118, x1: 300, y1: 220 }])) for (const o of I) if (o.id !== p.id) expect(o.x > p.x0 && o.x < p.x1 && Math.abs(o.y - p.y) < 23).toBe(false);
