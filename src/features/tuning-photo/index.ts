@@ -404,6 +404,7 @@ export function init(): void {
     Object.assign(PHO, { on: true, dKey: null, yaw: Math.atan2(dx, dz), pitch: clamp(Math.asin(clamp(dy / d, -1, 1)), 0.02, 1.3), dist: clamp(d, 2.5, 30), tx, ty, tz, keys: {}, saved: { fov: camera.fov, near: camera.near } });
     L.showOutside(); if (game.camMode === 3 && (game.inPlane || game.inRocket)) Object.assign(PHO, { yaw: (game.inPlane ? game.inPlane.h : 0) + Math.PI + 0.5, pitch: 0.22, dist: game.inPlane ? 17 : 30 });   // from the pilot's seat: start outside, behind it
     else if (game.camMode === 3 && !game.onFoot && game.player.mesh.userData.dims) Object.assign(PHO, { yaw: game.player.h + 0.6, pitch: 0.2, dist: 6.5 });   // from the driver's seat: start in front of the car
+    else if (game.camMode === 3 && !game.onFoot && game.player.mesh.userData.aeLorry) Object.assign(PHO, { yaw: game.player.h + 0.75, pitch: 0.18, dist: 13 });   // a lorry is bigger: stand further away
     game.state = 'photo'; game.timeScale = 0.001; document.body.classList.add('ePhoto'); $('ePhoto').hidden = false; $('touch').hidden = true; setPrompt('');
     $('ePhMsg').textContent = ''; phSync(); drawFrameOverlay();
   }

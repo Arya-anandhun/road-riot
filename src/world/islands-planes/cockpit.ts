@@ -17,10 +17,10 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
 
   /* ---- light and materials ---- */
   const light = () => ({ uSunD: { value: new V3(0, 1, 0) }, uSunC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uGlow: { value: 1 }, uJet: { value: 0 }, uBoxA: { value: new THREE.Vector4() }, uBoxB: { value: new THREE.Vector4() }, uInv: { value: new THREE.Matrix4() } });
-  const cabinMat = (LT, map, glow, cut) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LT, map: { value: map || WHITE }, eMap: { value: glow || BLACK }, uCut: { value: cut ? 0.5 : -1 } },
+  const cabinMat = (LT, map, glow, cut, out) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LT, map: { value: map || WHITE }, eMap: { value: glow || BLACK }, uCut: { value: cut ? 0.5 : -1 }, uOut: { value: out ? 1 : 0 } },
     vertexShader: `attribute vec4 aC; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
       void main(){ vC = aC; vU = uv; vN = mat3(modelMatrix) * normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${NEAR} }`,
-    fragmentShader: `uniform mat4 uInv; uniform vec3 uSunD, uSunC, uAmb, uFlood; uniform float uGlow, uJet, uCut; uniform vec4 uBoxA, uBoxB; uniform sampler2D map, eMap; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
+    fragmentShader: `uniform mat4 uInv; uniform vec3 uSunD, uSunC, uAmb, uFlood; uniform float uGlow, uJet, uCut, uOut; uniform vec4 uBoxA, uBoxB; uniform sampler2D map, eMap; varying vec4 vC; varying vec3 vN, vP; varying vec2 vU;
       void main(){
         vec4 t = texture2D(map, vU); if (t.a < uCut) discard;
         vec3 E = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, E) < 0.0) N = -N;
@@ -41,7 +41,8 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
           vec3 p = (uInv * vec4(vP, 1.0)).xyz, s = normalize(mat3(uInv) * uSunD); float sx = abs(s.x) < 0.02 ? 0.02 : s.x, sz = abs(s.z) < 0.02 ? 0.02 : s.z;
           float tx = ((sx > 0.0 ? uBoxA.y : -uBoxA.x) - p.x) / sx, ty = s.y > 0.02 ? (uBoxA.z - p.y) / s.y : 1000.0, tz = ((sz < 0.0 ? -uBoxB.x : uBoxB.y) - p.z) / sz, t0 = min(tx, min(ty, tz));
           if (t0 > 0.0){ vec3 q = p + s * t0;
-            if (t0 == ty) sh = 1.0 - smoothstep(-0.52, -0.45, q.z);
+            if (uBoxB.w > 1.5) sh = t0 == ty || sz > 0.0 && t0 == tz ? 0.0 : t0 == tx ? smoothstep(uBoxA.w - 0.02, uBoxA.w + 0.02, q.y) * (1.0 - smoothstep(uBoxB.z - 0.04, uBoxB.z, q.z)) : smoothstep(uBoxA.w - 0.02, uBoxA.w + 0.02, q.y) * (1.0 - smoothstep(0.38, 0.42, q.y)) * smoothstep(0.012, 0.022, abs(q.x + 0.55));   // a lorry: solid roof and back wall, upright glass with a post in the middle
+            else if (t0 == ty) sh = 1.0 - smoothstep(-0.52, -0.45, q.z);
             else if (t0 == tx) sh = smoothstep(uBoxA.w - 0.02, uBoxA.w + 0.02, q.y) * smoothstep(0.03, 0.06, abs(q.z - uBoxB.z));
             else sh = smoothstep(-0.23, -0.19, q.y); }
         } else if (uJet > 0.5){
@@ -53,7 +54,7 @@ export function cockpitKit({ HI, HDR, HUDG, LG, game, keys, clamp, SOUND, AIRPOR
         }
         float nl = max(dot(N, uSunD), 0.0) * sh, fr = pow(clamp(1.0 - dot(N, E), 0.0, 1.0), 4.0), sp = pow(max(dot(N, normalize(uSunD + E)), 0.0), 8.0 + vC.a * 90.0) * sh;
         vec3 c = base * (uAmb * (low + (1.0 - low) * N.y + fill) + uSunC * nl + uFlood * fk) + (uSunC * sp * 0.9 + uAmb * fr * 0.35) * vC.a;
-        c += texture2D(eMap, vU).rgb * uGlow; gl_FragColor = vec4(c, 0.0);   // alpha 0 marks the inside: raindrops, speed lines and AO skip it
+        c += texture2D(eMap, vU).rgb * uGlow; gl_FragColor = vec4(c, uOut);   // alpha 0 marks the inside: raindrops, speed lines and AO skip it (uOut 1: a bonnet seen through the wet glass)
         }` });
   // glass: brighter where you look along it, tiny round scratches that light up near the sun, smudges
   const scratch = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < (HI ? 900 : 400); i++){ const x = rnd() * w, y = rnd() * h, a = rnd() * 7, LT = 5 + rnd() * 34; g.strokeStyle = `rgba(255,255,255,${0.08 + rnd() * 0.4})`; g.lineWidth = 0.5 + rnd() * 0.7; for (const ox of [-w, 0]) { g.beginPath(); g.arc(x + ox, y, 40 + rnd() * 200, a, a + LT / 100); g.stroke(); } }

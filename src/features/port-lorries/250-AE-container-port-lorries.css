@@ -17,3 +17,7 @@
 #aeCargoRow b{display:block;height:100%;width:100%;background:#5ef28a;transition:width .2s}
 #aeCargoRow em{font-style:normal;color:var(--ink)}
 @media (max-width:520px){.aeOff{grid-template-columns:34px 1fr}.aeOff em{grid-column:2;font-size:22px}.aeOff i{font-size:24px}.aeOff b{font-size:20px}}
+/* driver's seat of a lorry: the "F · get out" line sits on the wheel, not over the gauges */
+body.lorryPov:not(.touch) #prompt{bottom:calc(max(80px,9vh) + env(safe-area-inset-bottom,0px))}
+/* on a phone the round dial would lie on top of the cab's own gauges, which show the same speed, revs and gear */
+body.touch.lorryPov #gauge{visibility:hidden}

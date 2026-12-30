@@ -201,7 +201,7 @@ export function init(): void {
   const _aiQ = new THREE.Quaternion(), _aiQ2 = new THREE.Quaternion(), _aiE = new THREE.Euler();
   wrap('povCam', _pc => function(dt, speed){
       const ok = _pc(dt, speed);
-      if (ok && game.player && game.player.sus && game.player.mesh && !game.player.mesh.userData.dims &&   // cars have their own head movement (src/vehicles/cabin.ts)
+      if (ok && game.player && game.player.sus && game.player.mesh && !(game.player.mesh.userData.pov && game.player.mesh.userData.pov.cabin) &&   // cars and lorries have their own head movement (src/vehicles/cabin.ts)
         !game.player.onWater){
         const S = game.player.sus; game.player.mesh.getWorldQuaternion(_aiQ); _aiE.set(S.pitch * 0.45, 0, S.roll * 0.45);
         camera.quaternion.copy(_aiQ.multiply(_aiQ2.setFromEuler(_aiE))).multiply(povFlip); camera.rotateY(game.povYaw + game.lookYaw); camera.rotateX(-0.02);

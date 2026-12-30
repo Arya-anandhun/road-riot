@@ -56,6 +56,9 @@ export function init(): void {
     if (ud.pov) return ud.pov;
     if (!ud.bodyG) return null;
     const P = ud.pov = { show: [], hide: [], wheel: null, screen: null };
+    if (ud.aeLorry){   // a lorry has a cab of its own (src/vehicles/lorry-cabin.ts): put away everything you would see through its windows; the painted body stays, unseen, for its shadow
+      P.eye = new THREE.Vector3(-0.55, 2.55, 1.1); P.cabin = true; P.ghost = ud.body; for (const o of ud.povHide) if (o && o.parent) P.hide.push(o); return P;
+    }
     if (!ud.dims){
       // auto and bike: hide the rider and the dark windscreen and look over the handlebars
       P.eye = new THREE.Vector3(...(ud.eye || [0, 1.5, 0])); for (const o of [ud.driver, ud.screen, ud.lamp]) if (o && o.parent) P.hide.push(o);
@@ -77,13 +80,16 @@ export function init(): void {
     else if (!on && M.userData.povSave){ M.envMapIntensity = M.userData.povSave[0]; if (M.clearcoat !== undefined) M.clearcoat = M.userData.povSave[1]; M.userData.povSave = null; }
     }
   }
+  let ghostMat = null;   // draws nothing, but still throws a shadow
+  function povGhost(P, on){ const o = P.ghost; if (!o) return; document.body.classList.toggle('lorryPov', on);   // moves the "F · get out" line off the gauges
+     if (on){ P.skin = o.material; o.material = ghostMat || (ghostMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); } else if (P.skin){ o.material = P.skin; P.skin = null; } }
   function setPov(c){
     if (game.povOn === c) return;
     const old = game.povOn && game.povOn.mesh.userData.pov;
-    if (old){ for (const o of old.show) o.visible = false; for (const o of old.hide) o.visible = true; povPaint(game.povOn, false); }
+    if (old){ for (const o of old.show) o.visible = false; for (const o of old.hide) o.visible = true; povGhost(old, false); povPaint(game.povOn, false); }
     L.CABIN.hide(); game.povOn = c; game.povYaw = 0;
     const P = c && povRig(c.mesh);
-    if (P){ for (const o of P.show) o.visible = true; for (const o of P.hide) o.visible = false; povPaint(c, true); }
+    if (P){ for (const o of P.show) o.visible = true; for (const o of P.hide) o.visible = false; povGhost(P, true); povPaint(c, true); }
   }
   function povCam(...a){ return api.povCam.apply(this, a); }   // wrappable: wrap('povCam', next => …)
   function povCamBase(dt, speed){

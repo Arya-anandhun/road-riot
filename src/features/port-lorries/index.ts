@@ -633,7 +633,7 @@ export function init(): void {
     Dc.push(at(decoPlane('face', 1.9, 0.9), 0, 1.4, 3.01), at(decoPlane('crown', 2.5, 0.5), 0, 3.2, 2.36), at(decoPlane('door', 1.75, 0.8), 1.205, 1.55, 1.05, PI / 2), at(decoPlane('door', 1.75, 0.8), -1.205, 1.55, 1.05, -PI / 2));
     for (const s of [-1, 1]) Dc.push(at(decoPlane('flap', 0.55, 0.65), s * 0.98, 0.72, -3.43, PI));
     const add = (geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = true; bodyG.add(m); return m; };
-    const body = add(weldList(P), bodyMat), cabin = add(weldList(Gl), glassMat); add(weldList(D), SM); add(weldList(Ch), chromeMat); add(weldList(Dc), DECO.mat); const lamp = add(weldList(Lp), lampMat, false);
+    const body = add(weldList(P), bodyMat), cabin = add(weldList(Gl), glassMat); add(weldList(D), SM); const chrome = add(weldList(Ch), chromeMat), art = add(weldList(Dc), DECO.mat), lamp = add(weldList(Lp), lampMat, false);
     const tl = tailMat.clone(); add(weldList([bxg(-1.25, 0.88, -3.44, -0.95, 1.02, -3.4), bxg(0.95, 0.88, -3.44, 1.25, 1.02, -3.4)]), tl, false);
     // festoon lamps along the visor
     const fl = new THREE.Mesh(weldList(Array.from({ length: 9 }, (_, k) => bxg(-1.12 + k * 0.28, 3.46, 2.2, -1.04 + k * 0.28, 3.54, 2.28))), lampHeadMat); bodyG.add(fl);
@@ -645,7 +645,7 @@ export function init(): void {
     for (const [x, z, front] of [[-1.05, 2.35, true], [1.05, 2.35, true]]){ const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.add(spin); const w = new THREE.Mesh(WG1, SM); w.castShadow = true; spin.add(w); pivot.position.set(x, TWR, z); g.add(pivot); wheels.push({ pivot, spin, front, baseY: TWR }); }
     for (const z of [-1.55, -2.85]){ const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.add(spin); const w = new THREE.Mesh(WGA, SM); w.castShadow = true; spin.add(w); pivot.position.set(0, TWR, z); g.add(pivot); wheels.push({ pivot, spin, front: false, baseY: TWR }); }
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 7.6), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.7 })); blob.rotation.x = -PI / 2; blob.position.y = 0.03; g.add(blob);
-    Object.assign(g.userData, { wheels, spinA: 0, wheelR: TWR, tail: tl, blob, bodyMat, bodyG, body, cabin, driver, screen: cabin, lamp, eye: [-0.55, 2.55, 1.35], aeLorry: true, hotTire: new THREE.MeshStandardMaterial() });
+    Object.assign(g.userData, { wheels, spinA: 0, wheelR: TWR, tail: tl, blob, bodyMat, bodyG, body, cabin, driver, screen: cabin, lamp, povHide: [driver, cabin, chrome, art, lamp, fl], aeLorry: true, hotTire: new THREE.MeshStandardMaterial() });
     (target || scene).add(g); return g;
   }
   wrap('makeCar', _mk => function(spec, color, kind, target, opts){ return spec && spec.lorry ? makeLorry(spec, color, kind, target, opts) : _mk(spec, color, kind, target, opts); });
@@ -702,7 +702,7 @@ export function init(): void {
   }
   function spawnTrailer(kind, x, z, h, job){
     const col = kind === 'box' ? pick(CONT_COLS) : kind === 'fuel' ? pick([0xd8302a, 0x2a6ad8, 0x1f9a5a]) : undefined;
-    const tr = { kind, mesh: makeTrailerMesh(kind, col), x, z, h, y: 0, pitch: 0, spin: 0, dmg: 0, lorry: null, job: !!job, cx: x, cz: z, vx: 0, vz: 0, hitCD: 0, jkCD: 0 };
+    const tr = { kind, col, mesh: makeTrailerMesh(kind, col), x, z, h, y: 0, pitch: 0, spin: 0, dmg: 0, lorry: null, job: !!job, cx: x, cz: z, vx: 0, vz: 0, hitCD: 0, jkCD: 0 };
     A.trailers.push(tr); trailerPose(tr); return tr;
   }
   function removeTrailer(tr, puff){
@@ -1080,9 +1080,11 @@ export function init(): void {
     for (const tr of A.trailers){ const L = tr.lorry; if (!L) continue; if (!lorryAlive(L)){ L.aeTr = null; tr.lorry = null; continue; }
       if (L !== game.player || game.onFoot){ const k = L.x * 7.31 + L.z * 3.17 + L.h; if (k !== tr._k){ tr._k = k; trailerStep(L, tr, Math.max(dt, 1e-3)); } } else tr._k = NaN; }
     const jobL = game.mission && game.mission.type === 'aeHaul' ? game.mission.ae.L : null;
-    for (const L of A.lorries){ const d = L.mesh.userData.driver; if (d) d.visible = L === game.player && !game.onFoot; L.mesh.visible = L === game.player || Math.abs(L.x - cp.x) + Math.abs(L.z - cp.z) < 1100; }
+    for (const L of A.lorries){ const d = L.mesh.userData.driver; if (d) d.visible = L === game.player && !game.onFoot && game.povOn !== L; L.mesh.visible = L === game.player || Math.abs(L.x - cp.x) + Math.abs(L.z - cp.z) < 1100; }
     for (const tr of A.trailers) tr.mesh.visible = (tr.lorry && tr.lorry === game.player) || Math.abs(tr.x - cp.x) + Math.abs(tr.z - cp.z) < 1100;
     for (let i = A.lorries.length - 1; i >= 0; i--){ const L = A.lorries[i]; if (L === game.player && !game.onFoot) continue; if (!L.mesh.parent){ A.lorries.splice(i, 1); continue; } if (parked.includes(L)) L.fixed = L === A.practice || L === jobL; }
+    // get the inside of the cab ready the first time you sit in a lorry (it is standing still then)
+    if (!A.warm && !LOWQ && game.state === 'play' && game.player && game.player.aeLorry && !game.onFoot){ A.warm = true; if (game.camMode !== 3) setTimeout(() => { try { if (game.player && game.player.spec.lorry) LG.CABIN.warm(game.player.spec, scene, camera); } catch (e){ console.warn('lorry cab', e); } }, 350); }
     hwyYield();
     // the kingpin ring helps you line up
     const H = game.state === 'play' && game.player && !game.onFoot && game.player.aeLorry ? hitchable(game.player) : null;

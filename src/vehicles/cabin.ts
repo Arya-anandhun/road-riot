@@ -1,9 +1,10 @@
 // @ts-nocheck — same style as ../world/islands-planes/cockpit.ts
 import { wrapA } from '@core';
 import { canvasTex } from './aircraft/shapes';
+import { LORRY_STYLE, lorryInside } from './lorry-cabin';
 
 /* ================= inside your car =================
-   Seven different insides (family, sport, super, lux, classic, truck, race), each built the first time you sit in one.
+   Seven different insides (family, sport, super, lux, classic, truck, race) and the lorry's cab (./lorry-cabin.ts), each built the first time you sit in one.
    Metres with the driver's eye at 0,0,0 looking along -z; the driver sits on the right, so the middle of the car is at -c.
    It is made with the jet cockpit's tools (./world/islands-planes/cockpit.ts): its own light with sun shadows through the
    windows, small parts melted into a few meshes, drawn in the nearest slice of the depth range, and marked in the picture's
@@ -31,10 +32,10 @@ export function cabinKit({ T, HI, LG, game, keys, clamp }){
     lux:     { c: 0.4, hw: 0.8, R: 0.32, up: 0x33261f, lo: 0xcdb898, sk: 'leather', tk: 'wood', trim: 0xa8632c, roof: 0xd5cab8, seat: [0xd2bd9c, 0x8a4f2c, 0xe0dbd2], sk2: 'leather', stitch: 0xf1e3c8, wheel: 'plain', r: 0.187, dial: 'digital', vents: 'slat', lever: 'auto', wide: 1, sleeve: 0xe8e4dc },
     classic: { c: 0.35, hw: 0.7, R: 0.27, up: 0x2a2220, lo: 0x6d3b26, sk: 'leather', tk: 'wood', trim: 0xb5702f, roof: 0xcfc3a8, seat: [0x7a3f26, 0x8a2a22, 0xc2a57a], sk2: 'leather', stitch: 0xd9b98c, wheel: 'thin', r: 0.2, dial: 'chrome', vents: 'round', lever: 'stick', sleeve: 0x8a5a34 },
     truck:   { c: 0.46, hw: 0.9, R: 0.38, up: 0x2e2f31, lo: 0x4a4c4e, sk: 'plastic', tk: 'metal', trim: 0x9a9ea3, roof: 0x8f9092, seat: [0x4c463c, 0x3b3d40, 0x5c5340], sk2: 'cloth', stitch: 0xd8a820, wheel: 'plain', r: 0.205, dial: 'round', vents: 'slat', lever: 'stick', grab: 1, tough: 1, sleeve: 0x7d3b30 },
-    race:    { c: 0.35, hw: 0.72, R: 0.27, up: 0x303136, lo: 0x656a72, sk: 'suede', tk: 'metal', trim: 0x9aa0a8, roof: 0x9a9fa6, seat: [0x1f2f78, 0x9c1a1a, 0x1b1c20], sk2: 'cloth', stitch: 0xf0d020, wheel: 'flat', r: 0.172, dial: 'sport', vents: 'round', lever: 'stick', cage: 1, sleeve: 0x26408f, glove: 1, mark: 1, tough: 1 } };
+    race:    { c: 0.35, hw: 0.72, R: 0.27, up: 0x303136, lo: 0x656a72, sk: 'suede', tk: 'metal', trim: 0x9aa0a8, roof: 0x9a9fa6, seat: [0x1f2f78, 0x9c1a1a, 0x1b1c20], sk2: 'cloth', stitch: 0xf0d020, wheel: 'flat', r: 0.172, dial: 'sport', vents: 'round', lever: 'stick', cage: 1, sleeve: 0x26408f, glove: 1, mark: 1, tough: 1 }, lorry: LORRY_STYLE };
   
   const KIND = { kei: 'family', hatch: 'family', sedan: 'family', van: 'family', amphib: 'truck', suv: 'truck', pickup: 'truck', monster: 'truck', coupe: 'sport', muscle: 'sport', supercar: 'super', hyper: 'super', ev: 'lux', limo: 'lux', retro: 'classic', rally: 'race' };
-  const styleOf = spec => KIND[LG.carType(spec)] || 'family', hash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const styleOf = spec => spec.lorry ? 'lorry' : KIND[LG.carType(spec)] || 'family', hash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 
   /* ---- live pictures (dials, map, mirrors) are painted again many times a second, so sending them to the graphics chip must be cheap:
      as many pixels as they cover on the screen (not more), and no smaller copies (mipmaps). ---- */
@@ -51,6 +52,9 @@ export function cabinKit({ T, HI, LG, game, keys, clamp }){
   }
   // dotted stitches along a line of points
   function stitch(B, pts, col, gap = 0.011){ const c = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), n = Math.max(2, Math.round(c.getLength() / gap)), z = new V3(0, 0, 1), q = new THREE.Quaternion(), one = new V3(1, 1, 1); for (let i = 0; i < n; i++){ const u = (i + 0.5) / n; B.add(box(0.0013, 0.0013, gap * 0.62), col, 0.05, new THREE.Matrix4().compose(c.getPointAt(u), q.setFromUnitVectors(z, c.getTangentAt(u)), one)); } }
+
+  // the two wipers, lying on the glass (GM: its place)
+  const wiperArms = (g, GM, px, plain) => px.map(x => { const o = new THREE.Group(), b = bag(); b.add(box(0.36, 0.007, 0.007), 0x0c0c0e, 0.3, M4(0.18, 0, -0.016)); b.add(box(0.5, 0.011, 0.005), 0x060607, 0.1, M4(0.34, 0, -0.011)); b.add(cyl(0.013, 0.014, 0.02, 14), 0x0c0c0e, 0.3, M4(0, 0, -0.018, PI / 2)); o.add(b.mesh(plain)); const h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(GM).multiply(M4(x, 0.025, 0)); h.add(o); g.add(h); return o; });
 
   /* ================= building one ================= */
   function build(kind, spec){
@@ -189,8 +193,8 @@ export function cabinKit({ T, HI, LG, game, keys, clamp }){
     const gb = [new V3(-c, -0.2, -1.2), new V3(-c, R, -0.42)], up = gb[1].clone().sub(gb[0]), GH = up.length(); up.normalize(); const nrm = new V3(1, 0, 0).cross(up).normalize(), GM = new THREE.Matrix4().makeBasis(new V3(1, 0, 0), up, nrm).setPosition(gb[0]);
     const quad = (a, b, d, e) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...d, ...a, ...d, ...e], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); q.computeVertexNormals(); return q; };
     const GL = bag(); GL.add(quad([-WL, -0.2, -1.2], [WR, -0.2, -1.2], [WR - 0.04, R, -0.42], [-WL + 0.04, R, -0.42]), 0xffffff, 0); mir((s, w) => GL.add(quad([w, -0.19, -1.1], [w, -0.19, 0.25], [w - s * 0.04, R, 0.2], [w - s * 0.04, R, -0.42]), 0xffffff, 0)); const glass = GL.mesh(glassMat(LT, 1.4, 0xb8c8d6)); glass.renderOrder = 60; g.add(glass);
-    const wipers = [-hw * 0.62, hw * 0.12].map(x => { const o = new THREE.Group(), b = bag(); b.add(box(0.36, 0.007, 0.007), 0x0c0c0e, 0.3, M4(0.18, 0, -0.016)); b.add(box(0.5, 0.011, 0.005), 0x060607, 0.1, M4(0.34, 0, -0.011)); b.add(cyl(0.013, 0.014, 0.02, 14), 0x0c0c0e, 0.3, M4(0, 0, -0.018, PI / 2)); o.add(b.mesh(plain)); const h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(GM).multiply(M4(x, 0.025, 0)); h.add(o); g.add(h); return o; });
-    g.userData = { kind, S, LT, clu, nav, mirr, mood: moodM, wheel, piv, H, lever: [lx, ly + 0.012, lz], toy, wipers, accent, GM, GH, hw, r, px: [-hw * 0.62, hw * 0.12] }; g.visible = false; return g;
+    const px = [-hw * 0.62, hw * 0.12], wipers = wiperArms(g, GM, px, plain);
+    g.userData = { kind, S, LT, clu, nav, mirr, mood: moodM, wheel, piv, H, lever: [lx, ly + 0.012, lz], toy, wipers, accent, GM, GH, hw, r, px }; g.visible = false; return g;
   }
 
   /* ================= the live pictures ================= */
@@ -253,25 +257,26 @@ export function cabinKit({ T, HI, LG, game, keys, clamp }){
   }
   const mod = (a, m) => ((a % m) + m) % m;   // stays positive when you reverse
   // what is behind you: sky, houses, road, and every car that really is there
-  function drawRear(R, o){
-    const P = R.mirr, c = begin(P), W = 768, H = 192, hz = 78, N = o.dark, mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * N)), css = a => `rgb(${a[0]},${a[1]},${a[2]})`, wet = o.wet, sky = c.createLinearGradient(0, 0, 0, hz), ln = Math.PI / 180;
+  function drawRear(R, o){ const P = R.mirr, c = begin(P); rearView(c, o, 768, 192, 78, 330, 384, 0, 1.2); c.fillStyle = 'rgba(190,205,225,.07)'; c.fillRect(0, 0, 768, 192); P.tex.needsUpdate = true; }
+  // W, H: the picture; hz: where the horizon is; f: how strong the zoom is; cx: where straight back is; mx, eh: how far the mirror sits from the middle of the car, and how high
+  function rearView(c, o, W, H, hz, f, cx, mx, eh){
+    const N = o.dark, mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * N)), css = a => `rgb(${a[0]},${a[1]},${a[2]})`, wet = o.wet, sky = c.createLinearGradient(0, 0, 0, hz), ln = Math.PI / 180;
     sky.addColorStop(0, css(mix(wet ? [128, 138, 152] : [108, 160, 216], [10, 14, 34]))); sky.addColorStop(1, css(mix(wet ? [176, 182, 190] : [214, 226, 232], [40, 38, 66]))); c.fillStyle = sky; c.fillRect(0, 0, W, hz);
     const g0 = o.city ? [104, 104, 106] : [98, 128, 72]; c.fillStyle = css(mix(g0, [22, 22, 30])); c.fillRect(0, hz, W, H - hz);
     // houses slide past while you drive
-    if (o.city) for (const s of [-1, 1]) for (let i = 9; i >= 0; i--){ const z = 9 + mod(i * 13 + o.dist, 130), k = 330 / z, n = Math.floor((i * 13 + o.dist) / 130) * 10 + i, q = mod(n * 37 + (s > 0 ? 5 : 0), 6), h = (7 + mod(n * 7919 + (s > 0 ? 3 : 0), 9)) * k, x = W / 2 + s * 11 * k, w = 11 * k; c.fillStyle = css(mix([[176, 142, 112], [128, 152, 150], [190, 168, 120], [148, 134, 164], [196, 128, 112], [168, 172, 176]][q], [26, 24, 38])); c.fillRect(s > 0 ? x : x - w, hz + 1.2 * k - h, w, h); { c.fillStyle = N > 0.4 ? 'rgba(255,214,130,.75)' : 'rgba(40,52,66,.6)'; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if ((n + a * 3 + b * 5) % 3) c.fillRect((s > 0 ? x : x - w) + w * (0.16 + a * 0.28), hz + 1.2 * k - h * (0.88 - b * 0.28), w * 0.14, h * 0.1); } }
-    c.fillStyle = css(mix(wet ? [70, 74, 82] : [84, 84, 88], [20, 20, 26])); c.beginPath(); c.moveTo(W / 2 - 4, hz); c.lineTo(W / 2 + 4, hz); c.lineTo(W / 2 + 540, H); c.lineTo(W / 2 - 540, H); c.fill();
-    c.fillStyle = css(mix([236, 230, 206], [120, 118, 110])); for (let i = 0; i < 12; i++){ const z = 2.6 + mod(i * 6 + o.dist, 72), k = 330 / z, k2 = 330 / (z + 2.4), y = hz + 1.2 * k, y2 = hz + 1.2 * k2; c.beginPath(); c.moveTo(W / 2 + 2 * k, y); c.lineTo(W / 2 + 2.16 * k, y); c.lineTo(W / 2 + 2.16 * k2, y2); c.lineTo(W / 2 + 2 * k2, y2); c.fill(); }
+    if (o.city) for (const s of [-1, 1]) for (let i = 9; i >= 0; i--){ const z = 9 + mod(i * 13 + o.dist, 130), k = f / z, n = Math.floor((i * 13 + o.dist) / 130) * 10 + i, q = mod(n * 37 + (s > 0 ? 5 : 0), 6), h = (7 + mod(n * 7919 + (s > 0 ? 3 : 0), 9)) * k, x = cx + (s * 11 - mx) * k, w = 11 * k; c.fillStyle = css(mix([[176, 142, 112], [128, 152, 150], [190, 168, 120], [148, 134, 164], [196, 128, 112], [168, 172, 176]][q], [26, 24, 38])); c.fillRect(s > 0 ? x : x - w, hz + eh * k - h, w, h); { c.fillStyle = N > 0.4 ? 'rgba(255,214,130,.75)' : 'rgba(40,52,66,.6)'; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if ((n + a * 3 + b * 5) % 3) c.fillRect((s > 0 ? x : x - w) + w * (0.16 + a * 0.28), hz + eh * k - h * (0.88 - b * 0.28), w * 0.14, h * 0.1); } }
+    c.fillStyle = css(mix(wet ? [70, 74, 82] : [84, 84, 88], [20, 20, 26])); c.beginPath(); const kH = (H - hz) / eh, half = 108 / 19; c.moveTo(cx - 4, hz); c.lineTo(cx + 4, hz); c.lineTo(cx + (half - mx) * kH, H); c.lineTo(cx - (half + mx) * kH, H); c.fill();
+    c.fillStyle = css(mix([236, 230, 206], [120, 118, 110])); for (let i = 0; i < 12; i++){ const z = 2.6 + mod(i * 6 + o.dist, 72), k = f / z, k2 = f / (z + 2.4), y = hz + eh * k, y2 = hz + eh * k2; c.beginPath(); c.moveTo(cx + (2 - mx) * k, y); c.lineTo(cx + (2.16 - mx) * k, y); c.lineTo(cx + (2.16 - mx) * k2, y2); c.lineTo(cx + (2 - mx) * k2, y2); c.fill(); }
     const list = []; for (const [arr, t] of o.cars) for (const q of arr){ const dx = q.x - o.x, dz = q.z - o.z, d = -(dx * o.sh + dz * o.ch), rx = -(dx * o.ch - dz * o.sh); if (d > 3.5 && d < 120 && Math.abs(rx) < d * 1.3 + 3) list.push([d, rx, q, t]); } list.sort((a, b) => b[0] - a[0]);
-    for (const [d, rx, q, t] of list.slice(-14)){ const k = 330 / d, sp = q.spec || {}, z = sp.size || [1.9, 0.6, 4.4], w = z[0] * k, big = (z[1] > 0.8 ? 2.1 : 1.45) * k, x = W / 2 + rx * k, y = hz + 1.2 * k, pm = q.mesh && q.mesh.userData.bodyMat, col = pm && pm.color ? pm.color.getHex() : 0xb8bcc2, cc = t === 1 ? [238, 240, 244] : [col >> 16 & 255, col >> 8 & 255, col & 255];
+    for (const [d, rx, q, t] of list.slice(-14)){ const k = f / d, sp = q.spec || {}, z = sp.size || [1.9, 0.6, 4.4], w = z[0] * k, big = (z[1] > 0.8 ? 2.1 : 1.45) * k, x = cx + (rx - mx) * k, y = hz + eh * k, pm = q.mesh && q.mesh.userData.bodyMat, col = pm && pm.color ? pm.color.getHex() : 0xb8bcc2, cc = t === 1 ? [238, 240, 244] : [col >> 16 & 255, col >> 8 & 255, col & 255];
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - w * 0.52, y - k * 0.08, w * 1.04, k * 0.16); c.fillStyle = css(mix(cc, cc.map(v => v * 0.25))); c.beginPath(); c.roundRect(x - w / 2, y - big * 0.62, w, big * 0.55, w * 0.08); c.fill(); c.beginPath(); c.moveTo(x - w * 0.43, y - big * 0.58); c.lineTo(x - w * 0.33, y - big); c.lineTo(x + w * 0.33, y - big); c.lineTo(x + w * 0.43, y - big * 0.58); c.fill(); c.fillStyle = css(mix([52, 66, 82], [12, 14, 20])); c.beginPath(); c.moveTo(x - w * 0.37, y - big * 0.6); c.lineTo(x - w * 0.29, y - big * 0.94); c.lineTo(x + w * 0.29, y - big * 0.94); c.lineTo(x + w * 0.37, y - big * 0.6); c.fill(); c.fillStyle = '#141416'; c.fillRect(x - w * 0.46, y - big * 0.14, w * 0.17, big * 0.14); c.fillRect(x + w * 0.29, y - big * 0.14, w * 0.17, big * 0.14); c.fillRect(x - w * 0.22, y - big * 0.32, w * 0.44, big * 0.13);
       for (const s of [-1, 1]){ const lx = x + s * w * 0.37, lyy = y - big * 0.4; if (N > 0.3){ const gl = c.createRadialGradient(lx, lyy, 0, lx, lyy, w * 0.5); gl.addColorStop(0, 'rgba(255,248,220,.95)'); gl.addColorStop(0.25, 'rgba(255,240,200,.4)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = gl; c.fillRect(lx - w * 0.5, lyy - w * 0.5, w, w); } else { c.fillStyle = '#f2f0e4'; c.fillRect(lx - w * 0.07, lyy - big * 0.04, w * 0.14, big * 0.08); } }
       if (t === 1){ const f = Math.sin(o.t * 16) > 0; for (const s of [-1, 1]){ c.fillStyle = (s > 0) === f ? (s > 0 ? '#ff2f45' : '#2f7bff') : '#30303a'; c.fillRect(x + (s > 0 ? 0 : -w * 0.2), y - big * 1.08, w * 0.2, big * 0.08); } } }
-    c.fillStyle = 'rgba(190,205,225,.07)'; c.fillRect(0, 0, W, H); P.tex.needsUpdate = true;
   }
 
   /* ================= sitting in it ================= */
   const _m = new THREE.Matrix4(), _p = new V3(), _q = new THREE.Quaternion(), _p2 = new V3(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), one = new V3(1, 1, 1), _c = new THREE.Color();
-  const pose = (R, s, ang) => _m.compose(_p.set(0, 0, 0), _q.setFromEuler(_e.set(0, 0, ang)), one).premultiply(R.piv.matrix).multiply(M4(s * Math.cos(0.36) * R.r, Math.sin(0.36) * R.r, 0, 0, 0, s * 0.36 - ang * 0.6));
+  const pose = (R, s, ang) => _m.compose(_p.set(0, 0, 0), _q.setFromEuler(_e.set(0, 0, ang)), one).premultiply(R.piv.matrix).multiply(M4(s * Math.cos(R.S.grip || 0.36) * R.r, Math.sin(R.S.grip || 0.36) * R.r, 0, R.S.wrist || 0, 0, s * (R.S.grip || 0.36) - ang * 0.6));   // grip: how high up the wheel you hold it; wrist: hands bent down on a flat wheel, so your arms do not stick up
   function tick(rig, cam, car, dt, speed){
     const R = rig.userData, h = headOf(R), LT = R.LT, N = night(), S = R.S, t = game.time, P = LG.statsFor(car), sus = car.sus || { pitch: 0, roll: 0 }, fx = Math.sin(car.h), fz = Math.cos(car.h), fwd = car.vx * fx + car.vz * fz;
     if (Math.abs(fwd - h.v) > 25) h.v = fwd; ease(h, 'acc', dt > 0 ? clamp((fwd - h.v) / dt, -30, 30) : 0, 6, dt); h.v = fwd;
@@ -279,36 +284,39 @@ export function cabinKit({ T, HI, LG, game, keys, clamp }){
     // lean in turns, dip when you brake, pushed back when you speed up; your eyes look into the turn and level the horizon a bit
     ease(h, 'x', lat * 0.045, 3.2, dt); ease(h, 'y', -Math.abs(lat) * 0.006, 4, dt); ease(h, 'z', clamp(h.acc * 0.0032, -0.055, 0.04) + (game.nosOn ? 0.022 : 0), 5, dt); ease(h, 'yaw', car.steerVis * 0.13 + sl * 0.35, 4, dt); ease(h, 'pitch', clamp(h.acc * 0.0016, -0.03, 0.02) + sus.pitch * 0.5, 6, dt); ease(h, 'roll', lat * 0.022 + sus.roll * 0.5, 5, dt);
     ease(h, 'buf', Math.min(1, speed / 75) * 0.0011 + bump * 0.0035 + (game.nosOn ? 0.0022 : 0) + (S.tough ? Math.min(1, speed / 40) * 0.0007 : 0) + Math.min(1, game.shake) * 0.016, 9, dt); if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 2.5);
-    const P0 = h.pitch; h.pitch -= 0.07; sit(rig, cam, h, dt, h.buf); h.pitch = P0;
+    const P0 = h.pitch; h.pitch -= S.down || 0.07; sit(rig, cam, h, dt, h.buf); h.pitch = P0;
     // light: the sun through the windows, less sky than outside; soft lamps at night
     const s = LG.sun, a = LG.hemi; LT.uSunD.value.copy(LG.sunDir); LT.uSunC.value.copy(s.color).multiplyScalar(s.intensity * 0.92 * (1 - N * 0.8)); LT.uAmb.value.copy(a.color).multiplyScalar(a.intensity * 0.95 * (1 - N * 0.7)).addScalar(0.34 * (1 - N) + 0.1); _c.setHex(R.accent).lerp(_c.clone().setRGB(0.7, 0.8, 1), 0.55); LT.uFlood.value.setRGB(_c.r, _c.g, _c.b).multiplyScalar(0.6 * N); LT.uGlow.value = 0.06 + N * 1.1; _c.setHex(R.kind === 'classic' || R.kind === 'lux' ? 0xffc890 : R.accent); R.mood.material.color.copy(_c).multiplyScalar(0.12 + N * 1.6);
     // wheel, hands and gear changes
     const ang = car.steerVis * 1.9; R.wheel.rotation.z = ang; R.piv.updateMatrix(); const G = LG.AIG && LG.AIG.ok ? LG.AIG : null, rev = fwd < -0.6, drag = LG.RX && LG.RX.drag, part = speed / P.max * 5.4, gear = rev ? 'R' : speed < 0.8 ? 'N' : G ? G.label : drag ? drag.gear + 1 : Math.min(6, 1 + Math.floor(speed / P.max * 5.4)); R.gt = Math.max(0, (R.gt || 0) - dt);
-    if (gear !== R.gear){ if (R.gear !== undefined && R.gt <= 0 && S.lever !== 'buttons') R.gt = 0.62; R.gear = gear; } R.H[1].matrix.copy(pose(R, 1, ang * 0.42)); const left = pose(R, -1, ang * 0.42), k = R.gt > 0 ? clamp(Math.min((0.62 - R.gt) / 0.16, R.gt / 0.2), 0, 1) : 0, e = k * k * (3 - 2 * k);
+    if (gear !== R.gear){ if (R.gear !== undefined && R.gt <= 0 && S.lever !== 'buttons') R.gt = 0.62; R.gear = gear; } R.H[1].matrix.copy(pose(R, 1, ang * (S.follow || 0.42))); const left = pose(R, -1, ang * (S.follow || 0.42)), k = R.gt > 0 ? clamp(Math.min((0.62 - R.gt) / 0.16, R.gt / 0.2), 0, 1) : 0, e = k * k * (3 - 2 * k);
     if (e > 0){ left.decompose(_p, _q, _p2); const L = R.lever, tug = Math.sin(clamp((0.62 - R.gt - 0.16) / 0.26, 0, 1) * PI) * 0.03; _p.lerp(_p2.set(L[0], L[1], L[2] + tug), e); _p.y += Math.sin(e * PI) * 0.03; _q.slerp(_q2.setFromEuler(_e.set(-0.15, -0.25, 0.1)), e); R.H[-1].matrix.compose(_p, _q, one); } else R.H[-1].matrix.copy(left);
     // the charm on the mirror swings
     const T = R.toy.rotation; R.tv = R.tv || [0, 0]; const to = [clamp(-h.acc * 0.035, -0.9, 0.9), clamp(lat * 0.7, -0.9, 0.9)]; [['x', 0], ['z', 1]].forEach(([ax, i]) => { R.tv[i] += ((to[i] - T[ax]) * 60 - R.tv[i] * 2.4) * Math.min(dt, 0.033); T[ax] = clamp(T[ax] + R.tv[i] * Math.min(dt, 0.033), -1.2, 1.2); });
+    if (R.extra) R.extra(R, car, dt, h, lat, gear);
     // wipers follow the same clock as the cleaned part of the glass (src/render/renderer)
     const ph = LG.PW.wipeP, kb = ph < 0.3 ? ph / 0.3 : ph < 0.6 ? 1 - (ph - 0.3) / 0.3 : 0; for (const w of R.wipers) w.rotation.z = 0.05 + kb * 1.75;
     // pictures: at most one for each frame you see (a slow frame runs this twice, and two pictures would make it slower still)
     R.dist = (R.dist || 0) + fwd * dt; R.ct = (R.ct || 0) - dt; R.nt = (R.nt || 0) - dt; const seen = LG.renderer.info.render.frame, free = R.seen !== seen;
-    const sm = R.rv = R.rv || { r: 1, k: 0 }, EP = LG.engineProfile(car.spec.id), redk = clamp((EP && EP.red || 6500) / 1000, 4, 14), rmax = Math.ceil(redk + 0.8), rk = (G ? clamp(G.r, 0, 1.03) : drag ? clamp(drag.u || 0, 0.12, 1.03) : speed > 0.8 ? 0.25 + 0.7 * (part % 1) : 0.12) * redk; ease(sm, 'r', Math.max(speed < 1 && !keys.gas ? 0.8 : 0.9, rk), 14, dt); const kmh = Math.round(Math.abs(speed) * 3.6), blink = t * 1.5 % 1 < 0.5, hz = (car.dmg || 0) > 0.85;
+    const sm = R.rv = R.rv || { r: 1, k: 0 }, EP = LG.engineProfile(car.spec.id), redk = clamp((EP && EP.red || 6500) / 1000, S.redMin || 4, 14), rmax = Math.ceil(redk + 0.8), rk = (G ? clamp(G.r, 0, 1.03) : drag ? clamp(drag.u || 0, 0.12, 1.03) : speed > 0.8 ? 0.25 + 0.7 * (part % 1) : 0.12) * redk; ease(sm, 'r', Math.max(S.idle || (speed < 1 && !keys.gas ? 0.8 : 0.9), rk), 14, dt); const kmh = Math.round(Math.abs(speed) * 3.6), blink = t * 1.5 % 1 < 0.5, hz = (car.dmg || 0) > 0.85;
     ease(sm, 'k', kmh, 16, dt); const turnL = keys.left && speed < 13 && speed > 0.5, turnR = keys.right && speed < 13 && speed > 0.5; if (turnL) R.tl = 1.2, R.tr = 0; if (turnR) R.tr = 1.2, R.tl = 0; R.tl = Math.max(0, (R.tl || 0) - dt); R.tr = Math.max(0, (R.tr || 0) - dt);
     const hr = Math.floor(game.dayT * 24) % 24, mn = Math.floor(game.dayT * 24 % 1 * 60), clock = String(hr).padStart(2, '0') + ':' + String(mn).padStart(2, '0'), nos = game.nos / LG.nosCap();
     if (!free) return;
-    if (R.ct <= 0){ R.ct = 1 / 30; R.seen = seen; drawCluster(R, { rpm: sm.r, rmax, redk, kmh, vmax: Math.max(160, P.max * 3.6 * 1.15), gear, nos, health: 1 - clamp(car.dmg || 0, 0, 1), clock, t, steer: car.steerVis, dist: R.dist, W: { left: blink && (R.tl > 0 || hz), right: blink && (R.tr > 0 || hz), brake: !!keys.hand || speed < 0.3 && !keys.gas, engine: (car.dmg || 0) > 0.4 && ((car.dmg || 0) < 0.7 || blink), nitro: nos < 0.15, lamp: game.darkness > 0.25, rain: LG.PW.wipeOn > 0, slip: Math.abs(sl) > 0.22 && speed > 8 && t * 5 % 1 < 0.6 } }); return; }
+    if (R.ct <= 0){ R.ct = 1 / 30; R.seen = seen; (R.draw || drawCluster)(R, { rpm: sm.r, rmax, redk, kmh, vmax: Math.max(S.topMin || 160, P.max * 3.6 * 1.15), gear, nos, health: 1 - clamp(car.dmg || 0, 0, 1), clock, t, steer: car.steerVis, dist: R.dist, W: { left: blink && (R.tl > 0 || hz), right: blink && (R.tr > 0 || hz), brake: !!keys.hand || speed < 0.3 && !keys.gas, engine: (car.dmg || 0) > 0.4 && ((car.dmg || 0) < 0.7 || blink), nitro: nos < 0.15, lamp: game.darkness > 0.25, rain: LG.PW.wipeOn > 0, slip: Math.abs(sl) > 0.22 && speed > 8 && t * 5 % 1 < 0.6 } }); return; }
     if (R.nt > 0) return; R.nt = 1 / 24; R.seen = seen; R.turn = ((R.turn || 0) + 1) % 3;
     if (R.turn === 0){ const st = LG.STATIONS[game.save.radio], m = game.mission, w = m ? m.arrowTo || (m.target && LG.objMarker.visible ? m.target : null) : game.waypoint, d = w ? Math.hypot(w.x - car.x, w.z - car.z) : 0; drawNav(R, { radio: st ? st.name : 'Radio off', play: st && game.save.radio > 0 && !/off/i.test(st.name), clock, t, night: N > 0.5, kmh, heat: game.heat, to: m ? 'YOUR JOB' : w ? 'YOUR PLACE' : '', toD: w ? (d > 999 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d) + ' M') : '' }); }
-    else drawRear(R, { t, dist: R.dist, x: car.x, z: car.z, sh: fx, ch: fz, dark: N, wet: game.rainI > 0.25, city: Math.abs(car.x) < 560 && Math.abs(car.z) < 560, cars: [[game.traffic, 0], [game.rivals || [], 0], [game.police, 1]] });
+    else (R.rear || drawRear)(R, { t, dist: R.dist, x: car.x, z: car.z, sh: fx, ch: fz, dark: N, wet: game.rainI > 0.25, city: Math.abs(car.x) < 560 && Math.abs(car.z) < 560, cars: [[game.traffic, 0], [game.rivals || [], 0], [game.police, 1]] });
   }
 
   // the newest few stay ready, older ones are thrown away
-  const made = new Map(), keyOf = spec => styleOf(spec) + ':' + hash(spec.id) % 12 + ':' + (spec.decal || 0) + ':' + sizes();   // a new window size gets fresh, sharp pictures
+  let lorry = null; const made = new Map(), keyOf = spec => spec.lorry ? 'lorry:' + sizes() : styleOf(spec) + ':' + hash(spec.id) % 12 + ':' + (spec.decal || 0) + ':' + sizes();   // a new window size gets fresh, sharp pictures
   function get(spec, scene){
     const k = keyOf(spec); let g = made.get(k); if (g){ made.delete(k); made.set(k, g); return g; }
-    g = build(styleOf(spec), spec); made.set(k, g); scene.add(g);
+    g = spec.lorry ? (lorry || (lorry = lorryInside({ T, HI, LG, game, clamp, surf, loft, stitch, sizes, liveTex, wiperArms, begin, txt, still, dialFace, needle, icon, rearView, LOOK }))).build() : build(styleOf(spec), spec); made.set(k, g); scene.add(g);
     if (made.size > 3){ const [ok, o] = made.entries().next().value; made.delete(ok); scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material){ for (const u of Object.values(m.material.uniforms || {})) if (u.value && u.value.isTexture && !Object.values(tex).includes(u.value) && u.value.image && u.value.image.width > 1 && !T.shared.has(u.value)) u.value.dispose(); if (m.material.map && m.material.map !== WHITE) m.material.map.dispose(); m.material.dispose(); } }); }
     return g;
   }
-  return { get, tick, styleOf, made, hide(){ for (const g of made.values()) g.visible = false; } };
+  // built and handed to the graphics chip before you need it, so changing to the driver's seat does not stutter
+  function warm(spec, scene, cam){ const g = get(spec, scene); LG.renderer.compile(g, cam, scene); g.traverse(m => { const u = m.material && m.material.uniforms; if (u && u.map && u.map.value) LG.renderer.initTexture(u.map.value); }); }
+  return { get, tick, warm, styleOf, made, hide(){ for (const g of made.values()) g.visible = false; } };
 }
