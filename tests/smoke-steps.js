@@ -87,6 +87,14 @@ export default [
     __rr().openMenu(); document.getElementById('aeJobsBtn').click(); await new Promise(r => setTimeout(r, 200)); __pump(5); const st = __rr().state, n = document.querySelectorAll('#aeList .aeOff').length; document.querySelector('#aeList .aeOff').click(); __pump(120); const m = __rr().mission; const hitched = !!__ev('player.aeTr'); __ev("endMission(false, '')"); __rr().openMenu(); document.getElementById('aePortBtn').click(); __pump(60); return ['port + lorry jobs', st, n, m && m.type, hitched, __ev('AEX.nCont'), __ev('AEX.trailers.length'), __rr().state];
   },
   async () => {
+    // the lorry's own cab: shown only from the driver's seat, true gauges get painted, and the outside comes back whole
+    const need = (ok, why) => { if (!ok) throw new Error('lorry cab: ' + why); }, G = __ev('game'), cam = G.camMode, R = __rr(); R.openMenu(); document.getElementById('aeJobsBtn').click(); await new Promise(r => setTimeout(r, 200)); __pump(5); document.querySelector('#aeList .aeOff').click(); __pump(30);
+    const u = G.player.mesh.userData, out = () => !G.povOn && u.povHide.every(o => o.visible) && u.body.material === u.bodyMat && [...__ev('CABIN').made.values()].every(g => !g.visible) && !document.body.classList.contains('lorryPov');
+    G.camMode = 0; __pump(3); need(out(), 'outside is whole before'); G.camMode = 3; __pump(12); const c = G.povRigOn, d = c && c.userData; need(c && c.visible && d.kind === 'lorry', 'the cab shows'); need(u.povHide.every(o => !o.visible), 'driver and outside parts stay hidden');
+    for (let i = 0; i < 20; i++){ d.seen = -1; __ev('CABIN').tick(c, __ev('camera'), G.player, 0.04, 5); } need(d.clu.tex.version > 1 && d.nav.tex.version > 1 && d.mirr.tex.version > 1, 'dials, map and mirrors are painted, also at 25 pictures a second');
+    G.camMode = 0; __pump(3); need(out(), 'outside is whole again'); let n = 0, t = 0; c.traverse(m => { if (m.isMesh){ n++; const q = m.geometry; t += (q.index ? q.index.count : q.attributes.position.count) / 3; } }); __ev("endMission(false, '')"); G.camMode = cam; __pump(3); need(n <= 30 && t < 110000, 'the cab stays light ' + n + ' / ' + t); return ['lorry cab', n < 31, __rr().state];
+  },
+  async () => {
     __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); __rr().openMenu(); document.getElementById('acMenuAirport').click(); __pump(20); __ev("acTicketOpen(AC.desks[0])"); const tk = !document.getElementById('acTicket').hidden; document.getElementById('acTkGo').click(); __pump(200); const pax = __ev("AC.pax && AC.pax.ph");
     // window seat: cabin, wing parts and signs are there while flying, the cabin hides in the outside view, all of it hides after landing
     const WV = "[AC.win.rig.visible, AC.win.detail.visible, AC.win.signs.visible, AC.win.puffIM.visible, !document.getElementById('acPaxShade').hidden]";
