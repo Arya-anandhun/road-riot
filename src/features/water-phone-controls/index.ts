@@ -243,16 +243,16 @@ export function init(): void {
   function afcApply(){
     if (!isTouch && !document.body.classList.contains('afEditing')) return;
     document.body.classList.add('afLay');
-    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, V = afPovSet(o, W, H), D = V ? { ...AF_DEF[o], ...V } : AF_DEF[o], S = V ? V.S : AFC.size, put = []; let extra = 0, els = [...document.querySelectorAll('#touch button, #afWheel')];
-    if (V) els = [...els.filter(e => L[afId(e)]), ...els.filter(e => !L[afId(e)])];   // the player's own places first, the others keep clear of them
+    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, V = afPovSet(o, W, H), D = V ? { ...AF_DEF[o], ...V } : AF_DEF[o], S = V ? V.S : AFC.size, put = V ? [[V.map.left + V.map.width / 2, V.map.top + V.map.height / 2, V.map.width / 2 - 3]] : []; let extra = 0, els = [...document.querySelectorAll('#touch button, #afWheel')];
+    if (V){ const own = e => { const u = L[afId(e)]; return !u ? 2 : u.x != null ? 0 : 1; }; els.sort((a, b) => own(a) - own(b)); }   // the player's own places first, then the ones made bigger or smaller, then the rest: each keeps clear of those before it, and of the round map
     for (const el of els){
       const id = afId(el); let d = D[id];
       if (!d){ d = ['l', 56 + (extra % 2) * 92, (o === 'port' ? 380 : 250) + (extra >> 1) * 72, 56]; extra++; }   // buttons other groups add later
-      const u = L[id] || {}, sz = Math.max(V && !u.s ? 44 : 0, Math.round(d[3] * S * (u.s || 1)));
-      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.top - 6 - sz / 2 : H - d[2] * S - afSafeB;
+      const u = L[id] || {}, mine = V && L[id] && AF_DEF[o][id], sz = Math.max(V && !u.s ? 44 : 0, mine ? Math.round(mine[3] * AFC.size * (u.s || 1)) : Math.round(d[3] * S * (u.s || 1)));   // mine: a button the player changed keeps the size it has everywhere else
+      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.top - 6 - V.lean - sz / 2 : H - d[2] * S - afSafeB;
       if (d[0] === 't' && u.x == null){ const m = V.map, r = m.width / 2; if (cy - sz / 2 < m.bottom && Math.hypot(W - AFW.safeL - 46 * S - m.left - r, cy - m.top - r) < r + sz / 2 + 1) cx -= W - m.left - AFW.safeL - 18; }   // a low screen: beside the round map, not on it
       cx = clamp(cx, sz / 2 + 2, W - sz / 2 - 2); cy = clamp(cy, sz / 2 + 2, H - sz / 2 - 2);
-      if (V && V[id] && V.uses(id)){ if (!L[id]) [cx, cy] = afFree(put, cx, cy, sz / 2, W, H); put.push([cx, cy, sz / 2]); }
+      if (V && V[id] && V.uses(id)){ if (u.x == null) [cx, cy] = afFree(put, cx, cy, sz / 2, W, H); put.push([cx, cy, sz / 2]); }
       if (V && id === 'use' && !V.mid && cx > W / 2 + 90) document.documentElement.style.setProperty('--povW', 2 * (cx - sz / 2 - 6 - W / 2) + 'px');   // the tip over the window stops before the F button
       el.style.left = (cx - sz / 2) + 'px'; el.style.top = (cy - sz / 2) + 'px'; el.style.width = el.style.height = sz + 'px';
       if (el.tagName === 'BUTTON') el.style.fontSize = Math.round(clamp(sz * 0.26, 12, 30)) + 'px';
@@ -263,10 +263,10 @@ export function init(): void {
   // the captain's view: the table of places, the size, and where the screens are. Everywhere else: null, and the page forgets it
   function afPovSet(o, W, H){
     const B = document.body, R = document.documentElement.style; if (!isTouch || !B.classList.contains('linerPov') || B.classList.contains('afEditing')){ if (afDeck){ afDeck = null; for (const k of ['--povX', '--povW', '--povB']) R.removeProperty(k); } return null; }
-    const wh = AFC.steer === 'wheel', T = wh && AF_POV[o].W ? { ...AF_POV[o], ...AF_POV[o].W } : AF_POV[o], S = Math.min(AFC.size, (W - AFW.safeL * 2) / T.wide); afDeck = LG.liner.fit(H, T.free * S + afSafeB + 7, o === 'port');
+    const wh = AFC.steer === 'wheel', T = wh && AF_POV[o].W ? { ...AF_POV[o], ...AF_POV[o].W } : AF_POV[o], S = Math.min(AFC.size, (W - AFW.safeL * 2) / T.wide); lean = Math.max(W, H) > 900 ? W * 0.008 : 0; afDeck = LG.liner.fit(H, T.free * S + afSafeB + 7 + lean, o === 'port');   // lean: your head leans in a turn, so on a big screen the far ends of the dashboard dip a little
     // sideways, the one-line tip sits between the two groups of buttons, or over the window on a narrow phone
     const x0 = 323 * S + AFW.safeL + 8, x1 = W - 257 * S - AFW.safeL - 8, mid = x1 - x0 >= 190; R.setProperty('--povX', (mid ? (x0 + x1) / 2 : W / 2) + 'px'); R.setProperty('--povW', (mid ? x1 - x0 : W - 2 * (138 * S + AFW.safeL + 8)) + 'px'); R.setProperty('--povB', (mid ? afSafeB + 8 : H - afDeck.top + 6) + 'px');
-    return { ...T, S, mid, map: $('minimap').getBoundingClientRect(), uses: id => wh ? id !== 'left' && id !== 'right' : id !== 'wheel' };
+    return { ...T, S, mid, lean, map: $('minimap').getBoundingClientRect(), uses: id => wh ? id !== 'left' && id !== 'right' : id !== 'wheel' };
   }
   // the nearest free place for a round button: off the other buttons, off the screens and inside the picture
   function afFree(put, x, y, r, W, H){

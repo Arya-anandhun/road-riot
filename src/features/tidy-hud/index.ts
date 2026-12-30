@@ -39,8 +39,8 @@ export function init(): void {
     // keep the banner's spot free (under the top-middle stack), and the road in the middle of the screen
     let tcB = 12; for (const c of $('tc').children) if (aglVis(c)) tcB = Math.max(tcB, c.getBoundingClientRect().bottom + 8);
     const tb = $('tbar'); if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.width > r.height && r.left < W / 2 + 140 && r.right > W / 2 - 140) tcB = Math.max(tcB, r.bottom + 8); }
-    const deck = L.afDeck; if (deck) boxes.push([0, deck.top - 4, W, deck.bottom + 4]);   // phones: the airliner's screens stay clear
-    if (!game.onFoot) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
+    const deck = L.afDeck; if (deck) for (let i = 0; i < 4; i++) boxes.push([0, deck.top - 4, W, deck.bottom + 4]);   // phones: the airliner's screens stay clear (in the list 4 times: they count more than the rest)
+    if (!game.onFoot && !deck) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
     const bw = Math.min(560, Math.max(240, W - 470)), bnr = () => { const bt = parseFloat($('banner').style.top) || tcB; return [W / 2 - bw / 2, bt, W / 2 + bw / 2, bt + 58]; };
     let bnrIn = false;
     let tlB = 0; for (const c of $('tl').children) if (aglVis(c)) tlB = Math.max(tlB, c.getBoundingClientRect().bottom);
@@ -54,7 +54,7 @@ export function init(): void {
     let lx = 16; if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.left < 40 && r.height > r.width) lx = r.right + 8; }
     for (const [sel, kind] of AGL_MOVE){
       const el = document.querySelector(sel); if (!aglVis(el) || up && el.parentElement === tc) continue;
-      if (kind !== 'tip' && !bnrIn){ boxes.push(bnr()); bnrIn = true; }   // the banner's spot under the top-middle stack stays free (the tip may take it: the banner then goes under the tip)
+      if (kind !== 'tip' && !bnrIn && !(deck && !document.body.classList.contains('agBnr'))){ boxes.push(bnr()); bnrIn = true; }   // the banner's spot under the top-middle stack stays free (the tip may take it: the banner then goes under the tip)
       const r0 = el.getBoundingClientRect(), w = r0.width, h = r0.height, C = [];
       const scan = (x, y0, y1, step) => { for (let y = y0; step > 0 ? y <= y1 : y >= y1; y += step) C.push([x, y]); };
       const pv = AGL.prev.get(sel); if (pv) C.push(pv);
