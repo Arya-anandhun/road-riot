@@ -53,10 +53,10 @@ body.touch.linerPov:not(.afEditing) #touch [data-af=horn]{display:none}
 @media (orientation:landscape) and (min-height:521px){html body.touch.linerPov:not(.afEditing) #tc{top:calc(64px + env(safe-area-inset-top,0px))}}
 @media (orientation:landscape) and (max-height:520px){body.touch.linerPov:not(.afEditing) #tbar{top:calc(6px + env(safe-area-inset-top,0px))}}
 @media (orientation:portrait){
-  html body.touch.linerPov:not(.afEditing) #tbar{top:var(--povT,192px);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));flex-flow:row wrap;justify-content:center;gap:4px}
+  html body.touch.linerPov:not(.afEditing) #tbar{top:auto;bottom:var(--povT,60%);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));flex-flow:row wrap;justify-content:center;gap:4px}
   body.touch.linerPov:not(.afEditing) #tbar button{padding:0 5px;font-size:10.5px;letter-spacing:.04em}
   body.touch.linerPov #afTiltM{left:max(12px,env(safe-area-inset-left,0px))}
 }
-@media (orientation:portrait) and (max-width:520px){html body.touch.linerPov:not(.afEditing) #tc{left:10px;right:72px}html body.touch.linerPov:not(.afEditing) #tc > #prompt{white-space:normal;text-wrap:balance}html body.touch.linerPov #phNote{width:calc(100vw - 100px)}body.touch.linerPov:has(#phNote.show) #tc > #prompt{visibility:hidden}}   /* a phone message takes the place of the tip for a moment, so it stays off the top buttons */
+@media (orientation:portrait) and (max-width:520px){html body.touch.linerPov:not(.afEditing) #tc{left:10px;right:72px}html body.touch.linerPov:not(.afEditing) #tc > #prompt{white-space:normal;text-wrap:balance}html body.touch.linerPov #phNote{width:calc(100vw - 100px)}body.touch.linerPov:not(.povTip):has(#phNote.show) #tc > #prompt{visibility:hidden}html body.touch.linerPov.povTip:not(.afEditing) #tc > #prompt{position:fixed;left:8px;right:8px;bottom:var(--povB);width:fit-content;margin:0 auto}}   /* a phone message takes the place of the tip for a moment, so it stays off the top buttons */
 @media (orientation:portrait) and (max-width:374px){body.touch.linerPov:not(.afEditing) #tbar button{padding:0 1px;font-size:10px;letter-spacing:0}}
 @media (orientation:portrait) and (max-height:740px){html body.touch.linerPov #tl :is(#clock,#radio){display:none}}   /* a short phone: room for the top buttons */

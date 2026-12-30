@@ -223,7 +223,7 @@ export function init(): void {
       gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], jgun: ['r', 160, 240, 68], jmis: ['r', 248, 200, 60], jgear: ['l', 222, 190, 52], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
     port: { left: ['l', 56, 80, 84], right: ['l', 152, 80, 84], wheel: ['l', 104, 112, 174], horn: ['l', 50, 200, 54], zap: ['l', 140, 204, 54], down: ['l', 50, 286, 58], up: ['l', 140, 286, 58],
       gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], jgun: ['l', 214, 236, 66], jmis: ['l', 206, 320, 60], jgear: ['l', 116, 230, 58], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
-  // the captain's view of the airliner: the buttons go below the screens and at the edges of the window. Side 't': from the right, just above the screens (its third number is not used). W: with the thumb wheel. free: how high the buttons reach, wide: the width they need
+  // the captain's view of the airliner: the buttons go below the screens and at the edges of the window. Side 't': from the right, just above the screens, or above the menu row there (its third number is not used). W: with the thumb wheel. free: how high the buttons reach, wide: the width they need
   const AF_POV = {
     land: { left: ['l', 58, 56, 80], right: ['l', 146, 56, 80], wheel: ['l', 96, 88, 150], down: ['l', 228, 44, 58], up: ['l', 294, 44, 58], jgear: ['l', 210, 126, 52], gas: ['r', 62, 58, 92], brake: ['r', 152, 48, 70], hand: ['r', 226, 44, 62], nos: ['t', 46, 0, 56], use: ['t', 110, 0, 56], free: 104, wide: 640 },
     port: { left: ['l', 50, 56, 76], right: ['l', 134, 56, 76], wheel: ['l', 74, 72, 130], down: ['l', 44, 134, 58], up: ['l', 110, 134, 58], gas: ['r', 58, 64, 92], brake: ['r', 144, 52, 70], hand: ['r', 46, 148, 64], nos: ['r', 114, 142, 58], use: ['r', 178, 140, 58], jgear: ['t', 40, 0, 54], free: 180, wide: 356, W: { down: ['l', 44, 172, 58], up: ['l', 110, 172, 58], free: 201 } } };
@@ -249,7 +249,7 @@ export function init(): void {
       const id = afId(el); let d = D[id];
       if (!d){ d = ['l', 56 + (extra % 2) * 92, (o === 'port' ? 380 : 250) + (extra >> 1) * 72, 56]; extra++; }   // buttons other groups add later
       const u = L[id] || {}, mine = V && L[id] && AF_DEF[o][id], sz = Math.max(V && !u.s ? 44 : 0, mine ? Math.round(mine[3] * AFC.size * (u.s || 1)) : Math.round(d[3] * S * (u.s || 1)));   // mine: a button the player changed keeps the size it has everywhere else
-      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.top - 6 - V.lean - sz / 2 : H - d[2] * S - afSafeB;
+      let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.lim - 6 - V.lean - sz / 2 : H - d[2] * S - afSafeB;
       if (d[0] === 't' && u.x == null){ const m = V.map, r = m.width / 2; if (cy - sz / 2 < m.bottom && Math.hypot(W - AFW.safeL - 46 * S - m.left - r, cy - m.top - r) < r + sz / 2 + 1) cx -= W - m.left - AFW.safeL - 18; }   // a low screen: beside the round map, not on it
       cx = clamp(cx, sz / 2 + 2, W - sz / 2 - 2); cy = clamp(cy, sz / 2 + 2, H - sz / 2 - 2);
       if (V && V[id] && V.uses(id)){ if (u.x == null) [cx, cy] = afFree(put, cx, cy, sz / 2, W, H); put.push([cx, cy, sz / 2]); }
@@ -262,10 +262,12 @@ export function init(): void {
   }
   // the captain's view: the table of places, the size, and where the screens are. Everywhere else: null, and the page forgets it
   function afPovSet(o, W, H){
-    const B = document.body, R = document.documentElement.style; if (!isTouch || !B.classList.contains('linerPov') || B.classList.contains('afEditing')){ if (afDeck){ afDeck = null; for (const k of ['--povX', '--povW', '--povB']) R.removeProperty(k); } return null; }
+    const B = document.body, R = document.documentElement.style; if (!isTouch || !B.classList.contains('linerPov') || B.classList.contains('afEditing')){ if (afDeck){ afDeck = null; B.classList.remove('povTip'); for (const k of ['--povX', '--povW', '--povB', '--povT']) R.removeProperty(k); } return null; }
     const wh = AFC.steer === 'wheel', T = wh && AF_POV[o].W ? { ...AF_POV[o], ...AF_POV[o].W } : AF_POV[o], S = Math.min(AFC.size, (W - AFW.safeL * 2) / T.wide); lean = Math.max(W, H) > 900 ? W * 0.008 : 0; afDeck = LG.liner.fit(H, T.free * S + afSafeB + 7 + lean, o === 'port');   // lean: your head leans in a turn, so on a big screen the far ends of the dashboard dip a little
+    // upright, the menu buttons lie in a row on the dark hood just above the screens, so the runway stays in sight; lim: messages and tips end above this. The tip goes between the screens and the buttons if there is room (povTip)
+    const up = o === 'port'; afDeck.lim = afDeck.top - (up ? 54 : 0); R.setProperty('--povT', H - afDeck.top + 6 + 'px'); const low = T.free * S + afSafeB + 5; B.classList.toggle('povTip', up && W <= 520 && H - low - afDeck.bottom >= 44);
     // sideways, the one-line tip sits between the two groups of buttons, or over the window on a narrow phone
-    const x0 = 323 * S + AFW.safeL + 8, x1 = W - 257 * S - AFW.safeL - 8, mid = x1 - x0 >= 190; R.setProperty('--povX', (mid ? (x0 + x1) / 2 : W / 2) + 'px'); R.setProperty('--povW', (mid ? x1 - x0 : W - 2 * (138 * S + AFW.safeL + 8)) + 'px'); R.setProperty('--povB', (mid ? afSafeB + 8 : H - afDeck.top + 6) + 'px');
+    const x0 = 323 * S + AFW.safeL + 8, x1 = W - 257 * S - AFW.safeL - 8, mid = x1 - x0 >= 190; R.setProperty('--povX', (mid ? (x0 + x1) / 2 : W / 2) + 'px'); R.setProperty('--povW', (mid ? x1 - x0 : W - 2 * (138 * S + AFW.safeL + 8)) + 'px'); R.setProperty('--povB', (up ? low : mid ? afSafeB + 8 : H - afDeck.top + 6) + 'px');
     return { ...T, S, mid, lean, map: $('minimap').getBoundingClientRect(), uses: id => wh ? id !== 'left' && id !== 'right' : id !== 'wheel' };
   }
   // the nearest free place for a round button: off the other buttons, off the screens and inside the picture
@@ -276,6 +278,8 @@ export function init(): void {
   }
   addEventListener('resize', () => setTimeout(afcApply, 60)); addEventListener('orientationchange', () => setTimeout(afcApply, 300));
   new MutationObserver(() => afcApply()).observe($('touch'), { childList: true, subtree: true });
+  // the top buttons work as soon as you touch them; when you let go, the phone also sends a click to whatever is there by then (the menu that just opened: FREE ROAM, and your plane was gone). That click is dropped
+  if (isTouch){ let top = false; addEventListener('pointerdown', e => { top = !!(e.target.closest && e.target.closest('#tbar')); }, true); addEventListener('click', e => { if (top && e.detail && !(e.target.closest && e.target.closest('#tbar'))){ e.preventDefault(); e.stopPropagation(); } }, true); }
 
   // steering: thumb wheel (drag it), tilt (the phone is the wheel), or the arrow buttons
   const AFT = { on: false, raw: 0, sm: 0, wheel: 0, wid: null, wx: 0, lk: false, rk: false, gasAuto: false, ctxT: 0, seen: 0, asked: false, hornN: null, hornG: null };

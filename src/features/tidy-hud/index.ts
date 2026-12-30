@@ -37,9 +37,9 @@ export function init(): void {
     const W = innerWidth, H = innerHeight, boxes = [], mm = $('minimap').getBoundingClientRect();
     for (const e of document.querySelectorAll(AGL_FIXED)){ if (!aglVis(e)) continue; const r = e.getBoundingClientRect(); boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
     // keep the banner's spot free (under the top-middle stack), and the road in the middle of the screen
-    let tcB = 12; for (const c of $('tc').children) if (aglVis(c)) tcB = Math.max(tcB, c.getBoundingClientRect().bottom + 8);
-    const tb = $('tbar'); if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.width > r.height && r.left < W / 2 + 140 && r.right > W / 2 - 140) tcB = Math.max(tcB, r.bottom + 8); }
-    const deck = L.afDeck; if (deck) for (let i = 0; i < 4; i++) boxes.push([0, deck.top - 4, W, deck.bottom + 4]);   // phones: the airliner's screens stay clear (in the list 4 times: they count more than the rest)
+    const deck = L.afDeck; let tcB = 12; for (const c of $('tc').children) if (aglVis(c) && !(deck && c.getBoundingClientRect().top > deck.lim)) tcB = Math.max(tcB, c.getBoundingClientRect().bottom + 8);
+    const tb = $('tbar'); if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.width > r.height && r.left < W / 2 + 140 && r.right > W / 2 - 140 && !(deck && r.top > deck.lim)) tcB = Math.max(tcB, r.bottom + 8); }
+    if (deck) for (let i = 0; i < 4; i++) boxes.push([0, deck.top - 4, W, deck.bottom + 4]);   // phones: the airliner's screens stay clear (in the list 4 times: they count more than the rest)
     if (!game.onFoot && !deck) boxes.push([W * 0.3, H * (H < 520 ? 0.42 : 0.34), W * 0.7, H * 0.84]);
     const bw = Math.min(560, Math.max(240, W - 470)), bnr = () => { const bt = parseFloat($('banner').style.top) || tcB; return [W / 2 - bw / 2, bt, W / 2 + bw / 2, bt + 58]; };
     let bnrIn = false;
@@ -48,9 +48,9 @@ export function init(): void {
     // upright phones: the radio/witness toasts and the tip join the top-middle stack (which starts under the top-left text), one under the other
     const up = isTouch && H > W, tc = $('tc');
     if (up !== AGL.up){ AGL.up = up; if (up){ tc.prepend($('slNote')); tc.prepend($('dispatch')); tc.append($('tut'), $('prompt')); } else { document.body.append($('dispatch'), $('slNote'), $('tut'), $('prompt')); tc.style.top = ''; } AGL.prev.clear(); }
-    if (up){ let y = Math.round(Math.max(tlB, mm.bottom) + 8); if (deck){ document.documentElement.style.setProperty('--povT', y + 'px'); if (aglVis(tb)) y += Math.round(tb.getBoundingClientRect().height + 6); } y += 'px'; if (tc.style.top !== y) tc.style.top = y; }
+    if (up){ const y = Math.round(Math.max(tlB, mm.bottom) + 8) + 'px'; if (tc.style.top !== y) tc.style.top = y; }
     // in the captain's view on a phone, what no longer fits above the screens waits
-    if (deck || AGL.late){ AGL.late = !!deck; for (const c of tc.children) c.classList.toggle('agLate', !!deck && c.getBoundingClientRect().bottom > deck.top - 2); }
+    if (deck || AGL.late){ AGL.late = !!deck; for (const c of tc.children){ const r = c.getBoundingClientRect(); c.classList.toggle('agLate', !!deck && r.bottom > deck.lim - 2 && r.top < deck.bottom); } }
     let lx = 16; if (aglVis(tb)){ const r = tb.getBoundingClientRect(); if (r.left < 40 && r.height > r.width) lx = r.right + 8; }
     for (const [sel, kind] of AGL_MOVE){
       const el = document.querySelector(sel); if (!aglVis(el) || up && el.parentElement === tc) continue;

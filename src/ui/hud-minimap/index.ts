@@ -44,10 +44,11 @@ export function init(): void {
   function bqText(m){ const x = m.n > 1 ? ' ×' + m.n : ''; $('bannerMain').textContent = m.main ? m.main + x : ''; $('bannerSub').textContent = m.main ? m.sub : m.sub + x; $('bannerMain').style.color = m.color || 'var(--ink)'; }
   function bqShow(m){ BQ.cur = m; BQ.t = m.dur; BQ.shown = 0; BQ.seen[m.key] = bqNow(); bqText(m); const b = $('banner'); b.dataset.pri = m.pri; b.classList.remove('show', 'agPop'); void b.offsetWidth; b.classList.add('show', 'agPop'); document.body.classList.add('agBnr'); bqPlace(); }
   // sit just under whatever is at the top middle (mission box, chase bar, festival box), never over the road
-  function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth; let y = 0;
-    if (tc && !tc.hidden && document.body.classList.contains('playing')){ for (const c of tc.children) if (!c.hidden && c.offsetParent){ const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
-      for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.getClientRects().length){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < innerHeight * 0.45 && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
-    const D = LG.afDeck, cap = D ? D.top - b.offsetHeight - 6 : innerHeight * 0.4;   // afDeck: above the airliner's screens on a phone
+  function bqPlace(){ const tc = $('tc'), b = $('banner'), W = innerWidth, D = LG.afDeck, end = D ? D.lim : 1e9; let y = 0;   // D: the airliner's cockpit on a phone. Messages stay above its screens
+    if (tc && !tc.hidden && document.body.classList.contains('playing')){ for (const c of tc.children) if (!c.hidden && c.offsetParent){ const r = c.getBoundingClientRect(); if (r.height && r.top < end) y = Math.max(y, r.bottom); }
+      for (const id of ['tbar', 'tut']){ const e = $(id); if (e && !e.hidden && e.getClientRects().length){ const r = e.getBoundingClientRect(); if (r.width > r.height && r.top < Math.min(innerHeight * 0.45, end) && r.left < W / 2 + 140 && r.right > W / 2 - 140) y = Math.max(y, r.bottom); } } }   // phones: under the top buttons; under a tip at the top
+    if (D && innerHeight > W) y = Math.max(y, tc.getBoundingClientRect().top - 8);   // upright: under the top-left text and the map
+    const cap = D ? D.lim - b.offsetHeight - 6 : innerHeight * 0.4;
     b.style.top = y ? Math.round(Math.min(y + 8, cap)) + 'px' : ''; document.body.classList.toggle('agCrowd', y + 8 > cap); }
   function bqNow(){ return performance.now() / 1000; }
   const bqLeft = () => BQ.t + BQ.q.reduce((a, m) => a + m.dur, 0);
