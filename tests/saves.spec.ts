@@ -19,6 +19,7 @@ for (const name of fixtures){
     await page.addInitScript(items => {
       if (sessionStorage.getItem('rrFixture')) return;
       sessionStorage.setItem('rrFixture', '1'); localStorage.clear();
+      localStorage.setItem('roadRiot.festival', 'off');   // no New Year gift: these tests compare the cash
       for (const k in items) localStorage.setItem(k, items[k]);
     }, ls);
     await openGame(page, '/', { settle: 2000 });

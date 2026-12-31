@@ -97,6 +97,7 @@ import * as jetGear from '../features/jet-gear';
 import * as airliner from '../features/airliner';
 import * as planeCrash from '../features/plane-crash';
 import * as planeChase from '../features/plane-chase';
+import * as newYear from '../features/new-year';
 import * as start from '../systems/start';
 
 export const MODULES: RRModule[] = [
@@ -186,6 +187,7 @@ export const MODULES: RRModule[] = [
   airliner,       // 739-d take any airliner and fly it (LG.liner)
   planeCrash,     // 739-e plane damage and big crashes (LG.planeCrash)
   planeChase,     // 739-f police and fighter jets come after a taken plane (LG.planeChase)
+  newYear,        // 739-g the New Year countdown: menu clock, giant last ten seconds, the midnight party (LG.newYearFx)
   start,          // 740  requestAnimationFrame(frame): the game starts
 ];
 

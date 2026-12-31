@@ -105,7 +105,7 @@ export function init(): void {
       diwali: { name: 'Deepavali', tag: 'DEEPAVALI NIGHTS', hi: 'HAPPY DEEPAVALI!', sub: 'Lamps, kolams and fireworks all over the city', col: '#ffc14a', hex: 0xffb020, kick: 'Festival · Deepavali' },
       pongal: { name: 'Pongal', tag: 'PONGAL DAYS', hi: 'HAPPY PONGAL!', sub: 'Kolams on the streets, kites in the sky, decorated cows', col: '#b8ff5a', hex: 0x9dff3a, kick: 'Festival · Pongal' },
       christmas: { name: 'Christmas', tag: 'CHRISTMAS LIGHTS', hi: 'MERRY CHRISTMAS!', sub: 'Star lanterns on the houses and a giant tree at Marina', col: '#ff6b7d', hex: 0xff3b4a, kick: 'Festival · Christmas' },
-      newyear: { name: "New Year's Eve", tag: 'NEW YEAR\'S EVE', hi: 'HAPPY NEW YEAR!', sub: 'Fireworks over Marina Beach at midnight', col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
+      newyear: { name: "New Year's Eve", tag: 'NEW YEAR\'S EVE', get hi(){ return IST().mo === 11 ? "NEW YEAR'S EVE!" : 'HAPPY NEW YEAR!'; }, get sub(){ return IST().mo === 11 ? 'Fireworks over Marina Beach at midnight' : 'Fireworks all over the city tonight'; }, col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
       golu: { name: 'Navaratri Golu', tag: 'NAVARATRI GOLU', hi: 'HAPPY NAVARATRI!', sub: 'Golu dolls on the steps and lamps in every doorway', col: '#ff8fd0', hex: 0xff4fa3, kick: 'Festival · Golu' },
       vinayaka: { name: 'Vinayaka Chathurthi', tag: 'VINAYAKA CHATHURTHI', hi: 'HAPPY VINAYAKA CHATHURTHI!', sub: 'Colourful pandals and lights on the streets', col: '#ffa24a', hex: 0xff8a3a, kick: 'Festival · Vinayaka' },
     };
@@ -116,7 +116,7 @@ export function init(): void {
       const t = IST(), y = t.y, mo = t.mo, d = t.d, n = Date.UTC(y, mo, d) / 864e5;
       const near = (tab, before, after) => { const e = tab[y]; if (!e) return false; const k = Date.UTC(y, e[0], e[1]) / 864e5; return n >= k - before && n <= k + after; };
       if (mo === 0 && d >= 14 && d <= 17) return 'pongal';
-      if ((mo === 11 && d === 31) || (mo === 0 && d === 1 && t.h < 3)) return 'newyear';
+      if ((mo === 11 && d === 31) || (mo === 0 && d === 1)) return 'newyear';
       if (mo === 11 && d >= 24 && d <= 26) return 'christmas';
       if (near(DIWALI, 1, 1)) return 'diwali';
       if (near(GOLU, 0, 9)) return 'golu';
@@ -710,8 +710,8 @@ export function init(): void {
       }
       if (def.kind === 'count'){
         const n = Math.ceil(10 - E.t);
-        if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; chainBanner(String(n), `Countdown to ${nyYear()}!`); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } obj = 'Watch the sky over Marina Beach!'; }
-        else { if (!E.boom){ E.boom = true; chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); LG.HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
+        if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; LG.newYearFx.count(n, nyYear()); } obj = 'Watch the sky over Marina Beach!'; }
+        else { if (!E.boom){ E.boom = true; LG.newYearFx.party(nyYear()); show(55); } obj = 'Happy New Year! Enjoy the show'; }
         if (E.t > 60){ evEnd(Math.hypot(f.x - 560, f.z) < 900); return; }
       }
       $('abbO').textContent = obj; $('abbTime').textContent = fmt(Math.max(0, left)); $('abbTime').classList.toggle('low', left < 10);
@@ -723,7 +723,7 @@ export function init(): void {
     function showTick(dt){
       if (SHOW <= 0) return; SHOW -= dt;
       const rate = SHOW > 8 ? 3.2 : 7;   // a big finale at the end
-      if (Math.random() < dt * rate * (HQ ? 1 : 0.6)) FW.launch(rnd(560, 640), rnd(-160, 160), rnd(70, 150), pick(['peony', 'double', 'ring', 'willow', 'crackle', 'heart', 'peony']), 0, true);
+      if (Math.random() < dt * rate * (HQ ? 1 : 0.6)) if (Math.random() < 0.3) randomFirework(true); else FW.launch(rnd(560, 640), rnd(-160, 160), rnd(70, 150), pick(['peony', 'double', 'ring', 'willow', 'crackle', 'heart', 'peony']), 0, true);
     }
     // the board at the stall
     function openBoard(){
@@ -1095,10 +1095,7 @@ export function init(): void {
       // fireworks across the city at night
       const busy = game.state === 'play' && night > 0.5 && !game.inPlane;
       if (busy && K.fwRate && Math.random() < dt * K.fwRate) randomFirework(Math.random() < 0.15);
-      // New Year's Eve: the real midnight (on the Live Chennai clock) starts the big show
-      if (active === 'newyear' && game.WX.live && game.WX.clock){ const t = IST(), y = nyYear();
-        if (t.mo === 11 && t.d === 31 && t.h > 23.99){ const n = Math.ceil((24 - t.h) * 3600); if (n >= 1 && n <= 10 && n !== SPARK.cd){ SPARK.cd = n; chainBanner(String(n), 'Countdown to ' + y + '!'); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } }
-        if (t.mo === 0 && t.d === 1 && t.h < 0.02 && SAVE().ny !== y){ SAVE().ny = y; persist(); show(70); chainBanner('HAPPY NEW YEAR!', y + ' is here! Fireworks over Marina'); addCash(2027); } }
+      // (New Year's Eve: the countdown and the midnight party are in src/features/new-year)
       // sparklers in people's hands and flower pots on the pavement (Deepavali)
       if (K.sparkle && busy && dt > 0){
         if ((SPARK.t -= dt) <= 0){ SPARK.t = 1.5; const cp = camera.position; SPARK.who = peds.filter(p => p.on && p.m.visible && !p.slRole && !p.abB && (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2 < 50 * 50).slice(0, HQ ? 4 : 2); }
@@ -1117,7 +1114,7 @@ export function init(): void {
       if (!active){ if (b) b.remove(); return; }
       if (!b){ b = document.createElement('button'); b.className = 'uNew'; b.id = 'abNews'; const c = document.createElement('canvas'); c.width = 240; c.height = 150; b.append(c, document.createElement('small'), document.createElement('b'), document.createElement('span')); b.onclick = newsGo; }
       if (row.firstChild !== b) row.prepend(b);
-      if (b.dataset.f === active) return; b.dataset.f = active;
+      const key = active + INFO[active].hi; if (b.dataset.f === key) return; b.dataset.f = key;
       const I = INFO[active], [k, t, s] = b.querySelectorAll('small,b,span'); k.textContent = I.kick; t.textContent = I.hi.replace('!', ''); s.textContent = EVENTS[active].map(e => e.name).join(' · ');
       b.setAttribute('aria-label', I.kick + ': ' + I.sub);
       paintCard(b.querySelector('canvas'), active);
@@ -1192,6 +1189,6 @@ export function init(): void {
       if (game.state === 'menu' && !$('menu').hidden && (EVB.nT = (EVB.nT || 0) - realDt) <= 0){ EVB.nT = 0.5; newsCard(); }
     });
     label(); apply();
-    return { TOBJ, FW, KITS, COW, KITE, get active(){ return active; }, get K(){ return K; }, setFestival, buses, STOPS, CROSS, peds: () => peds.filter(p => p.abW || p.abX || p.abB).length, evStart: id => { const d = active && EVENTS[active].find(e => e.id === id); if (d) evStart(d); return !!d; }, get EV(){ return EV; }, show, IND, indState };
+    return { TOBJ, FW, KITS, COW, KITE, get active(){ return active; }, get K(){ return K; }, get setting(){ return setting; }, saved: SAVE, setFestival, buses, STOPS, CROSS, peds: () => peds.filter(p => p.abW || p.abX || p.abB).length, evStart: id => { const d = active && EVENTS[active].find(e => e.id === id); if (d) evStart(d); return !!d; }, get EV(){ return EV; }, show, IND, indState };
   })();
 }

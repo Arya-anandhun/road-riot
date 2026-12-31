@@ -418,6 +418,17 @@ export default [
     if (JSON.stringify(out) !== JSON.stringify(want)) throw new Error('ship deck: ' + JSON.stringify(out)); return ['ship deck', out];
   },
   async () => {
+    // New Year: the menu clock, the giant last seconds, one party and one gift at midnight in Chennai, and off when festivals are off
+    const real = Date.now, base = Date.parse('2026-12-31T23:59:00+05:30'), wait = ms => new Promise(r => setTimeout(r, ms)), at = async t => { Date.now = () => t; await wait(120); __pump(2); }, el = id => document.getElementById(id), S = __ev('ABX').saved(), was = S.ny, set0 = __ev('ABX').setting, G = __ev('game'), out = {};
+    try {
+      __ev('ABX').setFestival('auto'); S.ny = 0; __rr().openMenu(); await at(base); out.clock = el('nyClock').querySelector('b').textContent; out.calm = el('nyBig').hidden;
+      await at(base + 53000); out.n = el('nyBig').querySelector('b').textContent; const cash = G.infMoney ? 0 : G.cash; await at(base + 60000); out.words = el('nyBig').querySelector('b').textContent; out.gift = G.infMoney ? 2027 : G.cash - cash; await at(base + 61000); out.once = G.infMoney ? 2027 : G.cash - cash; out.year = S.ny;
+      __ev('ABX').setFestival('off'); await at(base + 1000); out.off = el('nyClock').hidden;
+    } finally { Date.now = real; __ev('ABX').setFestival(set0); S.ny = was; }
+    const want = { clock: '00:01:00', calm: true, n: '7', words: 'Happy New Year!', gift: 2027, once: 2027, year: 2027, off: true };
+    if (JSON.stringify(out) !== JSON.stringify(want)) throw new Error('new year: ' + JSON.stringify(out)); return ['new year', out];
+  },
+  async () => {
     return ['errors', window.__errs.slice(0, 10)];
   },
 ];
