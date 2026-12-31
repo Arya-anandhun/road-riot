@@ -112,7 +112,7 @@ export function init(): void {
 
   /* ================= missiles ================= */
   function launch(){
-    const pl = S.pl; if (!S.on || !pl || pl.crash > 0 || game.state !== 'play') return false; if (pl.y < 4){ banner('', 'Take off first, then fire'); snd.dry(); return false; }
+    const pl = S.pl; if (!S.on || !pl || pl.crash > 0 || game.faint > 0 || game.state !== 'play') return false; if (pl.y < 4){ banner('', 'Take off first, then fire'); snd.dry(); return false; }
     const i = ORDER.find(k => mis[k].ready), m = W.fly.find(q => !q.on); if (i === undefined || !m){ snd.dry(); return false; }
     const wm = wingMissile(pl, i), M = pl.mesh; M.updateMatrixWorld(); if (wm) wm.getWorldPosition(vA); else vA.fromArray(POS[i]).applyMatrix4(M.matrixWorld); vB.set(0, -1, 0).transformDirection(M.matrixWorld);
     mis[i].ready = false; if (!mis.some(q => q.t > 0)) mis[i].t = RELOAD; if (wm) wm.visible = false;
@@ -145,7 +145,7 @@ export function init(): void {
     const dn = i => !!g.buttons[i] && g.buttons[i].pressed, up = dn(12); if (up && !padB.up) launch(); padB.up = up; return dn(5);
   }
   function shoot(pl, dt){
-    const want = !!(raw.KeyJ || T.gun || pollPad()), fire = want && !S.hot;
+    const want = !(game.faint > 0) && !!(raw.KeyJ || T.gun || pollPad()), fire = want && !S.hot;
     if (want && S.hot && !S.want) snd.dry(); S.want = want;
     if (fire !== S.firing){ S.firing = fire; snd.gunOn(fire); if (fire) S.acc = 1; } else if (fire) snd.gunOn(true);
     if (!fire){ if ((S.coolT -= dt) <= 0) S.heat = Math.max(0, S.heat - dt * (S.hot ? 0.36 : 0.5)); if (S.hot && S.heat < 0.25){ S.hot = false; snd.ready(); } return; }

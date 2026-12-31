@@ -202,6 +202,14 @@ export default [
     __ev(`game.save.jetPaint = ${was[0]}; if (!game.save.jetPaint) delete game.save.jetPaint; game.cash = ${was[1]}; game.infMoney = ${was[2]}`); return ['jet looks', size.join('x'), +low.toFixed(3), left];
   },
   async () => {
+    // high g: a hard pull takes the colours, then you pass out for two seconds, nobody steers, the jet levels itself and you wake up
+    __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, P = __ev('game.inPlane'), B = __ev('RR_CORE.L.gForce'), pic = document.getElementById('game'), el = q => document.getElementById(q), need = (ok, what) => { if (!ok) throw new Error('high g: ' + what + ' ' + JSON.stringify([B, P.r, P.p, P.gLoad, P.crash])); };
+    const put = () => { for (const k in K) K[k] = false; Object.assign(P, { x: 1500, y: 300, z: 0, h: 0.3, p: 0, r: 0, rv: 0, v: 220, thr: 0.8, crash: 0, out: false, stick: 0 }); __pump(2); }, hold = (n, stop) => { let i = 0; while (i < n && !stop()){ __pump(2); i += 2; } return i; };
+    put(); K.left = true; __pump(180); need(B.dark === 0 && el('gWarn').hidden && !pic.style.filter, 'an easy turn is fine');
+    put(); K.left = K.up = true; hold(400, () => B.dark > 0.4); need(B.dark < 0.6 && !el('gWarn').hidden && pic.style.filter.includes('grayscale'), 'warning and grey'); const n = hold(400, () => B.out > 0); need(B.out > 1.9 && !el('gEyes').hidden, 'passed out');
+    __pump(100); need(B.out > 0 && Math.abs(P.r) < 0.7 && Math.abs(P.p) < 0.4 && P.gLoad < 2, 'levels itself with the keys still held'); K.left = K.up = false; __pump(200); need(B.dark === 0 && B.out === 0 && el('gWarn').hidden && el('gEyes').hidden && !pic.style.filter, 'awake again'); return ['high g', n];
+  },
+  async () => {
     // how the jet flies: a full loop by holding climb, letting go at the top, a barrel roll by double tap, landings, the camera
     __rr().openMenu(); document.getElementById('mFly').click(); __pump(30); const K = __rr().keys, P = __ev('game.inPlane'), cam = __rr().camera, need = (ok, what) => { if (!ok) throw new Error('jet flying: ' + what + ' ' + JSON.stringify([P.v, P.y, P.h, P.p, P.r, P.trick, P.crash])); };
     const put = o => { for (const k in K) K[k] = false; Object.assign(P, { x: 1500, y: 200, z: 0, h: 0.3, p: 0, r: 0, rv: 0, v: 170, thr: 0.8, crash: 0, out: false, stick: 0, loops: 0, rolls: 0 }, o); __pump(2); };

@@ -103,13 +103,15 @@ export function init(): void {
     if (game.AB) return game.AB;
     const A = game.actx, out = A.createGain(); out.gain.value = 0.95 * (typeof SET !== 'undefined' ? SET.vol : 1);
     const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.22;
-    out.connect(comp); comp.connect(A.destination);
+    // dull and ears: wide open, until high g makes everything sound far away (src/features/g-force); near skips them
+    const dull = A.createBiquadFilter(), ears = A.createGain(); dull.type = 'lowpass'; dull.frequency.value = 24000; dull.connect(ears); ears.connect(comp);
+    out.connect(dull); comp.connect(A.destination);
     // the echo: stereo noise that fades away, a bit darker at the end (like sound bouncing off buildings)
     const len = Math.round(A.sampleRate * 2.2), ir = A.createBuffer(2, len, A.sampleRate);
     for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++){ const t = i / len, k = 0.25 + 0.7 * (1 - t); lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 3.2) * (i < A.sampleRate * 0.012 ? 0 : 1); } }
     const rev = A.createConvolver(); rev.buffer = ir; const wet = A.createGain(); wet.gain.value = 0.3; const send = A.createGain();
-    send.connect(rev); rev.connect(wet); wet.connect(comp);
-    return (game.AB = { out, send });
+    send.connect(rev); rev.connect(wet); wet.connect(dull);
+    return (game.AB = { out, send, dull, ears, near: comp });
   }
   // connect a sound to the mixer, with a bit of it sent into the echo
   function toBus(node, echo){ const B = audioBus(); node.connect(B.out); if (echo){ const g = game.actx.createGain(); g.gain.value = echo; node.connect(g); g.connect(B.send); } }

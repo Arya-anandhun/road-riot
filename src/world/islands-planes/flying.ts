@@ -17,6 +17,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
   // ---------- what the pilot asks for: keys, phone buttons, tilting the phone or a controller stick ----------
   const I = { steer: 0, pitch: 0 };
   function input(pl){
+    if (game.faint > 0){ I.steer = I.pitch = 0; stateOf(pl).want = 0; return I; }   // passed out from high g (src/features/g-force)
     const S = game.padSteer || 0; I.steer = Math.abs(S) > 0.02 ? clamp(S, -1, 1) : (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
     I.pitch = (raw.ArrowUp || keys.up ? 1 : 0) - (raw.ArrowDown || keys.down ? 1 : 0);
     // a controller: left stick up climbs, down dives, the same way round as the arrow keys (the cross is for missiles, the hangar and quitting)
@@ -47,6 +48,7 @@ export function flyKit({ camera, camPos, camLook, wobble, clamp, onLand, islandB
     pl.r = wrap(pl.r);
     if (F.want){ const w = F.want; F.want = 0; if (F.mode === ''){ if (canRoll(pl)) startRoll(pl, F, w); else if (!pl.out && pl.y > 1 && game.bannerT <= 0) LG.banner('', bent(pl) ? 'Too broken for tricks' : pl.v < 70 ? 'Fly faster to roll' : 'Climb a little higher to roll'); } }
     if (pl.out && F.mode && F.mode !== 'level') level(pl, F);
+    if (game.faint > 0 && F.mode !== 'level' && Math.abs(pl.r) + Math.abs(pl.p) > 0.3) level(pl, F);   // the pilot has passed out: the jet levels itself
     // small steps, so it flies the same on a slow computer
     const N = Math.max(1, Math.ceil(dt / 0.0171)), d = dt / N; let g = 1; pl.yaw = 0;
     for (let i = 0; i < N; i++){

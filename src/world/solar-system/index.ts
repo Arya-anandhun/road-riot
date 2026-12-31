@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/240-solar-system-activities.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, clamp, fmtR, game, keys, lerp, raw } from '@core';
+import { shipG } from '../../features/g-force/rules';
 
 /** boots exactly where src/legacy/240-solar-system-activities.js used to run (src/modules/index.ts) */
 export const slot = '240-solar-system-activities';
@@ -686,15 +687,16 @@ export function init(): void {
   const _aim = new THREE.Object3D();
   function updateSpace(dt){
     updateEater(dt);
-    const yaw = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), pitch = (raw.ArrowUp ? 1 : 0) - (raw.ArrowDown ? 1 : 0) + (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+    const awake = game.faint > 0 ? 0 : 1, yaw = awake * ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)), pitch = awake * ((raw.ArrowUp ? 1 : 0) - (raw.ArrowDown ? 1 : 0) + (keys.up ? 1 : 0) - (keys.down ? 1 : 0));   // asleep: passed out from high g
     const SK = game.shipK; game.ship.rotateY(yaw * 1.1 * SK.turn * dt); game.ship.rotateX(pitch * 0.9 * SK.turn * dt);
     // autopilot: turn smoothly toward the chosen target unless you are steering yourself
     if (game.spaceTarget && !yaw && !pitch && game.hyperT <= 0 && regionOf(game.spaceTarget) === game.spaceRegion){ _aim.position.copy(game.ship.position); _aim.lookAt(game.spaceTarget.pos); _aim.rotateY(Math.PI); game.ship.quaternion.slerp(_aim.quaternion, Math.min(1, dt * 2)); }
     _f.set(0, 0, -1).applyQuaternion(game.ship.quaternion);
     const deep = game.spaceRegion !== 'solar';
-    game.warpOn = !!keys.nos || game.hyperT > 0; const thrust = raw.KeyW || (keys.gas && !raw.ArrowUp) || game.hyperT > 0, brake = raw.KeyS || (keys.brake && !raw.ArrowDown);
+    game.warpOn = !!keys.nos || game.hyperT > 0; const thrust = (awake && (raw.KeyW || (keys.gas && !raw.ArrowUp))) || game.hyperT > 0, brake = raw.KeyS || (keys.brake && !raw.ArrowDown);
     let maxV = game.hyperT > 0 ? 90000 : deep ? (game.warpOn ? 70000 : 4000) : (game.warpOn ? 6000 : 700), acc = game.hyperT > 0 ? 80000 : deep ? (game.warpOn ? 45000 : 1500) : (game.warpOn ? 4000 : 260);
     if (game.hyperT <= 0){ const race = SK.race && !deep; maxV = race ? (game.warpOn ? 1000 : 700) * SK.v : maxV * (game.warpOn ? SK.warp : SK.v); acc = race ? 700 * SK.acc : acc * SK.acc; }
+    game.shipG = game.hyperT > 0 ? 1 : shipG(Math.hypot(yaw * 1.1, Math.sign(pitch) * 0.9), shipVel.length() / maxV, game.warpOn);   // read by src/features/g-force
     if (thrust) shipVel.addScaledVector(_f, acc * dt);
     // your own ships have flight assist: the computer uses little side jets so the ship goes where its nose points
     if (SK.assist && thrust && game.hyperT <= 0){ const v = shipVel.length(); _t.copy(_f).multiplyScalar(v); shipVel.lerp(_t, Math.min(1, SK.assist * dt)); }

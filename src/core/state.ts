@@ -50,6 +50,7 @@ export interface GameState {
   bootDone: boolean;
   nos: number;
   nosOn: boolean;
+  /** seconds until the pilot wakes up after too much g (0: awake) */ faint: number; /** the g in the spaceship, said anew every step */ shipG: number | undefined;
   scrapeT: number;
   ped: any;
   // 110-traffic-pedestrians.js
@@ -208,6 +209,7 @@ export const game: GameState = {
   bootDone: false,
   nos: 3,
   nosOn: false,
+  faint: 0, shipG: undefined,
   scrapeT: 0,
   ped: null,   // the game sets { mesh: makePerson(0, cleanLook(game.save.look)), x: 0, z…
   // 110-traffic-pedestrians.js

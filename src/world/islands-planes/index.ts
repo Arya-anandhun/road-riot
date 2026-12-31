@@ -767,12 +767,12 @@ export function init(): void {
   function updatePlaneBase(dt){
     const pl = game.inPlane;
     if (pl.crash > 0){ pl.crash -= dt; if (pl.crash <= 0){ respawnPlane(pl, nearestAirport(pl.x, pl.z)); gameEvent('planeRespawn', { pl }); } setPrompt(''); return 0; }
-    const up = raw.KeyW || (keys.gas && !raw.ArrowUp), dn = raw.KeyS || (keys.brake && !raw.ArrowDown);
+    const awake = !(game.faint > 0), up = awake && (raw.KeyW || (keys.gas && !raw.ArrowUp)), dn = awake && (raw.KeyS || (keys.brake && !raw.ArrowDown));
     GR.step(pl, dt); const D = pl.df = pl.dmg ? LG.planeCrash.f(pl) : null, belly = pl.belly > 0;   // D: how its damage changes the flying (src/features/plane-crash), null when it is fine
       // lying on its belly: no engine power, no steering, no take-off
     const { steer, pitch: stick } = FLY.input(pl);
     pl.thr = clamp(pl.thr + (belly ? -1 : (up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
-    const cap = nosCap(), boost = !!keys.nos && game.nos > 0 && !pl.abDry && !belly && !(D && pl.dmg.el > 1);
+    const cap = nosCap(), boost = !!keys.nos && awake && game.nos > 0 && !pl.abDry && !belly && !(D && pl.dmg.el > 1);
     // out of afterburner fuel: wait until some has built up again (or Shift is let go), or it would flash on and off all the time
     if (!keys.nos || game.nos > cap * 0.35) pl.abDry = false; else if (boost && game.nos - dt * 0.28 <= 0) pl.abDry = true;
     // the afterburner drinks from the nitro tank, but slowly enough for a good long burn
@@ -793,7 +793,7 @@ export function init(): void {
     // sound (you need the afterburner to break through), extra drag when you pull hard turns, and gravity along your climb
     const ground = pl.y <= 0.05, pitchIn = pl.stick = ground ? stick : (pl.stick || 0) + (stick - (pl.stick || 0)) * Math.min(1, dt * 7), mach = pl.v / SOUND, VS = pl.VS = D ? 62 * D.stall : 62;
     // the air brake (hold Space): a big panel in the wind, so it bites harder the faster you go. Works without the engine too
-    const airB = !!keys.hand; if (airB !== !!pl.brkOn){ pl.brkOn = airB; if (airB || pl.brk > 0.3) airBrakeSound(airB, pl.v); }
+    const airB = !!keys.hand && awake; if (airB !== !!pl.brkOn){ pl.brkOn = airB; if (airB || pl.brk > 0.3) airBrakeSound(airB, pl.v); }
     pl.brk = clamp((pl.brk || 0) + (airB ? 2.6 : -2.2) * dt, 0, 1);
     // reverse thrust (keep holding S with the engine at zero): only on the ground, and never with the afterburner on. The doors
     // shut behind the engine first, then it builds up power. Pushing W, letting go of S or taking off opens them again
