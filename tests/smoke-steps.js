@@ -423,9 +423,10 @@ export default [
     try {
       __ev('ABX').setFestival('auto'); S.ny = 0; __rr().openMenu(); await at(base); out.clock = el('nyClock').querySelector('b').textContent; out.calm = el('nyBig').hidden;
       await at(base + 53000); out.n = el('nyBig').querySelector('b').textContent; const cash = G.infMoney ? 0 : G.cash; await at(base + 60000); out.words = el('nyBig').querySelector('b').textContent; out.gift = G.infMoney ? 2027 : G.cash - cash; await at(base + 61000); out.once = G.infMoney ? 2027 : G.cash - cash; out.year = S.ny;
-      __ev('ABX').setFestival('off'); await at(base + 1000); out.off = el('nyClock').hidden;
+      document.getElementById('mFree').click(); __pump(5); await at(base + 1000); out.drive = [el('nyHud').hidden, el('nyHud').parentElement.id, el('nyHud').querySelector('b').textContent].join(); __ev('toggleWorldMap')(true); await at(base + 2000); out.map = el('nyHud').parentElement.className; __ev('toggleWorldMap')(false);
+      __ev('ABX').setFestival('off'); await at(base + 1000); out.off = el('nyClock').hidden && el('nyHud').hidden;
     } finally { Date.now = real; __ev('ABX').setFestival(set0); S.ny = was; }
-    const want = { clock: '00:01:00', calm: true, n: '7', words: 'Happy New Year!', gift: 2027, once: 2027, year: 2027, off: true };
+    const want = { clock: '00:01:00', calm: true, n: '7', words: 'Happy New Year!', gift: 2027, once: 2027, year: 2027, drive: 'false,tr,00:00:59', map: 'wmHead', off: true };
     if (JSON.stringify(out) !== JSON.stringify(want)) throw new Error('new year: ' + JSON.stringify(out)); return ['new year', out];
   },
   async () => {

@@ -1,5 +1,5 @@
-// New Year countdown: a live clock on the main menu (the last week of December), the same clock small under the game's own
-// clock on New Year's Eve, giant numbers for the last ten seconds in EVERY mode, and at midnight HAPPY NEW YEAR with
+// New Year countdown: a live clock on the main menu (the last week of December), the same clock under
+// the minimap (or by itself where there is no minimap) in every mode, giant numbers for the last ten seconds in EVERY mode, and at midnight HAPPY NEW YEAR with
 // fireworks over the screen, the big show over Marina Beach (in the city) and a small gift, once per save. Whoever opens the
 // game later on 1 January still gets the party once. Clicking the menu clock plays the ten seconds as a preview (no gift).
 // Options > Festival: Off switches all of it off. The stall's "Midnight Countdown" event uses the same giant numbers.
@@ -13,10 +13,17 @@ declare module '../../core/legacy-api' { interface ModuleApi { /** New Year: big
 
 const GIFT = 2027, PARTY_S = 14, WORDS_S = 5;   // while you drive, the words go after 5 s and only the fireworks stay
 const CSS = `#nyClock{position:fixed;z-index:2;top:calc(82px + env(safe-area-inset-top,0px));right:max(20px,env(safe-area-inset-right,0px));display:grid;justify-items:center;gap:1px;padding:12px 26px 11px;border:0;cursor:pointer;color:#fff;font:600 12px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(160deg,rgba(24,12,52,.93),rgba(74,16,74,.93));border-radius:14px;box-shadow:0 0 0 2px #ffc94a,0 8px 26px rgba(0,0,0,.4)}
-#nyClock[hidden],#nyBig[hidden]{display:none}#menu:not([data-upage=main]) #nyClock{display:none}
+#nyClock[hidden],#nyBig[hidden]{display:none}#menu:not([data-upage=main]) #nyClock small{display:none}
 #nyClock b{font:italic 700 58px/.95 var(--display);letter-spacing:.02em;color:#ffd45e;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,190,60,.5);white-space:nowrap}
 #nyClock.long b{font-size:44px}#nyClock small{font-size:10.5px;opacity:.85;letter-spacing:.08em;text-transform:none}
 #nyClock:hover,#nyClock:focus-visible{box-shadow:0 0 0 3px #fff,0 8px 26px rgba(0,0,0,.4)}
+#nyHud{display:grid;justify-items:center;box-sizing:border-box;width:170px;margin-top:8px;padding:6px 8px 5px;border-radius:12px;border:1.5px solid #ffc94a;background:linear-gradient(160deg,rgba(24,12,52,.86),rgba(74,16,74,.86));color:#fff;font:700 10px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+#nyHud[hidden]{display:none}#nyHud b{font:italic 700 36px/.95 var(--display);color:#ffd45e;letter-spacing:.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,190,60,.45)}#nyHud.long b{font-size:25px;line-height:1.1}
+#nyHud:is(.mini,.line,.corner){width:auto;margin:0;display:flex;align-items:baseline;gap:7px;padding:3px 11px 2px}#nyHud:is(.mini,.line,.corner)[hidden]{display:none}#nyHud:is(.mini,.line,.corner) b{font-size:25px;line-height:1}
+#nyHud.mini{flex:none;align-self:center}#nyHud.free{position:fixed;z-index:13;margin:0;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}
+#nyHud.corner{position:fixed;z-index:4;top:calc(16px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
+#nyHud.line{border-radius:5px;padding:1px 8px 0;font-size:9px}#nyHud.line b{font-size:20px}body.touch:has(#nyHud.line:not([hidden])) #abFestTag{display:none}
+@media (max-height:800px){#tr #nyHud{display:flex;justify-content:center;align-items:baseline;gap:7px;padding:3px 6px 2px;margin-top:6px}#tr #nyHud[hidden]{display:none}#tr #nyHud b{font-size:25px}#tr #nyHud.long span{display:none}}
 #nyBig{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;text-align:center}
 #nyBig canvas{position:absolute;inset:0;width:100%;height:100%}
 #nyBig div{position:absolute;left:0;right:0;top:15vh}
@@ -27,10 +34,9 @@ const CSS = `#nyClock{position:fixed;z-index:2;top:calc(82px + env(safe-area-ins
 #nyBig div{transition:opacity .7s}#nyBig.quiet div{opacity:0}
 #nyBig.words::before{content:"";position:absolute;inset:0;background:rgba(10,4,30,.62);animation:nyDim .5s}@keyframes nyDim{from{opacity:0}}
 body.playing #nyBig.words::before{display:none}body.playing #nyBig.words b{font-size:clamp(38px,min(7vw,13vh),110px)}
-#abFestTag.nySoon{animation:nySoon .5s ease-in-out infinite alternate}@keyframes nySoon{to{color:#fff}}
 @media (max-height:520px){#nyClock{top:calc(64px + env(safe-area-inset-top,0px));padding:7px 18px 7px}#nyClock b{font-size:38px}#nyClock.long b{font-size:32px}}
 @media (max-width:640px) and (orientation:portrait){#nyClock{top:calc(72px + env(safe-area-inset-top,0px));right:12px;padding:7px 14px 7px;font-size:10px}#nyClock b,#nyClock.long b{font-size:32px}#nyClock small{display:none}#nyBig div{top:20vh}}
-@media (prefers-reduced-motion:reduce){#nyBig b.pop,#abFestTag.nySoon{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#nyBig b.pop{animation:none}}`;
 
 export function init(): void {
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
@@ -38,6 +44,22 @@ export function init(): void {
   const clock = Object.assign(document.createElement('button'), { id: 'nyClock', hidden: true, innerHTML: '<span></span><b></b><small></small>' });
   const [cHead, cTime, cNote] = Array.from(clock.children) as HTMLElement[];
   $('menu').append(clock); clock.onclick = () => preview();
+  // the same clock while you play: under the minimap; where the minimap is away (space, the garage, the map…) it stands by itself
+  const hud = Object.assign(document.createElement('div'), { id: 'nyHud', hidden: true, innerHTML: '<span></span><b></b>' }), [hHead, hTime] = Array.from(hud.children) as HTMLElement[];
+  // [the box's look, where it goes]; null: no room for it on this screen
+  function spot(): [string, Element, Element | null] | null {
+    const up = (id: string) => { const e = $(id); return e && !e.hidden ? e : null; }, head = up('garage') || up('charEd'), touch = document.body.classList.contains('touch');
+    if (head){ const row = head.querySelector('.row'); return row && ['mini', row, row.lastElementChild]; }
+    if (up('worldmap')) return ['mini', document.querySelector('.wmHead')!, $('wmHelp')];
+    if (touch) return up('tl') && ['line', $('tl'), $('clock').nextElementSibling];
+    if (up('tr')) return ['', $('tr'), $('minimap').nextElementSibling];
+    if (game.inSpace && game.state === 'play') return ['corner', document.body, null];
+    return innerHeight > 640 ? ['free', document.body, null] : null;
+  }
+  function place(){
+    const at = spot(); if (!at){ hud.hidden = true; return; } const [look, to, before] = at;
+    if (hud.dataset.at !== look || hud.parentElement !== to){ hud.dataset.at = look; hud.className = look; if (before !== hud) to.insertBefore(hud, before); }
+  }
   const big = Object.assign(document.createElement('div'), { id: 'nyBig', hidden: true, innerHTML: '<canvas></canvas><div><b></b><i></i></div>' });
   big.setAttribute('aria-live', 'polite'); document.body.append(big);
   const cv = big.querySelector('canvas')!, g = cv.getContext('2d')!, word = big.querySelector('b')!, under = big.querySelector('i')!;
@@ -97,11 +119,12 @@ export function init(): void {
     if (now < next) return; next = now + 100;
     const on = L.ABX.setting !== 'off', t = newYear(Date.now()), show = on && t.phase !== 'off', tap = document.body.classList.contains('touch') ? 'Tap' : 'Click';
     clock.hidden = !show;
-    if (!show){ before = t.left; $('abFestTag').classList.remove('nySoon'); return; }
+    hud.hidden = !show || !$('menu').hidden && game.state === 'menu' || introUp() || game.state === 'photo' || game.state === 'replay';
+    if (!show){ before = t.left; return; }
     const party1 = t.phase === 'party', txt = party1 ? String(t.year) : clockText(t.left), head = party1 ? 'Happy New Year!' : 'New Year ' + t.year + ' in';
     set(cHead, head); set(cTime, txt); clock.classList.toggle('long', txt.length > 8); set(cNote, party1 ? tap + ' for fireworks' : 'Chennai time · ' + tap.toLowerCase() + ' for a preview');
-    // under the game's clock: the festival's own line becomes the timer
-    if (L.ABX.active === 'newyear'){ const tag = $('abFestTag'); set(tag, party1 ? '✦ HAPPY NEW YEAR ' + t.year : '✦ ' + t.year + ' IN ' + txt); tag.classList.toggle('nySoon', !party1 && t.left < 60e3); }
+    if (!hud.hidden){ place(); set(hHead, party1 ? 'Happy New Year' : t.year + ' in'); set(hTime, txt); hud.classList.toggle('long', txt.length > 8); }
+    if (party1 && L.ABX.active === 'newyear') set($('abFestTag'), '✦ HAPPY NEW YEAR ' + t.year);
     const n = Math.ceil(t.left / 1000);
     if (!party1 && n <= 10){ if (n !== lastN){ lastN = n; pre = null; count(n, t.year); } } else lastN = 0;
     if (party1 && L.ABX.saved().ny !== t.year){
