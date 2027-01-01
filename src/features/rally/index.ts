@@ -728,7 +728,7 @@ export function init(): void {
         // off the stage: warn, then put you back
         if (!onIt || Math.abs(p.lat) > R.half + 10){ run.offT += dt; } else run.offT = Math.max(0, run.offT - dt * 2);
         const far = Math.hypot(game.player.x - R.x[run.i], game.player.z - R.z[run.i]);
-        $('rlWarn').hidden = run.offT < 0.8; if (run.offT >= 0.8) $('rlWarn').textContent = 'Back to the stage! ' + (isTouch ? 'RESET puts you back' : keyName('reset') + ' puts you back');
+        $('rlWarn').hidden = run.offT < 0.8; if (run.offT >= 0.8) $('rlWarn').textContent = 'Back to the stage! ' + (isTouch ? 'MORE, then RESET puts you back' : keyName('reset') + ' puts you back');
         if (run.offT > 7 || far > 160){ run.offT = 0; run.resets++; const i = R_.sIdx(R, run.s); placePlayer(R.x[i], R.z[i], Math.atan2(R.tx[i], R.tz[i])); game.player.y = game.player.gy = R.y[i]; syncMesh(game.player); banner('', 'Back on the stage', 'var(--peach)'); }
         if (run.rt > 600){ rallyAbort('Too slow: the stage closed'); return; }
       } else if (run.st === 'done'){

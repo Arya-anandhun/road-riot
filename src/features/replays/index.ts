@@ -358,7 +358,7 @@ export function init(): void {
   const RP_HZ = 20, RP_KEEP = 15, RP_PN = 13;
   const RP_CAMS = ['Auto', 'Chase', 'Trackside', 'Orbit', 'Fly-by', 'Wheel', 'Heli'], RP_SHOT = [null, 'chase', 'low', 'orbit', 'tele', 'side', 'heli'];
   ACTIONS.push(['replay', 'Instant replay', 'KeyL']); ACT_DEF.replay = 'KeyL'; buildTR();
-  const rpKey = () => isTouch ? 'REPLAY' : keyName('replay');
+  const rpKey = () => isTouch ? 'MORE, then REPLAY' : keyName('replay');
   function rpClear(){ RP.buf.length = 0; RP.slots.length = 0; RP.objSlot.clear(); RP.marks.length = 0; RP.tip = null; RP.nm.length = 0; }
   const rpCanRec = () => game.state === 'play' && game.player && game.player.mesh && game.player.mesh.parent && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket && !game.inSurface && !(typeof RWD !== 'undefined' && RWD.on);
   function rpCan(){

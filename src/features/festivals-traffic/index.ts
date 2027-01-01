@@ -105,7 +105,7 @@ export function init(): void {
       diwali: { name: 'Deepavali', tag: 'DEEPAVALI NIGHTS', hi: 'HAPPY DEEPAVALI!', sub: 'Lamps, kolams and fireworks all over the city', col: '#ffc14a', hex: 0xffb020, kick: 'Festival · Deepavali' },
       pongal: { name: 'Pongal', tag: 'PONGAL DAYS', hi: 'HAPPY PONGAL!', sub: 'Kolams on the streets, kites in the sky, decorated cows', col: '#b8ff5a', hex: 0x9dff3a, kick: 'Festival · Pongal' },
       christmas: { name: 'Christmas', tag: 'CHRISTMAS LIGHTS', hi: 'MERRY CHRISTMAS!', sub: 'Star lanterns on the houses and a giant tree at Marina', col: '#ff6b7d', hex: 0xff3b4a, kick: 'Festival · Christmas' },
-      newyear: { name: "New Year's Eve", tag: 'NEW YEAR\'S EVE', get hi(){ return IST().mo === 11 ? "NEW YEAR'S EVE!" : 'HAPPY NEW YEAR!'; }, get sub(){ return IST().mo === 11 ? 'Fireworks over Marina Beach at midnight' : 'Fireworks all over the city tonight'; }, col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
+      newyear: { name: "New Year's Eve", get tag(){ return IST().mo === 11 ? "NEW YEAR'S EVE" : 'HAPPY NEW YEAR'; }, get hi(){ return IST().mo === 11 ? "NEW YEAR'S EVE!" : 'HAPPY NEW YEAR!'; }, get sub(){ return IST().mo === 11 ? 'Fireworks over Marina Beach at midnight' : 'Fireworks all over the city tonight'; }, col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
       golu: { name: 'Navaratri Golu', tag: 'NAVARATRI GOLU', hi: 'HAPPY NAVARATRI!', sub: 'Golu dolls on the steps and lamps in every doorway', col: '#ff8fd0', hex: 0xff4fa3, kick: 'Festival · Golu' },
       vinayaka: { name: 'Vinayaka Chathurthi', tag: 'VINAYAKA CHATHURTHI', hi: 'HAPPY VINAYAKA CHATHURTHI!', sub: 'Colourful pandals and lights on the streets', col: '#ffa24a', hex: 0xff8a3a, kick: 'Festival · Vinayaka' },
     };
@@ -710,8 +710,8 @@ export function init(): void {
       }
       if (def.kind === 'count'){
         const n = Math.ceil(10 - E.t);
-        if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; LG.newYearFx.count(n, nyYear()); } obj = 'Watch the sky over Marina Beach!'; }
-        else { if (!E.boom){ E.boom = true; LG.newYearFx.party(nyYear()); show(55); } obj = 'Happy New Year! Enjoy the show'; }
+        if (E.t < 10){ if (n !== E.lastN){ E.lastN = n; chainBanner(String(n), `Countdown to ${nyYear()}!`); blip(n <= 3 ? 1320 : 880, .12, 'triangle'); } obj = 'Watch the sky over Marina Beach!'; }
+        else { if (!E.boom){ E.boom = true; chainBanner('HAPPY NEW YEAR!', String(nyYear()) + ' is here!'); LG.HFX.sfx('cheer', 0.7); show(55); } obj = 'Happy New Year! Enjoy the show'; }
         if (E.t > 60){ evEnd(Math.hypot(f.x - 560, f.z) < 900); return; }
       }
       $('abbO').textContent = obj; $('abbTime').textContent = fmt(Math.max(0, left)); $('abbTime').classList.toggle('low', left < 10);
@@ -1095,7 +1095,6 @@ export function init(): void {
       // fireworks across the city at night
       const busy = game.state === 'play' && night > 0.5 && !game.inPlane;
       if (busy && K.fwRate && Math.random() < dt * K.fwRate) randomFirework(Math.random() < 0.15);
-      // (New Year's Eve: the countdown and the midnight party are in src/features/new-year)
       // sparklers in people's hands and flower pots on the pavement (Deepavali)
       if (K.sparkle && busy && dt > 0){
         if ((SPARK.t -= dt) <= 0){ SPARK.t = 1.5; const cp = camera.position; SPARK.who = peds.filter(p => p.on && p.m.visible && !p.slRole && !p.abB && (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2 < 50 * 50).slice(0, HQ ? 4 : 2); }
@@ -1189,6 +1188,6 @@ export function init(): void {
       if (game.state === 'menu' && !$('menu').hidden && (EVB.nT = (EVB.nT || 0) - realDt) <= 0){ EVB.nT = 0.5; newsCard(); }
     });
     label(); apply();
-    return { TOBJ, FW, KITS, COW, KITE, get active(){ return active; }, get K(){ return K; }, get setting(){ return setting; }, saved: SAVE, setFestival, buses, STOPS, CROSS, peds: () => peds.filter(p => p.abW || p.abX || p.abB).length, evStart: id => { const d = active && EVENTS[active].find(e => e.id === id); if (d) evStart(d); return !!d; }, get EV(){ return EV; }, show, IND, indState };
+    return { TOBJ, FW, KITS, COW, KITE, get active(){ return active; }, get K(){ return K; }, setFestival, buses, STOPS, CROSS, peds: () => peds.filter(p => p.abW || p.abX || p.abB).length, evStart: id => { const d = active && EVENTS[active].find(e => e.id === id); if (d) evStart(d); return !!d; }, get EV(){ return EV; }, show, IND, indState };
   })();
 }

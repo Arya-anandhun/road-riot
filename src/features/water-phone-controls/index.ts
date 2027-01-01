@@ -1,4 +1,5 @@
 // @ts-nocheck — converted from src/legacy/580-AF-lakes-phone-controls.js by tools/codemods/to-module.mjs; remove this line once it is typed
+import { AF_DEF, fit } from './layout';
 import { L as LG, provide, $, clamp, game, gameEvent, keys, onHook, override, store, wrap } from '@core';
 
 /** boots exactly where src/legacy/580-AF-lakes-phone-controls.js used to run (src/modules/index.ts) */
@@ -217,12 +218,7 @@ export function init(): void {
   const aflSave = () => store.set('roadRiot.touchLayout', JSON.stringify(AFL));
   function afBuzz(ms){ if (isTouch && AFC.haptic && navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
   function afFovAdd(){ return isTouch && camera.aspect < 0.9 ? 16 : 0; }
-  // where each button sits by default: [side, from that side to its middle, from the bottom to its middle, size] in px
-  const AF_DEF = {
-    land: { left: ['l', 64, 72, 82], right: ['l', 164, 72, 82], wheel: ['l', 118, 100, 170], horn: ['l', 56, 178, 52], zap: ['l', 150, 182, 52], down: ['l', 262, 64, 60], up: ['l', 262, 146, 60],
-      gas: ['r', 68, 78, 96], brake: ['r', 178, 58, 74], hand: ['r', 168, 158, 64], nos: ['r', 70, 192, 64], use: ['r', 262, 120, 62], jgun: ['r', 160, 240, 68], jmis: ['r', 248, 200, 60], jgear: ['l', 222, 190, 52], lock: ['l', 56, 178, 52], hyper: ['l', 150, 182, 52] },
-    port: { left: ['l', 56, 80, 84], right: ['l', 152, 80, 84], wheel: ['l', 104, 112, 174], horn: ['l', 50, 200, 54], zap: ['l', 140, 204, 54], down: ['l', 50, 286, 58], up: ['l', 140, 286, 58],
-      gas: ['r', 62, 86, 98], brake: ['r', 164, 62, 76], hand: ['r', 158, 166, 66], nos: ['r', 62, 200, 66], use: ['r', 62, 300, 64], jgun: ['l', 214, 236, 66], jmis: ['l', 206, 320, 60], jgear: ['l', 116, 230, 58], lock: ['l', 50, 200, 54], hyper: ['l', 140, 204, 54] } };
+  // where each button sits by default: AF_DEF in ./layout.ts
   // the captain's view of the airliner: the buttons go below the screens and at the edges of the window. Side 't': from the right, just above the screens, or above the menu row there (its third number is not used). W: with the thumb wheel. free: how high the buttons reach, wide: the width they need
   const AF_POV = {
     land: { left: ['l', 58, 56, 80], right: ['l', 146, 56, 80], wheel: ['l', 96, 88, 150], down: ['l', 228, 44, 58], up: ['l', 294, 44, 58], jgear: ['l', 210, 126, 52], gas: ['r', 62, 58, 92], brake: ['r', 152, 48, 70], hand: ['r', 226, 44, 62], nos: ['t', 46, 0, 56], use: ['t', 110, 0, 56], free: 104, wide: 640 },
@@ -243,19 +239,19 @@ export function init(): void {
   function afcApply(){
     if (!isTouch && !document.body.classList.contains('afEditing')) return;
     document.body.classList.add('afLay');
-    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, V = afPovSet(o, W, H), D = V ? { ...AF_DEF[o], ...V } : AF_DEF[o], S = V ? V.S : AFC.size, put = V ? [[V.map.left + V.map.width / 2, V.map.top + V.map.height / 2, V.map.width / 2 - 3]] : []; let extra = 0, els = [...document.querySelectorAll('#touch button, #afWheel')];
+    const o = afOri(), W = innerWidth, H = innerHeight, L = AFL[o] || {}, V = afPovSet(o, W, H), D = V ? { ...AF_DEF[o], ...V } : AF_DEF[o], S = V ? V.S : AFC.size * fit(W, H), put = V ? [[V.map.left + V.map.width / 2, V.map.top + V.map.height / 2, V.map.width / 2 - 3]] : []; let extra = 0, els = [...document.querySelectorAll('#touch button, #afWheel')];
     if (V){ const own = e => { const u = L[afId(e)]; return !u ? 2 : u.x != null ? 0 : 1; }; els.sort((a, b) => own(a) - own(b)); }   // the player's own places first, then the ones made bigger or smaller, then the rest: each keeps clear of those before it, and of the round map
     for (const el of els){
       const id = afId(el); let d = D[id];
       if (!d){ d = ['l', 56 + (extra % 2) * 92, (o === 'port' ? 380 : 250) + (extra >> 1) * 72, 56]; extra++; }   // buttons other groups add later
-      const u = L[id] || {}, mine = V && L[id] && AF_DEF[o][id], sz = Math.max(V && !u.s ? 44 : 0, mine ? Math.round(mine[3] * AFC.size * (u.s || 1)) : Math.round(d[3] * S * (u.s || 1)));   // mine: a button the player changed keeps the size it has everywhere else
+      const u = L[id] || {}, mine = V && L[id] && AF_DEF[o][id], sz = Math.max(V && !u.s ? 44 : 0, mine ? Math.round(mine[3] * AFC.size * fit(W, H) * (u.s || 1)) : Math.round(d[3] * S * (u.s || 1)));   // mine: a button the player changed keeps the size it has everywhere else
       let cx = u.x != null ? u.x * W : d[0] === 'l' ? d[1] * S + AFW.safeL : W - d[1] * S - AFW.safeL, cy = u.y != null ? u.y * H : d[0] === 't' ? afDeck.lim - 6 - V.lean - sz / 2 : H - d[2] * S - afSafeB;
       if (d[0] === 't' && u.x == null){ const m = V.map, r = m.width / 2; if (cy - sz / 2 < m.bottom && Math.hypot(W - AFW.safeL - 46 * S - m.left - r, cy - m.top - r) < r + sz / 2 + 1) cx -= W - m.left - AFW.safeL - 18; }   // a low screen: beside the round map, not on it
       cx = clamp(cx, sz / 2 + 2, W - sz / 2 - 2); cy = clamp(cy, sz / 2 + 2, H - sz / 2 - 2);
       if (V && V[id] && V.uses(id)){ if (u.x == null) [cx, cy] = afFree(put, cx, cy, sz / 2, W, H); put.push([cx, cy, sz / 2]); }
       if (V && id === 'use' && !V.mid && cx > W / 2 + 90) document.documentElement.style.setProperty('--povW', 2 * (cx - sz / 2 - 6 - W / 2) + 'px');   // the tip over the window stops before the F button
       el.style.left = (cx - sz / 2) + 'px'; el.style.top = (cy - sz / 2) + 'px'; el.style.width = el.style.height = sz + 'px';
-      if (el.tagName === 'BUTTON') el.style.fontSize = Math.round(clamp(sz * 0.26, 12, 30)) + 'px';
+      if (el.tagName === 'BUTTON'){ el.style.fontSize = clamp(sz * 0.155, 9, 15).toFixed(1) + 'px'; el.style.setProperty('--bz', sz + 'px'); }   // --bz: the icon's size (src/features/phone-buttons)
     }
     document.documentElement.style.setProperty('--afA', AFC.alpha);
     document.body.classList.toggle('afUp', !!AFC.upright);
@@ -317,7 +313,7 @@ export function init(): void {
     const play = game.state === 'play', B = document.body, car = play && game.player && !game.onFoot && !game.inPlane && !game.inSpace && !game.inRocket;
     // steering by tilt or wheel turns into the same smooth steering a game controller gives
     const tiltOK = AFC.steer === 'tilt' && AFT.on && game.time - AFT.seen < 3;
-    let st = null; if (play && !(PAD && PAD.on)){ if (tiltOK){ AFT.sm += (afTiltVal() - AFT.sm) * Math.min(1, realDt * 14); st = AFT.sm; } else if (AFC.steer === 'wheel') st = AFT.wheel; }
+    let st = null; const AR = LG.phoneButtons; if (play && !(PAD && PAD.on)){ if (car && AR && AR.held){ AR.ease(realDt); st = AR.steer; } else if (tiltOK){ AFT.sm += (afTiltVal() - AFT.sm) * Math.min(1, realDt * 14); st = AFT.sm; } else if (AFC.steer === 'wheel') st = AFT.wheel; }
     if (st !== null){ game.padSteer = Math.abs(st) < 0.02 ? 0 : -st; const L = st < -0.35, R = st > 0.35; if (L !== AFT.lk){ keys.left = L; AFT.lk = L; } if (R !== AFT.rk){ keys.right = R; AFT.rk = R; } }
     else if (AFT.lk || AFT.rk || AFT.usedSt){ keys.left = keys.right = false; AFT.lk = AFT.rk = false; if (!(PAD && PAD.on)) game.padSteer = 0; }
     AFT.usedSt = st !== null;
@@ -334,7 +330,7 @@ export function init(): void {
     if ((AFT.ctxT -= realDt) > 0) return; AFT.ctxT = 0.15;
     const q = id => document.querySelector(`#touch [data-k="${id}"], #touch [data-a="${id}"], #touch [data-af="${id}"]`), sm = AFC.ctx && !B.classList.contains('afEditing');
     const sp = Math.abs(game.curSpeed || 0), foot = !!game.onFoot, fly = !!game.inPlane, P = game.inPlane, sea = !P ? '' : P.acKind === 'boat' ? P.kind : P.acKind === 'dive' || P.acKind === 'deck' ? P.acKind : '', walk = game.inSurface && game.surf && game.surf.walk || '', own = game.inSpace && !game.inSurface;   // boats and diving (src/features/sea) use these buttons too
-    const vis = { use: !sm || foot || own || game.inSurface || !!game.nearMark || sp < 7 || fly, nos: !sm || foot || fly || own || game.inSurface || !car || game.nos > 0.25, hand: !sm || !fly || !P.acKind || P.acKind === 'liner' || sea === 'jet' || sea === 'fish' || sea === 'dive', horn: !sm || car, zap: !sea && !walk && !own };
+    const vis = { use: !sm || foot || own || game.inSurface || !!game.nearMark || (fly ? !!P.acKind || P.y < 3 : sp < 7), nos: !sm || foot || fly || own || game.inSurface || !car || game.nos > 0.25, hand: !sm || !fly || !P.acKind || P.acKind === 'liner' || sea === 'jet' || sea === 'fish' || sea === 'dive', horn: !sm || car, zap: !sea && !walk && !own && (!sm || foot || game.heat > 0 || !!game.mission || game.mode !== 'free' || !!(car && game.player.spec.tank)), jgear: !sm || !fly || !!P.acKind || P.gearDown !== false || P.y < 260 };   // ZAP: only when there is somebody to zap; else it waits under •••
     for (const id in vis){ const el = q(id); if (el) el.classList.toggle('afHide', !vis[id]); }
     const lbl = { gas: foot || walk || sea === 'deck' ? 'GO' : sea === 'dive' ? 'SWIM' : 'GAS', brake: foot || walk || sea === 'deck' || sea === 'dive' ? 'BACK' : P && P.acKind === 'liner' ? 'SLOW' : 'BRAKE', hand: own ? 'FIRE' : sea === 'dive' || walk === 'float' ? 'UP' : sea === 'fish' ? 'NET' : foot || walk || game.inSurface || sea === 'jet' ? 'JUMP' : P && !P.acKind ? 'AIR BRAKE' : P && P.acKind === 'liner' ? 'BRAKES' : 'DRIFT', nos: own ? 'WARP' : sea === 'dive' || walk === 'float' ? 'DOWN' : foot || walk || sea === 'deck' ? 'RUN' : fly ? 'BOOST' : 'NOS' };
     for (const id in lbl){ const el = q(id); if (el && el.textContent !== lbl[id]) el.textContent = lbl[id]; }

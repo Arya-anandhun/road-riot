@@ -199,7 +199,7 @@ export function init(): void {
         + `<button class="phIco" data-go="msgs"><span style="background:linear-gradient(140deg,#9dff3a,#1fa85a)">💬</span>Messages${un ? `<em>${un}</em>` : ''}</button>`
         + `<button class="phIco" data-go="feed"><span style="background:linear-gradient(140deg,#ff4fa3,#ffd166)">📸</span>Macha!${np ? `<em>${np}</em>` : ''}</button>`
         + `<button class="phIco" data-go="map"><span style="background:linear-gradient(140deg,#5ef2ff,#3a6cff)">🗺️</span>Map</button></div>`
-        + `<div class="phHint">${isTouch ? 'Tap PHONE' : 'Tab or Esc'} to put the phone away</div>`;
+        + `<div class="phHint">${isTouch ? 'Tap MORE, then PHONE,' : 'Tab or Esc'} to put the phone away</div>`;
     } else if (app === 'msgs'){
       const last = {}; for (const m of P.msgs) last[m.from] = m;
       const order = Object.keys(last).filter(k => PH_PEOPLE[k]).sort((a, b) => last[b].t - last[a].t);
@@ -315,7 +315,7 @@ export function init(): void {
     PH.peak = Math.max(sp, PH.peak - dt * 25);
     // mission offers arrive as texts every few minutes in Free Roam
     if (game.mode === 'free' && !game.mission){ if ((PH.offerT -= dt) <= 0){ PH.offerT = 150 + Math.random() * 100; phOffer(); } }
-    if (PH.welcomeT > 0 && (PH.welcomeT -= dt) <= 0){ phData().welcomed = 1; phText('rook', `New phone? ${isTouch ? 'Tap PHONE' : 'Press Tab'} to read texts, see who's posting about you and set routes on the Map 📱`); }
+    if (PH.welcomeT > 0 && (PH.welcomeT -= dt) <= 0){ phData().welcomed = 1; phText('rook', `New phone? ${isTouch ? 'Tap MORE, then PHONE,' : 'Press Tab'} to read texts, see who's posting about you and set routes on the Map 📱`); }
   });
   onHook('frame', realDt => {
     if (game.state !== 'play'){ PH.peak = 0; if (PH.open) phOpen(false); }

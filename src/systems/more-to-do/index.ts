@@ -345,7 +345,7 @@ export function init(): void {
   const PAD = { on: false, last: {}, btn: [], look: false };
   hintKeys();
   function keyName(a){
-    if (document.body.classList.contains('touch')) return { gas: 'GAS', brake: 'BRAKE', left: '◀', right: '▶', hand: 'DRIFT', nos: 'NOS', use: 'F', cam: 'CAM', map: 'MAP', reset: 'RESET', zap: 'ZAP', quit: 'X', gear: 'WHEELS' }[a] || a;
+    if (document.body.classList.contains('touch')) return { gas: 'GAS', brake: 'BRAKE', left: '◀', right: '▶', hand: 'DRIFT', nos: 'NOS', use: 'F', cam: 'CAM', map: 'MAP', reset: 'MORE, then RESET', zap: 'ZAP', quit: 'X', gear: 'WHEELS' }[a] || a;
     if (PAD.on) return { gas: 'RT', brake: 'LT', left: 'the left stick', right: 'the left stick', hand: 'A', nos: 'B', use: 'X', cam: 'Y', map: 'Back', reset: 'LB', zap: 'RB', quit: 'X', gear: 'D-pad left' }[a] || a;
     return keyLabel(game.userKeys[a] || ACT_DEF[a]);
   }
