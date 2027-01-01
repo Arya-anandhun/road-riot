@@ -105,7 +105,7 @@ export function init(): void {
       diwali: { name: 'Deepavali', tag: 'DEEPAVALI NIGHTS', hi: 'HAPPY DEEPAVALI!', sub: 'Lamps, kolams and fireworks all over the city', col: '#ffc14a', hex: 0xffb020, kick: 'Festival · Deepavali' },
       pongal: { name: 'Pongal', tag: 'PONGAL DAYS', hi: 'HAPPY PONGAL!', sub: 'Kolams on the streets, kites in the sky, decorated cows', col: '#b8ff5a', hex: 0x9dff3a, kick: 'Festival · Pongal' },
       christmas: { name: 'Christmas', tag: 'CHRISTMAS LIGHTS', hi: 'MERRY CHRISTMAS!', sub: 'Star lanterns on the houses and a giant tree at Marina', col: '#ff6b7d', hex: 0xff3b4a, kick: 'Festival · Christmas' },
-      newyear: { name: "New Year's Eve", get tag(){ return IST().mo === 11 ? "NEW YEAR'S EVE" : 'HAPPY NEW YEAR'; }, get hi(){ return IST().mo === 11 ? "NEW YEAR'S EVE!" : 'HAPPY NEW YEAR!'; }, get sub(){ return IST().mo === 11 ? 'Fireworks over Marina Beach at midnight' : 'Fireworks all over the city tonight'; }, col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
+      newyear: { name: "New Year's Eve", get tag(){ return IST().mo === 11 ? "NEW YEAR'S EVE" : 'HAPPY NEW YEAR'; }, get hi(){ return IST().mo === 11 ? "NEW YEAR'S EVE!" : 'HAPPY NEW YEAR!'; }, sub: 'Fireworks all over the city tonight', col: '#5ef2ff', hex: 0x5ef2ff, kick: 'Festival · New Year' },
       golu: { name: 'Navaratri Golu', tag: 'NAVARATRI GOLU', hi: 'HAPPY NAVARATRI!', sub: 'Golu dolls on the steps and lamps in every doorway', col: '#ff8fd0', hex: 0xff4fa3, kick: 'Festival · Golu' },
       vinayaka: { name: 'Vinayaka Chathurthi', tag: 'VINAYAKA CHATHURTHI', hi: 'HAPPY VINAYAKA CHATHURTHI!', sub: 'Colourful pandals and lights on the streets', col: '#ffa24a', hex: 0xff8a3a, kick: 'Festival · Vinayaka' },
     };

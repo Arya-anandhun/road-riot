@@ -227,7 +227,7 @@ export function init(): void {
     if (ABUSE.fly){
       const up = keys.hand ? 1 : raw.ControlLeft || raw.ControlRight ? -1 : 0, g = groundAt(game.player.x, game.player.z);
       game.player.vy = up * 14; game.player.y = Math.max(g, (game.player.y || 0) + up * 14 * dt + game.GRAV * dt * dt); game.player.gy = g;
-      if (game.player.y > g + 0.5){ const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0) + (game.padSteer || 0); game.player.h += steer * 1.6 * dt;
+      if (game.player.y > g + 0.5){ const steer = game.padSteer || (keys.left ? 1 : 0) - (keys.right ? 1 : 0); game.player.h += steer * 1.6 * dt;
         const vF = game.player.vx * Math.sin(game.player.h) + game.player.vz * Math.cos(game.player.h), want = keys.gas ? Math.max(vF, 0) + 30 * dt : keys.brake ? vF - 30 * dt : vF * Math.exp(-0.4 * dt);
         const V = clamp(want, -20, ABUSE.fast ? 140 : 70); game.player.vx = Math.sin(game.player.h) * V; game.player.vz = Math.cos(game.player.h) * V; syncMesh(game.player); }
     }

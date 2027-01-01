@@ -47,15 +47,16 @@ export function init(): void {
 
   // ---------- the top row: what you need while driving stays, the rest waits in the drawer ----------
   const dots = Object.assign(document.createElement('button'), { id: 'pbDots', textContent: 'MORE' }); dots.setAttribute('aria-label', 'More buttons'); dots.setAttribute('aria-expanded', 'false');
-  const zap = Object.assign(document.createElement('button'), { id: 'pbZap', textContent: 'ZAP', className: 'ground-only' });
+  const zap = Object.assign(document.createElement('button'), { id: 'pbZap', textContent: 'ZAP', className: 'ground-only' }), radio = Object.assign(document.createElement('button'), { id: 'pbRadio', textContent: 'RADIO' });
   (bar.querySelector('[data-a=menu]') as HTMLElement).textContent = 'MENU'; $('rwdBtn').textContent = 'REWIND';
-  more.append(...[...bar.children].filter(b => !/^(menu|cam|map)$/.test((b as HTMLElement).dataset.a || '')), zap); bar.append(dots, more);
+  more.append(...[...bar.children].filter(b => !/^(menu|cam|map)$/.test((b as HTMLElement).dataset.a || '')), radio, zap); bar.append(dots, more);
   let openT = 0;
   function open(on: boolean): void { more.hidden = !on; openT = 7; dots.classList.toggle('pbOpen', on); dots.setAttribute('aria-expanded', String(on)); }
   dots.addEventListener('pointerdown', e => { e.preventDefault(); if (game.state === 'play') open(more.hidden); });
   zap.addEventListener('pointerdown', e => { e.preventDefault(); if (game.state === 'play') L.fireBlaster(); });
-  // one tap is enough: the drawer shuts again, except after REWIND and ZAP, which you use more than once
-  more.addEventListener('pointerdown', e => { const b = (e.target as HTMLElement).closest('button'); openT = 7; if (b && b !== zap && b.id !== 'rwdBtn') open(false); });
+  radio.addEventListener('pointerdown', e => { e.preventDefault(); if (game.state === 'play') $('radio').click(); });
+  // one tap is enough: the drawer shuts again, except after REWIND, RADIO and ZAP, which you use more than once
+  more.addEventListener('pointerdown', e => { const b = (e.target as HTMLElement).closest('button'); openT = 7; if (b && b !== zap && b !== radio && b.id !== 'rwdBtn') open(false); });
   addEventListener('pointerdown', e => { if (!more.hidden && !(e.target as HTMLElement).closest?.('#tbar')) open(false); }, true);
 
   // ---------- slide from one button to the other without lifting your thumb ----------
@@ -66,6 +67,7 @@ export function init(): void {
     P.ks.forEach((k, i) => { (keys as any)[k] = on[i]; P.el[i].classList.toggle('on', on[i]); });
     if (P.ks[0] === 'left') { A.held = s.length > 0; want = A.held ? P.last * amount(s[s.length - 1]) : 0; if (!A.held) A.steer = 0; }
   }
+  // (the older handlers in src/systems/input-audio let the button's own key go on every one of these events, so a finger that is still down is pressed again)
   for (const P of pads) {
     const where = (e: PointerEvent) => along(e.clientX, e.clientY, mid(P.el[0]), mid(P.el[1]));
     const move = (e: PointerEvent, first: number) => {
@@ -73,7 +75,7 @@ export function init(): void {
     P.el.forEach((b, i) => {
       b.addEventListener('pointerdown', e => { if (game.state !== 'play') return; P.at.delete(e.pointerId); move(e, i ? 1 : -1); });
       b.addEventListener('pointermove', e => { if (P.at.has(e.pointerId)) move(e, 0); });
-      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(n, e => { if (!P.at.delete(e.pointerId)) return; P.last = Math.sign([...P.at.values()].pop() || 0); press(P); });
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(n, e => { const had = P.at.delete(e.pointerId); if (!had && !P.at.size) return; if (had) P.last = Math.sign([...P.at.values()].pop() || 0); press(P); });
     });
   }
   const letGo = () => { for (const P of pads) if (P.at.size) { P.at.clear(); P.last = 0; press(P); } };
@@ -83,8 +85,8 @@ export function init(): void {
     if (!L.isTouch) return;
     if (game.state !== was) { if (was === 'play') { letGo(); open(false); } was = game.state; }
     if (!more.hidden && (openT -= dt) <= 0) open(false);
-    if ((t -= dt) > 0) return; t = 0.15; dressAll();
-    const z = q('[data-a=zap]'), no = !!game.inPlane || !!game.inSpace || !z || !z.classList.contains('afHide'); if (zap.hidden !== no) zap.hidden = no;
+    if ((t -= dt) > 0) return; t = 0.15; dressAll(); dots.classList.toggle('agHot', more.hidden && !!bar.querySelector('#aaRpBtn.agHot'));   // a replay is ready: MORE glows until you open it
+    const z = q('[data-a=zap]'), no = !!game.inPlane || !!game.inSpace || game.mode === 'race' || !z || !z.classList.contains('afHide'); if (zap.hidden !== no) zap.hidden = no;
   });
   dressAll();
 }

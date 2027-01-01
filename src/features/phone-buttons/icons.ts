@@ -19,13 +19,14 @@ const PIC: Record<string, string> = {
   menu: P('M4 6.5h16M4 12h16M4 17.5h16'), cam: P('M3 8h4l2-3h6l2 3h4v11H3z') + O(12, 13, 3.6), map: P('M9 4L3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.5zM9 4v14M15 6.5v14'),
   reset: P('M4 12a8 8 0 1 0 2.5-5.8M4 3.5v5h5'), phone: `<rect x='6.5' y='2' width='11' height='20' rx='2.5'/>` + P('M10.5 18.5h3'), swap: P('M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4'),
   rewind: F('M11.5 5.5v13L2.5 12zM21 5.5v13L12 12z'), photo: `<rect x='3' y='4' width='18' height='16' rx='2'/>` + O(8.5, 9.5, 1.8) + P('M3.5 18l6-5 4 3 3-2.5 4 3.5'), replay: `<rect x='2.5' y='4.5' width='19' height='15' rx='3'/>` + F('M10 8.5v7l6-3.5z'),
+  radio: `<rect x='2.5' y='8' width='19' height='12.5' rx='2.5'/>` + O(8, 14.2, 2.8) + P('M14 12h4.5M14 16.5h4.5M6 8L17 3'),
   more: F('M5 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM12 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM19 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z'),
 };
 /** the word on a button (other modules change it: DRIFT, JUMP, FIRE…) says which picture it gets */
 const WORD: Record<string, string> = {
   '◀': 'left', '▶': 'right', '▲': 'up', '▼': 'down', GAS: 'gas', GO: 'walk', SWIM: 'swim', BRAKE: 'brake', BACK: 'back', SLOW: 'brake', DRIFT: 'drift', JUMP: 'jump', UP: 'up', DOWN: 'down', FIRE: 'fire', NET: 'net', 'AIR BRAKE': 'air', BRAKES: 'brake',
   NOS: 'nos', WARP: 'hyper', RUN: 'run', BOOST: 'nos', F: 'use', ZAP: 'zap', HORN: 'horn', GUN: 'gun', MISSILE: 'missile', WHEELS: 'wheels', LOCK: 'lock', HYPER: 'hyper',
-  '☰': 'menu', MENU: 'menu', CAM: 'cam', MAP: 'map', RESET: 'reset', PHONE: 'phone', SWAP: 'swap', REWIND: 'rewind', PHOTO: 'photo', REPLAY: 'replay', MORE: 'more',
+  '☰': 'menu', MENU: 'menu', CAM: 'cam', MAP: 'map', RESET: 'reset', PHONE: 'phone', SWAP: 'swap', REWIND: 'rewind', PHOTO: 'photo', REPLAY: 'replay', RADIO: 'radio', MORE: 'more',
 };
 export const ARROWS = new Set(['◀', '▶', '▲', '▼']);
 export const iconOf = (word: string): string | undefined => WORD[word.trim()];

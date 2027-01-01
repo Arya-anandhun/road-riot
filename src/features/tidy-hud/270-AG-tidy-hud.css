@@ -42,7 +42,7 @@ html body #tut{padding:7px 14px;gap:2px;max-width:min(360px,calc(100vw - 32px))}
 html body #tut b{font-size:14px}
 /* phones: the REPLAY top button glows when there is something worth watching; no extra button on the screen */
 body.touch #aaRpTip{display:none!important}
-#aaRpBtn.agHot{color:#111!important;background:var(--gold)!important;box-shadow:0 0 14px var(--gold);animation:agHot 1s ease-in-out infinite alternate}
+#aaRpBtn.agHot,#pbDots.agHot{color:#111!important;background:var(--gold)!important;box-shadow:0 0 14px var(--gold);animation:agHot 1s ease-in-out infinite alternate}
 @keyframes agHot{to{box-shadow:0 0 4px var(--gold)}}
 /* a message that has to squeeze in fades what is under it for a moment */
 body.agBnr #tut{opacity:0!important;pointer-events:none;transition:opacity .15s}   /* the tip steps aside while a message shows */
