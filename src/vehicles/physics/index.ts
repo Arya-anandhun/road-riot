@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/090-physics.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L, provide, COLLIDE_FNS, SURF_FNS, api, clamp, define, game, keys, lerp, store, wrapA, afterBoot } from '@core';
+import { pastEdge } from '../../world/world-size';
 
 /** boots exactly where src/legacy/090-physics.js used to run (src/modules/index.ts) */
 export const slot = '090-physics';
@@ -183,7 +184,7 @@ export function init(): void {
       const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz), m = r + s.r;
       if (d < m && d > 1e-4){ const nx = dx / d, nz = dz / d; c.x = s.x + nx * m; c.z = s.z + nz * m; hit = Math.max(hit, wallBounce(c, nx, nz)); }
     }
-    for (const B of islandBoxes || L.islandBoxes) hit = Math.max(hit, collideBox(c, B, r));
+    for (const B of islandBoxes || L.islandBoxes) if (!B.air) hit = Math.max(hit, collideBox(c, B, r));
     if (inHillBox(c.x, c.z)) hit = Math.max(hit, hillCollide(c, r)); else if (raisedAt(c.x, c.z)) {} else c.gy = hasGround(c.x, c.z) ? groundAt(c.x, c.z, c.y) : 0;
     if (!onLand(c.x, c.z)){ if (c.spec && (c.spec.amphib || c === game.player) && inSea(c.x, c.z)){ c.onWater = true; c.lx = c.x; c.lz = c.z; } else { if (c.lx !== undefined){ c.x = c.lx; c.z = c.lz; } c.vx *= -0.25; c.vz *= -0.25; hit = Math.max(hit, 5); } }
     else { c.onWater = false; c.lx = c.x; c.lz = c.z; }
@@ -200,7 +201,7 @@ export function init(): void {
     c.x += nx * over; c.z += nz * over;
     return wallBounce(c, nx, nz);
   }
-  const inSea = (x, z) => x > -1000 && x < 15000 && Math.abs(z) < 12000;
+  const inSea = (x, z) => !pastEdge(x, z, 600) && (x > -1000 || Math.abs(z) > 6000);   // (not along the back of the mainland)
   function syncMesh(...a){ return api.syncMesh.apply(this, a); }   // wrappable: wrap('syncMesh', next => …)
   function syncMeshBase(c, pitch){
     c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.y = c.h; c.mesh.rotation.x = pitch || 0;

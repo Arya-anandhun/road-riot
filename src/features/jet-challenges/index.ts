@@ -176,7 +176,8 @@ export function init(): void {
   const words = () => document.body.classList.contains('touch') ? 'HANGAR' : LG.PAD.on ? 'D-pad up · Hangar' : `${LG.keyName('heliDown')} · Hangar`;   // the same key as "helicopter down", so your own key choice works here too
   let hintOn = false; const hint = on => { if (on !== hintOn){ hintOn = on; if (on) put('jcHint', words()); $('jcHint').hidden = !on; } };
   const P = initPanel({ saved, nextPay, start, home, hint, canOpen: slow });
-  function hangarKey(){ if (C) return; if (P.open()) return blip(700, .08, 'triangle'); if (isJet(game.inPlane) && game.state === 'play' && !(X.jetRange && X.jetRange.stage === 'on')) banner('', 'Land and slow down to open the hangar'); }
+  function hangarKey(){ if (C || LG.planeChase.armed && game.inPlane && game.inPlane.y >= 3) return;   // (then the same key drops flares)
+    if (P.open()) return blip(700, .08, 'triangle'); if (isJet(game.inPlane) && game.state === 'play' && !(X.jetRange && X.jetRange.stage === 'on')) banner('', 'Land and slow down to open the hangar'); }
   addEventListener('keydown', e => { if (e.repeat || game.state !== 'play' || game.rebinding || !game.inPlane || !isJet(game.inPlane) || e.target && e.target.tagName === 'INPUT') return; const k = LG.keyCode(e.code); if (k === 'KeyG') hangarKey(); else if (k === 'KeyX' && C) quit(); });
   $('jcHint').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }); $('jcHint').addEventListener('click', () => { P.open(); $('jcHint').blur(); }); $('jcQuit').addEventListener('click', () => { quit(); $('jcQuit').blur(); });
   let keysFor = false;

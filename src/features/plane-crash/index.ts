@@ -16,6 +16,7 @@ export interface PlaneCrash {
   /** at touchdown; vy is negative */ touch(pl: any, vy: number, r: number, p: number): 'ok' | 'hard' | 'big';
   /** the handling; always the same object, so read it straight away */ f(pl: any): PlaneFactors;
   /** the big crash. It does not bring the plane back: its owner counts pl.crash down and does that */ big(pl: any, why: 'hit' | 'land' | 'water' | 'scrape'): void;
+  /** shots and heat: costs health, and parts break on the way down. part: where a missile hit. keep: never below this health */ shot(pl: any, hp: number, part?: string, keep?: number): void;
   /** clear all damage, show the clean model */ reset(pl: any): void;
   /** true during the crash */ readonly busy: boolean;
   /** true while the crash camera is on: black bars, no HUD (read in src/systems/frame) */ readonly cine: boolean;
@@ -53,6 +54,11 @@ export function init(): void {
     if (isJet(pl) && D.hp <= 40 && !D.el && part !== 'leg'){ D.el = 2; part = part && D[part] > was && part !== 'tail' ? part : 'el'; }
     const now = part ? D[part] : 0; if (now > 1 && was < 2 && (part === 'wl' || part === 'wr' || part === 'tail')){ const c = bends(pl).chips[part === 'wl' ? 0 : part === 'wr' ? 1 : 2]; if (c.g.children.length){ const S = SHOW(), s = part === 'wl' ? 1 : part === 'wr' ? -1 : 0; paint(c, pl); S.start(c, pl, 6, 0.75); c.vx += Math.cos(pl.h) * s * 6 + J(2); c.vz -= Math.sin(pl.h) * s * 6 + J(2); c.vy += 5; c.wx = J(5); c.wy = J(3); c.wz = J(7); } }
     wear(pl); shake(0.35); if (LG.HFX) LG.HFX.sfx('crash_small', 0.5, 0.4); blip(110, .16, 'sawtooth'); if (!part || now > was) tell(pl, part || 'body', now); gameEvent('planeHit', { pl, part: part || 'body', level: now }); return D;
+  }
+  function shot(pl, hp, part = '', keep = 0){
+    if (!pl || pl.crash > 0 || LG.admin.god || chal(pl)) return; const D = dmgOf(pl), a = D.hp; if (a <= keep) return; if (part) hurt(pl, part, (D[part] || 0) + 1, Math.min(hp, a - keep)); else { D.hp = Math.max(keep, a - hp); D.flew = true; D.stop = 0; D.told = false; }
+    if (D.hp <= 0) return big(pl, 'hit'); const over = k => a > k && D.hp <= k;
+    if (!part && over(70)) hurt(pl, Math.random() < 0.5 ? 'wl' : 'wr', 1, 0); if (!part && over(40) && D.el < 2) hurt(pl, 'el', 2, 0); if (over(20)) hurt(pl, 'tail', 1, 0);
   }
   const paint = (c, pl) => { const ud = pl.mesh.userData, fuse = isLiner(pl) && pl.mesh.children.find(o => o.isMesh && o.material.map); for (const m of c.g.children) if (m.userData.ch !== 'vc') m.material = fuse ? fuse.material : ud.mats[m.userData.ch]; };
   const sparks = (h, n) => { LG.emitSparks(h.x, h.y, h.z, n); };
@@ -161,6 +167,6 @@ export function init(): void {
   });
   onHook('start', clear);
   onHook('event', (t, d) => { if (t === 'planeRespawn'){ endSlow(); fade(false); const m = LG.BQ && LG.BQ.cur; if (m && (m.main === 'CRASH!' || m.main === 'SPLASH!')) LG.bannerClear(); } });
-  const planeCrash: PlaneCrash = { check, touch, f, big, reset, get busy(){ return !!last && last.crash > 0; }, get cine(){ return !!last && last.crash > 0 && !!show && show.S.on; }, get show(){ return show; }, get bend(){ return bend; }, get parts(){ return parts; }, skip, bends, pieces };
+  const planeCrash: PlaneCrash = { check, touch, f, big, shot, reset, get busy(){ return !!last && last.crash > 0; }, get cine(){ return !!last && last.crash > 0 && !!show && show.S.on; }, get show(){ return show; }, get bend(){ return bend; }, get parts(){ return parts; }, skip, bends, pieces };
   provide({ planeCrash });
 }

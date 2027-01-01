@@ -1,5 +1,6 @@
 // @ts-nocheck — driveable boats: a new group, plain game code like its neighbours
 import { L as LG, $, LAND_TESTS, MAP_DRAWERS, MARK_FINDERS, ST, clamp, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap, wrapA } from '@core';
+import { pastEdge } from '../../world/world-size';
 import { SEA, sv } from './shared';
 import { makeFisher, makeJetSki, makeSpeedboat, makeYacht, boatMats } from './models';
 import { hash, smooth } from './kit';
@@ -86,7 +87,7 @@ export function initBoats(){
         if (best){ B.x += best[0] * Math.max(0.05, dt * 5); B.z += best[1] * Math.max(0.05, dt * 5); B.vf *= 0.9; } else if (B.safe) put(B, B.safe.x, B.safe.z, B.safe.h); }
       if (hit > 3 && B.bumpT <= 0){ B.bumpT = 0.5; game.shake = Math.max(game.shake, clamp(hit / 30, 0.1, 0.6)); blip(95, 0.16, 'sawtooth'); splash(B, clamp(hit / 40, 0.1, 0.7)); }
     } else if ((B.safeT -= dt) <= 0){ B.safeT = 1; if (fits(B, B.x, B.z, B.h, 3)) B.safe = { x: B.x, z: B.z, h: B.h }; }
-    if (Math.abs(B.x - 2500) > 7400 || Math.abs(B.z) > 6400){ B.x = ox; B.z = oz; B.vf *= -0.4; if (game.bannerT <= 0) banner('', 'Edge of the map · turning back'); }
+    if (pastEdge(B.x, B.z, 600)){ B.x = ox; B.z = oz; B.vf *= -0.4; if (game.bannerT <= 0) banner('', 'Edge of the map · turning back'); }
     // up and down: the hull follows the water, but it can't be pulled down faster than gravity, so quick boats fly off the crests
     const W = heights(B), plane = smooth(5, S.top * 0.6, B.vf), lift = plane * (B.kind === 'yacht' ? 0.05 : B.kind === 'fish' ? 0.06 : 0.2), wy = W.avg + lift, vw = dt > 0 ? clamp((wy - (B.wy ?? wy)) / dt, -6, 6) : 0; B.wy = wy;
     for (const R of SEA.ramps){ const dx = B.x - R.x, dz = B.z - R.z, a = dx * R.s + dz * R.c, b = dx * R.c - dz * R.s; if (Math.abs(b) < R.w && a > -R.l && a < R.l && !B.air && B.vf > 9 && wrapA(B.h - R.h) < 0.8 && wrapA(B.h - R.h) > -0.8){ B.air = true; B.airT = 0; B.flip = 0; B.spin = 0; B.vy = clamp(B.vf * 0.36, 5, 12.5); B.y += 0.4; SEA.whoosh(); } }

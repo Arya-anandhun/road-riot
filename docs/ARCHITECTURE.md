@@ -276,6 +276,7 @@ holds `010-overlays.css`, used by many):
 | `270-A` … `320-F` | `src/features/{phone-radio, street-life, leads-property-heist, circuits-rewind, tuning-photo, levels-fest-floods}` |
 | `330-H`, `340-I`, `350-J` | `src/vehicles/garage-400-cars`, `src/systems/crowd-traffic`, `src/world/districts` |
 | `360-K`, `370-L`, `380-M`, `390-N` | `src/features/jobs`, `src/world/expressway-islands`, `src/features/damage-fuel`, `src/systems/traffic-lights` |
+| `371-far-islands` (new) | `src/world/far-islands` (five islands far out at sea: where they are in `isles.ts`; the edge of the world is in `src/world/world-size.ts`; the water has 16 places for islands, and the last two go to the far islands nearest to you) |
 | `400-O`, `410-P` | `src/render/car-reflections`, `src/render/weather-fx` |
 | `415-G-settings-render` | `src/ui/settings-panel` (typed; `renderSettings`; + the shared settings partials `120-menu-AO-to-G-…html`, `330-AO-to-G-settings.css`, `380-AO-to-G-…html`) |
 | `420-Q`, `430-R`, `440-S` | `src/vehicles/driving-crashes`, `src/systems/chases-drag`, `src/features/stunt-park-meet` |

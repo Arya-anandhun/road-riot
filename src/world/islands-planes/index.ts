@@ -1,5 +1,6 @@
 // @ts-nocheck — converted from src/legacy/210-world-airports-islands-planes.js by tools/codemods/to-module.mjs; remove this line once it is typed
 import { L as LG, provide, $, LAND_TESTS, MAP_DRAWERS, api, clamp, define, game, gameEvent, keys, rand, raw } from '@core';
+import { keepX, keepZ, pastEdge } from '../world-size';
 import { fighterKit } from './fighter';
 import { gearRules } from './gear-rules';
 import { cabinKit } from '../../vehicles/cabin';
@@ -772,11 +773,12 @@ export function init(): void {
       // lying on its belly: no engine power, no steering, no take-off
     const { steer, pitch: stick } = FLY.input(pl);
     pl.thr = clamp(pl.thr + (belly ? -1 : (up ? 1 : 0) - (dn ? 1 : 0)) * 0.7 * dt, 0, 1);
+    const burn = LG.planeChase.armed ? 0.1 : 0.28;   // police jets behind you: long burns, so that you can outrun them
     const cap = nosCap(), boost = !!keys.nos && awake && game.nos > 0 && !pl.abDry && !belly && !(D && pl.dmg.el > 1);
     // out of afterburner fuel: wait until some has built up again (or Shift is let go), or it would flash on and off all the time
-    if (!keys.nos || game.nos > cap * 0.35) pl.abDry = false; else if (boost && game.nos - dt * 0.28 <= 0) pl.abDry = true;
+    if (!keys.nos || game.nos > cap * 0.35) pl.abDry = false; else if (boost && game.nos - dt * burn <= 0) pl.abDry = true;
     // the afterburner drinks from the nitro tank, but slowly enough for a good long burn
-    if (boost) game.nos = Math.max(0, game.nos - dt * 0.28); else game.nos = Math.min(cap, game.nos + dt * 0.15);
+    if (boost) game.nos = Math.max(0, game.nos - dt * burn); else game.nos = Math.min(cap, game.nos + dt * 0.15);
     if (admin.infNitro) game.nos = cap; game.nosOn = boost;
     // the air gets thinner the higher you go; jet engines need its oxygen, so they lose power and finally cut out
     const air = clamp(1 - (pl.y - 450) / 450, 0, 1);
@@ -820,7 +822,7 @@ export function init(): void {
     }
     const vy = belly ? 0 : Math.sin(pl.p) * pl.v - (ground ? 0 : Math.max(0, VS - pl.v) * 0.5), cp = Math.cos(pl.p);
     pl.x += Math.sin(pl.h) * cp * pl.v * dt; pl.z += Math.cos(pl.h) * cp * pl.v * dt; pl.y += vy * dt;
-    if (Math.abs(pl.x - 2500) > 8000 || Math.abs(pl.z) > 7000){ pl.x = clamp(pl.x, -5500, 10500); pl.z = clamp(pl.z, -7000, 7000); pl.h += Math.PI * dt; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+    if (pastEdge(pl.x, pl.z)){ pl.x = keepX(pl.x); pl.z = keepZ(pl.z); pl.h += Math.PI * dt; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
     if (pl.y > 1400){ pl.y = 1400; pl.p = Math.min(pl.p, 0); }
     if (ground && (up || pl.v < 6)) pl.landed = false;   // the landing roll is over
     if (pl.y <= 0 || (!ground && vy <= 0 && pl.y <= 0.05)){   // so close to the ground counts as touching it, or a very soft landing was missed
@@ -848,7 +850,7 @@ export function init(): void {
     // shaking: the wind on the panel, and the engine roaring against its shut doors
     const jolt = Math.max(ground ? 0 : pl.brk * clamp(pl.v / 260, 0, 1) * 0.12, pl.revP * (0.03 + 0.1 * clamp(pl.v / 50, 0, 1))); if (jolt > 0.01) game.shake = Math.max(game.shake, jolt);
     syncPlane(pl);
-    setPrompt((LG.jetGear && LG.jetGear.hint(pl)) || FLY.hint(pl) || (pl.v > 240 && !pl.out ? `MACH ${(pl.v / SOUND).toFixed(2)}${pl.v >= SOUND ? ' · SUPERSONIC' : ' · Shift for afterburner'}` : ground && pl.landed && pl.v > 12 && !pl.revOn ? `${LG.keyName('brake')} · Reverse thrust${isTouch ? '' : `    ${LG.keyName('hand')} · Air brake`}` : ground && pl.v < 6 && !pl.revOn ? 'F · Get out' : pl.out ? `Engine off · no oxygen · falling (restarts below 380 m)` : pl.y > 450 ? `Thin air · oxygen ${Math.round(air * 100)}% · space at 900 m` : ''));
+    setPrompt((LG.jetGear && LG.jetGear.hint(pl)) || FLY.hint(pl) || (pl.v > 240 && !pl.out ? `MACH ${(pl.v / SOUND).toFixed(2)}${pl.v >= SOUND ? ' · SUPERSONIC' : ` · ${LG.isTouch ? 'BOOST' : LG.keyName('nos')} for afterburner`}` : ground && pl.landed && pl.v > 12 && !pl.revOn ? `${LG.keyName('brake')} · Reverse thrust${isTouch ? '' : `    ${LG.keyName('hand')} · Air brake`}` : ground && pl.v < 6 && !pl.revOn ? 'F · Get out' : pl.out ? `Engine off · no oxygen · falling (restarts below 380 m)` : pl.y > 450 ? `Thin air · oxygen ${Math.round(air * 100)}% · space at 900 m` : ''));
     return Math.abs(pl.v);
   }
   // rolling backwards in reverse, at about walking to running pace. It waits a moment after stopping, so you can let go of S in

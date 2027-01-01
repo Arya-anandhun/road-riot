@@ -20,12 +20,13 @@ const PIC: Record<string, string> = {
   reset: P('M4 12a8 8 0 1 0 2.5-5.8M4 3.5v5h5'), phone: `<rect x='6.5' y='2' width='11' height='20' rx='2.5'/>` + P('M10.5 18.5h3'), swap: P('M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4'),
   rewind: F('M11.5 5.5v13L2.5 12zM21 5.5v13L12 12z'), photo: `<rect x='3' y='4' width='18' height='16' rx='2'/>` + O(8.5, 9.5, 1.8) + P('M3.5 18l6-5 4 3 3-2.5 4 3.5'), replay: `<rect x='2.5' y='4.5' width='19' height='15' rx='3'/>` + F('M10 8.5v7l6-3.5z'),
   radio: `<rect x='2.5' y='8' width='19' height='12.5' rx='2.5'/>` + O(8, 14.2, 2.8) + P('M14 12h4.5M14 16.5h4.5M6 8L17 3'),
+  flares: P('M12 3v6M5.5 5.5l3.5 4.5M18.5 5.5L15 10') + F('M12 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 14.5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM18 14.5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4z') + P('M12 18v3.5M6 20v1.5M18 20v1.5'),
   more: F('M5 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM12 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM19 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z'),
 };
 /** the word on a button (other modules change it: DRIFT, JUMP, FIRE…) says which picture it gets */
 const WORD: Record<string, string> = {
   '◀': 'left', '▶': 'right', '▲': 'up', '▼': 'down', GAS: 'gas', GO: 'walk', SWIM: 'swim', BRAKE: 'brake', BACK: 'back', SLOW: 'brake', DRIFT: 'drift', JUMP: 'jump', UP: 'up', DOWN: 'down', FIRE: 'fire', NET: 'net', 'AIR BRAKE': 'air', BRAKES: 'brake',
-  NOS: 'nos', WARP: 'hyper', RUN: 'run', BOOST: 'nos', F: 'use', ZAP: 'zap', HORN: 'horn', GUN: 'gun', MISSILE: 'missile', WHEELS: 'wheels', LOCK: 'lock', HYPER: 'hyper',
+  NOS: 'nos', WARP: 'hyper', RUN: 'run', BOOST: 'nos', F: 'use', ZAP: 'zap', HORN: 'horn', GUN: 'gun', MISSILE: 'missile', WHEELS: 'wheels', FLARES: 'flares', LOCK: 'lock', HYPER: 'hyper',
   '☰': 'menu', MENU: 'menu', CAM: 'cam', MAP: 'map', RESET: 'reset', PHONE: 'phone', SWAP: 'swap', REWIND: 'rewind', PHOTO: 'photo', REPLAY: 'replay', RADIO: 'radio', MORE: 'more',
 };
 export const ARROWS = new Set(['◀', '▶', '▲', '▼']);

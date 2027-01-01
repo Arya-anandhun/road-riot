@@ -403,6 +403,28 @@ export default [
     window.__pcPl = 1; free(); return ['plane chase', ...out];
   },
   async () => {
+    // JET FIGHT: after a taken jet several police jets come and shoot; flares fool a missile, a hit costs health, and faster than sound they give up one by one
+    const C = __ev('planeChase'), F = C.fight, ev = __ev, K = __rr().keys, bad = t => { throw new Error('jet fight: ' + t + ' · ' + JSON.stringify({ jets: C.fighters.map(f => f.st + Math.round(f.dist)), v: J && J.v, lost: F.S.lost, dmg: J && J.dmg })); };
+    let J = null; __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); for (const k in K) K[k] = false; J = ev('planes')[0]; ev('enterPlane(planes[0])'); J.taken = true; ev("gameEvent('planeTaken', { pl: planes[0], src: 'jet' })");
+    const fly = (until, s, v) => { for (let i = 0; i < s * 20; i++){ Object.assign(J, { y: 320, p: 0, r: 0, thr: 1, v }); if (Math.abs(J.x - 3000) > 5000 || Math.abs(J.z) > 5000) Object.assign(J, { h: Math.atan2(3000 - J.x, -J.z) }); if (until()) return true; __pump(3); } return false; };
+    Object.assign(J, { x: 1800, z: -600, h: 0.6 }); if (!C.armed) bad('the jet was taken, but it is no fight'); const most = ev('game.raceCfg.diff') === 'easy' ? 2 : 3;
+    if (!fly(() => C.fighters.length >= most && F.S.shots > 5, 75, 220)) bad('no fight'); if (ev('game.heat') < 3) bad('stars ' + ev('game.heat')); const n = C.fighters.length;
+    ev('planeCrash').reset(J); F.S.misT = 0; if (!fly(() => F.missiles.some(m => m.on && !m.bait), 40, 220)) bad('no missile'); __pump(6); if (document.getElementById('pcMis').hidden) bad('no warning'); F.S.flares = 4; if (!F.flare() || F.S.flares !== 3 || F.missiles.some(m => m.on && !m.bait && !m.miss)) bad('the flares did not fool it');
+    if (!fly(() => !F.missiles.some(m => m.on), 12, 220)) bad('the fooled missile never ends');
+    { const fl = () => { const b = document.querySelector('#touch [data-af=jflr]'); document.body.classList.add('touch'); const v = getComputedStyle(b).display !== 'none'; document.body.classList.remove('touch'); return v; }; __pump(2); if (!fl()) bad('no FLARES button in the air'); F.S.aim = C.fighters[0]; for (let i = 0; i < 5; i++){ J.y = 15; J.p = 0; __pump(1); } if (!document.getElementById('pcMis').hidden && !F.missiles.some(m => m.on)) bad('the lock warning stays when you fly low'); }
+    ev('planeCrash').reset(J); F.S.safe = 0; F.S.misT = 0; if (!fly(() => J.dmg && J.dmg.hp < 75, 60, 220)) bad('nothing ever hits'); ev('planeCrash').reset(J); F.S.misT = 99;
+    F.S.heat = 0; if (!fly(() => { F.S.heat = 0; F.S.misT = 99; if (J.dmg && J.dmg.hp < 60) ev('planeCrash').reset(J); return !C.active; }, 40, 390)) bad('never lost them'); __pump(2); if (ev('game.heat')) bad('stars after getting away'); if (ev('game.inPlane') !== J || J.taken) bad('the jet is not yours to fly on');
+    F.S.heat = 0.99; if (!fly(() => J.dmg && J.dmg.hp < 95, 8, 390)) bad('too hot, but nothing breaks'); ev('planeCrash').reset(J); __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); if (!document.getElementById('pcFight').hidden || document.body.classList.contains('pcArmed')) bad('the fight is still on the screen');
+    return ['jet fight', n, 'shots', F.S.shots, 'hits', F.S.hits];
+  },
+  async () => {
+    // FAR ISLANDS: reset puts the car back on the island's own road, you can walk under the big wheel, a car floats off Star Isle, the tree has no invisible hill round it
+    const ev = __ev, bad = t => { throw new Error('far islands: ' + t); }; __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); const p = ev('game.player'), out = [], I = ev('ISLANDS').slice(-5); if (I.length !== 5 || I.some(q => Math.hypot(q.x, q.z) < 9000)) bad('not five far islands');
+    for (const q of I){ ev(`placePlayer(${q.x + 40}, ${q.z + 260}, 1)`); __pump(3); ev('resetCar()'); __pump(20); const d = Math.hypot(p.x - q.x, p.z - q.z); out.push(Math.round(d)); if (d < 295 || d > 318 || !ev('onLand')(p.x, p.z)) bad('reset on ' + q.name + ' goes ' + Math.round(d) + ' m from its middle'); }
+    const F = I.find(q => /funfair/i.test(q.name)), S = I.find(q => /star/i.test(q.name)); ev(`placePlayer(${F.x + 166}, ${F.z - 45}, 0)`); for (let i = 0; i < 120; i++){ p.vz = 14; p.vx = 0; __pump(3); if (p.z > F.z + 5) break; } if (p.z < F.z) bad('an invisible wall beside the big wheel');
+    ev(`placePlayer(${S.x + S.r - 12}, ${S.z}, Math.PI / 2)`); let wet = false; for (let i = 0; i < 80 && !wet; i++){ p.vx = 16; p.vz = 0; __pump(3); wet = !!p.onWater; } if (!wet) bad('the car does not float off Star Isle'); document.getElementById('mFree').click(); __pump(5); return ['far islands', ...out];
+  },
+  async () => {
     // PLANES TOGETHER: the real airliner, the crash and the chase in one go
     const L = __ev('liner'), C = __ev('planeChase'), ev = __ev, bad = t => { throw new Error('planes together: ' + t); }, heat = () => ev('game.heat');
     const take = () => { __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); ev('cine.active && endCine()'); L.take('gate', ev('AC.parked[0]')); __pump(45); ev('useAction()'); __pump(40); if (!L.active) bad('not in the plane'); };

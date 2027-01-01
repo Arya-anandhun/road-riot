@@ -2,6 +2,7 @@
 // The world map (key V): one picture of the ground (map-ground.ts), and over it, every frame, what moves: turfs, signs, names,
 // the waypoint and you. Zoom with the wheel, two fingers, + and −; drag to move; tap a place for its card or bare land for a waypoint.
 import { L as LG, $, MAP_DRAWERS, AREAS, clamp, game, keys, raw, store } from '@core';
+import { WORLD, pastEdge } from '../world-size';
 import { layoutMap } from './map-labels';
 import { groundKit } from './map-ground';
 import { iconKit, svgIcon } from './map-icons';
@@ -11,9 +12,9 @@ const FILTERS = [['fun', 'Races & fun', 'flag', '#ff4fa3'], ['shop', 'Shops & fu
 const now = () => performance.now(), hexOf = c => '#' + new THREE.Color(c).getHexString(), far = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 9950 ? 1 : 0) + ' km';
 
 export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS, HILL_C, focus, isTouch, banner, blip, setWaypoint }){
-  const WM = { x0: -3000, x1: 7900, z0: -4250, z1: 4879 };   // the world the map knows, in metres (rally makes it wider)
+  const WM = { x0: -3000, x1: WORLD.cx + WORLD.hx, z0: -WORLD.hz, z1: WORLD.hz };   // the world the map knows, in metres (rally makes it wider)
   const box = $('worldmap'), stage = $('wmStage'), cv = $('wmCanvas'), g = cv.getContext('2d'), tip = $('wmTip'), IC = iconKit(), GND = groundKit({ ISLANDS, BRIDGES, AIRPORTS, skyCones });
-  let W = 1194, H = 1000, Q = 1, open = false, openT = 0, V = { cx: 2000, cz: 0, k: 0.1 }, home = { ...V }, anim = null, lastT = 0, freeT = 0;
+  let W = 1194, H = 1000, Q = 1, open = false, openT = 0, V = { cx: 2000, cz: 0, k: 0.1 }, home = { ...V }, start = { ...V }, anim = null, lastT = 0, freeT = 0;
   const X = x => (x - V.cx) * V.k + W / 2, Z = z => (z - V.cz) * V.k + H / 2, wx = px => V.cx + (px - W / 2) / V.k, wz = py => V.cz + (py - H / 2) / V.k;
   const off = new Set((store.get('roadRiot.mapOff') || '').split(',').filter(Boolean)), on = k => !off.has(k);
 
@@ -35,11 +36,12 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   }
 
   /* ---------- the view ---------- */
-  function bounds(){ let x1 = 0, z0 = 0, z1 = 0; for (const I of ISLANDS){ x1 = Math.max(x1, I.x + I.r); z0 = Math.min(z0, I.z - I.r); z1 = Math.max(z1, I.z + I.r); } return { x0: Math.min(WM.x0, -4680), x1: Math.min(WM.x1, x1 + 260), z0: Math.max(WM.z0, z0 - 230), z1: Math.min(WM.z1, z1 + 380) }; }
+  // home: the whole world, as far out as you can zoom. start: what you see first, without the far islands, or the city would be a dot
+  function bounds(near){ let x1 = 0, z0 = 0, z1 = 0; for (const I of ISLANDS){ if (near && I.far) continue; x1 = Math.max(x1, I.x + I.r); z0 = Math.min(z0, I.z - I.r); z1 = Math.max(z1, I.z + I.r); } const m = near ? 0 : 500; return { x0: Math.min(WM.x0, -4680), x1: Math.min(WM.x1, x1 + 260 + m), z0: Math.max(WM.z0, z0 - 230 - m), z1: Math.min(WM.z1, z1 + 380 + m) }; }
   function size(w, h, q){
     if (w === W && h === H && q === Q && cv.width === Math.round(w * q) && home.ok) return;
-    const was = Math.abs(V.k / home.k - 1) < 0.01 || !home.ok; W = w; H = h; Q = q; cv.width = Math.round(w * q); cv.height = Math.round(h * q);
-    const B = bounds(); home = { cx: (B.x0 + B.x1) / 2, cz: (B.z0 + B.z1) / 2, k: Math.min(w / (B.x1 - B.x0), h / (B.z1 - B.z0)), ok: true }; pics.all = null; if (pics.near) pics.near.w = 0; if (was) V = { ...home }; hold(V);
+    const was = Math.abs(V.k / start.k - 1) < 0.01 || !home.ok; W = w; H = h; Q = q; cv.width = Math.round(w * q); cv.height = Math.round(h * q);
+    const see = B => ({ cx: (B.x0 + B.x1) / 2, cz: (B.z0 + B.z1) / 2, k: Math.min(w / (B.x1 - B.x0), h / (B.z1 - B.z0)) }); home = { ...see(bounds()), ok: true }; start = see(bounds(true)); pics.all = null; if (pics.near) pics.near.w = 0; if (was) V = { ...start }; hold(V);
   }
   const fit = () => size(Math.max(80, stage.clientWidth), Math.max(80, stage.clientHeight), Math.min(2, window.devicePixelRatio || 1));
   // never further out than the whole world, never past its edge
@@ -61,7 +63,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
     ISLANDS.forEach((I, i) => add({ id: 'i' + i, name: I.name.toUpperCase(), x: I.x, z: I.z, r: I.r + 30, imp: 100 - i * 0.1, size: 18, col: '#ffffff' }));
     add({ id: 'chennai', name: 'CHENNAI', x: 0, z: 0, imp: 99.5, size: 22, col: '#ffd7e8', k1: 0.6, r: 300, mid: true });
     for (const [id, n, x, z, imp, c] of [['myl', 'Mylapore', -320, 150, 69, '#ffd0b8'], ['tn', 'T. Nagar', 120, 250, 68, '#ffe3a0'], ['mar', 'Marina Beach', 537, 130, 67, '#a8f0ff'], ['stp', 'Stunt Park', 0, -640, 55, '#ffd0b8']]) add({ id, name: n, x, z, imp, size: 15, col: c, k0: 0.12, r: id === 'mar' ? 6 : 0 });
-    AIRPORTS.forEach((A, i) => add({ id: 'ap' + i, kind: 'air', ic: 'plane', col: '#5ef2ff', x: A.rx, z: (A.rz0 + A.rz1) / 2, name: i ? A.name + ' Airport' : 'Chennai Intl Airport', lab: i ? '' : 'Chennai Intl', what: 'Planes wait here · walk up and get in', imp: i ? 78 : 86, lk: 0.05, way: A }));
+    AIRPORTS.forEach((A, i) => add({ id: 'ap' + i, kind: 'air', ic: 'plane', col: '#5ef2ff', x: A.rx, z: (A.rz0 + A.rz1) / 2, name: i ? A.name + ' Airport' : 'Chennai Intl Airport', lab: i ? '' : 'Chennai Intl', what: planes.some(p => p.home === A) ? 'Planes wait here · walk up and get in' : 'A runway to land on · the ticket desk flies you home', imp: i ? 78 : 86, lk: 0.05, way: A }));
     const R = LG.rocket; if (R) add({ id: 'space', kind: 'air', ic: 'rocket', col: '#ffb84a', x: R.padX, z: R.padZ, name: 'Space Center', what: 'Fly a rocket to space', imp: 84, lk: 0.055, way: { x: R.padX - 30, z: R.padZ, name: 'Space Center' } });
     if (game.mode === 'free'){
       if (!game.mission) GIVERS.forEach((G, i) => add({ id: 'gv' + i, kind: 'fun', ic: G.act ? 'star' : 'bang', col: hexOf(G.color), x: G.x, z: G.z, name: G.name, what: G.desc || 'Mission', imp: G.act ? 56 : 53 - i * 0.1, k0: G.act ? 0 : 0.06, lk: G.act ? 0.09 : 0.2 }));
@@ -83,7 +85,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
   const iconR = () => clamp(8.5 + Math.log2(V.k / 0.05) * 1.1, 8.5, 13) - (small() ? 1 : 0);
   let pick = null, over = null, me = null;
   function lay(){
-    const asks = [], r = iconR(), k = V.k, z = !small() ? 1 : k < 0.04 ? 0.74 : 0.84, grow = clamp(1 + Math.log2(k / home.k) * 0.05, 1, 1.2); byId = new Map();
+    const asks = [], r = iconR(), k = V.k, z = !small() ? 1 : k < 0.04 ? 0.74 : 0.84, grow = clamp(1 + Math.log2(k / start.k) * 0.05, 1, 1.2); byId = new Map();
     for (const p of places){
       if (p.kind && off.has(p.kind)) continue; const hot = p.id === pick || p.id === over; if (!hot && (k < (p.k0 || 0) || p.k1 && k > p.k1)) continue;
       const x = X(p.x), y = Z(p.z); if (x < -260 || y < -260 || x > W + 260 || y > H + 260) continue; byId.set(p.id, p); p.px = x; p.py = y;
@@ -111,7 +113,7 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
 
   /* ---------- you and your waypoint ---------- */
   let wayBox = null;
-  const where = () => { const f = game.player && focus(); if (!f || game.inSpace) return null; return f.x > WM.x0 - 1500 && f.x < WM.x1 + 1500 && f.z > WM.z0 - 1500 && f.z < WM.z1 + 1500 ? f : null; };   // up in space there is no "here" on this map
+  const where = () => { const f = game.player && focus(); if (!f || game.inSpace) return null; return pastEdge(f.x, f.z, -1500) ? null : f; };   // up in space there is no "here" on this map
   const pill = (t, x, y, col, ink) => { const w = wide(t, 14) + 16, x0 = clamp(x - w / 2, 6, W - w - 6), y0 = clamp(y - 10, 6, H - 26); return { x0, y0, x1: x0 + w, y1: y0 + 20, t, col, ink }; };
   const drawPill = P => { g.fillStyle = P.col; g.beginPath(); g.moveTo(P.x0 + 2, P.y0 + 1); g.lineTo(P.x1, P.y0); g.lineTo(P.x1 - 3, P.y1); g.lineTo(P.x0, P.y1 - 1); g.closePath(); g.fill(); g.font = `700 14px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.ink; g.fillText(P.t, (P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2 + 1); };
   function plan(f){
@@ -229,11 +231,11 @@ export function worldMap({ ISLANDS, BRIDGES, AIRPORTS, skyCones, planes, GIVERS,
     const to = force !== undefined ? force : box.hidden; if (to && game.state !== 'play') return;
     box.hidden = !to; game.state = to ? 'map' : 'play'; $('touch').hidden = to || !isTouch; for (const k in keys) keys[k] = false; for (const k in raw) raw[k] = false;
     held.clear(); P_.clear(); drag = pinch = anim = pad = null; aim = false; over = null; hoverXY = null; leaveT = 0; hideTip(); clearTimeout(freeT); open = to;
-    if (to){ fit(); V = { ...home }; placeT = -1e9; lastT = openT = now(); born.clear(); help(); } else { const c = document.activeElement; if (c && box.contains(c)) c.blur(); if (pics.near){ pics.near.c.width = pics.near.c.height = 0; pics.near = null; } freeT = setTimeout(drop, 30000); }
+    if (to){ fit(); const f = where(), far = f && (Math.abs(f.x - start.cx) > W / 2 / start.k || Math.abs(f.z - start.cz) > H / 2 / start.k); V = hold({ ...start, ...(far ? { cx: f.x, cz: f.z } : {}) }); placeT = -1e9; lastT = openT = now(); born.clear(); help(); } else { const c = document.activeElement; if (c && box.contains(c)) c.blur(); if (pics.near){ pics.near.c.width = pics.near.c.height = 0; pics.near = null; } freeT = setTimeout(drop, 30000); }
   }
   // closed for a while: give the memory of the big pictures back (they are painted again in a moment)
   function drop(){ if (open) return; if (pics.all){ pics.all.c.width = pics.all.c.height = 0; pics.all = null; } cv.width = cv.height = 1; home.ok = false; IC.clear(); }
   return { WM, wmC: cv, wmX: x => X(x) * Q, wmZ: z => Z(z) * Q, drawWorldMap: draw, toggleWorldMap: toggle, paintMap: GND.paint,
     // for the tests: what is on the map now, and the view
-    mapProbe: () => ({ shown: shown.map(P => ({ ...P })), view: { ...V }, home: { ...home }, w: W, h: H, places: places.length, me: me && { ...me }, tip: tip.hidden ? null : tipP && tipP.name, paints: [pics.all && pics.all.n, pics.near && pics.near.n], look: (x, z, k) => { anim = null; V = hold({ cx: x, cz: z, k }); }, px: (x, z) => [X(x), Z(z)], find: id => places.find(p => p.id === id) }) };
+    mapProbe: () => ({ shown: shown.map(P => ({ ...P })), view: { ...V }, home: { ...home }, start: { ...start }, w: W, h: H, places: places.length, me: me && { ...me }, tip: tip.hidden ? null : tipP && tipP.name, paints: [pics.all && pics.all.n, pics.near && pics.near.n], look: (x, z, k) => { anim = null; V = hold({ cx: x, cz: z, k }); }, px: (x, z) => [X(x), Z(z)], find: id => places.find(p => p.id === id) }) };
 }

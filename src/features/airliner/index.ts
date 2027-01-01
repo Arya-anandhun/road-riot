@@ -2,6 +2,7 @@
 //   everyone getting off (slide, parachutes): ./scene.ts      the view from the captain's seat: ./cockpit.ts, its screens: ./screens.ts
 //   what breaks and the big crash: src/features/plane-crash     the police and the fighters: src/features/plane-chase
 import { L as LG, provide, $, COLLIDE_FNS, MAP_DRAWERS, clamp, game, gameEvent, keys, onHook, raw, wrap, wrapA } from '@core';
+import { WORLD, keepX, keepZ, pastEdge } from '../../world/world-size';
 import { offBoard } from './scene';
 import { cockpit } from './cockpit';
 declare const THREE: any;   // the global from the CDN
@@ -219,7 +220,7 @@ export function init(): void {
   function move(P: LinerState, dt: number, VS: number, F: any){
     const c = Math.cos(P.p), ox = P.x, oz = P.z; P.x += Math.sin(P.h) * c * P.v * dt; P.z += Math.cos(P.h) * c * P.v * dt;
     // the end of the world: it turns round by itself
-    const ex = P.x < -4900 || P.x > 9900, ez = Math.abs(P.z) > 6400; if (ex || ez){ const d = wrapA(Math.atan2(2500 - P.x, -P.z) - P.h); P.r += (clamp(d, -1, 1) * 0.5 - P.r) * Math.min(1, dt * 2.5); P.h += clamp(d, -1, 1) * 0.25 * dt; P.x = clamp(P.x, -5500, 10500); P.z = clamp(P.z, -7000, 7000); if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+    if (pastEdge(P.x, P.z, 600)){ const d = wrapA(Math.atan2(WORLD.cx - P.x, -P.z) - P.h); P.r += (clamp(d, -1, 1) * 0.5 - P.r) * Math.min(1, dt * 2.5); P.h += clamp(d, -1, 1) * 0.25 * dt; P.x = keepX(P.x); P.z = keepZ(P.z); if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
     ground(P.x, P.z, P.y);
     if (P.airT > 0){
       P.airT += dt; let t = Math.sin(P.p) * P.v - Math.max(0, VS - P.v) * 0.9 - P.idle * 3; const low = P.y - G.y; if (t < 0 && low < 12) t *= mix(0.55, 1, low / 12);   // a cushion of air just above the ground

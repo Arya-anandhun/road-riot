@@ -49,6 +49,7 @@ import * as crowdTraffic from '../systems/crowd-traffic';
 import * as districts from '../world/districts';
 import * as jobs from '../features/jobs';
 import * as expressway from '../world/expressway-islands';
+import * as farIslands from '../world/far-islands';
 import * as damageFuel from '../features/damage-fuel';
 import * as trafficLights from '../systems/traffic-lights';
 import * as carReflections from '../render/car-reflections';
@@ -140,6 +141,7 @@ export const MODULES: RRModule[] = [
   districts,      // 350  group J: new districts
   jobs,           // 360  group K: 400 city jobs and the story
   expressway,     // 370  group L: South Expressway, countryside, three islands
+  farIslands,     // 371  five islands far out at sea
   damageFuel,     // 380  group M: damage, mechanics and fuel
   trafficLights,  // 390  group N: traffic lights and lanes
   carReflections, // 400  group O: shiny cars, a glowing city

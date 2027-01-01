@@ -3,7 +3,7 @@ import { AF_DEF, fit } from '../../src/features/water-phone-controls/layout';
 import { iconOf, mask, names, words } from '../../src/features/phone-buttons/icons';
 import { along, amount, ease, side } from '../../src/features/phone-buttons/steer';
 
-const SETS = { car: 'left right horn zap gas brake hand nos use', foot: 'left right zap gas brake hand nos use', jet: 'left right up down gas brake hand nos use jgun jmis jgear', ship: 'left right up down gas brake hand nos use lock hyper', wheel: 'wheel horn zap gas brake hand nos use' };
+const SETS = { car: 'left right horn zap gas brake hand nos use', foot: 'left right zap gas brake hand nos use', jet: 'left right up down gas brake hand nos use jgun jmis jgear', chased: 'left right up down gas brake hand nos jgun jmis jgear jflr', ship: 'left right up down gas brake hand nos use lock hyper', wheel: 'wheel horn zap gas brake hand nos use' };
 describe('phone buttons', () => {
   for (const [w, h] of [[667, 375], [740, 360], [844, 390], [932, 430], [1180, 820], [360, 740], [375, 667], [390, 844], [430, 932], [820, 1180]]) it(`no two touch each other or leave the screen: ${w}x${h}`, () => {
     const D = AF_DEF[h > w ? 'port' : 'land'], S = fit(w, h);

@@ -4,6 +4,7 @@ import { reverseBlast } from '../../world/islands-planes/braking';
 import { aircraftKit } from './aircraft';
 import { linerGear } from './gear';
 import { L as LG, provide, $, AREAS, MAP_DRAWERS, MARK_FINDERS, SET, ST, TP, clamp, fmtR, game, gameEvent, keys, lerp, onHook, raw, wrap, wrapA } from '@core';
+import { pastEdge } from '../../world/world-size';
 
 /** boots exactly where src/legacy/550-AC-airport-helicopters.js used to run (src/modules/index.ts) */
 export const slot = '550-AC-airport-helicopters';
@@ -869,7 +870,7 @@ export function init(): void {
       H.r += (clamp(-H.yawV * Math.max(vf, 6) * 0.012, -0.4, 0.4) - H.r) * Math.min(1, dt * 3);
       const ox = H.x, oz = H.z; H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt + Math.sin(game.time * 1.7) * 0.01;
       if (H.y > 650){ H.y = 650; H.vy = Math.min(0, H.vy); if (game.bannerT <= 0) banner('', 'The air is too thin up here', 'var(--peach)'); }
-      if (Math.abs(H.x - 2500) > 7500 || Math.abs(H.z) > 6500){ H.x = ox; H.z = oz; H.vx *= -0.5; H.vz *= -0.5; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
+      if (pastEdge(H.x, H.z, 500)){ H.x = ox; H.z = oz; H.vx *= -0.5; H.vz *= -0.5; if (game.bannerT <= 0) banner('', 'Edge of the world · turning back'); }
       // walls: the body and the rotor tip in front of you
       const sp = Math.hypot(H.vx, H.vz), ax = sp > 0.5 ? H.vx / sp * 5 : 0, az = sp > 0.5 ? H.vz / sp * 5 : 0;
       const S1 = acSurf(H.x + ax, H.z + az, H.y + 3), S0 = acSurf(H.x, H.z, H.y + 3);

@@ -1,5 +1,6 @@
 // @ts-nocheck — the police's two fighter jets: how they look and how they fly. They only fly beside you, cross in front of
-// you and drop bright flares; they never shoot and never touch you. Built once, when you first take off in a taken plane
+// you and drop bright flares and never touch you. After a taken fighter jet they get behind you and shoot (./fight.ts).
+// Built once, when you first take off in a taken plane
 import { L as LG, clamp, game, wrapA } from '@core';
 
 const PI = Math.PI, R = Math.random;
@@ -69,7 +70,7 @@ export function fighterFleet(){
     const m = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: 4, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.visible = false; m.name = 'policeFlares'; scene.add(m);
     return (fl = { m, on: 0, q: Array.from({ length: FN }, () => ({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 })) });
   }
-  function flare(F){ const q = flares().q[fi++ % FN], s = (R() - 0.5) * 26; q.t = 2.6; q.x = F.x - Math.sin(F.h) * 8; q.y = F.y - 0.5; q.z = F.z - Math.cos(F.h) * 8; q.vx = Math.sin(F.h) * F.v * 0.86 + Math.cos(F.h) * s; q.vy = 4 + R() * 6; q.vz = Math.cos(F.h) * F.v * 0.86 - Math.sin(F.h) * s; fl.on = 1; }
+  function flare(F, keep = 0.86, wide = 26){ const q = flares().q[fi++ % FN], s = (R() - 0.5) * wide; q.t = 2.6; q.x = F.x - Math.sin(F.h) * 8; q.y = F.y - 0.5; q.z = F.z - Math.cos(F.h) * 8; q.vx = Math.sin(F.h) * F.v * keep + Math.cos(F.h) * s; q.vy = 4 + R() * 6; q.vz = Math.cos(F.h) * F.v * keep - Math.sin(F.h) * s; fl.on = 1; }
   function stepFlares(dt){
     if (!fl || !fl.on) return; let n = 0; const P = fl.m.geometry.attributes.position, C = fl.m.geometry.attributes.color;
     fl.q.forEach((q, i) => { if (q.t > 0){ q.t -= dt; const k = Math.exp(-0.5 * dt); q.vx *= k; q.vz *= k; q.vy -= 7 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
@@ -92,7 +93,7 @@ export function fighterFleet(){
 
   /** put one in the air behind the plane T */
   function send(T, n, back){
-    const F = made.find(q => q.st === 'off') || (made.length < 2 ? build() : null); if (!F) return null;
+    const F = made.find(q => q.st === 'off') || (made.length < 8 ? build() : null); if (!F) return null;
     Object.assign(F, { x: T.x - Math.sin(T.h) * back, y: Math.max(T.y + 60, LOW_Y), z: T.z - Math.cos(T.h) * back, h: T.h, p: 0, r: 0, v: Math.max(90, T.v + 40), vy: 0, st: 'join', t: 0, side: n % 2 ? -1 : 1, sees: false, eyeT: 0, rock: 0, crossed: false, dist: 1e9 });
     floorAt(F); F.y = Math.max(F.y, F.minY); F.m.visible = true; pose(F, 0); list.push(F); return F;
   }
@@ -108,6 +109,10 @@ export function fighterFleet(){
     if (F.st === 'escort') { W.a = 42 + q * 24 + Math.sin(t * 0.5) * 5; W.b = s * (34 - q * 14 + Math.sin(t * 0.37) * 4); W.c = 4 + Math.sin(t * 0.8) * 1.5; }
     else if (F.st === 'block'){ const u = clamp(1 - F.t / F.t0, 0, 1), e = u * u * (3 - 2 * u); W.a = 74; W.b = s * 46 * (1 - 2 * e); W.c = 5; }
     else if (F.st === 'flares'){ W.a = 24 + q * 45; W.b = s * (44 - q * 21); W.c = 9; }
+    else if (F.st === 'hunt' && F.n % 2){ const k = F.n >> 1; W.a = 62 + q * 30 + k * 34 + Math.sin(t * 0.5) * 10; W.b = s * (54 - q * 24 + k * 22 + Math.sin(t * 0.4) * 8); W.c = 14 + k * 7 + Math.sin(t * 0.8) * 3; }   // half of them fly beside you, where you can see them
+    else if (F.st === 'hunt'){ W.a = -210 - (F.n % 4) * 32; W.b = s * (30 + (F.n >> 1) * 26 + Math.sin(t * 0.6) * 14); W.c = 10 + (F.n % 3) * 9 + Math.sin(t * 0.9) * 6; }
+    else if (F.st === 'attack'){ W.a = -115 - (F.n % 3) * 25; W.b = s * (7 + Math.sin(t * 1.1) * 9); W.c = 5 + Math.sin(t * 1.4) * 4; }
+    else if (F.st === 'pass'){ W.a = 78 + q * 24; W.b = s * (36 - q * 16 + Math.sin(t) * 6); W.c = 12; }
     else if (F.st === 'gap'){ W.a = -F.back; W.b = s * 130; W.c = 45; }
     else { W.a = -10; W.b = s * 48; W.c = 10; }
   }
@@ -122,7 +127,7 @@ export function fighterFleet(){
       if (d > 260 && F.st !== 'gap'){ const L = Math.min(3, d / 160); hd = Math.atan2(ex + fx * T.v * L, ez + fz * T.v * L); v = T.v + (d > 800 ? 110 : clamp(d * 0.2, 30, 60)); }
       else { v = T.v + clamp(al * 0.5, F.st === 'gap' ? -T.v * 0.5 : -45, 60); hd = T.h + Math.asin(clamp(clamp(la * 0.7, -40, 40) / Math.max(v, 75), -0.7, 0.7)); }
       v = Math.max(F.st === 'gap' ? 58 : 75, v); }
-    const dh = clamp(wrapA(hd - F.h) * 2.6, -turn * quick, turn * quick); F.h = wrapA(F.h + dh * dt); F.v += clamp(v - F.v, -32 * dt, (quick > 1 ? 70 : 38) * dt);
+    const dh = clamp(wrapA(hd - F.h) * 2.6, -turn * quick, turn * quick); F.h = wrapA(F.h + dh * dt); v = Math.min(v, F.top || 999); F.v += clamp(v - F.v, -32 * dt, (quick > 1 ? 70 : 38) * dt);
     if ((F.floorT = (F.floorT || 0) - dt) <= 0){ F.floorT = 0.25; floorAt(F); }
     const low = F.y < F.minY, vy = low ? clamp((F.minY - F.y) * 1.4, 18, 95) : clamp((Math.max(ty, F.minY) - F.y) * 0.9, -45, 60) + (F.y > F.minY + 4 ? vyT : Math.max(0, vyT)); F.vy += (vy - F.vy) * Math.min(1, dt * (low ? 5 : 2.6));
     F.x += Math.sin(F.h) * F.v * dt; F.z += Math.cos(F.h) * F.v * dt; F.y = Math.max(F.y + F.vy * dt, F.ground + 12);

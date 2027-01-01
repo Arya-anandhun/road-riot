@@ -31,10 +31,10 @@ export function groundKit({ ISLANDS, BRIDGES, AIRPORTS, skyCones }){
     const wood = []; for (let i = -23; i < 1; i++) for (let j = -12; j < 12; j++){ const a = h2(i, j), x = (i + h2(j, i + 9)) * 270, z = (j + h2(i + 5, j)) * 270; if (a > 0.36 && x < -120 && (x < -1000 || z > 700 || z < -1750) && Math.abs(z) < 2900) { const r = 50 + 130 * h2(i + 3, j + 3); wood.push([x, z, r, a, round(x, z, r * 0.8, r * 0.6, a * 40, 14)]); } }
     return { main, isl, all, pav, wood, hill: line(LG.hillRoad) };
   }
-  // the depth of the sea: many faint rings round every coast on one small picture (20 m a dot), so shallow turns into deep without steps
-  let sea0 = null; const SX = -8200, SZ = -6400, SM = 20;
+  // the depth of the sea: many faint rings round every coast on one small picture (28 m a dot), so shallow turns into deep without steps
+  let sea0 = null; const SX = -8200, SZ = -13000, SM = 28, SW = 940, SH = 930;
   function depth(){
-    if (sea0) return sea0; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 900; c.height = 640; g.scale(1 / SM, 1 / SM); g.translate(-SX, -SZ); g.lineJoin = 'round'; g.strokeStyle = 'rgba(64,158,204,.052)';
+    if (sea0) return sea0; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = SW; c.height = SH; g.scale(1 / SM, 1 / SM); g.translate(-SX, -SZ); g.lineJoin = 'round'; g.strokeStyle = 'rgba(64,158,204,.052)';
     for (let i = 0; i < 20; i++){ g.lineWidth = 200 + 1700 * (1 - i / 20) ** 1.35; g.stroke(W.all); } return sea0 = c;
   }
   const land = () => { if (!W) W = shapes(); return W.all; };
@@ -61,7 +61,7 @@ export function groundKit({ ISLANDS, BRIDGES, AIRPORTS, skyCones }){
     g.lineJoin = 'round'; g.lineCap = 'round'; g.imageSmoothingQuality = 'high';
     /* ---- the sea: dark and deep far out, lighter and lighter towards the coast ---- */
     const sea = g.createLinearGradient(0, Z(-5200), 0, Z(5200)); sea.addColorStop(0, '#143a59'); sea.addColorStop(0.5, '#17456a'); sea.addColorStop(1, '#123450'); g.fillStyle = sea; g.fillRect(0, 0, w, h);
-    T.world(() => { g.drawImage(depth(), SX, SZ, 900 * SM, 640 * SM); for (const [m, c] of [[190, 'rgba(72,170,206,.3)'], [104, 'rgba(84,182,212,.38)'], [46, 'rgba(142,214,224,.5)']]){ g.strokeStyle = c; g.lineWidth = m; g.stroke(W.all); } });
+    T.world(() => { g.drawImage(depth(), SX, SZ, SW * SM, SH * SM); for (const [m, c] of [[190, 'rgba(72,170,206,.3)'], [104, 'rgba(84,182,212,.38)'], [46, 'rgba(142,214,224,.5)']]){ g.strokeStyle = c; g.lineWidth = m; g.stroke(W.all); } });
     // little waves out at sea
     { const st = Math.max(210, 26 / k), i0 = Math.floor(V.x0 / st), j0 = Math.floor(V.z0 / st), i1 = Math.ceil(x1 / st), j1 = Math.ceil(z1 / st), a = Math.min(7, 5 + k * 6); g.strokeStyle = 'rgba(190,228,255,.13)'; g.lineWidth = 1.2; g.beginPath(); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){ if (h2(i, j) < 0.62) continue; const x = X((i + h2(j, i)) * st), z = Z((j + h2(i, j + 7)) * st); g.moveTo(x - a, z); g.quadraticCurveTo(x - a / 2, z - a * 0.6, x, z); g.quadraticCurveTo(x + a / 2, z - a * 0.6, x + a, z); } g.stroke(); }
     /* ---- the mainland ---- */
@@ -100,7 +100,7 @@ export function groundKit({ ISLANDS, BRIDGES, AIRPORTS, skyCones }){
     /* ---- one colour mood over everything, and the edge of the known world fades into the dark ---- */
     g.fillStyle = 'rgba(14,16,30,.16)'; g.fillRect(0, 0, w, h);
     const fade = (a, b, c, d) => { const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, 'rgba(12,10,20,0)'); q.addColorStop(1, 'rgba(12,10,20,.56)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
-    fade(X(-6400), 0, X(-15500), 0); fade(X(8200), 0, X(16500), 0); fade(0, Z(-4300), 0, Z(-8500)); fade(0, Z(4800), 0, Z(9000));
+    fade(X(-6400), 0, X(-15500), 0); fade(X(15500), 0, X(24500), 0); fade(0, Z(-11000), 0, Z(-17000)); fade(0, Z(11200), 0, Z(17200));
   }
   return { paint, land };
 }
