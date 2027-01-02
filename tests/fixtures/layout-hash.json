@@ -1,7 +1,7 @@
 {
-  "source": "http://127.0.0.1:8892/dbg.html",
-  "recorded": "2026-12-03",
-  "hash": "a08af2d2f53910ab2c104b80813ce8f16a27ac6aa849ae9d93cd3dfbe07c89cd",
+  "source": "http://127.0.0.1:8893/",
+  "recorded": "2027-01-02",
+  "hash": "2f4ab4d36b466eae9c2fd6a6b47bd3fa952ddee4f3071cc2e86a24ad1fc61393",
   "each": {
     "roads": "2e502cd91d356062",
     "buildings": "f8d244ae2382544b",
@@ -10,7 +10,7 @@
     "groundBoxes": "1aca2b7a52b3d80d",
     "extraSpots": "a28cb875846067f4",
     "areas": "8b063a7e77e812ae",
-    "ground": "b1738c7b7c02e6ad"
+    "ground": "8f56694a49402940"
   },
   "counts": {
     "roads": 13,
