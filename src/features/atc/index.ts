@@ -23,7 +23,7 @@ export function init(): void {
   const [who, freq] = el.firstChild.children, text = el.children[1], easy = el.children[2], NAME = { tower: 'TOWER', you: 'YOU', other: 'OTHER PLANE' };
   try { LG.AGL_MOVE.push(['#atc', 'radio']); } catch (e){}
   let on = store.get('roadRiot.atc') !== '0', help = '';
-  const PORTS = AIRPORTS.map((A, i) => ({ i, name: town(A.name), x: A.rx, z0: A.rz0, z1: A.rz1 })), MINE = { atc: true };   // MINE: Chennai's runway is kept free for your jet (an airliner keeps it free itself)
+  const PORTS = AIRPORTS.map((A, i) => ({ i, name: town(A.name), x: A.rx, z0: A.rz0, z1: A.rz1 })), MINE = { atc: true };   // MINE: Chennai's runway is kept free for you
   function show(l){
     if (!l){ el.hidden = true; help = ''; document.body.classList.remove('atcOn'); return; } document.body.classList.add('atcOn'); if (l.who === 'tower') help = l.help || ''; else if (l.who === 'other') help = '';
     who.textContent = NAME[l.who]; freq.textContent = `${l.from} · ${l.from.includes('RADAR') ? '127.9' : '118.1'}`; text.textContent = l.text; easy.textContent = help; el.className = l.warn ? 'warn' : l.who; el.hidden = false; LG.agLayoutSoon();
@@ -49,9 +49,11 @@ export function init(): void {
       busy: runway(), near: nearest(p), city: Math.abs(p.x) < 500 && Math.abs(p.z) < 500, edge: pastEdge(p.x, p.z, 900), hp: D ? D.hp : 100, engine: !!D && (liner ? D.el > 1 || D.er > 1 : D.el > 1), stolen: !!p.taken, chase: !!LG.planeChase.active, quiet: quiet(),
       gearKey: document.body.classList.contains('touch') ? 'Tap WHEELS to put the wheels down' : `Press ${LG.keyName('gear')} to put the wheels down` };
   }
-  /* ---------- keep Chennai's runway free for your jet while it starts or lands. Only when nobody is on it ---------- */
+  /* ---------- keep Chennai's runway free for you while it starts or lands. Only when nobody is on it ---------- */
   function keep(p){
-    const want = on && isJet(p) && !(p.crash > 0) && !T.S.mute && (T.S.ph === 'cleared' || T.S.ph === 'final' || T.S.ph === 'roll' || T.S.ph === 'ground' && p.y < 1) && Math.hypot(p.x - 690, p.z) < 4500 && (p.y > 1 || Math.abs(p.x - 690) < 40);
+    // you are next: a plane that still waits at its gate, or far out, does not take the runway before you
+    if (on && !T.S.mute && !(p.crash > 0) && T.S.port && T.S.port.i === 0 && (T.S.ph === 'hold' || T.S.ph === 'inbound' || T.S.ph === 'final' || T.S.around) && Math.hypot(p.x - 690, p.z) < 6000) for (const P of AC.ai) if (AC.rwy !== P && (P.ph === 'gate' || P.ph === 'away')) P.t = Math.max(P.t, 1);
+    const want = on && (isJet(p) || p.acKind === 'liner') && !(p.crash > 0) && !T.S.mute && (T.S.ph === 'cleared' || T.S.ph === 'final' || T.S.ph === 'roll' || T.S.ph === 'ground' && p.y < 1) && Math.hypot(p.x - 690, p.z) < 4500 && (p.y > 1 || Math.abs(p.x - 690) < 40);
     if (want && AC.rwy === null) AC.rwy = MINE; else if (!want && AC.rwy === MINE) AC.rwy = null;
   }
   /* ---------- the other planes at Chennai talk too, when it is quiet ---------- */

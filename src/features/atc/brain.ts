@@ -107,7 +107,7 @@ export function tower(say: (l: Line) => void, deed: (d: Deed) => void){
       if (!S.back && S.chased > 25 && !K.ground && K.y < 350 && range(K.port) < 2600 && K.vy < 0){ S.back = true; S.port = K.port; order(`all runways are free for you. Land and stop`, 'You can land and give the plane back'); } return; }
     if (K.quiet){ S.mute = true; S.chased = 0; return; }
     if (S.mute){ S.mute = false; S.chased = 0; fresh(); S.told = S.edge = now; }
-    S.t += dt; if (K.ground){ if (S.air > 1.5) touched(); S.air = 0; ground(dt); } else { flying(dt); watch(dt); }
+    S.t += dt; if (K.ground){ if (S.air > 1.5 || S.ph === 'air') touched(); S.air = 0; ground(dt); } else { flying(dt); watch(dt); }
   }
   /** you floated down by parachute */
   function crashed(call: string, port: string){ const from = `${port.toUpperCase()} TOWER`; say({ who: 'tower', text: `${call}, ${port} Tower, do you read?`, from, pri: 2 }); say({ who: 'tower', text: 'Parachute in sight. The rescue team is on its way', help: 'You are safe', from, pri: 2 }); off(); }

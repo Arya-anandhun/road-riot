@@ -55,6 +55,10 @@ describe('a flight', () => {
     const s = sky(); s.go(3); s.go(6, { v: 60 }); s.go(34, { ground: false, y: 40, v: 0, x: 0, z: 0 }); s.go(6, { city: true }); expect(s.has(/minimum altitude/)).toBe(true);
     const b = sky(); start(b); b.go(14, { vy: 0, x: 0, z: 0, y: 500 }); b.go(2, { city: true, v: 380 }); expect(b.has(/supersonic/)).toBe(true); expect(b.did).toEqual([]);
   });
+  it('landing right after "go around" is still seen', () => {
+    const s = sky(), busy = { call: 'Kuruvi 409', what: 'go' as const }; start(s); s.go(14, { vy: 0, x: 690, z: -3000, y: 400, v: 0 }); s.go(1, { x: 690, z: -1300, y: 120, h: 0, v: 90, vy: -12, busy }); expect(s.has(/go around/)).toBe(true);
+    s.go(1, { z: -440, y: 0, ground: true, vy: 0, v: 60 }); expect(s.has(/landed without clearance/)).toBe(true); s.go(2, { v: 0 }); expect(s.has(/welcome to Chennai/)).toBe(true); expect(s.did).toEqual([]);
+  });
   it('mayday once, and no rules while it lasts', () => {
     const s = sky(); start(s); s.go(14, { vy: 0, x: 0, z: 0, y: 300 }); s.go(30, { city: true, y: 60, v: 0, hp: 30 }); expect(s.said.filter(l => /MAYDAY/.test(l.text)).length).toBe(1); expect(s.has(/roger mayday/)).toBe(true); expect(s.did).toEqual([]);
   });
