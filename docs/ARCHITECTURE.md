@@ -288,6 +288,7 @@ holds `010-overlays.css`, used by many):
 | `610-AI` … `660-AN` | `src/features/{driving-feel, street-traffic, road-hazards, surprises, career, big-moments}` |
 | `670-AO`, `680-AP`, `690-AQ`, `700-AR` | `src/render/ultra-shaders`, `src/render/surfaces`, `src/features/people`, `src/features/city-sounds` |
 | `710-G`, `720`, `730`, `740` | `src/ui/settings-admin`, `src/systems/frame`, `src/features/hfx-art-sound`, `src/systems/start` |
+| `739-g-atc` (`brain.ts`: what the tower says and when, pure and unit-tested; `words.ts`: runways, wind, distances) | `src/features/atc` |
 
 How Step 4c converted the core chunks (useful for any later move of code between slots):
 - **Load-time forward calls first.** A function declared in a later file but called while an earlier file loads worked

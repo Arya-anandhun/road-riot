@@ -98,6 +98,7 @@ import * as jetGear from '../features/jet-gear';
 import * as airliner from '../features/airliner';
 import * as planeCrash from '../features/plane-crash';
 import * as planeChase from '../features/plane-chase';
+import * as atc from '../features/atc';
 import * as phoneButtons from '../features/phone-buttons';
 import * as gForce from '../features/g-force';
 import * as start from '../systems/start';
@@ -190,6 +191,7 @@ export const MODULES: RRModule[] = [
   airliner,       // 739-d take any airliner and fly it (LG.liner)
   planeCrash,     // 739-e plane damage and big crashes (LG.planeCrash)
   planeChase,     // 739-f police and fighter jets come after a taken plane (LG.planeChase)
+  atc,            // 739-g the control tower: it talks to you while you fly (LG.atc)
   gForce,         // 739-h high g in jets and spaceships: grey, dark, passing out (LG.gForce)
   phoneButtons,   // 739-i the phone's buttons: icons, sliding arrows, the ••• drawer (after everything that adds a button)
   start,          // 740  requestAnimationFrame(frame): the game starts

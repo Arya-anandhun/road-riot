@@ -60,6 +60,7 @@ export function init(): void {
       const pv = AGL.prev.get(sel); if (pv) C.push(pv);
       const right = W - 16 - w, mid = (W - w) / 2;
       if (kind === 'toast'){ scan(right, mm.bottom + 8, H * 0.62, 6); scan(lx, Math.max(tlB, 40) + 8, H * 0.62, 6); scan(mid, 12, H * 0.45, 6); }
+      else if (kind === 'radio'){ scan(lx, Math.max(tlB, 40) + 8, H * 0.58, 6); for (let y = 10; y < H * 0.34; y += 8) for (let x = lx; x < W * 0.7; x += 12) C.push([x, y]); scan(right, mm.bottom + 8, H * 0.62, 6); }
       else if (kind === 'side'){ scan(lx, Math.max(H * 0.22, tlB + 8), H * 0.86 - h, 6); scan(right, mm.bottom + 8, H * 0.86 - h, 6); }
       else { scan(mid, H - h - 12, H * 0.6, -6); for (let dx = 0; dx < W * 0.25; dx += 12) C.push([mid + dx, tcB], [mid - dx, tcB]); scan(lx, Math.max(H * 0.22, tlB + 8), H - h - 12, 6); scan(right, mm.bottom + 8, H - h - 12, 6); }
       let best = null, bestA = 1e9;

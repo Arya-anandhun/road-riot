@@ -418,6 +418,19 @@ export default [
     return ['jet fight', n, 'shots', F.S.shots, 'hits', F.S.hits];
   },
   async () => {
+    // CONTROL TOWER: cleared to take off, in the air, a warning and then a star when you stay low over the city, quiet when the police chase you, and off in Settings. And no road under the ground
+    const ev = __ev, A = ev('atc'), el = document.getElementById('atc'), heat = () => ev('game.heat'), seen = [], bad = t => { throw new Error('control tower: ' + t + ' · ' + A.phase + ' · ' + seen.slice(-4).join(' / ')); }; let J = null;
+    const fly = (until, s, o) => { for (let i = 0; i < s * 20; i++){ if (o) Object.assign(J, o); __pump(3); const t = el.hidden ? '' : el.textContent; if (t && seen[seen.length - 1] !== t) seen.push(t); if (until()) return true; } return false; }, said = r => seen.some(t => r.test(t));
+    const go = () => { __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); for (const k in __rr().keys) __rr().keys[k] = false; ev('AC').rwy = null; J = ev('planes')[0]; ev('enterPlane(planes[0])'); J.taken = false; };
+    go(); if (!fly(() => said(/Cleared for take-off runway/), 70)) bad('no clearance'); if (ev('AC').rwy === null) bad('the runway is not kept free');
+    const air = { x: 900, z: -3000, y: 300, v: 110, h: 0.9, p: 0, r: 0, thr: 0.5, vy: 0 }; if (!fly(() => said(/radar contact/), 20, air)) bad('no radar'); if (!fly(() => ev('AC').rwy !== A.MINE, 5, air)) bad('the runway is never given back'); fly(() => false, 14, air);
+    const low = { x: 200, z: 200, y: 90, v: 90, p: 0, r: 0 }; if (!fly(() => said(/minimum altitude/), 9, low)) bad('no warning'); if (heat()) bad('a star without a warning'); if (!fly(() => heat() === 1, 14, low)) bad('no star, ' + heat());
+    go(); J.taken = true; ev("gameEvent('planeTaken', { pl: planes[0], src: 'jet' })"); if (!fly(() => said(/no clearance/), 8) || A.phase !== 'quiet') bad('no orders for a taken jet');
+    go(); fly(() => !el.hidden, 5); document.getElementById('setAtc').click(); __pump(3); if (A.on || !el.hidden) bad('not off'); document.getElementById('setAtc').click(); if (!A.on) bad('not on'); document.getElementById('mFree').click(); __pump(5); if (!el.hidden) bad('still on the screen on the ground');
+    const X = ev('LX'); let under = 0; for (const R of X.roads) for (let i = 1; i < R.n - 1; i++) for (const q of [-0.9, 0, 0.9]) if (X.terrH(R.x[i] + R.tz[i] * R.half * q, R.z[i] - R.tx[i] * R.half * q) > R.y[i] + 0.06) under++; if (under) bad(under + ' spots of road are under the ground');
+    return ['control tower', seen.length];
+  },
+  async () => {
     // FAR ISLANDS: reset puts the car back on the island's own road, you can walk under the big wheel, a car floats off Star Isle, the tree has no invisible hill round it
     const ev = __ev, bad = t => { throw new Error('far islands: ' + t); }; __rr().openMenu(); document.getElementById('mFree').click(); __pump(5); const p = ev('game.player'), out = [], I = ev('ISLANDS').slice(-5); if (I.length !== 5 || I.some(q => Math.hypot(q.x, q.z) < 9000)) bad('not five far islands');
     for (const q of I){ ev(`placePlayer(${q.x + 40}, ${q.z + 260}, 1)`); __pump(3); ev('resetCar()'); __pump(20); const d = Math.hypot(p.x - q.x, p.z - q.z); out.push(Math.round(d)); if (d < 295 || d > 318 || !ev('onLand')(p.x, p.z)) bad('reset on ' + q.name + ' goes ' + Math.round(d) + ' m from its middle'); }
