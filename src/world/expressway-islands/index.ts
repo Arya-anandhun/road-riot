@@ -147,7 +147,7 @@ export function init(): void {
   const J3 = joinHwy(-1000, 2835, [-1000, 2950]);
   const S3 = mkRoad('Fort Bridge Road', [[J3.x, J3.z], [J3.ox, J3.oz], [-1000, 2930], [-1000, 2992]], { step: 3, half: 5.5, win: 20, kind: 'side', area: 'Fort Bridge Road' });
   for (let i = 0; i < S3.n; i++){ if (S3.s[i] < 14) S3.pin[i] = J3.y; if (S3.s[i] > S3.len - 18) S3.pin[i] = 0.02; }
-  relax(S3, 0.09);
+  relax(S3, 0.15);   // (steep enough to get from the highway down to the sea without a step)
   // gaps in the expressway's outer barrier where the side roads join, and for the tea stall lay-by
   const gap = (J, half) => { for (let i = 0; i < HWY.n; i++) if (Math.abs(HWY.s[i] - HWY.s[J.i]) < half) (J.sd > 0 ? HWY.railL : HWY.railR)[i] = 0; };
   gap(J1, 16); gap(J2, 16); gap(J3, 16);
@@ -192,14 +192,14 @@ export function init(): void {
   const GH = new Float32Array(NX * NZ), GK = new Uint8Array(NX * NZ);   // height; what's there (0 grass, 1 verge, 2 field, 3 water bed, 4 pad)
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) GH[j * NX + i] = hNat(GX0 + i * GS, GZ0 + j * GS);
   {
-    const W = new Float32Array(NX * NZ), Y = new Float32Array(NX * NZ);
+    const W = new Float32Array(NX * NZ), Y = new Float32Array(NX * NZ), D = new Float32Array(NX * NZ);   // D: how far the nearest road edge is
     const carve = (list, flat, skirt) => {
-      W.fill(0);
+      W.fill(0); D.fill(1e9);
       for (const [R, step] of list) for (let k = 0; k < R.n; k += step){
         const fl = R.half + flat, rad = fl + skirt, i0 = Math.max(0, Math.floor((R.x[k] - rad - GX0) / GS)), i1 = Math.min(NX - 1, Math.ceil((R.x[k] + rad - GX0) / GS)), j0 = Math.max(0, Math.floor((R.z[k] - rad - GZ0) / GS)), j1 = Math.min(NZ - 1, Math.ceil((R.z[k] + rad - GZ0) / GS));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){
           const d = Math.hypot(GX0 + i * GS - R.x[k], GZ0 + j * GS - R.z[k]), w = 1 - sstep(fl, rad, d), v = j * NX + i;
-          if (w > W[v]){ W[v] = w; Y[v] = R.y[k] - 0.3; if (d < fl + 2) GK[v] = 1; }
+          if (w > 0 && d - fl < D[v]){ D[v] = d - fl; W[v] = w; Y[v] = R.y[k] - 0.3;   /* the height of the nearest bit of road: a bit further up the hill would put the ground on top of the road */ if (d < fl + 2) GK[v] = 1; }
         }
       }
       for (let v = 0; v < NX * NZ; v++) if (W[v] > 0) GH[v] = lerp(GH[v], Y[v], W[v]);
@@ -208,6 +208,10 @@ export function init(): void {
     const RR = { n: Math.ceil(RAIL.len / 4) + 1, x: [], z: [], y: [], half: 2.4 }; for (let k = 0; k < RR.n; k++){ const t = Math.min(RAIL.len, k * 4); RR.x.push(RAIL.ax + RAIL.ux * t); RR.z.push(RAIL.az + RAIL.uz * t); RR.y.push(railY(t) + 0.3); }
     carve([[S1, 1], [S2, 1], [S3, 1], [RR, 1]], 2.5, 20);
     carve([[HWY, 1]], 4.5, 30);
+    // the slopes beside the expressway must not cover the side roads that join it: near a side road the ground never stands above it
+    D.fill(1e9); for (const R of [S1, S2, S3]) for (let k = 0; k < R.n; k++){ const q = R.half + 9, i0 = Math.max(0, Math.ceil((R.x[k] - q - GX0) / GS)), i1 = Math.min(NX - 1, Math.floor((R.x[k] + q - GX0) / GS)), j0 = Math.max(0, Math.ceil((R.z[k] - q - GZ0) / GS)), j1 = Math.min(NZ - 1, Math.floor((R.z[k] + q - GZ0) / GS));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const d = Math.hypot(GX0 + i * GS - R.x[k], GZ0 + j * GS - R.z[k]), v = j * NX + i; if (d < q && d < D[v]){ D[v] = d; Y[v] = Math.min(R.y[Math.max(0, k - 1)], R.y[k], R.y[Math.min(R.n - 1, k + 1)]) - 0.3; } } }
+    for (let v = 0; v < NX * NZ; v++) if (D[v] < 1e9) GH[v] = Math.min(GH[v], Y[v]);
     // pads and fields: flat, blending to the hillside over a few metres
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++){
       const x = GX0 + i * GS, z = GZ0 + j * GS, v = j * NX + i;
@@ -1211,10 +1215,12 @@ export function init(): void {
     banner('SPEED TRAP · ' + kmh + ' KM/H', prize ? `Over ${tierHit} km/h! +${fmtR(prize)}` : nb ? 'New best!' : 'Best: ' + TRAP.best + ' km/h', nb ? 'var(--gold)' : 'var(--cyan)');
     blip(nb ? 1320 : 880, .15, 'triangle'); gameEvent('speedtrap', { kmh });
   }
+  // how far a piece reaches from its middle. Rain and fog hide what is far away, but never a long piece of road whose near end is under you
+  const RB = new THREE.Box3(); function reach(C){ RB.setFromObject(C.o); return RB.isEmpty() ? 0 : Math.hypot(Math.max(Math.abs(RB.min.x - C.x), Math.abs(RB.max.x - C.x)), Math.max(Math.abs(RB.min.z - C.z), Math.abs(RB.max.z - C.z))); }
   onHook('frame', (realDt, dt) => {
     const cam = camera.position;
     // far scenery and props are hidden; the ground and the big roads stay much longer
-    if ((LS.vis -= realDt) <= 0){ LS.vis = 0.2; const ff = fog.far + 250; for (const C of L.chunks){ const d = Math.hypot(C.x - cam.x, C.z - cam.z); C.o.visible = d < Math.min(C.far, ff) && d >= (C.near || 0); } }
+    if ((LS.vis -= realDt) <= 0){ LS.vis = 0.2; const ff = fog.far + 250; for (const C of L.chunks){ const d = Math.hypot(C.x - cam.x, C.z - cam.z); C.o.visible = d < Math.min(C.far, ff + (C.r === undefined ? C.r = reach(C) : C.r)) && d >= (C.near || 0); } }
     if (game.inSpace || game.state === 'menu' && !game.player) return;
     const f = focus(); if (!f) return;
     if (dt > 0){
